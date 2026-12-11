@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Equality -- Logos</title>
+  <meta name="description" content="How Logos is checked against NetLogo 7.0.4: conformance, side-by-side library runs, fast-path checks, seeds and a test for your own model.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/logos-lockup-descriptor-on-dark.svg">
+          <img src="assets/logos-lockup-descriptor-on-light.svg" width="164" height="40" alt="Logos for agent-based modeling, home">
+        </picture>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="equality.html" aria-current="page">Equality</a></li>
+        <li><a href="speed.html">Speed</a></li>
+        <li><a href="get-started.html">Get started</a></li>
+        <li><a href="platforms.html">Platforms and limits</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="documents.html">Documents</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+
+<h1>Equality, measured</h1>
+<div class="rule" role="note" aria-label="The rule"><p><strong>The rule:</strong> the same seed gives the same numbers, the same pictures and the same error messages as NetLogo 7.0.4, bit for bit.</p></div>
+<p class="lede">Same seed, same numbers and the same error messages as NetLogo 7.0.4, bit for bit. Pictures are compared pixel by pixel and match, apart from a known drawing quirk of only a few pixels in 15 models.</p>
+<p>Each check is all or nothing: a model counts as identical only when every compared value matches. The sweep compares the whole world (turtles, patches, links, globals, ticks, plots, output, drawing and the random number generator's state) after setup and after every step.</p>
+
+<figure><img src="assets/platform-proof.png" alt="Side by side: the Fire model finished in the Logos interface and in NetLogo 7.0.4, with identical burned-tree patterns and 15.9 percent burned." width="1366" height="776" loading="lazy"><figcaption>Fire from the NetLogo Models Library, seed 42: the same run in Logos and NetLogo 7.0.4 ends at tick 210 with the same 5,682 burned trees and identical patches. At tick 80 the views differ in 1,756 of 252,004 pixels (0.7%) -- Logos draws the embers at the burning front darker, the known drawing quirk.</figcaption></figure>
+
+<h2 id="library">The checks</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Check</th><th scope="col">Compared with</th><th scope="col" class="num">Models</th><th scope="col" class="num">Identical</th><th scope="col" class="num">Not repeatable</th><th scope="col" class="num">Different</th></tr></thead><tbody>
+<tr><th scope="row">Conformance suite</th><td>Recorded NetLogo 7.0.4 snapshots</td><td class="num">24</td><td class="num"><strong>24</strong></td><td class="num">--</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library: whole world and drawing, up to 100 steps</th><td>NetLogo 7.0.4 itself</td><td class="num">575</td><td class="num"><strong>485</strong> (500 with identical numbers; 15 with a known drawing quirk of only a few pixels)</td><td class="num">1</td><td class="num"><strong>2</strong> (plot rows of two hardware-extension models); 72 cannot be compared</td></tr>
+<tr><th scope="row">Library: closures</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>575</strong></td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library: machine code</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>575</strong></td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library: machine code compiled at once</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>575</strong></td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library: shipped configuration</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>575</strong></td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library, recorder on (models that take a step)</th><td>Same run, recorder off</td><td class="num">522</td><td class="num"><strong>522</strong></td><td class="num">--</td><td class="num"><strong>0</strong></td></tr>
+</tbody></table></div>
+<p class="small">Library rows measured 2026-12-01, on a research computing cluster running Linux, with NetLogo 7.0.4 jars identical to the build machine's. NetLogo row: setup and up to 100 steps at <code>random-seed 42</code> (<a href="https://github.com/well-noted/Logos/blob/main/docs/equality-sweep.md">docs/equality-sweep.md</a>). Logos rows: the whole world after setup and after every step. With the recorder on, 14,374 frames were captured across the 522 models. Conformance: <a href="https://github.com/well-noted/Logos/blob/main/docs/conformance-report.md">docs/conformance-report.md</a>, 2026-10-26.</p>
+
+<h2 id="three-questions">Three different questions</h2>
+<ol>
+  <li><strong>Conformance:</strong> does the native engine match snapshots recorded from NetLogo 7.0.4 itself? (24 models)</li>
+  <li><strong>Side by side:</strong> run NetLogo 7.0.4 and Logos at the same seed, with the drawing compared pixel by pixel. Does every number and pixel match?</li>
+  <li><strong>Fast paths:</strong> does every fast path in Logos (closures, machine code, the shipped configuration, recording) give exactly the world of Logos's own tree-walking engine?</li>
+</ol>
+
+<h2 id="exceptions">Known exceptions</h2>
+<ul>
+  <li><strong>Cannot be compared (72 models):</strong> HubNet models that wait for clients (about 38), models that run on the clock (about 14), models NetLogo fails to run or that ask the user (about 8), and 12 the native engine could not run on the cluster (the <code>sr</code> and <code>py</code> models, which need R and Python, and the Arduino example). They count neither as identical nor as different.</li>
+  <li><strong>Not repeatable (1 model):</strong> Matrix Example doesn't end the same way twice on NetLogo itself.</li>
+  <li><strong>The drawing quirk (15 models):</strong> identical numbers, drawings a few pixels apart. At most 0.56% of a drawing's pixels differ (Ticket Sales), and 0.1% or less in 12 of the 15. The other 485 compared models match every pixel at every step. Per model: <a href="https://github.com/well-noted/Logos/blob/main/docs/equality-sweep.md">docs/equality-sweep.md</a>.</li>
+  <li><strong>Checked by the maintainer before each release:</strong> tree, closures and machine code are compared on every 10th library model, and the whole library is compared as well. These runs are not on public CI, so their logs are not public.</li>
+  <li><strong>Web page engine:</strong> the WebAssembly engine is checked for the same numbers on a sample, by the maintainer before each release.</li>
+  <li><strong>Recording:</strong> a check confirms that recording changes no world.</li>
+  <li><strong>Error texts and orders</strong> match NetLogo for agents asked to run code that isn't theirs, <code>of</code> with the wrong agent kind, <code>die</code> run by a patch and <code>in-radius</code> order on wrapping worlds.</li>
+  <li><strong>Drawing:</strong> pen lines, stamps, blends, <code>gis:draw</code> and turtle-shape strokes are drawn as NetLogo 7.0.4 draws them with Java2D, tested against NetLogo-recorded data.</li>
+</ul>
+
+<h2 id="seeds">Random seeds</h2>
+<p><strong>Each run can be replicated.</strong></p>
+<p>Logos sets a new seed each time a <code>setup</code> button is pressed, so any run can be replicated: the seed is shown on <strong>Keep this run</strong> and in the run library as the start number. To fix one yourself:</p>
+<ul>
+  <li>put <code>random-seed 42</code> (any number) in <code>setup</code>; it runs after Logos's own seed, so it wins;</li>
+  <li>or type <code>random-seed 42 setup</code> in the Command Center;</li>
+  <li>or, on the command line, add <code>--seed 42</code>, as in <code>logos record MODEL OUT.gif --seed 42</code>.</li>
+</ul>
+<p>Classroom sweeps already give each run its own seed (1, 2, 3, &hellip;), and experiment designs and calibrations have a <strong>Random seed</strong> field.</p>
+<p><span class="badge planned">Planned</span> A control in the run strip that lets you set a seed for each model before <code>setup</code>. It isn't in this release.</p>
+
+<h2 id="your-model">Test equality on your own model</h2>
+<p><strong>Compare engines runs your model on both engines and tells you whether they agree.</strong></p>
+<ul>
+  <li>It runs both engines at the same seeds: 5 by default in the app, 20 with <code>logos compare-engines</code>, and at least 5.</li>
+  <li>It compares each reporter's distribution across the seeds with a two-sample <a href="https://en.wikipedia.org/wiki/Kolmogorov%E2%80%93Smirnov_test">Kolmogorov-Smirnov test</a> at 1% significance.</li>
+</ul>
+<pre><code>logos compare-engines MODEL EXPERIMENT</code></pre>
+<figure><img src="assets/compare-engines.png" alt="The Compare engines screen on the Dust Bowl model: five seeds on each engine, the message that the engines agree, and a table with every reporter's result" width="1500" height="926" loading="lazy"><figcaption>Compare engines on the Dust Bowl model, 5 seeds: every reporter had the same value in every run on both engines. When the runs are identical bit for bit, the Kolmogorov-Smirnov columns show a dash because no test was needed.</figcaption></figure>
+<nav class="pager" aria-label="Next and previous pages"><a href="features.html">&larr; Features</a><a href="speed.html">Speed &rarr;</a></nav>
+
+    </div>
+  </main>
+  <footer class="site">
+    <div class="wrap cols">
+      <section aria-labelledby="f-license">
+        <h2 id="f-license">License</h2>
+        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+      </section>
+      <section aria-labelledby="f-problems">
+        <h2 id="f-problems">Report a problem</h2>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+      </section>
+      <section aria-labelledby="f-about">
+        <h2 id="f-about">About</h2>
+        <p>Logos Preview v0.1.0, released 2026-12-11. <a href="https://github.com/well-noted/Logos">Source on GitHub</a>. NetLogo is copyright Uri Wilensky and is distributed under the GNU General Public License. Logos is not affiliated with the NetLogo project or Northwestern University.</p>
+      </section>
+    </div>
+  </footer>
+</body>
+</html>

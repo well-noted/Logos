@@ -1,0 +1,41 @@
+# Publishes the website in `site/` to GitHub Pages.
+#
+# One-time setup in the public repository: Settings > Pages > Build and deployment > Source:
+# "GitHub Actions". The pages are plain files, so there is no build step: the folder is uploaded
+# as it is and served at https://well-noted.github.io/Logos/ (the live preview is /preview/).
+# Run it by hand from the Actions tab, or let a push to `main` that changes `site/` run it.
+# `tools/site/gen.py` rewrites the pages from the README's facts; commit its output.
+
+name: Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Only the public repository publishes; the private one never does.
+    if: github.repository == 'well-noted/Logos'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

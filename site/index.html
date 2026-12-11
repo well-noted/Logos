@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logos</title>
+  <meta name="description" content="Logos opens NetLogo 7.0.4 models and runs them on NetLogo or on its own Rust engine: same seed, same numbers, bit for bit.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/logos-lockup-descriptor-on-dark.svg">
+          <img src="assets/logos-lockup-descriptor-on-light.svg" width="164" height="40" alt="Logos for agent-based modeling, home">
+        </picture>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="equality.html">Equality</a></li>
+        <li><a href="speed.html">Speed</a></li>
+        <li><a href="get-started.html">Get started</a></li>
+        <li><a href="platforms.html">Platforms and limits</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="documents.html">Documents</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+
+<h1>Open your NetLogo models. Explore, record, teach and share.</h1>
+<p class="lede">Logos opens NetLogo 7.0.4 models and runs them on NetLogo itself or on its own engine, an independent reimplementation of NetLogo 7.0.4 in Rust that needs neither NetLogo nor Java.</p>
+
+<div class="rule" role="note" aria-label="The rule"><p><strong>The rule:</strong> the same seed gives the same numbers, the same pictures and the same error messages as NetLogo 7.0.4, bit for bit.</p></div>
+
+<ul class="facts" aria-label="At a glance">
+  <li>Preview v0.1.0, released 2026-12-11</li>
+  <li>NetLogo 7.0.4 compatible</li>
+  <li><a href="equality.html">24 of 24 conformance models match</a></li>
+  <li><a href="speed.html">Faster on 409 of 457 timed models</a></li>
+</ul>
+
+<section class="downloads" aria-labelledby="dl-h">
+  <h2 id="dl-h">Download Logos 0.1.0</h2>
+  <ul class="dl-row">
+    <li><a class="dl" href="https://github.com/well-noted/Logos/releases/download/v0.1.0/Logos_0.1.0_x64-setup.exe"><img src="assets/icons/windows.svg" alt="" width="28" height="28"><span><strong>Windows</strong><small>Installer, x86-64</small></span></a></li>
+    <li><a class="dl" href="https://github.com/well-noted/Logos/releases/download/v0.1.0/logos-0.1.0-linux-x86_64.tar.gz"><img src="assets/icons/linux.svg" alt="" width="28" height="28"><span><strong>Linux</strong><small>Ubuntu 26.04 and newer</small></span></a></li>
+    <li><a class="dl" href="https://github.com/well-noted/Logos/releases/download/v0.1.0/Logos_0.1.0_aarch64.dmg"><img src="assets/icons/apple.svg" alt="" width="28" height="28"><span><strong>macOS</strong><small>Apple silicon, experimental, unsigned</small></span></a></li>
+  </ul>
+  <p class="small">Windows installer <code>Logos_0.1.0_x64-setup.exe</code>, SHA-256 <code class="hash">aa28d7b3d9d75f5dacb4575c3156d663d5851ad96b168d7a958778518aedfa34</code>. More under <a href="platforms.html">Platforms and limits</a>, and all files on the <a href="https://github.com/well-noted/Logos/releases">releases page</a>.</p>
+  <p class="small">Platform icons: Apple and Linux from <a href="https://simpleicons.org">Simple Icons</a> (CC0 1.0); Windows from <a href="https://fontawesome.com">Font Awesome</a> Free 6.7.2 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
+</section>
+
+<div class="actions">
+  <a class="cta" href="get-started.html">Get started</a>
+  <a class="cta alt" href="preview/">Try a model in your browser</a>
+  <a class="cta alt" href="equality.html">How equality is measured</a>
+</div>
+
+<figure><img src="assets/main-window.png" alt="The Logos main window with a model's interface, view and plots" width="1600" height="1000" loading="lazy"><figcaption>The Logos main window.</figcaption></figure>
+
+<div class="note">
+  <p><strong>Logos is a preview.</strong> Windows is supported. Linux has a prebuilt download for Ubuntu 26.04 and newer, checked by the same equality sweep. macOS has an experimental disk image. Expect bugs and changes between versions, and back up your models before you open them in Logos. What isn't done yet is on <a href="platforms.html#limits">Platforms and limits</a>.</p>
+</div>
+
+<h2>Why Logos</h2>
+<p><strong>Keep your NetLogo model. Add 3D views, recording, notebooks, teaching tools and export around it.</strong></p>
+<ul>
+  <li><strong>One rule for results.</strong> Same seed, same numbers as NetLogo 7.0.4, bit for bit. <a href="equality.html">The checks are published</a>, exceptions included.</li>
+  <li><strong>Faster experiments.</strong> Of 457 library models timed on both engines, Logos finished sooner on 409 and within 5% of the time on 28. <a href="speed.html">The numbers</a>.</li>
+  <li><strong>Machine code and threads.</strong> Procedures that run often compile to machine code; BehaviorSpace runs can spread across threads.</li>
+  <li><strong>3D from a 2D model.</strong> Network floors, conversation points, hover cards, and a player that keeps and compares runs.</li>
+  <li><strong>Record and share.</strong> A run to GIF or MP4, a model to one web page that runs offline, citations in and out.</li>
+  <li><strong>Classroom tools.</strong> Sweeps, instructor presets, assignment packages and guided tours, inside the app.</li>
+  <li><strong>Still a NetLogo model.</strong> Logos hints are comment lines NetLogo 7.0.4 ignores, so the file still opens and runs in NetLogo. Notebooks are standard <code>.ipynb</code> files.</li>
+</ul>
+
+<h2>Two engines, one label</h2>
+<p>Logos runs a model on NetLogo through a bridge, or on its own engine. Each model gets a label in the status bar: <strong>Verified</strong>, <strong>Supported</strong> or <strong>NetLogo only</strong>. If a run reaches something the native engine lacks, Logos says so and offers to reopen the model on NetLogo 7.0.4. NetLogo 7.0.4 is needed only for the NetLogo engine and for models the native engine can't run.</p>
+
+<div class="table-scroll"><table><caption>What NetLogo 7.0.4 does, and what Logos adds. A dash means the row describes only Logos.</caption><thead><tr><th scope="col">What you do</th><th scope="col">In NetLogo 7.0.4</th><th scope="col">In Logos</th></tr></thead><tbody>
+<tr><th scope="row">Open your <code>.nlogox</code> models</th><td>Native format</td><td>Opens them, with Interface, Info and Code tabs</td></tr>
+<tr><th scope="row">Same results at the same seed</th><td>The reference</td><td>The project's rule: bit for bit. Measured: <a href="equality.html">24 of 24 conformance models</a></td></tr>
+<tr><th scope="row">Run without Java</th><td>--</td><td>Native engine in Rust</td></tr>
+<tr><th scope="row">3D view of a 2D model</th><td>--</td><td>Network floors, conversation points, player bar, compare two runs</td></tr>
+<tr><th scope="row">Run recorder</th><td>--</td><td>The app's Record button, or <code>logos record</code>, to GIF or MP4</td></tr>
+<tr><th scope="row">Web page export</th><td>--</td><td>One offline HTML page for supported models</td></tr>
+<tr><th scope="row">Notebooks beside the model</th><td>--</td><td>Jupyter notebooks (<code>.ipynb</code>) in a Notebooks tab, with math in Markdown cells</td></tr>
+<tr><th scope="row">Open in NetLogo again</th><td>Same</td><td>Hints are comment lines NetLogo ignores; <code>logos export</code> writes a <code>.nlogox</code></td></tr>
+</tbody></table></div>
+
+<div class="grid">
+  <figure><img src="assets/run.gif" alt="Wolf Sheep Predation running in Logos: sheep, wolves and grass in the view" width="680" height="385" loading="lazy"><figcaption>Wolf Sheep Predation running.</figcaption></figure>
+  <figure><img src="assets/notebook.png" alt="A Jupyter notebook open in its own tab beside a model" width="1100" height="764" loading="lazy"><figcaption>A notebook beside the model.</figcaption></figure>
+  <figure><img src="assets/classroom-sweep.png" alt="A classroom one-factor sweep with a summary table and a chart of each run" width="1313" height="753" loading="lazy"><figcaption>A one-factor classroom sweep.</figcaption></figure>
+  <figure><img src="assets/experiment-results.png" alt="A finished BehaviorSpace experiment with its chart and table" width="1100" height="847" loading="lazy"><figcaption>Experiment results.</figcaption></figure>
+</div>
+
+    </div>
+  </main>
+  <footer class="site">
+    <div class="wrap cols">
+      <section aria-labelledby="f-license">
+        <h2 id="f-license">License</h2>
+        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+      </section>
+      <section aria-labelledby="f-problems">
+        <h2 id="f-problems">Report a problem</h2>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+      </section>
+      <section aria-labelledby="f-about">
+        <h2 id="f-about">About</h2>
+        <p>Logos Preview v0.1.0, released 2026-12-11. <a href="https://github.com/well-noted/Logos">Source on GitHub</a>. NetLogo is copyright Uri Wilensky and is distributed under the GNU General Public License. Logos is not affiliated with the NetLogo project or Northwestern University.</p>
+      </section>
+    </div>
+  </footer>
+</body>
+</html>

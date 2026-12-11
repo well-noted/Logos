@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ -- Logos</title>
+  <meta name="description" content="Common questions about Logos.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/logos-lockup-descriptor-on-dark.svg">
+          <img src="assets/logos-lockup-descriptor-on-light.svg" width="164" height="40" alt="Logos for agent-based modeling, home">
+        </picture>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="equality.html">Equality</a></li>
+        <li><a href="speed.html">Speed</a></li>
+        <li><a href="get-started.html">Get started</a></li>
+        <li><a href="platforms.html">Platforms and limits</a></li>
+        <li><a href="faq.html" aria-current="page">FAQ</a></li>
+        <li><a href="documents.html">Documents</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+
+<h1>FAQ</h1>
+<h2 id="netlogo">Will my model still open in NetLogo?</h2>
+<p>Yes. Logos hints are comment lines NetLogo 7.0.4 ignores, and <code>logos export</code> writes a <code>.nlogox</code> for NetLogo.</p>
+<h2 id="java">Do I need NetLogo or Java?</h2>
+<p>Not for models the native engine runs. For the rest, Logos runs NetLogo 7.0.4 through its bridge, and the Get NetLogo 7.0.4 button fetches its installer on a click.</p>
+<h2 id="label">How do I know whether the native engine runs my model?</h2>
+<p>Look at the engine label in the status bar, on the Project page or from <code>logos check</code>: Verified, Supported or NetLogo only. Before you publish results, run Compare engines in the app or <code>logos compare-engines</code>.</p>
+<h2 id="results">Does machine code or recording change my results?</h2>
+<p>No difference was found. In the 2026-12-01 sweep, 575 of 575 library models matched Logos's tree-walking engine in every tested mode, and 522 of 522 models that take a step matched with recording on. See <a href="equality.html#library">Equality</a>.</p>
+<h2 id="faster">Is Logos faster than NetLogo?</h2>
+<p>Usually. In the 2026-12-10 run, Logos finished sooner on 409 of 457 library models, within 5% of the time on 28, and later on 20; the median ratio was 0.57. See <a href="speed.html">Speed</a>.</p>
+<h2 id="seed">Can I set the random seed?</h2>
+<p>Yes. Put <code>random-seed 42</code> in <code>setup</code>, type <code>random-seed 42 setup</code> in the Command Center, or add <code>--seed 42</code> on the command line. A control in the run strip is planned. See <a href="equality.html#seeds">Random seeds</a>.</p>
+<h2 id="smartscreen">Why does Windows warn when I run the installer?</h2>
+<p>The installer is not signed, so SmartScreen warns the first time you run it. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+<h2 id="platforms">Does it run on Linux or macOS?</h2>
+<p>Linux has a prebuilt download for Ubuntu 26.04 and newer; other distributions build from source. macOS has an experimental, unsigned disk image for Apple silicon that nobody has tried on a Mac yet. Windows is the supported platform. See <a href="platforms.html">Platforms and limits</a>.</p>
+<h2 id="commercial">Can I use Logos commercially?</h2>
+<p>Leave out the models in <code>corpus/</code>: their license (CC BY-NC-SA 3.0) forbids commercial use, and nothing in Logos's programs reads them (only the conformance tests do). If the GPL doesn't suit your use, also leave out <code>bridge/</code> and use the native engine, which doesn't need it. See <a href="documents.html#license">License</a>.</p>
+<h2 id="affiliation">Is Logos part of NetLogo?</h2>
+<p>No. Logos is not affiliated with the NetLogo project or Northwestern University. The native engine is an independent reimplementation written for behavioral parity with NetLogo 7.0.4; its rules follow NetLogo's documentation and the behavior NetLogo 7.0.4 shows.</p>
+<h2 id="report">Where do I report a problem?</h2>
+<p>On the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+<h2 id="translations">Can I help with translations?</h2>
+<p>Yes. The app's other languages (Spanish, Simplified Chinese, Arabic, Hindi, Brazilian Portuguese, Russian, German, Swahili and Korean) and the Learn ABM units in them are machine drafts that no native speaker has reviewed yet. If you read one of these languages, open a <a href="https://github.com/well-noted/Logos/pulls">pull request</a> with the fixed text (how the catalogs work is in <a href="https://github.com/well-noted/Logos/blob/main/docs/i18n.md">docs/i18n.md</a> and <a href="https://github.com/well-noted/Logos/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>), or, if you would rather not edit files, list the wrong strings in an <a href="https://github.com/well-noted/Logos/issues">issue</a>.</p>
+<nav class="pager" aria-label="Next and previous pages"><a href="platforms.html">&larr; Platforms and limits</a><a href="documents.html">Documents &rarr;</a></nav>
+
+    </div>
+  </main>
+  <footer class="site">
+    <div class="wrap cols">
+      <section aria-labelledby="f-license">
+        <h2 id="f-license">License</h2>
+        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+      </section>
+      <section aria-labelledby="f-problems">
+        <h2 id="f-problems">Report a problem</h2>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+      </section>
+      <section aria-labelledby="f-about">
+        <h2 id="f-about">About</h2>
+        <p>Logos Preview v0.1.0, released 2026-12-11. <a href="https://github.com/well-noted/Logos">Source on GitHub</a>. NetLogo is copyright Uri Wilensky and is distributed under the GNU General Public License. Logos is not affiliated with the NetLogo project or Northwestern University.</p>
+      </section>
+    </div>
+  </footer>
+</body>
+</html>

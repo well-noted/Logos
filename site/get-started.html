@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get started -- Logos</title>
+  <meta name="description" content="Install Logos, open a NetLogo model, run it and record it.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/logos-lockup-descriptor-on-dark.svg">
+          <img src="assets/logos-lockup-descriptor-on-light.svg" width="164" height="40" alt="Logos for agent-based modeling, home">
+        </picture>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="equality.html">Equality</a></li>
+        <li><a href="speed.html">Speed</a></li>
+        <li><a href="get-started.html" aria-current="page">Get started</a></li>
+        <li><a href="platforms.html">Platforms and limits</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="documents.html">Documents</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+
+<h1>Get started in 5 minutes</h1>
+<p class="lede">Install, open, run, record.</p>
+
+<h2 id="install">1. Install</h2>
+<p><strong>Windows:</strong> run <a href="https://github.com/well-noted/Logos/releases/download/v0.1.0/Logos_0.1.0_x64-setup.exe"><code>Logos_0.1.0_x64-setup.exe</code></a>. Its SHA-256 is <code class="hash">aa28d7b3d9d75f5dacb4575c3156d663d5851ad96b168d7a958778518aedfa34</code>. The installer is not signed, so Windows SmartScreen warns the first time: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+<p><strong>Linux (Ubuntu 26.04 and newer) and macOS (Apple silicon, experimental):</strong> see <a href="platforms.html#platforms">Platforms and limits</a>. All files are on the <a href="https://github.com/well-noted/Logos/releases">releases page</a>.</p>
+
+<h2 id="open">2. Open a model</h2>
+<p>Start Logos and choose <strong>Browse the Models Library&hellip;</strong> on the Welcome page, or open your own <code>.nlogox</code> with <strong>File &gt; Open model&hellip;</strong> (<kbd>Ctrl</kbd>+<kbd>O</kbd>). The status bar shows the model's engine label: <strong>Verified</strong>, <strong>Supported</strong> or <strong>NetLogo only</strong> (<a href="platforms.html#coverage">what the labels mean</a>).</p>
+<div class="note"><p><strong>No NetLogo?</strong> Models the native engine runs don't need it. To add NetLogo 7.0.4, the <strong>Get NetLogo 7.0.4</strong> button (shown only while NetLogo isn't found) downloads NetLogo's own installer over https after a click, checks its pinned length and SHA-256, and leaves running it to a second click. Nothing downloads at startup, and NetLogo is not bundled.</p></div>
+<p>Have a NetLogo 6 <code>.nlogo</code> model? <code>logos convert FILE.nlogo</code> converts it to <code>.nlogox</code>.</p>
+
+<h2 id="run">3. Run it</h2>
+<p>Press <code>setup</code>, then <code>go</code>, as in NetLogo.</p>
+<figure><img src="assets/run.gif" alt="Wolf Sheep Predation running: sheep, wolves and grass in the view" width="680" height="385" loading="lazy"><figcaption>Wolf Sheep Predation running.</figcaption></figure>
+
+<h2 id="record">4. Record it</h2>
+<p>In the app, press the run strip's Record button, or choose <strong>Record the run&hellip;</strong> (<kbd>F7</kbd>) from the Run menu. From the command line:</p>
+<pre><code>logos record "Wolf Sheep Predation.nlogox" wolf-sheep.gif --steps 200 --seed 42
+logos record "Wolf Sheep Predation.nlogox" wolf-sheep.mp4 --steps 200 --seed 42</code></pre>
+<p>Then try one of the eight guided tours on the Welcome page.</p>
+<div class="grid">
+  <figure><img src="assets/welcome-dark.png" alt="The Welcome page in the dark look, with recent models and guided tours" width="1100" height="688" loading="lazy"><figcaption>The Welcome page, dark.</figcaption></figure>
+  <figure><img src="assets/welcome.png" alt="The Welcome page in the light look" width="1100" height="688" loading="lazy"><figcaption>The Welcome page, light.</figcaption></figure>
+</div>
+
+<h2 id="first-steps">First steps: from an example to a model of your own</h2>
+<ol>
+  <li><strong>Open an example.</strong> <strong>File &gt; Models Library&hellip;</strong>, or <strong>Browse the Models Library&hellip;</strong> on the Welcome page.</li>
+  <li><strong>Run it.</strong> Press <code>setup</code>, then <code>go</code>.</li>
+  <li><strong>Make your own copy.</strong> <strong>File &gt; Save Model As&hellip;</strong> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) into a folder of yours. A model opened from NetLogo's own library stays where NetLogo installed it, and Logos says to save a copy before you edit.</li>
+  <li><strong>Save and reopen.</strong> <strong>File &gt; Save</strong> (<kbd>Ctrl</kbd>+<kbd>S</kbd>); next time, <strong>File &gt; Open Recent</strong>.</li>
+  <li><strong>Keep going.</strong> The guided tours on the Welcome page walk through the app on the real interface. Students get the <a href="https://github.com/well-noted/Logos/blob/main/docs/learn-abm.md">Learn ABM</a> units (Student role: on the Welcome page, or <strong>Help &gt; Learn ABM</strong>).</li>
+</ol>
+<p>This site describes the tool. It does not teach modeling; the tours and Learn ABM do that.</p>
+
+<h2 id="tours">The eight guided tours</h2>
+<p>A tour opens the real tabs and panels, lights up the control each step is about, and lets you do the step for real; it works with AI off. Start one from the Welcome page or <strong>Help &gt; Walkthroughs</strong>. A tour you leave waits where you left it, and the last card can save a completion record for an instructor. Guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/walkthroughs.md">docs/walkthroughs.md</a>.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Tour file</th><th scope="col">Topic</th></tr></thead><tbody>
+<tr><th scope="row"><code>first-model</code></th><td>Run your first model</td></tr>
+<tr><th scope="row"><code>first-sweep</code></th><td>Your first sweep</td></tr>
+<tr><th scope="row"><code>experiments-in-depth</code></th><td>Experiments in depth</td></tr>
+<tr><th scope="row"><code>native-engine</code></th><td>The native engine and NetLogo</td></tr>
+<tr><th scope="row"><code>teach-assignment</code></th><td>Teach with an assignment</td></tr>
+<tr><th scope="row"><code>ai-in-logos</code></th><td>AI in Logos</td></tr>
+<tr><th scope="row"><code>assignment-tolerances</code></th><td>Building an assignment, with tolerances</td></tr>
+<tr><th scope="row"><code>paradigms-tournament</code></th><td>Decision rules and tournaments</td></tr>
+</tbody></table></div>
+
+<h2 id="library-models">The Models Library</h2>
+<p><strong>File &gt; Models Library&hellip;</strong>, or <strong>Browse the Models Library&hellip;</strong> on the Welcome page, opens a dialog with the library as a tree, a search box, and the chosen model's picture and description. It has two top folders.</p>
+<h3>Logos models</h3>
+<p>The models that come with Logos, always there. Opening one opens your own copy of its folder under Documents, so the shipped model stays as it is.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Category</th><th scope="col">Model</th><th scope="col">What it is</th></tr></thead><tbody>
+<tr><th scope="row">Archaeology</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/corded-ware">Corded Ware households and patrilines</a></td><td>Three ways a patriline can narrow, run against the same archaeological record</td></tr>
+<tr><th scope="row">Environment and climate</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/dustbowl-real-place">Dust Bowl on a real place: Morton County, Kansas</a></td><td>Farm families, drought and wind erosion on twelve miles of real Kansas land, with the county's soils, elevation, weather and census</td></tr>
+<tr><th scope="row">Environment and climate</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/heatwave-fires">Heatwave fires, 1941 and 2021</a></td><td>Fire spread on real ground under two summers' weather</td></tr>
+<tr><th scope="row">Socioecological systems</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/irrigation-game">Irrigation Game</a></td><td>A replication of Janssen and Baggio (2017)</td></tr>
+<tr><th scope="row">Computer science</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/cap-theorem">The CAP theorem</a></td><td>What a network cut costs</td></tr>
+<tr><th scope="row">Computer science</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/paxos">Paxos</a></td><td>How a majority agrees</td></tr>
+<tr><th scope="row">Computer science</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/raft">Raft</a></td><td>How a leader is elected</td></tr>
+<tr><th scope="row">Teaching</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/learn-abm">Learn ABM</a></td><td>A course's first unit</td></tr>
+<tr><th scope="row">Teaching</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/classroom">Wolf Sheep Predation (classroom)</a></td><td>A worked classroom assignment</td></tr>
+</tbody></table></div>
+<p>The folder also has categories for Memetics, Economics, Ecology and Networks. Each model's folder has the model, a license, an Info tab with its sources, and, beside every data file, a dictionary that says where the file came from and under what terms.</p>
+<p>Licenses differ by model, and each folder's <code>LICENSE.md</code> says which; <a href="https://github.com/well-noted/Logos/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a> lists them. Some models use data about land and people. Their Info tabs say where the data came from and how to credit it, and each data file's dictionary records its source.</p>
+<h3>NetLogo Models Library</h3>
+<p>Read from your NetLogo 7.0.4 install, with nothing copied. Without NetLogo, a note in its place says how to install it or point Logos at an install.</p>
+
+<h2 id="source">Build from source</h2>
+<p>Needs Rust (stable, 1.97 or later), Node.js 22 or later and, for the NetLogo engine, a JDK 17 or later. On Windows, Rust also needs Visual Studio Build Tools 2022 with the "Desktop development with C++" workload. To use NetLogo, build the bridge first (<code>cd bridge</code>, then <code>.\gradlew.bat jar</code>, with NetLogo 7.0.4 installed); the native engine alone does not need it.</p>
+<p>Linux and macOS builds, tests, and how to contribute: <a href="https://github.com/well-noted/Logos/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>. Where things are: <a href="https://github.com/well-noted/Logos/blob/main/docs/repo-layout.md">docs/repo-layout.md</a>.</p>
+<pre><code>git clone https://github.com/well-noted/Logos.git
+cd Logos
+
+cd app
+npm ci
+npm run build
+cd ..
+
+cargo run -p logos-app --release
+cargo build -p logos-cli --release</code></pre>
+<nav class="pager" aria-label="Next and previous pages"><a href="speed.html">&larr; Speed</a><a href="platforms.html">Platforms and limits &rarr;</a></nav>
+
+    </div>
+  </main>
+  <footer class="site">
+    <div class="wrap cols">
+      <section aria-labelledby="f-license">
+        <h2 id="f-license">License</h2>
+        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+      </section>
+      <section aria-labelledby="f-problems">
+        <h2 id="f-problems">Report a problem</h2>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+      </section>
+      <section aria-labelledby="f-about">
+        <h2 id="f-about">About</h2>
+        <p>Logos Preview v0.1.0, released 2026-12-11. <a href="https://github.com/well-noted/Logos">Source on GitHub</a>. NetLogo is copyright Uri Wilensky and is distributed under the GNU General Public License. Logos is not affiliated with the NetLogo project or Northwestern University.</p>
+      </section>
+    </div>
+  </footer>
+</body>
+</html>

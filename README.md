@@ -553,7 +553,7 @@ logos landscape export MODEL OUT_DIR --steps 100 --vars a,b,c --seed 42
 - <kbd>File</kbd> &gt; <kbd>Export series as web page…</kbd> puts several models in one page.
 - Runs in Safari 16.4, Chrome 80, Firefox 113 or later.
 
-[Try an exported model in your browser](https://well-noted.github.io/Logos/preview/): Wolf Sheep Predation as one exported page, running live. [CONFIRM: the Pages URL is expected from the repository name and is checked after the first deploy.]
+[Try an exported model in your browser](https://well-noted.github.io/Logos/preview/): Wolf Sheep Predation as one exported page, running live.
 
 ```
 logos export-page "Wolf Sheep Predation.nlogox" --out wolf-sheep.html --title "Wolf Sheep Predation"

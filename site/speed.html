@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speed -- Logos</title>
+  <meta name="description" content="Logos against NetLogo 7.0.4 on 457 library models: faster on 409, within 5% on 28, slower on 20; median ratio 0.57.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/logos-lockup-descriptor-on-dark.svg">
+          <img src="assets/logos-lockup-descriptor-on-light.svg" width="164" height="40" alt="Logos for agent-based modeling, home">
+        </picture>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="equality.html">Equality</a></li>
+        <li><a href="speed.html" aria-current="page">Speed</a></li>
+        <li><a href="get-started.html">Get started</a></li>
+        <li><a href="platforms.html">Platforms and limits</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="documents.html">Documents</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+
+<h1>Your Experiments, Faster</h1>
+<p class="lede">457 library models timed on both engines: Logos finished sooner on 409 and within 5% of the time on 28. Machine code was on for these runs.</p>
+
+<ul class="facts" aria-label="Speed at a glance">
+  <li>409 faster</li>
+  <li>28 within 5%</li>
+  <li>20 slower</li>
+  <li>Median ratio 0.57</li>
+</ul>
+
+<p>The ratio is Logos run time divided by NetLogo 7.0.4 run time, for the same steps of the same model on the same node. <strong>Below 1.00 means Logos finished sooner.</strong> The median ratio is 0.57.</p>
+<p>The 20 models below are evenly spaced through the ranking by ratio, fastest and slowest included, among the 285 models whose numbers matched NetLogo's in the <a href="equality.html#library">equality sweep</a>, that ran at least 0.1 seconds on NetLogo, and whose two run times differ by at least 0.1 seconds. Models whose times differ by less are left out: a difference that small isn't something anyone would feel, so it doesn't say how fast Logos is.</p>
+
+<h2 id="models">20 representative models</h2>
+<div class="table-scroll"><table class="speed"><thead><tr><th scope="col">Model</th><th scope="col" class="num">NetLogo (s)</th><th scope="col" class="num">Logos (s)</th><th scope="col" class="num">Ratio</th><th scope="col" class="num">Logos - NetLogo (s)</th><th scope="col">Run</th></tr></thead><tbody>
+<tr><th scope="row">Geometron Top-Down</th><td class="num">51.23</td><td class="num">1.59</td><td class="num"><strong>0.03</strong> <span class="ok">1.25 or less</span></td><td class="num">-49.64</td><td>long</td></tr>
+<tr><th scope="row">Pendulum</th><td class="num">0.13</td><td class="num">0.02</td><td class="num"><strong>0.13</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.12</td><td>short</td></tr>
+<tr><th scope="row">DLA Alternate Linear</th><td class="num">0.27</td><td class="num">0.06</td><td class="num"><strong>0.23</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.20</td><td>short</td></tr>
+<tr><th scope="row">Reactor Top Down</th><td class="num">6.40</td><td class="num">2.01</td><td class="num"><strong>0.31</strong> <span class="ok">1.25 or less</span></td><td class="num">-4.39</td><td>long</td></tr>
+<tr><th scope="row">Model Interactions Example</th><td class="num">5.48</td><td class="num">2.01</td><td class="num"><strong>0.37</strong> <span class="ok">1.25 or less</span></td><td class="num">-3.47</td><td>long</td></tr>
+<tr><th scope="row">Habitat Preference Behavior</th><td class="num">0.95</td><td class="num">0.39</td><td class="num"><strong>0.41</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.56</td><td>medium</td></tr>
+<tr><th scope="row">Bug Hunt Environmental Changes</th><td class="num">1.29</td><td class="num">0.58</td><td class="num"><strong>0.45</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.71</td><td>medium</td></tr>
+<tr><th scope="row">DLA Simple Extension 3</th><td class="num">0.33</td><td class="num">0.16</td><td class="num"><strong>0.48</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.17</td><td>short</td></tr>
+<tr><th scope="row">Urban Suite - Positive Feedback</th><td class="num">1.66</td><td class="num">0.86</td><td class="num"><strong>0.51</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.81</td><td>medium</td></tr>
+<tr><th scope="row">Volume Temperature</th><td class="num">1.37</td><td class="num">0.72</td><td class="num"><strong>0.53</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.65</td><td>medium</td></tr>
+<tr><th scope="row">Urban Suite - Tijuana Bordertowns</th><td class="num">3.57</td><td class="num">2.00</td><td class="num"><strong>0.56</strong> <span class="ok">1.25 or less</span></td><td class="num">-1.58</td><td>long</td></tr>
+<tr><th scope="row">Random Basic</th><td class="num">0.45</td><td class="num">0.26</td><td class="num"><strong>0.58</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.19</td><td>short</td></tr>
+<tr><th scope="row">Red Queen</th><td class="num">2.28</td><td class="num">1.40</td><td class="num"><strong>0.61</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.88</td><td>long</td></tr>
+<tr><th scope="row">El Farol Extension 1</th><td class="num">3.13</td><td class="num">2.02</td><td class="num"><strong>0.64</strong> <span class="ok">1.25 or less</span></td><td class="num">-1.11</td><td>long</td></tr>
+<tr><th scope="row">Molecular Dynamics Lennard-Jones</th><td class="num">2.98</td><td class="num">2.00</td><td class="num"><strong>0.67</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.98</td><td>long</td></tr>
+<tr><th scope="row">State Machine Example</th><td class="num">1.19</td><td class="num">0.83</td><td class="num"><strong>0.69</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.36</td><td>medium</td></tr>
+<tr><th scope="row">Ants Simple</th><td class="num">2.72</td><td class="num">2.00</td><td class="num"><strong>0.74</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.72</td><td>long</td></tr>
+<tr><th scope="row">Slime Mold Network</th><td class="num">2.54</td><td class="num">2.00</td><td class="num"><strong>0.79</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.53</td><td>long</td></tr>
+<tr><th scope="row">Connected Chemistry Reversible Reaction</th><td class="num">2.26</td><td class="num">2.00</td><td class="num"><strong>0.88</strong> <span class="ok">1.25 or less</span></td><td class="num">-0.27</td><td>long</td></tr>
+<tr><th scope="row">Intersecting Lines Example</th><td class="num">0.30</td><td class="num">0.51</td><td class="num"><strong>1.71</strong> <span class="over">over 1.25</span></td><td class="num">+0.21</td><td>short</td></tr>
+</tbody></table></div>
+<p class="small">Measured 2026-12-09 and 2026-12-10, with machine code on, on exclusive research-cluster nodes (AMD EPYC 7713), one model at a time on each engine. Each model's go button was pressed as many times as Logos managed in 2 seconds (at most 10,000), the same number on both engines; each time is the median of 3 timed runs after an untimed one. Run length by NetLogo time: short under 0.5 s, medium under 2 s, long from 2 s. The library's other 118 models are not compared: 22 HubNet activities that wait for clients, 40 with no go button, 15 that stopped on an error or the time limit, and 41 that NetLogo did not time.</p>
+
+<h2 id="target">The target</h2>
+<p><strong>The target is a ratio of 1.25 or less for every model.</strong> In this run, 7 of the 457 were over it. In 4 of them, the whole timed run -- up to 10,000 steps -- ends within 0.1 second of NetLogo's, and in under 0.16 seconds on either engine: too small to notice, since 0.1 second is about the limit below which a response feels instant (<a href="https://www.nngroup.com/articles/response-times-3-important-limits/">Nielsen 1993</a>). The other 3 take 0.21 to 0.49 seconds longer on Logos.</p>
+
+<h2 id="notes">What affects speed</h2>
+<ul>
+  <li>Procedures that run often compile to machine code once a body has run 32 times; short runs spend relatively more of their time before that happens.</li>
+  <li>Native BehaviorSpace runs can spread across threads (<code>parallel = exact</code> or <code>fast</code>).</li>
+  <li>GPU diffusion is experimental and its speed has not been measured, so no speed is claimed for it.</li>
+  <li>Speed work never changes results: every fast path is checked against the tree-walking engine (<a href="equality.html#library">Equality</a>).</li>
+</ul>
+<nav class="pager" aria-label="Next and previous pages"><a href="equality.html">&larr; Equality</a><a href="get-started.html">Get started &rarr;</a></nav>
+
+    </div>
+  </main>
+  <footer class="site">
+    <div class="wrap cols">
+      <section aria-labelledby="f-license">
+        <h2 id="f-license">License</h2>
+        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+      </section>
+      <section aria-labelledby="f-problems">
+        <h2 id="f-problems">Report a problem</h2>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+      </section>
+      <section aria-labelledby="f-about">
+        <h2 id="f-about">About</h2>
+        <p>Logos Preview v0.1.0, released 2026-12-11. <a href="https://github.com/well-noted/Logos">Source on GitHub</a>. NetLogo is copyright Uri Wilensky and is distributed under the GNU General Public License. Logos is not affiliated with the NetLogo project or Northwestern University.</p>
+      </section>
+    </div>
+  </footer>
+</body>
+</html>

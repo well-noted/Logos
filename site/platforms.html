@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Platforms and limits -- Logos</title>
+  <meta name="description" content="Supported platforms, native-engine coverage and known limits of Logos Preview v0.1.0.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/logos-lockup-descriptor-on-dark.svg">
+          <img src="assets/logos-lockup-descriptor-on-light.svg" width="164" height="40" alt="Logos for agent-based modeling, home">
+        </picture>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="equality.html">Equality</a></li>
+        <li><a href="speed.html">Speed</a></li>
+        <li><a href="get-started.html">Get started</a></li>
+        <li><a href="platforms.html" aria-current="page">Platforms and limits</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="documents.html">Documents</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+
+<h1>Platforms and known limits</h1>
+<p class="lede">Windows is supported. Linux has a prebuilt download for Ubuntu 26.04 and newer. macOS has an experimental, unsigned disk image.</p>
+
+<h2 id="platforms">Platforms</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Platform</th><th scope="col">Status</th><th scope="col">How to get it</th></tr></thead><tbody>
+<tr><th scope="row">Windows (x86-64)</th><td><strong>Supported</strong></td><td>The installer from the <a href="https://github.com/well-noted/Logos/releases">releases page</a>; built and tested by <code>ci.yml</code> on <code>windows-latest</code> on every push and pull request.</td></tr>
+<tr><th scope="row">Linux (x86-64)</th><td>Prebuilt download</td><td><code>logos-0.1.0-linux-x86_64.tar.gz</code> from the <a href="https://github.com/well-noted/Logos/releases">releases page</a>, for <strong>Ubuntu 26.04 and newer</strong> (it is built against that system's C library). It needs <code>libwebkit2gtk-4.1-0</code> and <code>libgtk-3-0</code>. Unpack it and run <code>./install.sh</code> (no administrator rights; <code>./install.sh --uninstall</code> removes it). Checked on Ubuntu 26.04: install, the <code>logos</code> command, a model run, launch under a virtual display, uninstall. The library equality sweep runs on Linux. <strong>Other distributions: build from source</strong> (<a href="https://github.com/well-noted/Logos/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>).</td></tr>
+<tr><th scope="row">macOS (Apple silicon)</th><td>Experimental</td><td><code>Logos_0.1.0_aarch64.dmg</code> from the <a href="https://github.com/well-noted/Logos/releases">releases page</a>. It is <strong>unsigned and not notarized</strong>, so macOS blocks it the first time: open System Settings, Privacy &amp; Security, and click "Open Anyway" (or run <code>xattr -dr com.apple.quarantine /Applications/Logos.app</code>). Built and checked by an automated Apple-silicon runner only; nobody has tried it on a Mac yet. Intel Macs: <a href="https://github.com/well-noted/Logos/blob/main/CONTRIBUTING.md#macos">build it yourself</a>.</td></tr>
+<tr><th scope="row">Browser</th><td>Exported web pages</td><td>Safari 16.4, Chrome 80, Firefox 113 or later</td></tr>
+</tbody></table></div>
+<details><summary>What has and has not been checked on macOS</summary>
+<ul>
+  <li><strong>Checked (by a GitHub-hosted Apple-silicon runner):</strong> the app and the <code>logos</code> command build; the disk image mounts and holds the bridge jar, the models and the licenses; the ad-hoc signature verifies; the app's libraries are all system ones; <code>logos --version</code> runs from the image.</li>
+  <li><strong>Not checked:</strong> that a person has opened the app on a Mac, double-clicked a <code>.lga</code> file, or seen a model drawn.</li>
+  <li><strong>Not checked:</strong> no comparison with NetLogo has been run on a Mac.</li>
+  <li><strong>Not checked:</strong> machine code on Apple silicon. The code generator is in the source, and it is off by default on macOS until it has been checked on a Mac.</li>
+  <li><strong>Not measured:</strong> speed on a Mac.</li>
+  <li><strong>Not built:</strong> Intel Macs.</li>
+</ul>
+</details>
+
+<h2 id="coverage">Native-engine coverage and fallback</h2>
+<p><strong>Logos labels each model by whether its native engine can run it. Anything that engine can't run falls back to NetLogo 7.0.4.</strong></p>
+<ul>
+  <li><strong>Verified:</strong> a conformance model, unchanged since its run was recorded from NetLogo 7.0.4.</li>
+  <li><strong>Supported:</strong> the native engine has every primitive and extension the model uses.</li>
+  <li><strong>NetLogo only:</strong> the model needs something the native engine lacks, so it runs on NetLogo 7.0.4.</li>
+  <li>The label shows in the status bar, on the Project page, and from <code>logos check</code>.</li>
+  <li>If a run reaches something the native engine lacks, Logos says so and offers to reopen the model on NetLogo 7.0.4.</li>
+  <li>Test your own model with Compare engines in the app or <code>logos compare-engines</code> before you publish (<a href="equality.html#your-model">how</a>).</li>
+</ul>
+<div class="table-scroll"><table><thead><tr><th scope="col">Models Library, native engine</th><th scope="col" class="num">2026-10-30 (PC)</th><th scope="col" class="num">2026-12-01 (cluster)</th></tr></thead><tbody>
+<tr><th scope="row">Models in NetLogo 7.0.4's Models Library</th><td class="num">575</td><td class="num">575</td></tr>
+<tr><th scope="row">Run</th><td class="num">515</td><td class="num">516</td></tr>
+<tr><th scope="row">Run setup only (no go button)</th><td class="num">44</td><td class="num">40</td></tr>
+<tr><th scope="row">Error</th><td class="num">10</td><td class="num">14 (11 are the cluster's missing R and numpy)</td></tr>
+<tr><th scope="row">Time limit</th><td class="num">5</td><td class="num">5</td></tr>
+<tr><th scope="row">Unsupported</th><td class="num">1</td><td class="num">0</td></tr>
+</tbody></table></div>
+<p class="small">Coverage means a model ran without an error within 60 seconds (setup plus up to 100 steps at seed 42). It does not say the numbers equal NetLogo's; <a href="equality.html">Equality</a> covers that. Labels: Verified 23, Supported 552, NetLogo only 0. Per model: <a href="https://github.com/well-noted/Logos/blob/main/docs/native-coverage.md">docs/native-coverage.md</a>.</p>
+
+<h2 id="limits">Known limits</h2>
+<div class="note"><p><strong>This preview makes no stability promise:</strong> features, file formats and protocols may change between versions.</p></div>
+<ul>
+  <li><strong>Platforms:</strong> Windows is the supported release. Linux has a download for Ubuntu 26.04 and newer and otherwise builds from source; the Mac disk image is experimental and unsigned.</li>
+  <li><strong>NetLogo 7.0.4</strong> is needed for the NetLogo engine and for any model the native engine can't run. Logos finds it, or downloads its installer on a click.</li>
+  <li><strong>The installers are not signed</strong>, so SmartScreen warns on first run on Windows, and macOS blocks the disk image until you click "Open Anyway".</li>
+  <li><strong>Speed:</strong> 20 of the 457 library models timed took more than 5% longer than on NetLogo (<a href="speed.html">speed</a>).</li>
+  <li><strong>Library coverage:</strong> 14 models error (11 of them only because the test cluster had no R or numpy), 5 hit the time limit, and none is unsupported on the native engine.</li>
+  <li><strong><code>py</code> and <code>sr</code> need Python 3.12 and R installed.</strong> They run your own Python and R; Logos bundles neither. The notebook kernel also uses your Python and needs <code>jupyter_client</code> and <code>ipykernel</code> (without them a notebook still runs, in a simpler loop).</li>
+  <li><strong>Equality:</strong> in the library run, 485 of 575 models are identical in every number and every drawing pixel, 15 more have identical numbers and a known drawing quirk of only a few pixels, 72 cannot be compared, 2 differ in plot rows (two hardware-extension models), and 1 is not repeatable on NetLogo itself (<a href="equality.html">Equality</a>).</li>
+  <li><strong>GPU diffusion</strong> is experimental and off by default; its speed is not measured, and OpenGL on Linux was not tested (<a href="features.html#gpu">GPU diffusion</a>).</li>
+  <li><strong>Recording to MP4</strong> uses Windows' own encoder, so it needs Windows. Recordings made on NetLogo leave out view overlays.</li>
+  <li><strong>Web pages</strong> can't run HubNet, BehaviorSpace, file primitives, <code>user-*</code> or several extensions (<a href="features.html#export">the list</a>).</li>
+  <li><strong>Language-model recordings</strong> replay the recorded answers, on the native engine, on the build that made them (<a href="features.html#llm">details</a>).</li>
+  <li><strong>Keyboard:</strong> <kbd>Tab</kbd> walks every region in page order (menu bar, sidebar, tabs, toolbar, Interface widgets, bottom panel). There are no keys yet to jump from region to region.</li>
+  <li><strong>No seed control on the run strip</strong> yet; fix a seed with <code>random-seed</code> (<a href="equality.html#seeds">how</a>).</li>
+</ul>
+<nav class="pager" aria-label="Next and previous pages"><a href="get-started.html">&larr; Get started</a><a href="faq.html">FAQ &rarr;</a></nav>
+
+    </div>
+  </main>
+  <footer class="site">
+    <div class="wrap cols">
+      <section aria-labelledby="f-license">
+        <h2 id="f-license">License</h2>
+        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+      </section>
+      <section aria-labelledby="f-problems">
+        <h2 id="f-problems">Report a problem</h2>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+      </section>
+      <section aria-labelledby="f-about">
+        <h2 id="f-about">About</h2>
+        <p>Logos Preview v0.1.0, released 2026-12-11. <a href="https://github.com/well-noted/Logos">Source on GitHub</a>. NetLogo is copyright Uri Wilensky and is distributed under the GNU General Public License. Logos is not affiliated with the NetLogo project or Northwestern University.</p>
+      </section>
+    </div>
+  </footer>
+</body>
+</html>

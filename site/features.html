@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Features -- Logos</title>
+  <meta name="description" content="What Logos adds around a NetLogo model: recording, machine code, 3D, export, notebooks, teaching and more.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/logos-lockup-descriptor-on-dark.svg">
+          <img src="assets/logos-lockup-descriptor-on-light.svg" width="164" height="40" alt="Logos for agent-based modeling, home">
+        </picture>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html" aria-current="page">Features</a></li>
+        <li><a href="equality.html">Equality</a></li>
+        <li><a href="speed.html">Speed</a></li>
+        <li><a href="get-started.html">Get started</a></li>
+        <li><a href="platforms.html">Platforms and limits</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="documents.html">Documents</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+
+<h1>Features</h1>
+<p class="lede">Your NetLogo model stays a NetLogo model. These tools work around it.</p>
+
+<nav class="toc" aria-labelledby="toc-h">
+<h2 id="toc-h">On this page</h2>
+<ol>
+  <li><a href="#recorder">The run recorder</a></li>
+  <li><a href="#machine-code">Machine code and parallel runs</a></li>
+  <li><a href="#view3d">3D view, hover cards and run comparison</a></li>
+  <li><a href="#landscapes">Landscapes, networks and place models</a></li>
+  <li><a href="#citations">Data dictionaries and citations</a></li>
+  <li><a href="#export">Export to NetLogo and to one web page</a></li>
+  <li><a href="#notebooks">Notebooks and the Files pane</a></li>
+  <li><a href="#teaching">Teaching and guided tours</a></li>
+  <li><a href="#llm">Language-model calls, recorded and replayed</a></li>
+  <li><a href="#looks">Looks and widget colors</a></li>
+  <li><a href="#gpu">GPU diffusion</a></li>
+  <li><a href="#also">Also in the box</a></li>
+  <li><a href="#languages">Languages</a></li>
+  <li><a href="#cli">The command line</a></li>
+</ol>
+</nav>
+
+<h2 id="recorder">The run recorder</h2>
+<p><strong>One command turns a run into a GIF or an MP4.</strong></p>
+<ul>
+  <li><code>logos record MODEL OUT.gif</code> writes a GIF; a path ending in <code>.mp4</code> writes an MP4 at 25 frames a second.</li>
+  <li>It records on the native engine by default, or on NetLogo 7.0.4 with <code>--engine netlogo</code>.</li>
+  <li>Stop after <code>--steps N</code> or <code>--until REPORTER</code>; fix <code>--seed S</code>; set sliders with <code>--set VAR=VALUE</code>.</li>
+  <li>Capture on every display or every N ticks with <code>--every display|ticks=N</code>.</li>
+  <li>Cap size with <code>--max-frames N</code> (600 by default) and <code>--max-bytes N</code> (64 MiB by default).</li>
+  <li>In the app, the run strip has a Record button and the Run menu has <strong>Record the run&hellip;</strong> (<kbd>F7</kbd>). Both use the same recorder, on either engine.</li>
+  <li>Recording only reads the world and draws no random number, so a run gives the same numbers with and without it. All 522 library models that take a step kept identical worlds with the recorder on.</li>
+</ul>
+<details><summary>All <code>logos record</code> options</summary>
+<pre><code>logos record MODEL OUT.gif|OUT.mp4 [--steps N] [--until REPORTER] [--seed S]
+  [--set VAR=VALUE]... [--setup CMD] [--go CMD] [--every display|ticks=N]
+  [--scale S] [--fps F] [--max-frames N] [--max-bytes N] [--report REPORTER]...
+  [--engine native|netlogo]</code></pre>
+<ul>
+  <li>MP4 uses Windows' own H.264 encoder (Media Foundation).</li>
+  <li>On NetLogo, each frame is NetLogo's own drawing, and view overlays are left out.</li>
+  <li>Full guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/record-run.md">docs/record-run.md</a>.</li>
+</ul>
+</details>
+
+<h2 id="machine-code">Machine code and parallel runs</h2>
+<p><strong>Your NetLogo code, compiled to machine code while it runs.</strong></p>
+<ul>
+  <li>Procedures that run often are compiled to machine code on a thread of their own, once a body has run 32 times.</li>
+  <li>Machine code changes speed, not results: with it on, all 575 library models gave exactly the tree-walking engine's world (<a href="equality.html#library">Equality</a>).</li>
+  <li><strong>Parallel runs:</strong> native BehaviorSpace runs can spread across threads. In <code>exact</code> mode, all 24 conformance models gave the same world on 1 and on 8 threads; <code>fast</code> mode is checked by a statistical test against the recorded runs instead of bit for bit.</li>
+</ul>
+<div class="table-scroll"><table><thead><tr><th scope="col">Setting</th><th scope="col">Where</th><th scope="col">Values</th></tr></thead><tbody>
+<tr><th scope="row">Machine code</th><td>Settings &gt; Running models, or <code>[engine]</code></td><td><code>jit = false</code> to turn off</td></tr>
+<tr><th scope="row">Machine code</th><td>Command line / environment</td><td><code>--no-jit</code>, <code>LOGOS_JIT=0</code></td></tr>
+<tr><th scope="row">Parallel runs</th><td>Settings &gt; Running models, or <code>[engine]</code></td><td><code>parallel = off</code>, <code>exact</code>, <code>fast</code></td></tr>
+</tbody></table></div>
+<p>Machine code is on by default on x86-64 Windows and Linux, and off everywhere else, macOS included. Turning it off costs speed, not correctness.</p>
+
+<h2 id="view3d">3D view, hover cards and run comparison</h2>
+<p><strong>Explore a 2D NetLogo model in 3D, configured by comment lines NetLogo ignores.</strong></p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Hint line</th><th scope="col">What it gives you</th></tr></thead><tbody>
+<tr><th scope="row"><code>; @view3d-network</code>, <code>; @view3d-floor</code></th><td><strong>Network floors:</strong> one translucent floor per layer, nodes in the same place on each, links as arcs, up to 96 floors</td></tr>
+<tr><th scope="row"><code>; @view3d-points</code>, <code>; @view3d-marker</code>, <code>; @view3d-measure</code></th><td><strong>Meaning space:</strong> a bubble for each turn, meaning over time, speaker colors</td></tr>
+<tr><th scope="row"><code>; @view-hover</code></th><td><strong>Hover and tap cards</strong> on turtles and links in the 2D view and the Landscape tab; rows may not call the model's own procedures</td></tr>
+<tr><th scope="row"><code>; @widget-wrap "&lt;monitor name&gt;"</code></th><td><strong>Wrapping monitors</strong> for long values</td></tr>
+<tr><th scope="row"><code>; @view3d off</code></th><td>No 3D for this model, with "Show the patches anyway"</td></tr>
+</tbody></table></div>
+<div class="grid three">
+  <figure><img src="assets/dustbowl-3d.gif" alt="A landscape in 3D" width="480" height="360" loading="lazy"><figcaption>A landscape.</figcaption></figure>
+  <figure><img src="assets/conversation-3d.gif" alt="Meaning space in 3D" width="480" height="360" loading="lazy"><figcaption>Meaning space.</figcaption></figure>
+  <figure><img src="assets/multiplex-3d.gif" alt="Network floors in 3D" width="480" height="360" loading="lazy"><figcaption>Network floors.</figcaption></figure>
+</div>
+<ul>
+  <li><strong>The player bar:</strong> Compare two runs side by side, Keep this run, and Kept runs (<a href="https://github.com/well-noted/Logos/blob/main/docs/3d-player.md">docs/3d-player.md</a>).</li>
+  <li><strong>Info tab extras:</strong> an image titled <code>video:&lt;path&gt;</code> plays a video, and a contents block becomes a margin table of contents.</li>
+</ul>
+<p>Guides: <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-network.md">network floors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-points.md">meaning space</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view-hover.md">hover cards</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/widget-wrap.md">wrapping monitors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/3d-player.md">the 3D player</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/feature-labels.md">names on the map</a> and <a href="https://github.com/well-noted/Logos/blob/main/docs/view-overlays.md">view overlays</a>.</p>
+
+<h2 id="landscapes">Landscapes, networks and place models</h2>
+<p><strong>Shape terrain and water, work with multilayer networks, and build place models that also run in NetLogo 7.0.4.</strong></p>
+<ul>
+  <li><strong><code>landscape</code> primitives</strong> on the native engine, specified as data in <a href="https://github.com/well-noted/Logos/blob/main/landscape/primitives.toml">landscape/primitives.toml</a>: 55 primitive tables, 29 of them Rust functions in the landscape crate and 26 the native engine's own code for the settings and the world a model's folder holds. A test fails if the file and the crate's table disagree.</li>
+  <li><strong><code>multiplex</code> primitives</strong> on the native engine, specified in <a href="https://github.com/well-noted/Logos/blob/main/multiplex/primitives.toml">multiplex/primitives.toml</a> (39 primitive tables). <a href="https://github.com/well-noted/Logos/blob/main/docs/multilayer-networks.md">Working with multilayer networks</a> builds a small layered network, reads it, breaks it, and says where the extension stops.</li>
+  <li><strong><code>logos landscape export</code></strong> writes a landscape model's world as ASCII grids, GeoJSON (with <code>.prj</code>) and <code>world.json</code>, for QGIS and other tools.</li>
+  <li><strong>Place models:</strong> a new place model starts with a group of agents. A data page adds elevation and rain, with a rain monitor and plot; as the model runs, rain follows the series' years.</li>
+  <li><strong>Plain NetLogo underneath:</strong> place models read elevation and rain with plain NetLogo, so they run in NetLogo 7.0.4 and on the native engine.</li>
+  <li><strong>Find places by name</strong> from a bundled Natural Earth list that works offline, with city dots, names, and wheel zoom anchored under the pointer.</li>
+</ul>
+<figure><img src="assets/find-place.gif" alt="Typing Lisbon into the place search; the map jumps from North America to Lisbon and draws a box around it, over a street map with the coast and the Tagus" width="480" height="635" loading="lazy"><figcaption>Finding a place by name. The place list is bundled with the app, so nothing typed leaves the computer; the street map behind it is the one the app installs on first use.</figcaption></figure>
+<pre><code>logos landscape export MODEL OUT_DIR --steps 100 --vars a,b,c --seed 42</code></pre>
+
+<h2 id="citations">Data dictionaries and citations</h2>
+<p><strong>Document where your model's data came from, and make the model easy to cite.</strong></p>
+<ul>
+  <li>Each data file a model ships has a <code>.dictionary.toml</code> beside it recording source, columns, units and SHA-256.</li>
+  <li>Naming and acknowledgement rules for models that use sensitive data are kept in the project's own records.</li>
+  <li>Import references from BibTeX, RIS and CSL-JSON into the Info tab's References block.</li>
+  <li>Cite comments in the code become reference buttons, with warnings for missing and uncited keys.</li>
+  <li>Export the model's own citation from the Info tab's "How to cite" line (<a href="https://github.com/well-noted/Logos/blob/main/docs/citations.md">guide</a>).</li>
+</ul>
+<div class="table-scroll"><table><thead><tr><th scope="col">Format</th><th scope="col">Import</th><th scope="col">Export</th></tr></thead><tbody>
+<tr><th scope="row">BibTeX</th><td>yes</td><td>yes</td></tr>
+<tr><th scope="row">RIS</th><td>yes</td><td>yes</td></tr>
+<tr><th scope="row">CSL-JSON</th><td>yes</td><td>--</td></tr>
+<tr><th scope="row">CITATION.cff</th><td>--</td><td>yes</td></tr>
+</tbody></table></div>
+
+<h2 id="export">Export to NetLogo and to one web page</h2>
+<p><strong>Hand someone a <code>.nlogox</code>, or a single HTML file that runs your model in their browser.</strong></p>
+<ul>
+  <li><code>logos export MODEL OUT.nlogox</code> writes a <code>.nlogox</code> for NetLogo 7.0.4. It reports what it translated, carried or disabled before it writes anything; add <code>--dry-run</code> to see the report and write nothing. <code>logos import</code> restores the Logos features from an exported file.</li>
+  <li><kbd>File</kbd> &gt; <kbd>Export as web page&hellip;</kbd> writes one page that runs offline: interface, Info, code, plots, output and walkthroughs. The page carries the model's data files.</li>
+  <li><kbd>File</kbd> &gt; <kbd>Export series as web page&hellip;</kbd> puts several models in one page.</li>
+  <li>Runs in Safari 16.4, Chrome 80, Firefox 113 or later.</li>
+</ul>
+<p><a href="preview/">Try an exported model in your browser</a>: Wolf Sheep Predation as one exported page, running live.</p>
+<pre><code>logos export-page "Wolf Sheep Predation.nlogox" --out wolf-sheep.html --title "Wolf Sheep Predation"</code></pre>
+<p><strong>What can't run in an exported page:</strong> HubNet, BehaviorSpace, file primitives, <code>user-*</code> primitives, very deep recursion, and the extensions <code>gis</code>, <code>fetch</code>, <code>arduino</code>, <code>gogo</code>, <code>py</code>, <code>sr</code>, <code>vid</code>, <code>sound</code>, <code>llm</code> and <code>ls</code>. When a model's data files are not carried, the export warns and the page shows a banner. Guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/web-page-export.md">docs/web-page-export.md</a>.</p>
+
+<h2 id="notebooks">Notebooks and the Files pane</h2>
+<p><strong>Analysis next to the model, in the same window.</strong></p>
+<ul>
+  <li>A model's notebooks are standard <strong>Jupyter notebooks</strong> (<code>.ipynb</code> files) kept with the model, so any Jupyter tool can open them too.</li>
+  <li>A <strong>Notebooks</strong> tab sits beside Interface, Info, Code, Flowchart and 3D whenever the model's folder (or a folder two levels down, <code>analysis/</code> being the usual place) holds at least one <code>.ipynb</code> file. It lists each notebook with its name, first line, folder, size and last change.</li>
+  <li>Open a notebook in its own tab to edit it and run it with a Python kernel. The kernel is the Python on your computer, with <code>jupyter_client</code> and <code>ipykernel</code> installed.</li>
+  <li><kbd>File</kbd> &gt; <kbd>New notebook</kbd> makes an empty Python notebook beside the open model, in <code>analysis/</code> when the model has that folder.</li>
+  <li>Write inline and display math in Markdown cells; it is typeset as in the Info tab.</li>
+  <li>The <strong>Files</strong> pane shows the model's folder as a read-only tree, with text, image and video views, even for a folder that isn't a project.</li>
+</ul>
+<figure><img src="assets/notebook.png" alt="A notebook in Logos, dark scheme: a first-level heading, two smaller ones, a code cell, a plot of 40 running means closing in on 42, and printed results" width="1100" height="764" loading="lazy"><figcaption>A notebook in Logos, run in place. The data are made up: every number comes from a seeded random generator, and the notebook says so. Guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/notebooks-tab.md">docs/notebooks-tab.md</a>.</figcaption></figure>
+
+<h2 id="teaching">Teaching and guided tours</h2>
+<p class="tag"><span class="badge">Experimental</span></p>
+<p><strong>Students spend their time on the model, not on copying numbers.</strong></p>
+<ul>
+  <li><strong>One-factor sweeps:</strong> vary one slider with repetitions; get a summary table (mean, standard deviation, minimum, maximum) and a chart of each run with the mean.</li>
+  <li><strong>Instructor presets:</strong> mark the settings students shouldn't change. A student can unlock a setting after a warning, and the results say so at the top.</li>
+  <li><strong>Assignment packages:</strong> an instructor makes a <code>.lga</code>, a student returns a <code>.lgs</code>. A worked example on Wolf Sheep Predation is in <a href="https://github.com/well-noted/Logos/tree/main/examples/classroom">examples/classroom</a>.</li>
+  <li><strong>Guided tours</strong> walk through the real app step by step. Eight come with Logos, from "Run your first model" to "Decision rules and tournaments" (<a href="get-started.html#tours">the list</a>).</li>
+  <li><strong>Learn ABM</strong> is a course for students: seven units, each a built-in walkthrough whose last chapter is its assignment. They are working previews and still in development (<a href="https://github.com/well-noted/Logos/blob/main/docs/learn-abm.md">docs/learn-abm.md</a>).</li>
+</ul>
+<div class="grid">
+  <figure><img src="assets/classroom-sweep.png" alt="A one-factor sweep: summary table and a chart of each run with the mean" width="1313" height="753" loading="lazy"><figcaption>A one-factor sweep.</figcaption></figure>
+  <figure><img src="assets/classroom-preset.png" alt="An instructor preset with locked settings" width="1100" height="384" loading="lazy"><figcaption>A preset.</figcaption></figure>
+  <figure><img src="assets/classroom-assignment.png" alt="A classroom assignment package open in Logos" width="900" height="583" loading="lazy"><figcaption>An assignment.</figcaption></figure>
+  <figure><img src="assets/walkthrough-step.png" alt="A guided tour step pointing at part of the app" width="1100" height="688" loading="lazy"><figcaption>A guided tour step.</figcaption></figure>
+</div>
+<details><summary>How locked settings work</summary>
+<p>In an experiment made from a preset, a locked setting is grayed out with the reason. Clicking it asks first ("Locked by the assignment"); <strong>Enable anyway</strong> unlocks it and records when. From then on, the report, a notebook exported from the results and the results folder's <code>assignment.json</code> each list every unlocked setting and every value that differs from the assignment, beside the assignment's value. A setting changed outside the app without being unlocked stops <strong>Run</strong>, which names it, so a change can't go unrecorded. Locks that block outright are not available. Guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/classroom.md">docs/classroom.md</a>.</p>
+</details>
+
+<h2 id="llm">Language-model calls, recorded and replayed</h2>
+<p><strong>For generative agent-based modeling (GABM): record each language-model reply once, then replay the run with no network and no key.</strong></p>
+<p>In GABM, agents decide by asking a language model, so a run is slow, costs money, and won't repeat by itself. Logos records the calls, replays them, and packs them for sharing and reproducibility, so a study built on language-model agents can be checked and repeated by other researchers.</p>
+<ul>
+  <li><code>logos run EXPERIMENT --record-llm</code> records the calls an experiment makes.</li>
+  <li><code>--llm-cache</code> answers repeated requests; <code>--budget-tokens N</code> caps token use.</li>
+  <li><code>logos run --replay DIR</code> reruns from the recording.</li>
+  <li><code>logos replies export</code> and <code>logos replies import</code> move a study as one <code>logos-replies</code> file (a zip with a manifest, JSON lines and RO-Crate).</li>
+  <li>Agents can ask for a reply or for embeddings (which texts are nearest in meaning), through NetLogo's <code>llm:</code> extension on the native engine or a Python bridge that also runs in NetLogo 7.0.4 (<a href="https://github.com/well-noted/Logos/blob/main/docs/llm-embeddings.md">embeddings</a>).</li>
+</ul>
+<div class="table-scroll"><table><thead><tr><th scope="col">Step</th><th scope="col">Command</th></tr></thead><tbody>
+<tr><th scope="row">Record</th><td><code>logos run EXPERIMENT --record-llm --budget-tokens N</code></td></tr>
+<tr><th scope="row">Replay</th><td><code>logos run --replay DIR</code></td></tr>
+<tr><th scope="row">Share</th><td><code>logos replies export</code></td></tr>
+<tr><th scope="row">Bring in</th><td><code>logos replies import</code></td></tr>
+</tbody></table></div>
+<p>Tested end to end against a real hosted provider: games recorded with <code>logos run --record-llm</code> and packed with <code>logos replies export</code> were replayed with <code>logos replies import --unpack --replay</code>, with the network pointed at a dead port and no key, and gave the recorded results. Format: <a href="https://github.com/well-noted/Logos/blob/main/docs/replies-format.md">docs/replies-format.md</a>.</p>
+<details><summary>Limitations</summary>
+<ul><li><strong>Native engine only.</strong> NetLogo's own <code>llm:</code> extension was not part of the end-to-end test.</li><li><strong>Repeatability:</strong> if a later build changes the order in which agents are visited, the recording no longer matches. Replay then stops with an error ("Logos replay stopped: &hellip;") instead of giving inconsistent results.</li></ul>
+</details>
+
+<h2 id="looks">Looks and widget colors</h2>
+<p><strong>Classic or Modern, light or dark, or colors of your own.</strong></p>
+<ul>
+  <li><strong>Two looks</strong>, Classic and Modern, each with any theme.</li>
+  <li><strong>Five built-in themes:</strong> Light, Dark, Classic blue, High contrast light and High contrast dark. Or follow Windows' light or dark mode.</li>
+  <li><strong>Your own themes:</strong> start from a built-in theme and change any color. The editor says whether every text and control color meets the WCAG 2.2 AA contrast guideline; you can save either way. A theme exports as a file someone else can import.</li>
+  <li><strong>Widget colors:</strong> sliders, switches, choosers and input boxes can each be given a color of their own, so every wolf setting can be violet and every sheep setting orange. Logos stores each color as a comment line that NetLogo ignores (<a href="https://github.com/well-noted/Logos/blob/main/docs/widget-colors.md">docs/widget-colors.md</a>).</li>
+  <li><strong>Interface background:</strong> a model can keep its own background color, chosen on its Interface tab.</li>
+</ul>
+<div class="grid">
+  <figure><img src="assets/look-classic-dark.png" alt="Logos in the Classic look, dark" width="1000" height="672" loading="lazy"><figcaption>Classic, dark.</figcaption></figure>
+  <figure><img src="assets/look-classic-light.png" alt="Logos in the Classic look, light" width="1000" height="672" loading="lazy"><figcaption>Classic, light.</figcaption></figure>
+  <figure><img src="assets/look-modern-dark.png" alt="Logos in the Modern look, dark" width="1000" height="672" loading="lazy"><figcaption>Modern, dark.</figcaption></figure>
+  <figure><img src="assets/look-modern-light.png" alt="Logos in the Modern look, light" width="1000" height="672" loading="lazy"><figcaption>Modern, light.</figcaption></figure>
+</div>
+<div class="grid">
+  <figure><img src="assets/style-picker.png" alt="The style picker" width="633" height="189" loading="lazy"><figcaption>The style picker, in Settings &gt; Appearance.</figcaption></figure>
+  <figure><img src="assets/widget-colors.png" alt="The Dust Bowl model's Interface in a dark scheme, with its sliders, switches, choosers and input boxes in blue, brown, orange, teal and lime groups" width="1296" height="1069" loading="lazy"><figcaption>Widget colors in the Dust Bowl model: each group of settings has its own color.</figcaption></figure>
+</div>
+
+<h2 id="gpu">GPU diffusion</h2>
+<p class="tag"><span class="badge">Experimental</span> Off by default.</p>
+<ul>
+  <li><code>diffuse</code> and <code>diffuse4</code> can run on your graphics card when the setting <strong>Diffuse on the graphics card</strong> is on.</li>
+  <li>It is meant for worlds above about 10,000 patches. The Microsoft software renderer is refused.</li>
+  <li>Checked against the CPU on 12 graphics cards: on every one, the graphics card gave the CPU's exact numbers.</li>
+  <li>GPU speed has not been measured on this build.</li>
+</ul>
+<details><summary>The 12 graphics cards tested</summary>
+<div class="table-scroll"><table><thead><tr><th scope="col">Card</th><th scope="col">Where</th></tr></thead><tbody>
+<tr><th scope="row">A100-SXM4-80GB</th><td>Research cluster</td></tr>
+<tr><th scope="row">A30</th><td>Research cluster</td></tr>
+<tr><th scope="row">H100 80GB</th><td>Research cluster</td></tr>
+<tr><th scope="row">L40S</th><td>Research cluster</td></tr>
+<tr><th scope="row">GTX 1080 Ti</th><td>Research cluster</td></tr>
+<tr><th scope="row">RTX 2080 Ti</th><td>Research cluster</td></tr>
+<tr><th scope="row">V100 16GB</th><td>Research cluster</td></tr>
+<tr><th scope="row">A100-PCIE-40GB</th><td>Research cluster</td></tr>
+<tr><th scope="row">A40</th><td>Research cluster</td></tr>
+<tr><th scope="row">RTX A6000</th><td>Research cluster</td></tr>
+<tr><th scope="row">Intel Iris Xe</th><td>PC</td></tr>
+<tr><th scope="row">RTX 3050 Ti</th><td>PC</td></tr>
+</tbody></table></div><p>The ten cluster cards are NVIDIA; the cluster cards were also checked on five models' conformance snapshots (<a href="https://github.com/well-noted/Logos/blob/main/docs/gpu-diffusion.md">details</a>).</p><p><strong>OpenGL on Linux was not tested.</strong> The OpenGL adapter could not be opened on the cluster nodes, so the Linux results are from Vulkan.</p>
+</details>
+
+<h2 id="also">Also in the box</h2>
+<p><strong>Run experiments, turn code into a flowchart and back, review assistant edits, drive Logos from your own scripts, or follow a run from your phone.</strong></p>
+<ul>
+  <li><strong>Experiments:</strong> BehaviorSpace experiments with their results.</li>
+  <li><strong>Flowchart:</strong> generate a flowchart from a model's code, or turn a flowchart into code with <strong>Build code</strong>: breeds, variables, procedures, decisions, <code>setup</code> and <code>go</code>, with anything the chart doesn't say marked "TODO (fill in)". It is one edit, so Undo takes it back. The chart is redrawn from the code each time it opens, so the two stay tied.</li>
+  <li><strong>Local API, Python client and MCP server:</strong> drive Logos from your own scripts, notebooks and AI tools, through a local API, a Python client and a Model Context Protocol (MCP) server.</li>
+  <li><strong>Assistant:</strong> it proposes edits to the model, and you approve or reject each one.</li>
+  <li><strong>Mobile companion:</strong> follow a run from a phone.</li>
+</ul>
+<div class="grid">
+  <figure><img src="assets/flowchart.gif" alt="The Flowchart of Wolf Sheep Predation while the model runs" width="940" height="560" loading="lazy"><figcaption>The Flowchart.</figcaption></figure>
+  <figure><img src="assets/assistant-edit.png" alt="An assistant's proposed code change, with Approve and Reject buttons" width="380" height="842" loading="lazy"><figcaption>An assistant edit.</figcaption></figure>
+  <figure><img src="assets/companion.png" alt="The mobile companion following a run on a phone" width="409" height="735" loading="lazy"><figcaption>The mobile companion.</figcaption></figure>
+</div>
+<details><summary>Language models, publishing and ODD</summary>
+<p>The Windows installer and a build from source have the same features; there is no checkbox for these. (The installer's components page offers only the <code>logos</code> command, ticked, and adding it to the <code>PATH</code>, unticked.) Nothing is sent to a language-model server until a model calls <code>llm:</code> and you approve that server.</p><ul><li>Publishing a model for CoMSES (<code>logos publish</code>), and pushing that package to a new private GitHub repository with your own <code>gh</code> login.</li><li>NetLogo's <code>llm:</code> extension on the native engine; without it, such a model runs on NetLogo only.</li><li>ODD (Overview, Design concepts, and Details) model documentation as structured data in the app.</li></ul><p>Recording language-model calls from the native engine, and the call log in the app, are in every build. Map backgrounds are opt-in downloads, checked against fixed SHA-256 values. More: <a href="https://github.com/well-noted/Logos/blob/main/docs/installer.md">docs/installer.md</a>.</p>
+</details>
+
+<h2 id="languages">Languages</h2>
+<p>The app is also available in Spanish, Simplified Chinese, Arabic, Hindi, Brazilian Portuguese, Russian, German, Swahili and Korean, and so are the Learn ABM units. These are machine drafts that no native speaker has reviewed yet, and the language picker says so. If you read one of these languages, <a href="faq.html#translations">corrections are very welcome</a>.</p>
+
+<h2 id="cli">The command line</h2>
+<p><strong>Run experiments, record runs, compare engines and export models from the command line.</strong></p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Command</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead><tbody>
+<tr><th scope="row"><code>logos run</code></th><td>Runs an experiment; records or replays language-model calls</td><td><code>logos run EXPERIMENT --record-llm</code></td></tr>
+<tr><th scope="row"><code>logos check</code></th><td>Checks a model; prints the engine label</td><td><code>logos check MODEL</code></td></tr>
+<tr><th scope="row"><code>logos record</code></th><td>Records a run to GIF or MP4</td><td><code>logos record MODEL out.mp4 --seed 42</code></td></tr>
+<tr><th scope="row"><code>logos export</code></th><td>Exports to a NetLogo <code>.nlogox</code></td><td><code>logos export MODEL OUT.nlogox</code></td></tr>
+<tr><th scope="row"><code>logos import</code></th><td>Restores the Logos features of a model exported to NetLogo</td><td><code>logos import MODEL.nlogox</code></td></tr>
+<tr><th scope="row"><code>logos export-page</code></th><td>One offline web page</td><td><code>logos export-page MODEL --out PAGE.html --series</code></td></tr>
+<tr><th scope="row"><code>logos compare-engines</code></th><td>Same seeds on both engines, Kolmogorov-Smirnov test at 1%</td><td><code>logos compare-engines MODEL EXPERIMENT</code></td></tr>
+<tr><th scope="row"><code>logos convert</code></th><td>Converts a NetLogo 6 <code>.nlogo</code> model to <code>.nlogox</code></td><td><code>logos convert FILE.nlogo</code></td></tr>
+<tr><th scope="row"><code>logos landscape</code></th><td>Exports a landscape world</td><td><code>logos landscape export MODEL OUT_DIR --steps 100</code></td></tr>
+<tr><th scope="row"><code>logos replies</code></th><td>Exports or imports recorded replies</td><td><code>logos replies export</code></td></tr>
+<tr><th scope="row"><code>logos project init</code></th><td>Proposes <code>logos.toml</code> for a model's folder and writes it after you confirm</td><td><code>logos project init</code></td></tr>
+<tr><th scope="row"><code>logos serve</code></th><td>Serves the local API</td><td><code>logos serve</code></td></tr>
+<tr><th scope="row"><code>logos mcp</code></th><td>Runs the MCP server</td><td><code>logos mcp</code></td></tr>
+<tr><th scope="row"><code>logos lsp</code></th><td>Runs the language server for editors on standard input and output</td><td><code>logos lsp</code></td></tr>
+<tr><th scope="row"><code>logos secrets</code></th><td>Keeps API keys and other values outside project files, in the operating system's credential store</td><td><code>logos secrets</code></td></tr>
+</tbody></table></div>
+<nav class="pager" aria-label="Next and previous pages"><a href="index.html">&larr; Home</a><a href="equality.html">Equality &rarr;</a></nav>
+
+    </div>
+  </main>
+  <footer class="site">
+    <div class="wrap cols">
+      <section aria-labelledby="f-license">
+        <h2 id="f-license">License</h2>
+        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+      </section>
+      <section aria-labelledby="f-problems">
+        <h2 id="f-problems">Report a problem</h2>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+      </section>
+      <section aria-labelledby="f-about">
+        <h2 id="f-about">About</h2>
+        <p>Logos Preview v0.1.0, released 2026-12-11. <a href="https://github.com/well-noted/Logos">Source on GitHub</a>. NetLogo is copyright Uri Wilensky and is distributed under the GNU General Public License. Logos is not affiliated with the NetLogo project or Northwestern University.</p>
+      </section>
+    </div>
+  </footer>
+</body>
+</html>
