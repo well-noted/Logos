@@ -1,0 +1,432 @@
+;; fire-spread.nls: surface fire spread across terrain, in plain NetLogo (Logos fire-spread library).
+;;
+;; The Canadian Forest Fire Behavior Prediction (FBP) system's surface head, back and flank rates
+;; (Forestry Canada Fire Danger Group 1992, Information Report ST-X-3; Wotton, Alexander and Taylor
+;; 2009, Information Report GLC-X-10; Van Wagner 1987, Forestry Technical Report 35 for the fine-fuel
+;; moisture function), slope and wind combined by vector addition, an elliptical fire shape
+;; (Anderson 1983; Richards 1990), and minimum travel time on the grid (Finney 2002): the arrival
+;; time at a patch is the least time over paths of straight moves from patch to patch, found by
+;; Dijkstra's algorithm. It draws no random numbers.
+;;
+;; The method is fixed by docs/fire-spread-library.md and was checked against the published test
+;; cases of GLC-X-10 (the 15 surface cases of its Tables 4 and 5) and the 18 arrival-time grids of
+;; the fixtures in tests/fire_spread_fixtures, bit for bit. Every name starts `fire-spread-`.
+;;
+;; WHAT THE MODEL GIVES IT
+;;   patch variables, set by the model before fire-spread-setup:
+;;     fire-spread-elevation    the ground's height in m
+;;     fire-spread-fuel         an FBP fuel type, as text: "C-1" "C-2" "C-3" "C-4" "C-5" "C-7" "D-1"
+;;                              "S-1" "S-2" "S-3" "O-1a" "O-1b" "M-1" "M-2"; or "non-fuel" or "water",
+;;                              which fire can neither enter nor cross
+;;     fire-spread-conifer      percent conifer for "M-1" and "M-2" (ignored for the others)
+;;   fire-spread-set-weather rows
+;;     rows: a list of [start ffmc bui u v], one row for each stretch of time in which the weather
+;;     is constant. start is in minutes from the run's start (the first row 0, rows in order);
+;;     ffmc the Fine Fuel Moisture Code, bui the Buildup Index, u and v the 10 m wind blowing
+;;     toward the east and toward the north, in km/h (components, never a heading).
+;;   fire-spread-setup n-moves cell-size
+;;     n-moves 8, 16 or 32 (16 is the usual choice; more moves, less bias toward the grid's
+;;     directions); cell-size is the side of a patch in m. The world must not wrap.
+;;   fire-spread-ignite patch start
+;;     a fire that starts at the patch at time start (minutes). The patch must be able to burn.
+;;   fire-spread-run-until horizon
+;;     settles every patch whose arrival is before horizon, in order of (time, patch number);
+;;     calling it again continues where it stopped, and gives the same numbers as one call.
+;;   fire-spread-solve
+;;     fire-spread-run-until with no end: settles every patch the fire can reach.
+;;
+;; WHAT IT GIVES BACK
+;;   fire-spread-arrival         patch variable: minutes from the run's start, -1 if not (yet) reached
+;;   fire-spread-settled?        patch variable
+;;   fire-spread-source          patch variable: the number of the ignition that got there first
+;;   fire-spread-head-rate, fire-spread-back-rate, fire-spread-length-to-breadth,
+;;   fire-spread-wind-speed      patch reporters: the patch's rates in m/min, its length to breadth
+;;                               ratio and net effective wind speed (km/h) in weather row `s`
+;;                               (fire-spread-rates-in s must be called by the patch first)
+;;   fire-spread-rate-toward ux uy   patch reporter: the rate in m/min toward the unit direction
+;;                               (ux east, uy north), after fire-spread-rates-in
+;;
+;; RULES FIXED BY THE METHOD
+;;   Every `x ^ y` is exp (y * ln x), and exp and ln are NetLogo's; there is no sin, cos or atan.
+;;   A move is allowed only if every patch it crosses can burn, so a straight fuel break one patch
+;;   wide stops every move. A move under way when the weather changes finishes its remaining length
+;;   at the new weather's rate. Neighbors past the edge of the world count as the patch's own height
+;;   in the slope.
+
+globals [
+  fire-spread-moves fire-spread-heap fire-spread-weather fire-spread-ff-list fire-spread-cell-size
+  fire-spread-curing-factor fire-spread-curing-set? fire-spread-n-ignitions
+]
+
+patches-own [
+  fire-spread-elevation fire-spread-fuel fire-spread-conifer
+  fire-spread-zx fire-spread-zy fire-spread-burns? fire-spread-grass?
+  fire-spread-a fire-spread-b fire-spread-c fire-spread-q fire-spread-bui0 fire-spread-pc
+  fire-spread-index fire-spread-best fire-spread-source fire-spread-settled? fire-spread-arrival
+  fire-spread-seg fire-spread-ros fire-spread-bros fire-spread-lb fire-spread-hx fire-spread-hy
+  fire-spread-wsv
+]
+
+;; ---------------------------------------------------------------- fire weather and fuels
+
+;; f(F) of ST-X-3 eqs. 45 and 46 (FTR 35 eqs. 2b and 34)
+to-report fire-spread-ff-of [ ffmc ]
+  let m 147.2 * (101 - ffmc) / (59.5 + ffmc)
+  report 91.9 * exp (-0.1386 * m) * (1 + exp (5.31 * ln m) / 49300000)
+end
+
+;; GLC-X-10 eqs. 35a and 35b: the grass curing factor for a degree of curing c (percent)
+to-report fire-spread-curing-of [ c ]
+  report ifelse-value c < 58.8 [ 0.005 * (exp (0.061 * c) - 1) ] [ 0.176 + 0.02 * (c - 58.8) ]
+end
+
+;; [code a b c q bui0 conifer? grass? burns?], ST-X-3 p. 60 (M-1 and M-2 blend C-2 and D-1)
+to-report fire-spread-fuel-table
+  report [
+    ["C-1" 90 0.0649 4.5 0.90 72 false false true]
+    ["C-2" 110 0.0282 1.5 0.70 64 false false true]
+    ["C-3" 110 0.0444 3.0 0.75 62 false false true]
+    ["C-4" 110 0.0293 1.5 0.80 66 false false true]
+    ["C-5" 30 0.0697 4.0 0.80 56 false false true]
+    ["C-7" 45 0.0305 2.0 0.85 106 false false true]
+    ["D-1" 30 0.0232 1.6 0.90 32 false false true]
+    ["S-1" 75 0.0297 1.3 0.75 38 false false true]
+    ["S-2" 40 0.0438 1.7 0.75 63 false false true]
+    ["S-3" 55 0.0829 3.2 0.75 31 false false true]
+    ["O-1a" 190 0.0310 1.4 1.00 1 false true true]
+    ["O-1b" 250 0.0350 1.7 1.00 1 false true true]
+    ["M-1" 0 0 0 0.80 50 true false true]
+    ["M-2" 0 0 0 0.80 50 true false true]
+    ["non-fuel" 0 0 0 1 1 false false false]
+    ["water" 0 0 0 1 1 false false false]
+  ]
+end
+
+to-report fire-spread-f-wind [ w ]
+  report ifelse-value w > 40 [ 12 * (1 - exp (-0.0818 * (w - 28))) ] [ exp (0.05039 * w) ]
+end
+
+to-report fire-spread-rsi-of [ a b c isi ]
+  report a * exp (c * ln (1 - exp ((- b) * isi)))
+end
+
+to-report fire-spread-isf-of [ a b c rsf ]
+  let inner 1 - exp ((1 / c) * ln (rsf / a))
+  if inner < 0.01 [ report ln 0.01 / (0 - b) ]
+  report ln inner / (0 - b)
+end
+
+to-report fire-spread-wse-of [ isf ff ]
+  let wse1 ln (isf / (0.208 * ff)) / 0.05039
+  if wse1 <= 40 [ report wse1 ]
+  let top 0.999 * (2.496 * ff)
+  let i2 ifelse-value isf > top [ top ] [ isf ]
+  report 28 - ln (1 - i2 / (2.496 * ff)) / 0.0818
+end
+
+to-report fire-spread-be-of [ q b0 bui ]
+  if bui <= 0 [ report 1 ]
+  report exp (50 * ln q * (1 / bui - 1 / b0))
+end
+
+;; The patch's rate of spread at a given ISI: one fuel type, or M-1 and M-2 blended (ST-X-3 eqs. 27, 28).
+to-report fire-spread-rsi-patch [ isi ]
+  if fire-spread-grass? [
+    report fire-spread-rsi-of fire-spread-a fire-spread-b fire-spread-c isi * fire-spread-curing-factor
+  ]
+  if fire-spread-pc < 0 [ report fire-spread-rsi-of fire-spread-a fire-spread-b fire-spread-c isi ]
+  let dec ifelse-value fire-spread-fuel = "M-1" [ 1 ] [ 0.2 ]
+  report (fire-spread-pc / 100) * fire-spread-rsi-of 110 0.0282 1.5 isi
+    + dec * ((100 - fire-spread-pc) / 100) * fire-spread-rsi-of 30 0.0232 1.6 isi
+end
+
+;; ---------------------------------------------------------------- terrain
+
+;; Horn (1981) weighted differences, as logos-landscape computes them, with edge estimates on:
+;; a neighbor past the world's edge counts as the patch's own height.
+to fire-spread-gradient
+  ask patches [
+    let ec fire-spread-elevation
+    let a fire-spread-z-at -1 1 ec let b fire-spread-z-at 0 1 ec let c fire-spread-z-at 1 1 ec
+    let d fire-spread-z-at -1 0 ec let f fire-spread-z-at 1 0 ec
+    let g fire-spread-z-at -1 -1 ec let h fire-spread-z-at 0 -1 ec let i fire-spread-z-at 1 -1 ec
+    let eight 8 * fire-spread-cell-size
+    set fire-spread-zx ((c + 2 * f + i) - (a + 2 * d + g)) / eight
+    set fire-spread-zy ((a + 2 * b + c) - (g + 2 * h + i)) / eight
+  ]
+end
+
+to-report fire-spread-z-at [ ox oy ec ]
+  let p patch-at ox oy
+  report ifelse-value p = nobody [ ec ] [ [fire-spread-elevation] of p ]
+end
+
+;; ---------------------------------------------------------------- setup
+
+to fire-spread-set-weather [ rows ]
+  if empty? rows [ error "fire-spread-set-weather: give at least one row [start ffmc bui u v]" ]
+  if first first rows != 0 [ error "fire-spread-set-weather: the first row must start at minute 0" ]
+  set fire-spread-weather rows
+  set fire-spread-ff-list map [ r -> fire-spread-ff-of item 1 r ] rows
+  ;; `ask patches` shuffles the patches with the main generator: local randomness leaves it as it was
+  with-local-randomness [ ask patches [ set fire-spread-seg -1 ] ]
+end
+
+;; Reads each patch's fuel type, works out the slope, and clears the arrival times. Draws no
+;; random number: the patches are asked inside with-local-randomness.
+to fire-spread-setup [ n-moves cell-size ]
+  if not member? n-moves [8 16 32] [ error "fire-spread-setup: n-moves must be 8, 16 or 32" ]
+  if [patch-at 1 0] of patch max-pxcor min-pycor != nobody or [patch-at 0 1] of patch min-pxcor max-pycor != nobody
+  [ error "fire-spread-setup: the world must not wrap" ]
+  if cell-size <= 0 [ error "fire-spread-setup: cell-size must be positive" ]
+  set fire-spread-cell-size cell-size
+  set fire-spread-moves runresult (word "fire-spread-moves-" n-moves)
+  set fire-spread-heap []
+  set fire-spread-n-ignitions 0
+  if not is-list? fire-spread-weather [ error "fire-spread-setup: call fire-spread-set-weather first" ]
+  with-local-randomness [
+    let table fire-spread-fuel-table
+    ask patches [
+      let rows filter [ r -> first r = fire-spread-fuel ] table
+      if empty? rows [ error (word "fire-spread-setup: unknown fuel type " fire-spread-fuel " (patch " pxcor " " pycor ")") ]
+      let row first rows
+      set fire-spread-a item 1 row set fire-spread-b item 2 row set fire-spread-c item 3 row
+      set fire-spread-q item 4 row set fire-spread-bui0 item 5 row
+      set fire-spread-grass? item 7 row set fire-spread-burns? item 8 row
+      if fire-spread-grass? and fire-spread-curing-set? != true [ error "fire-spread-setup: call fire-spread-set-curing for grass fuel (O-1a, O-1b)" ]
+      set fire-spread-pc ifelse-value item 6 row [ fire-spread-conifer ] [ -1 ]
+      set fire-spread-index (max-pycor - pycor) * world-width + (pxcor - min-pxcor)
+      set fire-spread-best -1 set fire-spread-source 0 set fire-spread-settled? false
+      set fire-spread-arrival -1 set fire-spread-seg -1
+    ]
+    fire-spread-gradient
+  ]
+end
+
+;; Degree of curing (percent) of the grass types O-1a and O-1b; call before fire-spread-setup.
+to fire-spread-set-curing [ percent ]
+  set fire-spread-curing-factor fire-spread-curing-of percent
+  set fire-spread-curing-set? true
+end
+
+;; ---------------------------------------------------------------- the patch's rates
+
+;; Fills the patch's rates for weather row s. Patch context.
+to fire-spread-rates-in [ s ]
+  if fire-spread-seg = s [ stop ]
+  set fire-spread-seg s
+  let row item s fire-spread-weather
+  let ff item s fire-spread-ff-list
+  let u item 3 row let v item 4 row
+  let be fire-spread-be-of fire-spread-q fire-spread-bui0 item 2 row
+  let gnorm sqrt (fire-spread-zx * fire-spread-zx + fire-spread-zy * fire-spread-zy)
+  let wx u let wy v
+  if gnorm > 0 [
+    let gs 100 * gnorm
+    let sf ifelse-value gs >= 70 [ 10 ] [ exp (3.533 * exp (1.2 * ln (gs / 100))) ]
+    let isz 0.208 * ff
+    let isf 0
+    ifelse fire-spread-pc < 0 [
+      ifelse fire-spread-grass?
+        [ set isf fire-spread-isf-of (fire-spread-curing-factor * fire-spread-a) fire-spread-b fire-spread-c (fire-spread-rsi-patch isz * sf) ]
+        [ set isf fire-spread-isf-of fire-spread-a fire-spread-b fire-spread-c (fire-spread-rsi-of fire-spread-a fire-spread-b fire-spread-c isz * sf) ]
+    ] [
+      set isf (fire-spread-pc / 100) * fire-spread-isf-of 110 0.0282 1.5 (fire-spread-rsi-of 110 0.0282 1.5 isz * sf)
+            + (1 - fire-spread-pc / 100) * fire-spread-isf-of 30 0.0232 1.6 (fire-spread-rsi-of 30 0.0232 1.6 isz * sf)
+    ]
+    let wse fire-spread-wse-of isf ff
+    set wx u + (wse * fire-spread-zx) / gnorm
+    set wy v + (wse * fire-spread-zy) / gnorm
+  ]
+  let wsv sqrt (wx * wx + wy * wy)
+  let isi 0.208 * fire-spread-f-wind wsv * ff
+  set fire-spread-ros fire-spread-rsi-patch isi * be
+  ifelse wsv = 0 [
+    set fire-spread-bros fire-spread-ros set fire-spread-lb 1
+    set fire-spread-hx 0 set fire-spread-hy 0 set fire-spread-wsv 0
+  ] [
+    let bisi 0.208 * exp (-0.05039 * wsv) * ff
+    set fire-spread-bros fire-spread-rsi-patch bisi * be
+    ifelse fire-spread-grass?
+      [ set fire-spread-lb ifelse-value wsv >= 1 [ 1.1 * exp (0.464 * ln wsv) ] [ 1 ] ]
+      [ set fire-spread-lb 1 + 8.729 * exp (2.155 * ln (1 - exp (-0.030 * wsv))) ]
+    set fire-spread-hx wx / wsv set fire-spread-hy wy / wsv set fire-spread-wsv wsv
+  ]
+end
+
+to-report fire-spread-head-rate
+  report fire-spread-ros
+end
+to-report fire-spread-back-rate
+  report fire-spread-bros
+end
+to-report fire-spread-length-to-breadth
+  report fire-spread-lb
+end
+to-report fire-spread-wind-speed
+  report fire-spread-wsv
+end
+
+;; GLC-X-10 eq. 94 without trigonometry: the rate toward the unit direction (ux east, uy north) on
+;; the ellipse whose rear focus is the ignition point.
+to-report fire-spread-rate-toward [ ux uy ]
+  if fire-spread-wsv = 0 [ report fire-spread-ros ]
+  let p ux * fire-spread-hx + uy * fire-spread-hy
+  let q ux * fire-spread-hy - uy * fire-spread-hx
+  let k p * p + (q * q) * (fire-spread-lb * fire-spread-lb)
+  let cc (fire-spread-ros - fire-spread-bros) / 2
+  report (cc * p + sqrt ((cc * cc) * (p * p) + k * (fire-spread-ros * fire-spread-bros))) / k
+end
+
+;; ---------------------------------------------------------------- the travel-time core
+
+to-report fire-spread-seg-of [ t ]
+  let s 0
+  foreach range length fire-spread-weather [ i -> if t >= first item i fire-spread-weather [ set s i ] ]
+  report s
+end
+
+to-report fire-spread-seg-start [ s ]
+  report first item s fire-spread-weather
+end
+
+to-report fire-spread-last-seg? [ s ]
+  report s >= length fire-spread-weather - 1
+end
+
+to-report fire-spread-heap-less? [ x y ]
+  report (first x < first y) or (first x = first y and last x < last y)
+end
+
+to fire-spread-heap-push [ x ]
+  set fire-spread-heap lput x fire-spread-heap
+  let i length fire-spread-heap - 1
+  while [ i > 0 ] [
+    let par floor ((i - 1) / 2)
+    ifelse fire-spread-heap-less? item i fire-spread-heap item par fire-spread-heap [
+      let tmp item par fire-spread-heap
+      set fire-spread-heap replace-item par fire-spread-heap item i fire-spread-heap
+      set fire-spread-heap replace-item i fire-spread-heap tmp
+      set i par
+    ] [ set i 0 ]
+  ]
+end
+
+to-report fire-spread-heap-pop
+  let top first fire-spread-heap
+  let last-x last fire-spread-heap
+  set fire-spread-heap but-last fire-spread-heap
+  if not empty? fire-spread-heap [
+    set fire-spread-heap replace-item 0 fire-spread-heap last-x
+    let i 0 let n length fire-spread-heap let going true
+    while [ going ] [
+      let l 2 * i + 1 let r l + 1 let s i
+      if l < n and fire-spread-heap-less? item l fire-spread-heap item s fire-spread-heap [ set s l ]
+      if r < n and fire-spread-heap-less? item r fire-spread-heap item s fire-spread-heap [ set s r ]
+      ifelse s != i [
+        let tmp item s fire-spread-heap
+        set fire-spread-heap replace-item s fire-spread-heap item i fire-spread-heap
+        set fire-spread-heap replace-item i fire-spread-heap tmp
+        set i s
+      ] [ set going false ]
+    ]
+  ]
+  report top
+end
+
+to-report fire-spread-patch-of [ idx ]
+  report patch (min-pxcor + (idx mod world-width)) (max-pycor - floor (idx / world-width))
+end
+
+;; A fire that starts at patch p at time `start` (minutes).
+to fire-spread-ignite [ p start ]
+  if not [fire-spread-burns?] of p [ error "fire-spread-ignite: that patch cannot burn" ]
+  set fire-spread-n-ignitions fire-spread-n-ignitions + 1
+  let id fire-spread-n-ignitions
+  ;; asking patches uses the main generator, so the library asks inside local randomness
+  with-local-randomness [
+    ask p [
+      if fire-spread-best < 0 or start < fire-spread-best [
+        set fire-spread-best start set fire-spread-source id
+        fire-spread-heap-push (list start fire-spread-index)
+      ]
+    ]
+  ]
+end
+
+to fire-spread-solve
+  fire-spread-run-until 1.0E300
+end
+
+;; Settles every patch whose arrival is earlier than `horizon` (minutes), in (time, patch number) order.
+to fire-spread-run-until [ horizon ]
+  with-local-randomness [
+    while [ not empty? fire-spread-heap and first first fire-spread-heap < horizon ] [
+      let top fire-spread-heap-pop
+      let c fire-spread-patch-of last top
+      if not [fire-spread-settled?] of c [
+        ask c [
+          set fire-spread-settled? true set fire-spread-arrival first top
+          fire-spread-relax
+        ]
+      ]
+    ]
+  ]
+end
+
+;; Patch context: relaxes the moves leaving this settled patch at its arrival time.
+to fire-spread-relax
+  let t fire-spread-arrival
+  let me-source fire-spread-source
+  foreach fire-spread-moves [ mv ->
+    let target patch-at item 0 mv item 1 mv
+    if target != nobody and [fire-spread-burns? and not fire-spread-settled?] of target [
+      let cells map [ pt -> patch-at item 0 pt (- item 1 pt) ] item 6 mv
+      if not member? nobody cells and reduce and map [ cl -> [fire-spread-burns?] of cl ] cells [
+        let through fire-spread-arrival-through t mv cells
+        ask target [
+          if fire-spread-best < 0 or through < fire-spread-best [
+            set fire-spread-best through set fire-spread-source me-source
+            fire-spread-heap-push (list through fire-spread-index)
+          ]
+        ]
+      ]
+    ]
+  ]
+end
+
+;; The arrival by the move: a move under way when the weather changes finishes
+;; the rest of its length at the next row's rate.
+to-report fire-spread-arrival-through [ t mv cells ]
+  let s fire-spread-seg-of t
+  let now t let rest 1
+  while [ true ] [
+    let tau fire-spread-move-time mv cells s
+    if fire-spread-last-seg? s or now + rest * tau <= fire-spread-seg-start (s + 1) [ report now + rest * tau ]
+    set rest rest - (fire-spread-seg-start (s + 1) - now) / tau
+    set now fire-spread-seg-start (s + 1)
+    set s s + 1
+  ]
+end
+
+to-report fire-spread-move-time [ mv cells s ]
+  let parts item 6 mv
+  let ux item 3 mv let uy item 4 mv
+  let total 0
+  let idx 0
+  foreach cells [ cl ->
+    let w item 2 item idx parts
+    let term [ 1 / fire-spread-slowness-rate s ux uy ] of cl
+    if w != 1 [ set term w * term ]
+    set total ifelse-value idx = 0 [ term ] [ total + term ]
+    set idx idx + 1
+  ]
+  report (total / item 5 mv) * item 2 mv
+end
+
+to-report fire-spread-slowness-rate [ s ux uy ]
+  fire-spread-rates-in s
+  report fire-spread-rate-toward ux uy
+end
+
+;; @moves

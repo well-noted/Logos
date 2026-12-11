@@ -1,0 +1,74 @@
+/* "Add my own file" (AddFileDialog.tsx). Only the app's theme variables. Prefix: af-. A dialog on a desktop, a bottom sheet on a phone. */
+
+.af-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 80; }
+.af-dialog {
+  position: fixed; z-index: 81; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(660px, calc(100vw - 24px)); max-height: calc(100vh - 32px);
+  display: flex; flex-direction: column; background: var(--bg-panel); color: var(--text); border: 1px solid var(--control-border); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4); font-size: 13px; line-height: 1.45;
+}
+.af-dialog form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.af-dialog .afh { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px 8px; border-bottom: 1px solid var(--border); }
+.af-dialog .afh h2 { margin: 0; font-size: 16px; }
+.af-dialog .afh .sub { flex: 1; color: var(--text-muted); font-size: 12px; }
+.af-dialog .afx { border: 0; background: transparent; color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 8px; border-radius: 4px; }
+.af-dialog .afx:hover { background: var(--bg-hover); }
+.af-dialog .afb { padding: 12px 16px; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.af-dialog .aff { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border); }
+.af-dialog .aff .grow { flex: 1; min-width: 120px; }
+.af-dialog .grip { display: none; width: 36px; height: 4px; border-radius: 2px; background: var(--control-border); margin: 8px auto 0; }
+.af-dialog .muted { color: var(--text-muted); }
+.af-dialog .small { font-size: 12px; }
+.af-dialog .warnc { color: var(--warning); }
+.af-dialog .errc { color: var(--error); }
+.af-dialog .okc { color: var(--ok); }
+.af-dialog code { font-family: var(--mono, Consolas, monospace); font-size: 12px; background: var(--bg-hover); padding: 0 3px; border-radius: 3px; }
+
+/* the check card */
+.af-card { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; background: var(--bg); }
+.af-card.bad { border-color: var(--error); }
+.af-card .top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.af-card .nm { font-weight: 600; overflow-wrap: anywhere; }
+.af-card .lines { display: grid; grid-template-columns: 18px 1fr; gap: 3px 6px; margin-top: 6px; }
+.af-card .lines .g { text-align: center; font-weight: 600; }
+.af-card .refuse { display: grid; grid-template-columns: 18px 1fr; gap: 3px 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.af-card .refuse .g { text-align: center; font-weight: 700; color: var(--error); }
+.af-card .refuse .t { font-weight: 600; }
+.af-card .refuse .acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.af-choose { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+
+/* the fields */
+.af-fields { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; min-width: 0; }
+.af-fields[disabled] { opacity: .55; }
+.af-f { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.af-f > .lab { padding-top: 4px; font-weight: 500; }
+.af-f .help { grid-column: 2; }
+.af-f input[type="text"], .af-f select {
+  font: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--control-border); border-radius: 4px; padding: 4px 6px; width: 100%; min-width: 0;
+}
+.af-f input.yr { width: 120px; }
+.af-f .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.af-f .row select { width: auto; }
+.af-f .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.af-f .bad { border-color: var(--error); }
+.af-f .prob { margin-top: 3px; color: var(--error); font-size: 12px; }
+.af-dialog input:focus-visible, .af-dialog select:focus-visible, .af-dialog button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.af-dialog .ds-chip[role="radio"][aria-checked="true"] { background: var(--bg-selected); border-color: var(--focus); font-weight: 600; }
+.af-attest { border: 1px solid var(--control-border); border-radius: 6px; padding: 10px 12px; }
+.af-attest label.big { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+.af-attest input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
+.af-attest.bad { border-color: var(--error); }
+.af-site { display: grid; gap: 4px; }
+.af-site .opts { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.af-site label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.af-error { border: 1px solid var(--error); border-radius: 6px; padding: 8px 12px; }
+.af-error .t { font-weight: 600; }
+.af-gray { display: block; }
+
+@media (max-width: 760px) {
+  .af-dialog { top: auto; bottom: 0; left: 0; transform: none; width: 100vw; max-height: 92vh; border-radius: 14px 14px 0 0; }
+  .af-dialog .grip { display: block; }
+  .af-f { grid-template-columns: minmax(0, 1fr); }
+  .af-f .help { grid-column: 1; }
+  .af-dialog .aff .btn { flex: 1 1 40%; }
+  .af-f input[type="text"], .af-f select, .af-dialog .btn { min-height: 36px; }
+}

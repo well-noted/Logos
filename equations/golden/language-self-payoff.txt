@@ -1,0 +1,16 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: language-self-payoff
+# file: eq-memetics.nls
+# reporter: language-self-payoff
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0 | 0 => 0x3ff0000000000000
+1 | 0 => 0x0000000000000000
+0 | 1 => 0x0000000000000000
+0.5 | 0.5 => 0x3fd0000000000000
+0.25 | 0.75 => 0x3fc8000000000000
+0.1 | 0.2 => 0x3fe70a3d70a3d70b
+0.3 | 0.3 => 0x3fdf5c28f5c28f5b
+1 | 1 => 0x0000000000000000
+-0.5 | 0.5 => 0x3fe8000000000000
+1e-300 | 0.5 => 0x3fe0000000000000

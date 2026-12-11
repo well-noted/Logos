@@ -1,0 +1,74 @@
+description = "Hourly weather of the lytton window, 1941-04-01 to 1941-08-31 (UTC hours), driven by the daily record of ECCC station 1114745 (LYTTON 2) for claim H7c. Per local standard day (UTC - 8): ERA5's hourly temperature rescaled linearly to the station's minimum and maximum; ERA5's dewpoint capped at that temperature, relative humidity recomputed (Tetens over water, ECMWF IFS constants, capped at 100); the station's daily precipitation shared over the hours in proportion to ERA5's hourly rain that day (evenly if ERA5 had none); ERA5's wind unchanged. era5-lytton-1941-hourly.csv is the ERA5 file used."
+source = "Environment and Climate Change Canada daily climate records (MSC GeoMet API), with ERA5 hourly time series (Copernicus Climate Change Service)"
+format = "csv"
+crs = "a station point (temperature and rain) and ERA5's window mean (shape, dewpoint, wind)"
+units = "see columns"
+license = "ECCC Data Servers End-use Licence v2.1.1 (https://eccc-msc.github.io/open-data/licence/readme_en/), 'Data Source: Environment and Climate Change Canada'; and CC BY 4.0 for the ERA5 parts (Contains modified Copernicus Climate Change Service information)"
+error = "A station's day stands for the whole window. Days missing at the station keep ERA5's values: temperature on 1 days, precipitation on 1 days. The hourly shapes, humidity and wind are ERA5's, so this is not an independent weather series."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_station_weather.py"
+rows = 3672
+station = "1114745"
+days_missing_temperature = 1
+days_missing_precipitation = 1
+era5_input_sha256 = "98bdd7dc7602077c84fb975076056585f21d16212c9be3aef0517aef29d11638"
+output_sha256 = "1c4a5754f738bcbbc7c044919289cbaf4c71c384911cc1a133badc817473090e"
+
+[[derived.sources]]
+file = "eccc-daily/1114745-1941.json"
+url = "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=1114745&datetime=1941-04-01%2F1941-08-31&limit=500&sortby=LOCAL_DATE"
+retrieved = "2026-11-16T02:25:17+00:00"
+bytes = 146165
+sha256 = "c63b1a1a8868ef48e145a42bb278e0d475d3c3760cfdc57eb4687ee2215b3d01"
+
+[[column]]
+name = "time_utc"
+type = "datetime"
+description = "Hour, UTC (local standard time is UTC - 8)."
+
+[[column]]
+name = "temp_c"
+type = "number"
+unit = "degC"
+description = "Temperature, station-scaled."
+
+[[column]]
+name = "dewpoint_c"
+type = "number"
+unit = "degC"
+description = "ERA5 dewpoint, capped at temp_c."
+
+[[column]]
+name = "rh_pct"
+type = "number"
+unit = "%"
+description = "Relative humidity from temp_c and dewpoint_c."
+
+[[column]]
+name = "wind_u_kmh"
+type = "number"
+unit = "km/h"
+description = "ERA5 10 m wind, eastward."
+
+[[column]]
+name = "wind_v_kmh"
+type = "number"
+unit = "km/h"
+description = "ERA5 10 m wind, northward."
+
+[[column]]
+name = "wind_kmh"
+type = "number"
+unit = "km/h"
+description = "ERA5 10 m wind speed."
+
+[[column]]
+name = "precip_mm"
+type = "number"
+unit = "mm"
+description = "Station daily precipitation, shared over the hours."
+
+[sensitivity]
+class = "public"
+indigenous = false

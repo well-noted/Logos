@@ -1,0 +1,73 @@
+description = "The Lytton Creek fire's recorded origin (BCWS incident point). The record gives the date only, not the hour; the hour comes from other sources (to fetch)."
+source = "BC Wildfire Service, Fire Incident Locations - Historical (WHSE_LAND_AND_NATURAL_RESOURCE.PROT_HISTORICAL_INCIDENTS_SP)"
+format = "csv"
+crs = "WGS 84 / UTM zone 10N (EPSG:32610)"
+units = "see columns"
+place = "WGS 84 / UTM zone 10N (EPSG:32610); patches of 100 m; envelope (xmin, xmax, ymin, ymax) = [590800, 656000, 5550500, 5593200] m; from the box 50.1 to 50.47 N, 121.72 to 120.82 W"
+license = "Open Government Licence - British Columbia (https://www2.gov.bc.ca/gov/content?id=A519A56BC2BF44E4A008B33FCF527F61)"
+error = "The point is given to 1e-4 degrees (about 10 m); how it was located is not stated."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_world.py"
+rows = 1
+output_sha256 = "5c325608cd602a28f210c98a2db09fd1c5eb6346fa361f9662ecbcd4cc665336"
+
+[[derived.sources]]
+file = "bcws-incidents/K71086-2021.geojson"
+url = "https://openmaps.gov.bc.ca/geo/pub/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=WHSE_LAND_AND_NATURAL_RESOURCE.PROT_HISTORICAL_INCIDENTS_SP&outputFormat=json&srsName=EPSG%3A4326&CQL_FILTER=FIRE_NUMBER%3D%27K71086%27+AND+FIRE_YEAR%3D2021"
+retrieved = "2026-11-16T02:25:19+00:00"
+bytes = 851
+sha256 = "070926335be9efe327c168bec6f2f20b042b5ff4df4cc098ad30218dc48c65ca"
+
+[[column]]
+name = "fire_number"
+type = "string"
+description = "BCWS fire number."
+
+[[column]]
+name = "ignition_date"
+type = "date"
+description = "BCWS IGNITION_DATE."
+
+[[column]]
+name = "cause"
+type = "string"
+description = "BCWS FIRE_CAUSE."
+
+[[column]]
+name = "latitude"
+type = "number"
+unit = "degree"
+description = "As recorded."
+
+[[column]]
+name = "longitude"
+type = "number"
+unit = "degree"
+description = "As recorded."
+
+[[column]]
+name = "x_m"
+type = "number"
+unit = "m"
+description = "UTM 10N easting."
+
+[[column]]
+name = "y_m"
+type = "number"
+unit = "m"
+description = "UTM 10N northing."
+
+[[column]]
+name = "pxcor"
+type = "integer"
+description = "Patch column, from the west, 0-based."
+
+[[column]]
+name = "pycor"
+type = "integer"
+description = "Patch row, from the south, 0-based."
+
+[sensitivity]
+class = "public"
+indigenous = false

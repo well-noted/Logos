@@ -1,0 +1,311 @@
+---
+title: Einheit 6. Netzwerke und Neuverknüpfung
+for: student
+summary: Beobachte, wie sich eine Infektion entlang eines Rings von Menschen ausbreitet, schreibe den Code, der einige der Links neu verknüpft, vermiss das Netzwerk mit der Erweiterung nw und untersuche per Parameterdurchlauf, wie die Neuverknüpfung die Epidemie verändert.
+time: etwa 6 Stunden
+needs: Einheit 1 und 4 helfen; für den Schritt mit dem Notizbuch brauchst du Python
+format: 1
+---
+
+Eine Infektion breitet sich nicht zufällig in einer Menschenmenge aus. Sie wandert entlang der Verbindungen zwischen Menschen: wer mit wem wohnt, wer neben wem arbeitet, wer wen trifft. Die Form dieses Netzwerks von Verbindungen verändert, was die Infektion tut.
+
+In dieser Einheit sitzen Menschen in einem Ring und sind mit ihren nächsten Nachbarn verbunden. Eine Infektion beginnt bei einer Person und wandert entlang der Links. Du schreibst den Code, der einige Links **neu verknüpft** (ein Link zu einem nahen Nachbarn wird durch einen Link zu jemandem irgendwo im Ring ersetzt). Danach fragst du, wie viel Neuverknüpfung nötig ist, um die Epidemie zu verändern.
+
+**Was du danach können wirst**
+
+- Sagen, was ein Link in NetLogo ist, und Links erzeugen, zählen und ersetzen.
+- Einen Reporter schreiben, der die Erweiterung `nw` nutzt, um die mittlere Pfadlänge und das Clustering eines Netzwerks zu messen.
+- Sagen, was eine **small world** ist: ein Netzwerk, in dem jeder nur wenige Schritte von jedem anderen entfernt ist und Freunde sich trotzdem untereinander kennen.
+- Die Methode aus Einheit 4 mit Wiederholungen und einem Parameterdurchlauf auf eine neue Frage anwenden.
+
+# Ein Ring
+
+## Die Vorlage öffnen
+open: starter rewire-and-spread
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos hat eine persönliche Kopie von **Rewire and Spread** in deinem Ordner Documents unter *Learn ABM / Unit 6* gespeichert und geöffnet. Liegt dein Ordner Documents in OneDrive, liegt die Kopie auch dort. Die Ansicht ist leer, bis du **setup** drückst. Drücke es, und die Menschen nehmen ihre Plätze in einem Kreis ein. Jede Person ist mit den zwei nächsten Personen auf jeder Seite verbunden; die Linien sind die Links.
+
+Wenn du den Reiter verlässt, auf den ein Schritt zeigt, klappt die Karte zu einem kleinen Chip mit dem Text *Pausiert* zusammen; drücke darauf **Zurückbringen**. **Esc** pausiert den Rundgang auf die gleiche Weise, und **Weiter** auf dem Chip setzt ihn fort.
+
+Die Schieberegler legen fest, wie viele Menschen es gibt, mit wie vielen Nachbarn jede Person auf jeder Seite verbunden ist, wie viele Menschen krank starten, wie ansteckend die Infektion ist und wie das Netzwerk gebaut wird. Die Auswahl **network-type** und der Schieberegler **rewire-percent** sind auf der Oberfläche, aber noch benutzt sie nichts.
+
+## Den Info-Reiter lesen
+open: tab info
+point: tab.info
+focus: page.content
+
+Lies den Info-Reiter. Er erklärt, was jede Person in einem Tick tut und was die Monitore zeigen.
+
+## Die Epidemie auf dem Ring ausführen
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% ever sick
+check: ticks > 0 | Das Modell ist gelaufen | Drücke setup, dann go.
+write: Führe es dreimal aus und drücke jedes Mal setup. Notiere den Wert **% ever sick** und den Tick, bei dem es endet. Beobachte das Rot: Wie bewegt sich die Infektion um den Ring?
+model: Auf dem Ring kriecht die Infektion als langsam wachsender roter Bogen um den Kreis, weil sie nur an die vier verbundenen Nachbarn einer Person weitergehen kann. Über 20 Läufe erreichte ein typischer Lauf etwa ein Viertel der Menschen (im Mittel 25 Prozent) und dauerte etwa 31 Ticks. Einzelne Läufe unterscheiden sich stark, von wenigen Prozent der Menschen bis zur Hälfte: Die erste Person steckt vielleicht niemanden an, und ein Ring hat keine Abkürzung um eine Lücke herum.
+
+Drücke **setup** (die Schaltfläche auf der Oberfläche des Modells, nicht im Menü oben), dann **go**. Beobachte, wie das Rot wandert. Führe es dreimal aus und schreibe auf, was du siehst. Die Karte kann deine Läufe nicht zählen, deshalb wird sie nach dem ersten abgehakt.
+
+# Die Links neu verknüpfen
+
+## Lesen, wie der Ring gebaut ist
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Der Code-Reiter ist offen | Öffne den Code-Reiter.
+
+Öffne den Reiter **Code** und suche **make-network**. Der Kommentar sagt, dass die Prozedur bisher nur den Ring baut; das änderst du gleich. Sie geht die Menschen der Reihe nach durch und verbindet jede Person mit den nächsten **neighbors-each-side** Personen.
+
+Ein **link** verbindet zwei Menschen. `create-link-with` erzeugt einen, und die beiden Menschen an seinen Enden sind sein `end1` und sein `end2`.
+
+Die Auswahl **network-type** ist auf der Oberfläche, und im Code liest sie noch nichts.
+
+## Die Neuverknüpfung schreiben
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to rewire-links | Du hast die Prozedur rewire-links geschrieben | Füge eine Prozedur namens rewire-links hinzu, die den Prozentsatz zum Neuverknüpfen erhält.
+check: code has n-of how-many links | Sie wählt so viele Links zufällig aus | Benutze n-of how-many links, um die zu ersetzenden Links auszuwählen.
+check: changed >= 1 | Die neue Prozedur ist markiert | Setze einen Kommentar, der mit CHANGED beginnt, über rewire-links. Du hast {value} markiert.
+
+Schreibe eine Prozedur **rewire-links**, die einen Prozentsatz erhält und diesen Anteil der Links ersetzt. Für jeden gewählten Link behält sie ein Ende und tauscht das andere Ende gegen eine Person irgendwo im Ring, mit der das erste Ende noch nicht verbunden ist. Die Anzahl der Links darf sich nicht ändern.
+
+...
+
+So kann man sie schreiben. Versuche es zuerst selbst und vergleiche dann. Sie zählt jeden ersetzten Link in der globalen Variable **rewired**, die der Monitor zeigt:
+
+```
+; CHANGED: replace a share of the links. Each link chosen keeps one end and swaps the other for
+; a person it is not yet linked to, chosen from the whole ring. The number of links stays the same.
+to rewire-links [ percent ]
+  let how-many round (percent / 100 * count links)
+  ask n-of how-many links [
+    let keeper end1
+    let stranger one-of turtles with [ self != keeper and not link-neighbor? keeper ]
+    if stranger != nobody [
+      ask keeper [ create-link-with stranger ]
+      set rewired rewired + 1
+      die
+    ]
+  ]
+end
+```
+
+Hier entfernt `die` den alten Link; ein Link kann sterben, wie eine Turtle. Füge die Prozedur unten im Code-Reiter ein. Drücke noch nicht **Anwenden**: Der nächste Schritt vervollständigt den Code.
+
+## Die Auswahl verbinden
+open: tab code
+point: tab.code
+focus: page.content
+check: code has network-type = "small world" | make-network liest die Auswahl | Baue in make-network zuerst den Ring und verknüpfe dann neu, wenn network-type "small world" oder "random" ist.
+check: changed >= 2 | Beide Änderungen sind markiert | Setze einen Kommentar, der mit CHANGED beginnt, über rewire-links und über make-network. Du hast {value} markiert.
+
+Jetzt muss **make-network** die Auswahl lesen:
+
+- **ring** lässt den Ring, wie er ist.
+- **small world** ist ein Ring, der mit **rewire-percent** neu verknüpft wird.
+- **random** ist ein Ring, der zu 100 Prozent neu verknüpft wird.
+
+Verschiebe die Schleifen aus **make-network** in eine neue Prozedur namens **make-ring**. Schreibe dann ein neues **make-network**, das den Ring baut und ihn gemäß **network-type** neu verknüpft. Ersetze auch den alten Kommentar und beginne den neuen mit CHANGED. Drücke dann **Anwenden** oben links im Editor.
+
+...
+
+```
+; CHANGED: build the ring, then rewire it as the chooser says.
+to make-network
+  make-ring
+  if network-type = "small world" [ rewire-links rewire-percent ]
+  if network-type = "random" [ rewire-links 100 ]
+end
+```
+
+## Testen
+open: tab interface
+point: widget:network-type
+also: widget:rewire-percent, widget:setup
+check: applied = yes | Dein Code ist angewendet | Drücke Anwenden oben links im Code-Reiter und komm dann hierher zurück.
+check: widget:network-type = small world | network-type ist small world | network-type ist {value}; wähle small world.
+check: widget:rewire-percent = 10 | rewire-percent ist 10 | rewire-percent ist {value}; ziehe ihn auf 10.
+check: widget:links >= 200 | Es gibt 200 Links | Der Monitor links zeigt {value}. Drücke setup. Er sollte unabhängig von der Neuverknüpfung 200 zeigen.
+check: widget:links <= 200 | Nicht mehr als 200 Links | Der Monitor links zeigt {value}. Drücke setup. Er sollte unabhängig von der Neuverknüpfung 200 zeigen.
+check: widget:rewired >= 20 | 20 Links wurden neu verknüpft | Der Monitor rewired zeigt {value}. Drücke setup. 10 Prozent von 200 Links sind 20.
+check: widget:rewired <= 20 | Nicht mehr als 20 Links wurden neu verknüpft | Der Monitor rewired zeigt {value}. Drücke setup. 10 Prozent von 200 Links sind 20.
+
+Wähle **small world**, stelle **rewire-percent** auf **10** und drücke **setup**. In der Ansicht sind die meisten Links noch kurz, und einige queren den Kreis. **rewired** sollte **20** zeigen (10 Prozent von 200 Links), und **links** sollte weiterhin **200** zeigen.
+
+Probiere 50 Prozent, wähle dann **random**. Es sollten alle 200 Links neu verknüpft werden, und aus dem Kreis wird ein Gewirr.
+
+# Das Netzwerk vermessen
+
+## Zwei Maße
+open: tab code
+point: tab.code
+focus: page.content
+check: code has extensions [ nw ] | Die Erweiterung nw ist geladen | Füge ganz oben im Code extensions [ nw ] hinzu.
+check: code has nw:mean-path-length | Du misst die Pfadlänge mit nw | Schreibe den Reporter average-path-length mit nw:mean-path-length.
+check: code has nw:clustering-coefficient | Du misst das Clustering mit nw | Schreibe den Reporter average-clustering mit nw:clustering-coefficient.
+check: changed >= 4 | Deine Änderungen sind markiert | Setze einen Kommentar, der mit CHANGED beginnt, über jeden der beiden Reporter sowie über die zwei Prozeduren davor. Du hast {value} markiert.
+
+Zwei Zahlen beschreiben die Form eines Netzwerks:
+
+- Die **mittlere Pfadlänge** ist die Anzahl der Links auf dem kürzesten Weg zwischen zwei Menschen, gemittelt über alle Paare. Ein kleiner Wert heißt: Jeder ist nur wenige Schritte von jedem anderen entfernt.
+- Das **Clustering** sagt, wie oft die Freunde einer Person untereinander befreundet sind, auf einer Skala von 0 bis 1.
+
+Die Vorlage hat zwei Reporter für diese Maße, die 0 melden, mit einem Kommentar, der das sagt. Ersetze beide Reporter und ihre Kommentare und beginne jeden neuen Kommentar mit CHANGED. Die Erweiterung `nw` (ein NetLogo-Zusatz für Netzwerke) erledigt die Arbeit:
+
+1. Füge `extensions [ nw ]` ganz oben im Code hinzu.
+2. Fülle die zwei Reporter aus.
+3. Drücke **Anwenden** oben links im Editor.
+
+```
+; CHANGED: the average number of links on the shortest route between two people.
+; It reports -1 if the network has come apart into pieces.
+to-report average-path-length
+  nw:set-context turtles links
+  let p nw:mean-path-length
+  report ifelse-value is-number? p [ p ] [ -1 ]
+end
+
+; CHANGED: the average of everyone's clustering coefficient.
+to-report average-clustering
+  nw:set-context turtles links
+  report mean [ nw:clustering-coefficient ] of turtles
+end
+```
+
+## Sie ablesen
+open: tab interface
+point: widget:path length
+also: widget:clustering, widget:network-type, widget:setup
+check: applied = yes | Dein Code ist angewendet | Drücke Anwenden oben links im Code-Reiter und komm dann hierher zurück.
+check: widget:path length > 0 | Der Monitor path length zeigt eine Zahl | Drücke setup. path length zeigt {value}.
+check: widget:clustering > 0 | Der Monitor clustering zeigt eine Zahl | Drücke setup. clustering zeigt {value}.
+write: Trage Pfadlänge und Clustering ein für den Ring, für eine small world bei 5 Prozent und bei 25 Prozent und für random. Was fällt dir auf?
+model: Das sind Mittelwerte über viele Netzwerke, deshalb gibt ein Druck auf setup etwas andere Zahlen (bei 5 Prozent ergaben 100 Netzwerke Pfadlängen von 5,5 bis 7,7, und ein setup zeigt vielleicht 5,8). Ring: Pfadlänge 12,9, Clustering 0,50 (ein Ring ist jedes Mal gleich). Small world bei 5 Prozent: Pfad 6,2, Clustering 0,44. Bei 25 Prozent: Pfad 4,0, Clustering 0,23. Random: Pfad etwa 3,5, Clustering etwa 0,04 (5 von 40 zufälligen Netzwerken zerfielen, und dafür meldet der Reporter -1). Werden 5 Prozent der Links neu verknüpft, halbiert sich die Pfadlänge (12,9 auf 6,2) und das Clustering sinkt kaum (0,50 auf 0,44): Man kommt von jedem zu jedem in wenigen Schritten, und die Freunde einer Person kennen sich noch. Das ist eine small world. Um das Clustering zu senken, braucht es viel mehr Neuverknüpfung.
+
+Wähle jedes Netzwerk, drücke **setup** und lies die Monitore ab. Notiere die Werte, nach denen die Frage fragt.
+
+...
+
+Small-World-Netzwerke fanden Aufmerksamkeit, weil sie überall vorkommen: in sozialen Netzwerken, Verbindungen im Gehirn und Stromnetzen. Wenige lange Links verändern die Entfernungen stark und die Nachbarschaften kaum.
+
+## Was es mit einer Epidemie macht
+open: tab interface
+point: widget:go
+also: widget:% ever sick
+check: ticks-since-setup >= 10 | Das Modell ist mindestens 10 Ticks gelaufen | Drücke setup, dann go.
+write: Führe die Epidemie ein paar Mal auf einem Ring, auf einer small world bei 5 Prozent und auf einem zufälligen Netzwerk aus. Hilft die Neuverknüpfung der Infektion oder den Menschen?
+model: Sie hilft der Infektion. Über 20 Läufe mit der gleichen infection-chance von 20 Prozent stecken sich auf dem Ring im Mittel nur ein Viertel der Menschen an (25 Prozent); bei 5 Prozent Neuverknüpfung mehr als die Hälfte (55 Prozent) und bei 25 Prozent Neuverknüpfung mehr als vier von fünf (84 Prozent). Die langen Links lassen die Infektion über den Kreis springen, statt um ihn zu kriechen. Die Epidemie endet auf einem zufälligen Netzwerk auch früher (23 Ticks gegenüber 31 auf dem Ring). Ein einzelner Lauf sagt hier aber wenig: Der Wert **% ever sick** eines einzelnen Laufs reicht von 2 bis 100 Prozent.
+
+Führe jedes Netzwerk ein paar Mal aus. Dieselben Einstellungen geben sehr unterschiedliche Läufe: Manche Epidemien sterben nach wenigen Menschen aus, andere erreichen fast alle.
+
+# Parameterdurchlauf
+
+## Zuerst das Netzwerk wählen
+open: tab interface
+point: widget:network-type
+check: widget:network-type = small world | network-type ist small world | network-type ist {value}; wähle small world.
+
+Wende nun die Methode aus Einheit 4 auf diese Frage an: Wie stark verändert die Neuverknüpfung die Epidemie? Ein Parameterdurchlauf variiert einen Schieberegler und lässt alles andere so, wie es jetzt auf der Oberfläche steht. Wähle also zuerst **small world** für **network-type**.
+
+## Wie viel Neuverknüpfung zählt
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | Das Formular für den neuen Parameterdurchlauf ist offen | Drücke Neuer Parameterdurchlauf… im Bereich Experimente.
+
+Drücke **Neuer Parameterdurchlauf…** im Bereich **Experimente**.
+
+## Das Formular
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = rewire-percent | rewire-percent variieren | Du variierst {value}; wähle rewire-percent.
+check: sweep.values = 0, 5, 25, 100 | Werte 0, 5, 25, 100 | Die Werte sind {value}; tippe 0, 5, 25, 100.
+check: sweep.runs >= 100 | Mindestens 100 Läufe pro Wert | Du hast {value} Läufe pro Wert; stelle mindestens 100 ein.
+check: sweep.stop-tick = 400 | Jeder Lauf endet bei Tick 400 | Jeder Lauf endet bei Tick {value}; stelle 400 ein.
+
+Fülle das Formular aus:
+
+1. Variiere **rewire-percent** mit den Werten **0, 5, 25, 100**.
+2. Stelle **100** Läufe pro Wert ein. Die Läufe dieses Modells unterscheiden sich stark, deshalb braucht es viele.
+3. Beende jeden Lauf bei Tick **400**.
+4. Zeichne **% ever sick** und **path length** auf. Das Formular nennt sie wie die Monitore des Modells; sie zeichnen `percent-ever-infected` und `average-path-length` auf.
+5. Erstelle das Experiment und führe es aus.
+
+Wenn du **rewire-percent** wählst, füllt das Formular das Wertefeld mit `0, 10, 100`; ersetze das durch deine Werte. Es hakt auch **sick now** zum Aufzeichnen an; nimm den Haken weg, du brauchst es nicht. Ignoriere auf der Seite des Experiments die Zeile, die sagt, die Stoppbedingung sei nicht gesetzt; sie bedeutet nur, dass jeder Lauf bis Tick 400 geht. Drücke **Ausführen** auf der Seite selbst, nicht im Menü **Ausführen** oben im Fenster.
+
+## Die Ergebnisse lesen
+point: run.results
+check: run.progress shown | Die Seite des Durchlaufs ist offen | Drücke Ausführen auf der Seite des Experiments.
+write: Wie groß sind Mittelwert und Streuung von percent-ever-infected bei jedem Neuverknüpfungswert? Steigt der Mittelwert stetig mit der Neuverknüpfung?
+model: Über 100 Läufe pro Wert fand ich: 0 Prozent Neuverknüpfung, Mittel 28 Prozent krank (SD 19); 5 Prozent, 59 (SD 31); 25 Prozent, 90 (SD 17); 100 Prozent, 84 (SD 26). Der Mittelwert steigt zuerst steil und flacht dann ab: Jenseits von etwa 25 Prozent Neuverknüpfung gibt es kaum mehr zu gewinnen, weil die Infektion dann schon fast alle erreicht, die sie erreichen kann. Die Streuung ist in jeder Zeile riesig, und in jeder Zeile verpuffen manche Läufe, weil die erste Person fast niemanden ansteckt (unter 10 Prozent der Menschen je krank in 17 von 100 Läufen auf dem Ring, 7 bei 5 Prozent, 3 bei 25 Prozent und 9 bei 100 Prozent). Wenn deine Zahlen etwas abweichen, prüfe, ob network-type small world war und der Stopp-Tick 400; die Seeds sind fest.
+
+Öffne den Reiter Ergebnisse. Lies den Mittelwert und die **SD** (Standardabweichung, die Streuung der Läufe) für jeden Wert von **rewire-percent** ab. In der Tabelle der Pfadlänge zählt die Zeile für 100 Prozent auch die zufälligen Netzwerke mit, die zerfielen und -1 melden; ihr Mittelwert liegt daher unter den 3,5 der zusammenhängenden.
+
+## Wie viele Läufe?
+point: run.next
+write: Was sagt Logos zur Zahl der Läufe, die eine Einstellung braucht, und stimmt das mit deinem Vorgehen überein?
+model: Es nennt etwa 98 Läufe pro Einstellung: die größte Zahl, die ein Maß braucht, bis sich der Variationskoeffizient um nicht mehr als 0,01 ändert. Für **% ever sick** braucht der Ring 81, 5 Prozent brauchen 93, 25 Prozent brauchen 91 und 100 Prozent brauchen 85; die 98 stammen von der Pfadlänge bei 100 Prozent, deren Läufe die zerfallenen Netzwerke (-1) enthalten. Mit nur 40 Läufen hatte sich nichts eingependelt. Das Maß braucht so viele Läufe, weil eine Epidemie entweder durchstartet oder verpufft und der Anteil der Läufe für beides sich nur langsam einpendelt. 100 Läufe waren also gerade genug, und 20 wären viel zu wenig gewesen. Dafür ist die CV-Regel da: Sie sagt dir, wann du noch nicht genug hast.
+
+Nutze die Zahl, die Logos nennt, wie in Einheit 4. Sagt es, dass sich deine Läufe nicht eingependelt haben, führe mehr aus. Nennt Logos keine Zahl (weil der Parameterdurchlauf keine Zahl über mehr als zwei Werte variiert hat), lies dasselbe im Diagramm **CV** (Variationskoeffizient) im Notizbuch ab.
+
+# Aufgabe
+
+## Die Zahl der Neuverknüpfungen
+open: tab interface
+point: widget:rewire-percent
+also: widget:rewired, widget:links, widget:setup
+check: widget:network-type = small world | network-type ist small world | network-type ist {value}; wähle small world.
+check: widget:rewire-percent = 20 | rewire-percent ist 20 | rewire-percent ist {value}; ziehe ihn auf 20.
+check: widget:rewired >= 40 | 40 Links wurden neu verknüpft | rewired zeigt {value}. Drücke setup. 20 Prozent von 200 Links sind 40.
+check: widget:rewired <= 40 | Nicht mehr als 40 Links wurden neu verknüpft | rewired zeigt {value}. Drücke setup. 20 Prozent von 200 Links sind 40.
+check: widget:links >= 200 | Die Zahl der Links hat sich nicht geändert | links zeigt {value}. Es muss 200 bleiben.
+check: widget:links <= 200 | Nicht mehr als 200 Links | links zeigt {value}. Es muss 200 bleiben.
+
+Prüfe deinen Code am Schieberegler. Bei **rewire-percent** 20 muss **rewired** 40 zeigen und **links** weiterhin 200. Probiere auch 0 und 100.
+
+## Die Auswahl
+open: tab interface
+point: widget:network-type
+also: widget:path length, widget:setup
+check: widget:network-type = ring | network-type ist ring | network-type ist {value}; wähle ring.
+check: widget:path length > 10 | Die Pfadlänge des Rings liegt über 10 | path length zeigt {value}. Drücke setup, wenn ring gewählt ist.
+check: widget:rewired >= 0 | Nichts wurde neu verknüpft | rewired zeigt {value}. Drücke setup.
+check: widget:rewired <= 0 | Nicht mehr als 0 Links wurden neu verknüpft | rewired zeigt {value}. Drücke setup.
+
+Wähle jedes der drei Netzwerke und drücke **setup**. Der Ring sollte eine Pfadlänge über 10 und **rewired** 0 zeigen. **random** sollte 200 Links neu verknüpfen und eine Pfadlänge unter 6 zeigen, oder -1, wenn dieses zufällige Netzwerk zerfiel; drücke in dem Fall noch einmal setup.
+
+## Den Sensitivitätsbericht schreiben
+open: panel results
+point: run.notebook
+write: Schreibe einen kurzen Bericht: wie sich die Netzwerke bei mehreren Neuverknüpfungsstufen unterscheiden (Pfadlänge, Clustering und Epidemie), und einen Sensitivitätsbericht zum Parameterdurchlauf: wie viele Läufe du benutzt hast und warum, Mittelwert und Streuung bei jeder Stufe und was du folgern kannst und was nicht.
+model: Ein guter Bericht hat zwei Teile. Der erste vergleicht die Netzwerke: Der Ring hat lange Pfade (12,9) und hohes Clustering (0,50); einige zufällige Links halbieren die Pfadlänge (6,2 bei 5 Prozent), während das Clustering kaum sinkt (0,44); bei 100 Prozent ist der Pfad etwa 3 und das Clustering etwa 0. Der zweite berichtet den Parameterdurchlauf: die Zahl der Läufe und warum (aus dem CV), die Mittelwerte und SDs bei jeder Neuverknüpfungsstufe und die Schlussfolgerung, die die Daten erlauben: Neuverknüpfung lässt die Infektion mehr Menschen erreichen (28 auf 59 auf 90 Prozent), mit einem Plateau, aber Läufe einer Einstellung reichen von wenigen Prozent bis fast alle, sodass ein einzelner Lauf nichts aussagt. Er sollte sagen, was das Modell auslässt: Menschen, die ihre Links ändern, Menschen, die genesen und sich wieder anstecken, und die Form eines echten Netzwerks.
+
+Schreibe den Bericht im Notizbuch oder in eigenen Worten und nutze die Ergebnisse deines Parameterdurchlaufs.
+
+# Finish
+
+Deine Kopie des Modells und die Ergebnisse des Parameterdurchlaufs liegen in deinem Ordner Documents unter *Learn ABM / Unit 6*; liegt Documents in OneDrive, dann liegen sie dort.
+
+Ein Ring mit einigen langen Links ist eine small world: kurze Wege und Freunde, die sich kennen. Dieselbe Infektion, die um einen Ring kriecht, springt durch eine small world. Und wie in Einheit 4 sagt ein Lauf einer Einstellung sehr wenig.
+
+question: Werden 5 Prozent der Links auf einem Ring neu verknüpft, halbiert sich die mittlere Pfadlänge, aber das Clustering ändert sich kaum. Warum?
+answer: Wenige lange Links schaffen Abkürzungen über den ganzen Ring, während die meisten Links, und damit die meisten Freundesgruppen, bleiben, wie sie waren.
+wrong: Neuverknüpfung entfernt Menschen aus dem Netzwerk.
+wrong: Clustering zählt Links, und die Zahl der Links hat sich nicht geändert.
+why: Die Pfadlänge ist ein Mittelwert über alle Paare, also verkürzen wenige Abkürzungen viele Wege. Clustering zählt Freunde von Freunden, und jede Abkürzung stört das nur für wenige Menschen.
+
+question: Dein Code zur Neuverknüpfung entfernt einen Link mit die. Was würde mit der Zahl der Links passieren, wenn du vergäßest, den neuen zu erzeugen?
+answer: Sie würde sinken, und zwar um eins für jeden ersetzten Link.
+wrong: Sie bliebe gleich, weil der Link von selbst zurückkommt.
+wrong: Sie würde steigen, weil der alte Link bleibt und ein neuer hinzukommt.
+why: Einen Link zu ersetzen heißt, einen zu entfernen und einen zu erzeugen. Wenn du prüfst, dass links nach der Neuverknüpfung noch 200 zeigt, testest du, ob beides im Gleichschritt bleibt.
+
+question: Dieselben Einstellungen im selben Netzwerk können eine Epidemie ergeben, die 3 Prozent der Menschen erreicht oder 99 Prozent. Was heißt das für den Vergleich zweier Netzwerke?
+answer: Vergleiche Mittelwerte über viele Läufe, mit der Streuung, und bestimme die Zahl der Läufe aus dem Variationskoeffizienten.
+wrong: Vergleiche den besten Lauf jedes Netzwerks.
+wrong: Nimm jedes Mal einen anderen Zufalls-Seed, bis die Netzwerke die erwartete Antwort geben.
+why: Eine Epidemie, die von einer kranken Person ausgeht, startet durch oder stirbt aus, und das ist Zufall. Ein einzelner Lauf zeigt, was passiert ist, nicht wie wahrscheinlich jedes Ergebnis ist.

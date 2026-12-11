@@ -1,0 +1,189 @@
+# Data dictionary for p5-no-majority.csv
+file = "p5-no-majority.csv"
+title = "Claim set P5, no live majority: scenario 'no majority' (3 of 5 acceptors down until tick 1000), 1 proposer; seeds 1 to 20, 1500 ticks. Every other setting is at its default (5 acceptors, 2 learners, link-delay 5, delay-chance 0.2, max-extra-delay 10, drop-chance 0, retry-timeout 60, start-spread 10, leader-timeout 40, heartbeat-every 10, no scripted scenario). One row per run."
+source = "BehaviorSpace headless runs of paxos.nlogox in NetLogo 7.0.4 (run 2026-11-15)."
+license = "GPL-3.0-or-later, same as the model (Copyright 2026 Thomas Tuoti). No outside data."
+made_by = "tests/check_claims.py; copied unchanged from the run records"
+error = "none: saved model output, not measured or digitized. The same seed gives the same numbers on every run."
+format = "NetLogo BehaviorSpace table, version 2.0: six header lines, then a quoted CSV table whose header row starts with [run number]."
+
+[[column]]
+name = "[run number]"
+description = "Run index within the experiment"
+
+[[column]]
+name = "num-proposers"
+description = "Setting: number of proposers"
+
+[[column]]
+name = "num-acceptors"
+description = "Setting: number of acceptors"
+
+[[column]]
+name = "num-learners"
+description = "Setting: number of learners"
+
+[[column]]
+name = "stable-leader?"
+description = "Setting: only the leader proposer tries (true or false)"
+
+[[column]]
+name = "scenario"
+description = "Setting: scripted scenario (none, no majority, minority cut, leader crash, amnesia)"
+
+[[column]]
+name = "show-ballots-on-dots?"
+description = "Setting: draw each message's ballot on its dot"
+
+[[column]]
+name = "drop-chance"
+description = "Setting: chance that a message is lost"
+
+[[column]]
+name = "delay-chance"
+description = "Setting: chance that a message is late"
+
+[[column]]
+name = "crash-chance"
+description = "Setting: chance per tick that a machine crashes"
+
+[[column]]
+name = "down-ticks"
+description = "Setting: ticks a crashed machine stays down"
+
+[[column]]
+name = "unlucky-timing?"
+description = "Setting: the adversarial but legal schedule that holds accepts while a rival is mid-ballot"
+
+[[column]]
+name = "acceptors-forget?"
+description = "Setting: a restarted acceptor wipes its ledger (breaks the storage rule on purpose)"
+
+[[column]]
+name = "minority-size"
+description = "Setting: acceptors cut off by the minority cut"
+
+[[column]]
+name = "link-delay"
+description = "Setting: ticks per hop"
+
+[[column]]
+name = "max-extra-delay"
+description = "Setting: most extra ticks a late message takes"
+
+[[column]]
+name = "retry-timeout"
+description = "Setting: ticks a proposer waits before trying a higher ballot"
+
+[[column]]
+name = "leader-timeout"
+description = "Setting: ticks of silence before a proposer leads"
+
+[[column]]
+name = "heartbeat-every"
+description = "Setting: ticks between heartbeats"
+
+[[column]]
+name = "start-spread"
+description = "Setting: how far apart the proposers start (ticks)"
+
+[[column]]
+name = "restart-at"
+description = "Setting: tick at which the 'no majority' scenario brings one acceptor back"
+
+[[column]]
+name = "heal-at"
+description = "Setting: tick at which the 'minority cut' scenario heals the network"
+
+[[column]]
+name = "crash-at"
+description = "Setting: tick at which the 'leader crash' scenario crashes the leader"
+
+[[column]]
+name = "seed"
+description = "Random seed (1 to 20, or 1 to 3 in the determinism tables)"
+
+[[column]]
+name = "[step]"
+description = "Ticks run"
+
+[[column]]
+name = "decision-tick"
+description = "Tick at which the first ballot was chosen; -1 if none"
+
+[[column]]
+name = "values-chosen"
+description = "Distinct values chosen (the referee's count; never above 1 in real Paxos)"
+
+[[column]]
+name = "length chosen-ballots"
+description = "Number of ballots chosen"
+
+[[column]]
+name = "chosen-list"
+description = "List of chosen ballots, each [ballot value tick], e.g. [2A tacos 31]"
+
+[[column]]
+name = "learner-mismatches"
+description = "Learners that learned a value different from a chosen one"
+
+[[column]]
+name = "max-round"
+description = "Highest ballot round any proposer reached"
+
+[[column]]
+name = "snap-round"
+description = "Highest round at tick restart-at ('no majority' scenario); -1 otherwise"
+
+[[column]]
+name = "rounds-started"
+description = "Ballots (rounds) started by all proposers"
+
+[[column]]
+name = "rounds-started-by"
+description = "Rounds started by proposers A, B and C"
+
+[[column]]
+name = "rounds-won"
+description = "Rounds that reached a majority of accepted replies, for A, B and C"
+
+[[column]]
+name = "b-chosen-before-heal?"
+description = "Whether one of B's ballots was chosen before the heal (minority cut)"
+
+[[column]]
+name = "a-value-chosen-before-heal?"
+description = "Whether A's value was chosen before the heal (minority cut)"
+
+[[column]]
+name = "b-value-chosen?"
+description = "Whether B's own value (pho) was ever chosen (minority cut)"
+
+[[column]]
+name = "small-learner-learned"
+description = "What the last learner (on the cut-off side) learned; empty if nothing"
+
+[[column]]
+name = "small-learner-tick"
+description = "Tick at which it learned it; -1 if never"
+
+[[column]]
+name = "msgs-sent"
+description = "Messages sent"
+
+[[column]]
+name = "messages-lost"
+description = "Messages lost"
+
+[[column]]
+name = "machine-states"
+description = "Every machine's final state: proposers, acceptors (promised, accepted ballot, value, up) and learners"
+
+[[column]]
+name = "rng-probe"
+description = "Two random floats and a random integer drawn at the end, to show the generator was in the same state"
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Saved output of the model's own runs: simulated servers and messages, nothing about people or places."

@@ -1,0 +1,401 @@
+;; quantwealth.nls: a grave-wealth index for archaeology, in plain NetLogo (Logos QuantWealth library).
+;;
+;; A self-contained include: it reads no globals, turtles or patches of the model that includes
+;; it, and every reporter takes its data as an argument. All reporter names start with `qw-`
+;; (locals are short names such as `n`, `s`, `acc`: a model global of the same name would clash;
+;; rename it there). The one declaration is `extensions [ csv ]`, for qw-read-table.
+;;
+;; WHAT IT COMPUTES
+;;   Level A, the general index (the 2025 data-driven method with the 2026 changes): TOT+1,
+;;   a prestige weight for each object type, prestige_total, count_bonus and combined_total,
+;;   and the unbiased Gini and the absolute Gini of any of them for adult and non-adult graves.
+;;   Level B, the six-measure sum of the 2026 Bohemian recipe AS READ (the choices the paper
+;;   leaves open are fixed here and marked below): prestige, skill, scarcity, travel, meat and
+;;   depth, an inverse hyperbolic sine on the first five, min-max normalized, summed to 0-6.
+;;   The exact definition, with every choice numbered C1 to C24, is in the Logos docs page
+;;   (docs/quantwealth-library.md); the numbers in the fixture are fixed bit for bit.
+;;
+;; DATA
+;;   A table is a list of rows, the first row the header (what csv:from-file gives).
+;;   A mapping is a list of [role column-name] pairs; qw-default-mapping lists the roles. A
+;;   NetLogo model cannot read a .dictionary.toml: the mapping and the type dictionary below
+;;   are how a table's columns are named.
+;;   A type dictionary is a table with one row per object type, in the order of the object
+;;   columns (columns type, skill_hours, travel_hours); qw-types turns it into
+;;   a list of [type skill-hours travel-hours]. The grave table's object columns are the
+;;   dictionary's type names with the prefix obj_ (qw-type-headers), or every column starting
+;;   with the prefix (qw-prefixed-headers).
+;;   A grave is the list [id phase n-adults n-nonadults depth meat counts]: depth is false when
+;;   missing, meat is 0 when blank, counts has one number per type, 0 when blank. qw-graves builds
+;;   the list from a table: negative or non-integer counts are errors, not rounded.
+;;
+;; THE ARITHMETIC (what the checked numbers depend on)
+;;   Binary64 with round-to-nearest-even; every sum is a running total in the order stated (graves in
+;;   table order, types in column order); `sum`, `mean` and `^` are never used. The only
+;;   functions are `sqrt` (correctly rounded) and `ln` (Level B's inverse hyperbolic sine:
+;;   NetLogo's ln is fdlibm's, as Java's StrictMath.log).
+;;
+;; LEVEL A (per grave, then per group)
+;;   TOT1 = 1 + the number of types present. Weight of a type = the mean TOT1 of the graves with
+;;   an adult that have it (one division), or of the non-adult graves if no adult grave has it
+;;   (child-only type), or 0 if no grave has it. prestige_total = 1 + the weights of the types
+;;   present. count_bonus = sum over present types of (sqrt count - 1). combined_total =
+;;   prestige_total + count_bonus. Each is divided once by the number of adults (the number of
+;;   non-adults if there are no adults). Weights are computed over the table given: for weights
+;;   by phase, pass one phase's graves (qw-where-phase).
+;;   Gini: the sorted values x(1..n), S = sum of i * x(i), T = sum of x(i), G = ((2 S) / T - (n + 1))
+;;   / (n - 1); undefined (false) for n < 2 or T <= 0; mean = T / n; absolute = G * mean.
+;;
+;; LEVEL B (over all graves given)
+;;   prestige = Level A's prestige_total; skill = sum of count * skill_hours; scarcity = sum over
+;;   present types of N / n_t (N graves, n_t with the type); travel = sum of count *
+;;   travel_hours; meat = meat_kg; depth = depth, a missing depth taking the median of the others
+;;   (0 if none has one). ihs(x) = ln (x + sqrt (x x + 1)) on the first five; min-max over the
+;;   graves given ((v - lo) / (hi - lo), 0 if hi = lo); wealth6 = the six normalized in that order,
+;;   material5 = the first five.
+;;
+;; READ-ONLY, NO RANDOM NUMBERS: no reporter here draws from the generator.
+;;
+;; REPORTERS
+;;   qw-default-mapping, qw-default-type-mapping, qw-default-prefix
+;;   qw-read-table path                      -> the rows of a CSV file (csv:from-file)
+;;   qw-prefixed-headers table prefix        -> the header names that start with prefix
+;;   qw-types dict-table dict-mapping        -> list of [type skill-hours travel-hours]
+;;   qw-type-headers types prefix            -> the object column names
+;;   qw-graves table mapping type-headers    -> list of graves
+;;   qw-where-phase graves phase             -> the graves of one phase
+;;   qw-tot1s graves                         -> TOT1 of each grave (before dividing)
+;;   qw-type-weights graves, qw-childonly-flags graves
+;;   qw-level-a graves                       -> per grave [tot1 prestige-total count-bonus combined-total]
+;;   qw-level-a-with graves weights          -> the same with given weights
+;;   qw-gini xs                              -> [n gini mean absolute] (gini and absolute false if undefined)
+;;   qw-group-ginis graves values            -> [adult-graves-result non-adult-graves-result], each as qw-gini
+;;   qw-measures-b graves types              -> per grave the six measures [prestige skill scarcity travel meat depth]
+;;   qw-ihs x, qw-min-max xs
+;;   qw-level-b graves types                 -> per grave [wealth6 material5]
+;;   qw-result-rows-a graves, qw-result-rows-b graves types -> header row plus one row per grave, for csv:to-file
+;;
+;; LIMITS
+;;   Bootstrap intervals, the CAI and deciles are not here. Level B's choices (C23, C24, the
+;;   scarcity direction) are those of the definition, not settled by the paper.
+
+extensions [ csv ]
+
+to-report qw-default-mapping
+  report [ ["id" "grave_id"] ["phase" "phase"] ["n-adults" "n_adults"] ["n-nonadults" "n_nonadults"] ["depth" "grave_depth_cm"] ["meat" "meat_kg"] ]
+end
+
+to-report qw-default-type-mapping
+  report [ ["type" "type"] ["skill" "skill_hours"] ["travel" "travel_hours"] ]
+end
+
+to-report qw-default-prefix
+  report "obj_"
+end
+
+to-report qw-read-table [path]
+  report csv:from-file path
+end
+
+;; ---- reading a table -------------------------------------------------------------------
+
+to-report qw-column-index [header name]
+  let p position name header
+  if p = false [ error (word "quantwealth: the table has no column " name) ]
+  report p
+end
+
+;; The column index a role is mapped to, or false if the mapping has no such role or the table no such column.
+to-report qw-optional-index [header mapping role]
+  let hit filter [ m -> (first m) = role ] mapping
+  if empty? hit [ report false ]
+  report position (item 1 (first hit)) header
+end
+
+to-report qw-required-index [header mapping role]
+  let p qw-optional-index header mapping role
+  if p = false [ error (word "quantwealth: no column for the role " role) ]
+  report p
+end
+
+to-report qw-prefixed-headers [table prefix]
+  let k length prefix
+  report filter [ h -> (is-string? h) and ((length h) >= k) and ((substring h 0 k) = prefix) ] (first table)
+end
+
+to-report qw-blank-row? [row]
+  report empty? filter [ c -> c != "" ] row
+end
+
+;; A count: blank is 0, anything else a whole number >= 0.
+to-report qw-count-cell [cell id what]
+  if cell = "" [ report 0 ]
+  if not is-number? cell [ error (word "quantwealth: " what " of " id " is not a number: " cell) ]
+  if (cell < 0) or (cell != floor cell) [ error (word "quantwealth: " what " of " id " is not a whole number >= 0: " cell) ]
+  report cell
+end
+
+;; A measurement: blank is missing (false), anything else a number.
+to-report qw-number-cell [cell id what]
+  if cell = "" [ report false ]
+  if not is-number? cell [ error (word "quantwealth: " what " of " id " is not a number: " cell) ]
+  report cell
+end
+
+to-report qw-types [dict-table dict-mapping]
+  let header first dict-table
+  let ix-type qw-required-index header dict-mapping "type"
+  let ix-skill qw-optional-index header dict-mapping "skill"
+  let ix-travel qw-optional-index header dict-mapping "travel"
+  report map [ row -> (list (item ix-type row) (qw-hours-cell row ix-skill) (qw-hours-cell row ix-travel)) ] (filter [ row -> not qw-blank-row? row ] (but-first dict-table))
+end
+
+to-report qw-hours-cell [row ix]
+  if ix = false [ report 0 ]
+  let c item ix row
+  if c = "" [ report 0 ]
+  if (not is-number? c) or (c < 0) [ error (word "quantwealth: hours must be numbers >= 0: " c) ]
+  report c
+end
+
+to-report qw-type-headers [types prefix]
+  report map [ t -> word prefix (first t) ] types
+end
+
+to-report qw-graves [table mapping type-headers]
+  let header first table
+  let ix-id qw-required-index header mapping "id"
+  let ix-phase qw-optional-index header mapping "phase"
+  let ix-na qw-optional-index header mapping "n-adults"
+  let ix-nn qw-optional-index header mapping "n-nonadults"
+  let ix-depth qw-optional-index header mapping "depth"
+  let ix-meat qw-optional-index header mapping "meat"
+  let ix-types map [ h -> qw-column-index header h ] type-headers
+  report map [ row -> qw-grave-from-row row ix-id ix-phase ix-na ix-nn ix-depth ix-meat ix-types ] (filter [ row -> not qw-blank-row? row ] (but-first table))
+end
+
+to-report qw-grave-from-row [row ix-id ix-phase ix-na ix-nn ix-depth ix-meat ix-types]
+  let id item ix-id row
+  let phase ifelse-value (ix-phase = false) [ "" ] [ item ix-phase row ]
+  let na 1
+  let nn 0
+  if (ix-na != false) or (ix-nn != false) [
+    set na ifelse-value (ix-na = false) [ 0 ] [ qw-count-cell (item ix-na row) id "n_adults" ]
+    set nn ifelse-value (ix-nn = false) [ 0 ] [ qw-count-cell (item ix-nn row) id "n_nonadults" ]
+  ]
+  if (na + nn) < 1 [ error (word "quantwealth: grave " id " has no individual (n_adults + n_nonadults < 1)") ]
+  let depth ifelse-value (ix-depth = false) [ false ] [ qw-number-cell (item ix-depth row) id "depth" ]
+  let meat ifelse-value (ix-meat = false) [ 0 ] [ qw-number-cell (item ix-meat row) id "meat" ]
+  if meat = false [ set meat 0 ]
+  let counts map [ ix -> qw-count-cell (item ix row) id "an object count" ] ix-types
+  report (list id phase na nn depth meat counts)
+end
+
+to-report qw-where-phase [graves phase]
+  report filter [ g -> (item 1 g) = phase ] graves
+end
+
+;; ---- the grave's parts -------------------------------------------------------------------
+
+to-report qw-counts [g]
+  report item 6 g
+end
+
+to-report qw-adult? [g]
+  report (item 2 g) > 0
+end
+
+;; The number the totals are divided by: the adults, or the non-adults when there are none.
+to-report qw-divisor [g]
+  report ifelse-value (qw-adult? g) [ item 2 g ] [ item 3 g ]
+end
+
+to-report qw-present-count [g]
+  let k 0
+  foreach (qw-counts g) [ c -> if c > 0 [ set k k + 1 ] ]
+  report k
+end
+
+to-report qw-tot1 [g]
+  report 1 + (qw-present-count g)
+end
+
+to-report qw-tot1s [graves]
+  report map [ g -> qw-tot1 g ] graves
+end
+
+;; ---- level A -------------------------------------------------------------------------------
+
+;; One type's weight: the mean TOT1 of the graves with an adult that have it, else of the
+;; non-adult graves that have it, else 0.
+to-report qw-weight-of [graves j]
+  let acc 0
+  let n 0
+  foreach graves [ g ->
+    if (qw-adult? g) and ((item j (qw-counts g)) > 0) [
+      set acc acc + (qw-tot1 g)
+      set n n + 1
+    ]
+  ]
+  if n = 0 [
+    foreach graves [ g ->
+      if (not qw-adult? g) and ((item j (qw-counts g)) > 0) [
+        set acc acc + (qw-tot1 g)
+        set n n + 1
+      ]
+    ]
+  ]
+  report ifelse-value (n > 0) [ acc / n ] [ 0 ]
+end
+
+to-report qw-type-count [graves]
+  if empty? graves [ error "quantwealth: no graves" ]
+  report length (qw-counts (first graves))
+end
+
+to-report qw-type-weights [graves]
+  let graves-in graves
+  report n-values (qw-type-count graves-in) [ j -> qw-weight-of graves-in j ]
+end
+
+;; True for a type that no adult grave has but some non-adult grave has.
+to-report qw-childonly-flags [graves]
+  let graves-in graves
+  report n-values (qw-type-count graves-in) [ j -> qw-childonly-of graves-in j ]
+end
+
+to-report qw-childonly-of [graves j]
+  let adult-n 0
+  let child-n 0
+  foreach graves [ g ->
+    if (item j (qw-counts g)) > 0 [
+      ifelse qw-adult? g [ set adult-n adult-n + 1 ] [ set child-n child-n + 1 ]
+    ]
+  ]
+  report (adult-n = 0) and (child-n > 0)
+end
+
+to-report qw-score-a [g weights]
+  let pt 1
+  let cb 0
+  (foreach (qw-counts g) weights [ [c w] ->
+    if c > 0 [
+      set pt pt + w
+      set cb cb + ((sqrt c) - 1)
+    ]
+  ])
+  let d qw-divisor g
+  report (list ((qw-tot1 g) / d) (pt / d) (cb / d) ((pt + cb) / d))
+end
+
+to-report qw-level-a-with [graves weights]
+  report map [ g -> qw-score-a g weights ] graves
+end
+
+to-report qw-level-a [graves]
+  report qw-level-a-with graves (qw-type-weights graves)
+end
+
+;; ---- the Gini ------------------------------------------------------------------------------
+
+;; [n gini mean absolute]; gini and absolute are false when undefined (n < 2 or a total of 0 or less).
+to-report qw-gini [xs]
+  let n length xs
+  let s 0
+  let t 0
+  let i 0
+  foreach (sort xs) [ v ->
+    set i i + 1
+    set s s + (i * v)
+    set t t + v
+  ]
+  let m ifelse-value (n > 0) [ t / n ] [ false ]
+  if (n < 2) or (t <= 0) [ report (list n false m false) ]
+  let gi (((2 * s) / t) - (n + 1)) / (n - 1)
+  report (list n gi m (gi * m))
+end
+
+;; The Gini of one value per grave, for graves with an adult and for the other graves.
+to-report qw-group-ginis [graves values]
+  let adults []
+  let others []
+  (foreach graves values [ [g v] ->
+    ifelse qw-adult? g [ set adults lput v adults ] [ set others lput v others ]
+  ])
+  report (list (qw-gini adults) (qw-gini others))
+end
+
+;; ---- level B -------------------------------------------------------------------------------
+
+to-report qw-ihs [x]
+  report ln (x + (sqrt ((x * x) + 1)))
+end
+
+to-report qw-min-max [xs]
+  let lo min xs
+  let hi max xs
+  report map [ v -> ifelse-value (hi > lo) [ (v - lo) / (hi - lo) ] [ 0 ] ] xs
+end
+
+to-report qw-median [xs]
+  let x sort xs
+  let n length x
+  if n = 0 [ report 0 ]
+  if (n mod 2) = 1 [ report item (floor (n / 2)) x ]
+  report ((item ((n / 2) - 1) x) + (item (n / 2) x)) / 2
+end
+
+;; Per grave [prestige skill scarcity travel meat depth], before the transform.
+to-report qw-measures-b [graves types]
+  let n-graves length graves
+  let a qw-level-a graves
+  let n-types length types
+  let n-with n-values n-types [ j -> length (filter [ g -> (item j (qw-counts g)) > 0 ] graves) ]
+  let known filter [ d -> d != false ] (map [ g -> item 4 g ] graves)
+  let med qw-median known
+  report (map [ [g sc] -> qw-measures-of g sc types n-graves n-with med ] graves a)
+end
+
+to-report qw-measures-of [g sc types n-graves n-with med]
+  let sk 0
+  let tr 0
+  let scar 0
+  (foreach (qw-counts g) types n-with [ [c ty nw] ->
+    if c > 0 [
+      set sk sk + (c * (item 1 ty))
+      set tr tr + (c * (item 2 ty))
+      set scar scar + (n-graves / nw)
+    ]
+  ])
+  let depth ifelse-value ((item 4 g) = false) [ med ] [ item 4 g ]
+  report (list (item 1 sc) sk scar tr (item 5 g) depth)
+end
+
+;; Per grave [wealth6 material5].
+to-report qw-level-b [graves types]
+  let m qw-measures-b graves types
+  let normed n-values 6 [ k -> qw-min-max (map [ r -> ifelse-value (k < 5) [ qw-ihs (item k r) ] [ item k r ] ] m) ]
+  report n-values (length graves) [ i -> qw-sum-b normed i ]
+end
+
+to-report qw-sum-b [normed i]
+  let acc 0
+  let mat 0
+  foreach (n-values 6 [ k -> k ]) [ k ->
+    set acc acc + (item i (item k normed))
+    if k = 4 [ set mat acc ]
+  ]
+  report (list acc mat)
+end
+
+;; ---- results for csv:to-file -------------------------------------------------------------
+
+to-report qw-result-rows-a [graves]
+  let sc qw-level-a graves
+  report fput (list "grave_id" "tot1" "prestige_total" "count_bonus" "combined_total") (map [ [g r] -> fput (item 0 g) r ] graves sc)
+end
+
+to-report qw-result-rows-b [graves types]
+  let sc qw-level-b graves types
+  report fput (list "grave_id" "wealth6" "material5") (map [ [g r] -> fput (item 0 g) r ] graves sc)
+end

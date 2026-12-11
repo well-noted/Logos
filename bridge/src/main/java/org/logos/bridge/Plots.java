@@ -17,7 +17,7 @@ import org.nlogo.plot.PlotPoint;
 import scala.jdk.javaapi.CollectionConverters;
 
 /**
- * Plots (G4, protocol 1): {@code workspace.plots} and the {@code run.plots} notification.
+ * Plots: {@code workspace.plots} and the {@code run.plots} notification.
  *
  * <p>Plot code runs in NetLogo's plot manager on its own random number generator, a clone of
  * the main one made when the workspace is created (workspace/AbstractWorkspace.scala,

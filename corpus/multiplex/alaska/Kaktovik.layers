@@ -1,0 +1,46 @@
+# The layers of Kaktovi.edges (github.com/manlius/Alaska), as recovered for the replication of
+# Baggio et al. (2016): see README.md here for how. One layer per line:
+# number name direction attribute=value ...
+#   label     the layer's label in the supporting information's Fig. 16
+#   resource  the species; the cash and equipment layers have none
+#   category  terrestrial, marine or riverine
+#   relation  the social relation, as the article's Fig. 3 and SI Table 3 group them
+#   unit      pounds (food) or items (contributions, scaled to pounds by the authors)
+#   role      for the "flow" cascade: produce, redistribute, or support (left alone)
+1 beluga-contribution directed label=Beluga_Contribution resource=beluga category=marine relation=contribution unit=items role=support
+2 beluga-cooperative directed label=Beluga_Coop resource=beluga category=marine relation=cooperative unit=pounds role=produce
+3 beluga-helper-share directed label=Beluga_Helper resource=beluga category=marine relation=helper unit=pounds role=redistribute
+4 beluga-sharing directed label=Beluga_Sharing resource=beluga category=marine relation=sharing unit=pounds role=redistribute
+5 bowhead-contribution directed label=Bowhead_Contribution resource=bowhead category=marine relation=contribution unit=items role=support
+6 bowhead-helper-share directed label=Bowhead_Helper resource=bowhead category=marine relation=helper unit=pounds role=redistribute
+7 bowhead-household-share directed label=Bowhead_HHShare resource=bowhead category=marine relation=household-share unit=pounds role=redistribute
+8 bowhead-crew-share directed label=Bowhead_Share resource=bowhead category=marine relation=cooperative unit=pounds role=produce
+9 bowhead-sharing directed label=Bowhead_Sharing resource=bowhead category=marine relation=sharing unit=pounds role=redistribute
+10 bowhead-small-feast directed label=Bowhead_Feasts resource=bowhead category=marine relation=small-feast unit=pounds role=redistribute
+11 bowhead-trading directed label=Bowhead_Trading resource=bowhead category=marine relation=trading unit=pounds role=redistribute
+12 caribou-contribution directed label=Caribou_Contribution resource=caribou category=terrestrial relation=contribution unit=items role=support
+13 caribou-cooperative directed label=Caribou_Coop resource=caribou category=terrestrial relation=cooperative unit=pounds role=produce
+14 caribou-helper-share directed label=Caribou_Helper resource=caribou category=terrestrial relation=helper unit=pounds role=redistribute
+15 caribou-sharing directed label=Caribou_Sharing resource=caribou category=terrestrial relation=sharing unit=pounds role=redistribute
+16 caribou-trading directed label=Caribou_Trading resource=caribou category=terrestrial relation=trading unit=pounds role=redistribute
+17 cash-sharing directed label=Cash_Sharing relation=cash-sharing unit=items role=support
+18 char-contribution directed label=Char_Contribution resource=char category=riverine relation=contribution unit=items role=support
+19 char-cooperative directed label=Char_Coop resource=char category=riverine relation=cooperative unit=pounds role=produce
+20 char-helper-share directed label=Char_Helper resource=char category=riverine relation=helper unit=pounds role=redistribute
+21 char-sharing directed label=Char_Sharing resource=char category=riverine relation=sharing unit=pounds role=redistribute
+22 char-trading directed label=Char_Trading resource=char category=riverine relation=trading unit=pounds role=redistribute
+23 equipment-lending directed label=Equipment_Lending/Repair relation=equipment-lending unit=items role=support
+24 geese-contribution directed label=Geese_Contribution resource=geese category=terrestrial relation=contribution unit=items role=support
+25 geese-cooperative directed label=Geese_Coop resource=geese category=terrestrial relation=cooperative unit=pounds role=produce
+26 geese-helper-share directed label=Geese_Helper resource=geese category=terrestrial relation=helper unit=pounds role=redistribute
+27 geese-sharing directed label=Geese_Sharing resource=geese category=terrestrial relation=sharing unit=pounds role=redistribute
+28 geese-trading directed label=Geese_Trading resource=geese category=terrestrial relation=trading unit=pounds role=redistribute
+29 seal-contribution directed label=Seal_Contribution resource=seal category=marine relation=contribution unit=items role=support
+30 seal-cooperative directed label=Seal_Coop resource=seal category=marine relation=cooperative unit=pounds role=produce
+31 seal-helper-share directed label=Seal_Helper resource=seal category=marine relation=helper unit=pounds role=redistribute
+32 seal-sharing directed label=Seal_Sharing resource=seal category=marine relation=sharing unit=pounds role=redistribute
+33 seal-trading directed label=Seal_Trading resource=seal category=marine relation=trading unit=pounds role=redistribute
+34 sheep-contribution directed label=Sheep_Contribution resource=sheep category=terrestrial relation=contribution unit=items role=support
+35 sheep-cooperative directed label=Sheep_Coop resource=sheep category=terrestrial relation=cooperative unit=pounds role=produce
+36 sheep-helper-share directed label=Sheep_Helper resource=sheep category=terrestrial relation=helper unit=pounds role=redistribute
+37 sheep-sharing directed label=Sheep_Sharing resource=sheep category=terrestrial relation=sharing unit=pounds role=redistribute

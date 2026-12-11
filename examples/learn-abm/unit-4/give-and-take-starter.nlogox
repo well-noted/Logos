@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[; Give and Take: some agents help their neighbors at a cost to themselves, others never do.
+; Both kinds forage, grow old and have children. Who does better?
+;
+; Everything that happens by chance in this model is a draw from the random number generator,
+; and there are several. Finding every one of them is the first job of the unit.
+
+turtles-own [
+  helper?            ; true for a helper, false for a keeper
+  energy             ; what an agent has to spend
+]
+
+to setup
+  clear-all
+  ask n-of start-population patches [
+    sprout 1 [
+      set helper? random 100 < start-helpers
+      set energy 5 + random 5
+      recolor
+    ]
+  ]
+  reset-ticks
+end
+
+to go
+  if not any? turtles [ stop ]
+  if ticks >= 300 [ stop ]       ; every run is 300 ticks, so runs can be compared
+  ask turtles [ forage ]
+  ask turtles [ help-a-neighbor ]
+  ask turtles [ reproduce ]
+  ask turtles [ maybe-die ]
+  tick
+end
+
+; Everybody finds some food, about one unit on average, and uses one unit just to live.
+to forage
+  set energy energy + random-float 2 - 1
+end
+
+; A helper picks one neighbor, if it has any, and gives it some of its energy: it pays the cost,
+; and the neighbor receives the benefit, which is bigger.
+to help-a-neighbor
+  if helper? [
+    let friend one-of turtles-on neighbors
+    if friend != nobody [
+      set energy energy - cost
+      ask friend [ set energy energy + benefit ]
+    ]
+  ]
+end
+
+; An agent with energy to spare has a child on a free patch next to it, and gives it half of that
+; energy. The child is the same kind as its parent, except for a small chance of changing kind.
+to reproduce
+  if energy >= 10 [
+    let spot one-of neighbors with [ not any? turtles-here ]
+    if spot != nobody [
+      set energy energy - 5
+      hatch 1 [
+        set energy 5
+        if random-float 100 < mutation [ set helper? not helper? ]
+        move-to spot
+        recolor
+      ]
+    ]
+  ]
+end
+
+; An agent dies when it has no energy left, when it is unlucky in a harsh year, or, if the
+; disease is on, when it catches it. Each neighbor an agent has adds to its chance of catching it.
+to maybe-die
+  if energy <= 0 [ die ]
+  if random-float 100 < harshness [ die ]
+  if disease? [
+    if random-float 100 < disease-chance * count turtles-on neighbors [ die ]
+  ]
+end
+
+to recolor
+  set shape "circle"
+  set color ifelse-value helper? [ orange ] [ sky ]
+end
+
+to-report percent-helpers
+  if not any? turtles [ report 0 ]
+  report 100 * count turtles with [ helper? ] / count turtles
+end
+]]></code>
+  <widgets>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="100" display="setup">setup</button>
+    <button x="120" y="10" height="40" disableUntilTicks="true" forever="true" kind="Observer" width="105" display="go">go</button>
+    <slider x="10" step="10" y="60" max="600" width="215" display="start-population" height="50" min="50" direction="Horizontal" default="300" variable="start-population"></slider>
+    <slider x="10" step="1" y="115" max="100" width="215" display="start-helpers" height="50" min="0" direction="Horizontal" default="50" variable="start-helpers" units="%"></slider>
+    <slider x="10" step="0.25" y="170" max="5" width="215" display="cost" height="50" min="0" direction="Horizontal" default="1" variable="cost"></slider>
+    <slider x="10" step="0.25" y="225" max="10" width="215" display="benefit" height="50" min="0" direction="Horizontal" default="4" variable="benefit"></slider>
+    <slider x="10" step="0.25" y="280" max="10" width="215" display="harshness" height="50" min="0" direction="Horizontal" default="1" variable="harshness" units="%"></slider>
+    <slider x="10" step="0.25" y="335" max="10" width="215" display="mutation" height="50" min="0" direction="Horizontal" default="1" variable="mutation" units="%"></slider>
+    <switch x="10" y="390" height="40" on="false" variable="disease?" width="215" display="disease?"></switch>
+    <slider x="10" step="0.25" y="435" max="5" width="215" display="disease-chance" height="50" min="0" direction="Horizontal" default="1" variable="disease-chance" units="%"></slider>
+    <view x="240" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-16" height="396" showTickCounter="true" patchSize="12.0" fontSize="10" wrappingAllowedY="true" width="396" tickCounterLabel="ticks" maxPycor="16" updateMode="1" maxPxcor="16" minPxcor="-16"></view>
+    <monitor x="240" precision="0" y="430" height="45" fontSize="11" width="100" display="agents">count turtles</monitor>
+    <monitor x="350" precision="1" y="430" height="45" fontSize="11" width="110" display="% helpers">percent-helpers</monitor>
+    <plot x="240" autoPlotX="true" yMax="300.0" autoPlotY="true" yAxis="agents" y="485" xMin="0.0" height="215" legend="true" xMax="100.0" yMin="0.0" width="400" xAxis="ticks" display="agents and helpers">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="agents" color="-10855846" legend="true">
+        <setup></setup>
+        <update>plot count turtles</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="helpers" color="-1670616" legend="true">
+        <setup></setup>
+        <update>plot count turtles with [ helper? ]</update>
+      </pen>
+    </plot>
+  </widgets>
+  <info><![CDATA[## What is it?
+
+A model about helping. Agents live on a grid. Some of them, the **helpers** (orange), give some of their energy to a neighbor each tick, at a cost to themselves. The others, the **keepers** (blue), never do. Every agent forages, has children when it has energy to spare, and dies when it has none.
+
+Helping costs the helper and benefits somebody else. How can helping survive at all?
+
+## How it works
+
+The model stops at tick 300, so every run is the same length. Each tick, every agent in turn does the following, in this order:
+
+1. **forages**: its energy changes by a random amount between -1 and 1;
+
+2. **helps**, if it is a helper and has a neighbor: it picks one neighbor at random, pays **cost**, and gives that neighbor **benefit**;
+
+3. **reproduces**, if it has at least 10 energy and a free patch next to it: it gives 5 energy to a child on that patch. The child is the same kind as its parent, except that with chance **mutation** it is the other kind;
+
+4. **may die**: when its energy is 0 or less; with chance **harshness** each tick; and, if **disease?** is on, with a chance of **disease-chance** for every neighbor it has.
+
+
+<table>
+<tr><th style="background:#dcdcdc;color:#000000">Color</th><th style="background:#dcdcdc;color:#000000">Meaning</th></tr>
+<tr><td style="background:#ff9a30;color:#000000">orange</td><td style="background:#ffffff;color:#000000">a helper</td></tr>
+<tr><td style="background:#6fb8e8;color:#000000">sky blue</td><td style="background:#ffffff;color:#000000">a keeper</td></tr>
+</table>
+
+
+## Assumptions
+
+- Helpers help blindly: they do not choose whom to help, and they do not remember who helped them.
+
+- Children stay next to their parents, so a helper's neighbors are often its relatives.
+
+- Helping changes energy only. It does not make anyone more or less likely to catch the disease.
+
+## How to use it
+
+Press **setup**, then **go**. The monitors show how many agents there are and what percent of them are helpers. The plot draws both over time.
+
+- **start-population** and **start-helpers** set how many agents begin, and what percent of them are helpers.
+
+- **cost** and **benefit** are the energy a helper pays and the energy its neighbor receives.
+
+- **harshness** is the percent chance each tick that an agent dies for no reason of its own.
+
+- **disease?** turns the disease on, and **disease-chance** sets how contagious it is.
+
+- **mutation** is the percent chance that a child is the other kind.
+
+## Things to try
+
+- Run the same setting several times. Do the runs agree?
+
+- Leave cost at 1 and raise benefit. At what benefit do helpers stop disappearing?
+
+- Turn the disease on. Who is hurt more, the helpers or the keepers?
+
+## How to cite
+
+Tuoti, T. (2026). *Give and Take* (version 1.0) [NetLogo model].
+
+## Credits and references
+
+*Sources for the model*
+
+Hamilton, W. D. (1964). The genetical evolution of social behaviour. I and II. *Journal of Theoretical Biology*, 7(1), 1-52.
+
+Axelrod, R., and Hamilton, W. D. (1981). The evolution of cooperation. *Science*, 211(4489), 1390-1396.
+
+*Software*
+
+Wilensky, U. (1999). NetLogo. http://ccl.northwestern.edu/netlogo/. Center for Connected Learning and Computer-Based Modeling, Northwestern University, Evanston, IL.
+
+## Copyright and license
+
+Copyright 2026 Thomas Tuoti.
+
+This model is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+</model>

@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-batch-accuracy-random
+# file: eq-memetics.nls
+# reporter: grammar-batch-accuracy-random
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+2 | 0.3 | 5 => 0x3feff60bf5d788f4
+5 | 0.3 | 3 => 0x3fee516a625fe462
+10 | 0.5 | 4 => 0x3fe858fddd863333
+10 | 1 | 7 => 0x3fb999999999999a
+5 | 0.5 | 0 => 0x3fc999999999999a
+100 | 0.9 | 50 => 0x3fe90e03a9ed22af
+3 | 0 | 1 => error: Division by zero.
+1 | 0.3 | 2 => 0x3feffffffffffffd
+50 | 0.1 | 3 => 0x3fef3a7849ce7922

@@ -1,0 +1,166 @@
+---
+title: Kitengo cha 0. Kutana na Logos
+for: student
+summary: Fungua modeli iliyokamilika, iendeshe, ibadilishe, chunguza ndani ya wakala na usome msimbo, kisha jipime kwa kazi fupi.
+time: takriban dakika 45
+needs: NetLogo 7, kwa Maktaba ya Modeli
+format: 1
+---
+
+Uundaji wa modeli kwa kutumia mawakala unamaanisha kujenga ulimwengu mdogo kwa viumbe rahisi, kumpa kila kimoja kanuni chache, na kutazama kundi zima linavyofanya. Bado hutaandika chochote. Kitengo hiki ni ziara: utaendesha modeli iliyokwisha kujengwa, utaichunguza, na kujua kila kitu kilipo.
+
+Modeli ni **Wolf Sheep Predation**. Mbwa mwitu huwakimbiza kondoo, na kondoo hula nyasi.
+
+**Utakachoweza kufanya baadaye**
+
+- Kupata vichupo vya **Kiolesura**, **Maelezo** na **Msimbo**, na kusema kila kimoja kinatumika kwa nini.
+- Kuandaa modeli, kuiendesha na kuisimamisha, na kubadilisha kitelezi kati ya uendeshaji.
+- Kusoma grafu, na kuchunguza ndani ya wakala mmoja.
+- Kupata taratibu mbili, `setup` na `go`, ambazo kila modeli huendesha.
+
+# Dirisha
+
+## Vichupo vya modeli
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos imefungua modeli kwenye kichupo cha **Kiolesura**, kituo chako kikuu cha kuendesha na kutazama simulizi. Hapa utapata vitufe vya kuanza na kusimamisha, vitelezi vya kubadilisha mipangilio ya modeli, grafu za moja kwa moja za kufuatilia mwenendo, na mraba mweusi wanapoishi viumbe, unaoitwa **view**.
+
+Ili kukusaidia kujua mahali pa kila kitu, tazama safu mbili za vichupo juu ya dirisha:
+
+- **Safu ya juu (vichupo vya eneo la kazi):** hubadilisha kati ya kila kitu ulichofungua sasa, kama modeli hii na majaribio utakayounda baadaye.
+- **Safu ya pili (vichupo vya modeli):** hubadilisha kati ya sehemu tofauti za modeli ya sasa. Hivi ni **Kiolesura** (kimechaguliwa sasa), ambapo unaendesha na kutazama simulizi; **Maelezo**, mwongozo wa mwandishi unaoeleza jinsi modeli inavyofanya kazi na cha kujaribu; na **Msimbo**, maelekezo ya ndani yaliyoandikwa kwa msimbo.
+
+Unaweza kupuuza vichupo vya **Mchoro wa mtiririko** na **Mwonekano wa 3D** kwa sasa. Tutatumia hivi vitatu vikuu ili kuanza.
+
+## Chagua toleo
+open: tab interface
+point: widget:model-version
+check: widget:model-version = 1 | Toleo lenye nyasi limechaguliwa | Fungua orodha na uchague sheep-wolves-grass; sasa inaonyesha {value}.
+
+Modeli hii ina matoleo mawili. Katika **sheep-wolves** hakuna nyasi, hivyo kondoo hawana cha kula. Tunataka mnyororo mzima wa chakula: nyasi, kondoo na mbwa mwitu. Fungua orodha ya **model-version** na uchague **sheep-wolves-grass**.
+
+# Iendeshe
+
+## Iandae
+point: widget:setup
+check: ticks >= 0 | Ulimwengu umeandaliwa | Bonyeza setup.
+
+Bonyeza **setup**. Hujenga ulimwengu wa kuanzia: kondoo, mbwa mwitu na nyasi. Bado hakuna kinachosogea.
+
+## Ianze
+point: widget:go
+check: ticks > 0 | Modeli inaendeshwa | Bonyeza go; kaunta ya tick juu kulia inapaswa kuongezeka.
+
+Bonyeza **go** na utazame **ticks** juu kulia mwa dirisha zikiongezeka. Modeli huendesha **tick** moja baada ya nyingine. Tick ni hatua moja ya saa ya modeli, na kila kiumbe hutenda mara moja kwa kila tick.
+
+## Isimamishe
+point: widget:go
+check: running = no | Modeli imesimamishwa | Bonyeza go tena ili kuisimamisha.
+
+Bonyeza **go** tena ili kusimamisha. Kitufe cha **go** hufanya kazi kama swichi. Mbonyezo mmoja huanza modeli, unaofuata huisimamisha.
+
+## Soma grafu
+point: widget:populations
+focus: widget:view
+
+**plot** ni chati. Hii huchora mstari mmoja kwa kondoo, mmoja kwa mbwa mwitu, na mmoja kwa nyasi, na huongeza nukta kila **tick**. Bonyeza **go** na utazame kwa dakika moja, kisha uisimamishe. Mara nyingi mistari hupanda na kushuka kwa zamu: kondoo wengi hulisha mbwa mwitu wengi, na mbwa mwitu wengi huacha kondoo wachache. Ikiwa mstari mmoja unashuka hadi sifuri, aina hiyo imetoweka. Hilo linaweza kutokea pia. Kumbuka umbo hili, piga picha ya skrini, au lichore kwenye karatasi yoyote.
+
+# Ichunguze
+
+## Badilisha mpangilio mmoja
+point: widget:initial-number-sheep
+check: widget:initial-number-sheep != 100 | Umesogeza kitelezi | Kitelezi bado kiko {value}; kiburute hadi namba mpya.
+
+**slider** ni mpangilio unaoweza kubadilisha. Hii huweka idadi ya kondoo ambao modeli huanza nao. Ilianza na 100. Iburute hadi namba mpya.
+
+## Iendeshe tena
+point: widget:setup
+also: widget:go
+check: running = yes | Modeli inaendeshwa tena | Bonyeza setup, kisha go.
+
+Kwanza bonyeza **setup** (1) ili kujenga ulimwengu mpya. Kisha bonyeza **go** (2). Tazama grafu. Setup ilifuta mistari ya zamani, hivyo linganisha na unachokumbuka kutoka uendeshaji uliopita. Je, umbo ni tofauti? Kubadilisha kitu kimoja na kuendesha tena ndiyo kiini cha uundaji wa modeli.
+
+## Isimamishe
+point: widget:go
+check: running = no | Modeli imesimamishwa | Bonyeza go ili kusimamisha modeli.
+
+Bonyeza **go** tena ili kusimamisha modeli.
+
+## Bofya kondoo
+point: widget:view
+check: inspecting = yes | Umechagua kondoo ili kuona sifa zake za ndani | Bofya moja kwa moja kondoo mmoja ndani ya view nyeusi (bonyeza setup kwanza ikiwa hakuna kondoo anayeonekana).
+
+Kila kondoo na mbwa mwitu katika simulizi ni **wakala** mmoja: kiumbe huru chenye seti yake ya namba na kinachofuata kanuni zake.
+
+Ili kumchunguza kwa karibu, bofya moja kwa moja kondoo yeyote ndani ya **view** nyeusi (ikiwa ni tupu, bonyeza **setup** kwanza ili kujaza ulimwengu). Paneli itafunguka upande wa kulia ikionyesha vigeu vya ndani vya kondoo huyo, kama viwianishi vyake (`xcor` na `ycor`), mwelekeo anaoelekea (`heading`), na `energy` ngapi alizo nazo sasa.
+
+# Tazama ndani
+
+## Soma kuhusu hilo
+open: tab info
+point: tab.info
+focus: page.content
+write: Kwa maneno yako mwenyewe, nini hutokea kondoo au mbwa mwitu akiishiwa nguvu, na wanajazaje nguvu tena?
+model: Kondoo au mbwa mwitu anayeishiwa nguvu hufa. Wote hupoteza nguvu wanaposogea, na hupata nguvu kwa kula: mbwa mwitu hula kondoo, na kondoo hula nyasi.
+
+Kabla ya kuendelea, angalia kichupo cha **Maelezo**: hapo mwandishi anaeleza kanuni na dhana za msingi za modeli. Sogeza chini hadi sehemu ya **sheep-wolves-grass** ili kuona simulizi inavyoshughulikia kuishi.
+
+## Tafuta setup na go
+open: tab code
+point: tab.code
+focus: page.content
+
+Logos imefungua kichupo cha **Msimbo**, ambapo kanuni za modeli zimeandikwa kwa lugha ya programu iitwayo **NetLogo**. NetLogo hupanga maelekezo katika vizuizi vyenye majina vinavyoitwa **taratibu**. Kila moja huanza na `to` (likifuatiwa na jina lake) na kuishia na `end`.
+
+Ingawa modeli inaweza kuwa na taratibu nyingi za kusaidia, taratibu mbili kuu huendesha simulizi nzima:
+
+- `to setup` huendeshwa kila unapobofya kitufe cha **setup** ili kujenga ulimwengu wa kuanzia.
+- `to go` huendeshwa mfululizo, mara moja kwa kila tick, kitufe cha **go** kikiwa kimewashwa.
+
+Ili kuona zinavyofanya kazi ndani, bonyeza **Ctrl+F** kufungua upau wa kutafuta na utafute `to setup` kwanza, kisha utafute `to go` ili kuona mzunguko mkuu wa simulizi.
+
+# Kazi
+
+## Kazi ya 1: iweke na iendeshe
+open: tab interface
+point: widget:initial-number-sheep
+also: widget:setup, widget:go
+check: widget:initial-number-sheep = 50 | Kitelezi cha initial-number-sheep kimewekwa 50 | Sasa kimewekwa {value}. Buruta kitelezi cha initial-number-sheep hadi kisome 50.
+check: ticks-since-setup >= 100 | Modeli imefikia angalau ticks 100 | Modeli sasa iko tick {value}. Hakikisha umebofya setup kuweka upya, kisha bonyeza go na usubiri kaunta ipite 100 kabla ya kusimamisha.
+
+Tufanye jaribio la msingi. Kwanza, buruta kitelezi cha **initial-number-sheep** hadi 50, kisha bofya **setup** kuweka upya ulimwengu na kurudisha kaunta ya tick kuwa 0. Ikiwa tayari, bonyeza **go** na utazame simulizi ikipita ticks 100 kabla ya kubofya **go** tena kusimamisha.
+
+## Kazi ya 2: ripoti namba
+open: tab interface
+point: widget:wolves
+check: running = no | Modeli imesimamishwa sasa | Simulizi bado inaendeshwa! Bofya go ili kuisimamisha ili idadi ya mbwa mwitu iache kubadilika.
+check: answer = @widget:wolves | Umeingiza idadi ya sasa kutoka kwenye kifuatiliaji cha wolves | Umeingiza {value}, ambayo hailingani na kifuatiliaji. Angalia kisanduku cha wolves kwenye kiolesura na uandike namba hiyo tu.
+write: Kuna mbwa mwitu wangapi?
+
+Hakikisha simulizi yako ya Kazi ya 1 imesimamishwa ili idadi ibaki thabiti. Tafuta kifuatiliaji cha **wolves**, kisanduku kidogo kinachoonyesha mbwa mwitu wangapi wako hai sasa, na uandike namba hiyo halisi hapa chini (kwa mfano, 23).
+
+## Kazi ya 3: eleza uliyoona
+point: widget:populations
+write: Nini kilibadilika kwenye grafu kukiwa na kondoo 50, na unadhani nini kilisababisha tofauti hizo?
+model: Kukiwa na kondoo wachache mwanzoni, mbwa mwitu wana chakula kidogo, hivyo idadi ya mbwa mwitu kwa kawaida hufikia kilele baadaye na hubaki ndogo. Wakati huohuo, idadi ya kondoo hupona polepole zaidi, na kuipa nyasi muda zaidi wa kumea tena. Kwa kuwa modeli hutumia bahati nasibu, mistari kamili itatofautiana kila uendeshaji: angalia mwenendo wa jumla badala ya mstari mmoja.
+
+Tazama grafu ya idadi ya uendeshaji wako wa kondoo 50 na uilinganishe na unavyokumbuka kutoka uendeshaji wa kondoo 100, au picha ya skrini uliyopiga.
+
+# Finish
+
+Kazi nzuri! Umegundua jinsi modeli kamili inavyofanya kazi katika Logos, kuanzia kutumia vichupo vitatu na kurekebisha vitelezi hadi kusoma grafu na kuchunguza taratibu za wakala ndani. Kabla ya kuendelea na kitengo kijacho ambapo utajenga modeli kuanzia mwanzo, jipime kwa maswali mawili mafupi.
+
+question: Kitufe cha setup hufanya nini?
+answer: Husafisha ulimwengu na kujenga hali mpya ya kuanzia, tayari kwa go.
+wrong: Husogeza simulizi mbele tick moja kwa wakati.
+wrong: Huhifadhi mabadiliko yako kwenye faili ya modeli.
+why: Setup huweka upya mazingira na kuunda mawakala wa kuanzia kulingana na mipangilio yako ya sasa ya vitelezi. Ulimwengu ukishajengwa, go huendesha simulizi tick kwa tick.
+
+question: Tuseme unabadilisha initial-number-sheep wakati simulizi tayari inaendeshwa. Unaanzaje uendeshaji mpya kwa namba hiyo mpya?
+answer: Bonyeza setup, kisha bonyeza go.
+wrong: Bonyeza go tena, kwa sababu modeli husasishwa yenyewe unaposogeza kitelezi.
+wrong: Funga na ufungue tena modeli ili thamani mpya ya kitelezi ianze kutumika.
+why: Kusogeza kitelezi hakubadilishi uendeshaji unaoendelea. Kubonyeza setup husafisha uendeshaji wa zamani na kujenga ulimwengu mpya kwa mipangilio yako mipya ya kitelezi, na go huuanzisha.

@@ -1,0 +1,67 @@
+description = "Morton County, Kansas, at the Censuses of Agriculture of 1930, 1935 and 1940: farms, land in farms, cropland by use in the year before the census, and the value of land and buildings an acre. Transcribed by hand from the scanned county tables and checked against the scans and against each other: each figure for 1930 and 1935 is printed in both the 1935 and the 1940 volume and reads the same in both; in every year land in farms over farms gives the printed average farm size (774.1, 715.4 and 883.2 acres), the value of farms over land in farms gives the printed value an acre, cropland harvested and crop failure add to the printed land used for crops (147,373, 175,813 and 176,305 acres), and for 1929 and 1934 harvested, failure, idle or fallow and plowable pasture add to the printed land available for crops (274,002 and 298,380 acres). In 1934 more cropland failed (99,936 acres) than was harvested (75,877)."
+source = "U.S. Bureau of the Census. United States Census of Agriculture: 1935. Reports for States with Statistics for Counties. Kansas, County Table I, p. 358 (farms 1935 and 1930; land in farms; value; farm land according to use, 1934 and 1929). U.S. Bureau of the Census. Sixteenth Census of the United States: 1940. Agriculture. Kansas, County Table I, p. 724 (farms 1940, 1935 and 1930; land in farms; farm land according to use, 1939, 1934 and 1929; value). Scans from the USDA Census of Agriculture Historical Archive (Cornell University's mirror), as kept by the Internet Archive."
+url = "https://web.archive.org/web/2025id_/https://agcensus.library.cornell.edu/wp-content/uploads/1935-Kansas-COUNTY_TABLES-1514-Table-01.pdf ; https://web.archive.org/web/2025id_/https://agcensus.library.cornell.edu/wp-content/uploads/1940-Kansas-COUNTY_TABLES-1266-Table-01.pdf"
+retrieved = "2026-11-11"
+format = "csv"
+license = "Public domain (publications of the U.S. Bureau of the Census)"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "The census year: April 1, 1930; January 1, 1935; April 1, 1940."
+
+[[column]]
+name = "farms"
+type = "integer"
+description = "Number of farms."
+
+[[column]]
+name = "land_in_farms_acres"
+type = "integer"
+unit = "acres"
+description = "All land in farms."
+
+[[column]]
+name = "cropland_harvested_acres"
+type = "integer"
+unit = "acres"
+description = "Cropland harvested in the land-use year."
+
+[[column]]
+name = "crop_failure_acres"
+type = "integer"
+unit = "acres"
+description = "Cropland on which the crop failed in the land-use year."
+
+[[column]]
+name = "idle_fallow_acres"
+type = "integer"
+unit = "acres"
+description = "Cropland idle or fallow in the land-use year."
+
+[[column]]
+name = "value_per_acre_dollars"
+type = "number"
+unit = "dollars/acre"
+description = "Average value of land and buildings an acre of land in farms, in the dollars of the census year."
+
+[[column]]
+name = "county_land_acres"
+type = "integer"
+unit = "acres"
+description = "The county's approximate land area as the census gives it (459,520 acres in the 1935 volume, 464,000 in the 1940 volume)."
+
+[[column]]
+name = "plowable_pasture_acres"
+type = "integer"
+unit = "acres"
+description = "Plowable pasture in the land-use year."
+
+[[column]]
+name = "land_use_year"
+type = "integer"
+description = "The crop year the land-use columns describe: the year before the census."
+
+[sensitivity]
+class = "public"
+indigenous = false

@@ -1,0 +1,782 @@
+extensions [ py ]
+__includes [ "behavior.nls" "logos-llm.nls" ]
+
+; Irrigation Game: a replication of Janssen and Baggio.
+;
+; The five-player irrigation game of Janssen and Baggio (2017), "Using agent-based models to
+; compare behavioral theories on experimental data: Application for irrigation games", Journal of
+; Environmental Psychology 52: 194-203, written from that paper (Table 1, Figure 1, Section 4) and
+; from the model description of its behavioral theories. No code of CoMSES model 4488 was read.
+; The paper's rules, its null models, Logos's behavior library as players, tournaments, and players
+; that ask a model for a probability over each option.
+
+breed [ farmers farmer ]
+
+globals [
+  n-pos             ; players on the canal (5 in the faithful game)
+  supply-cap        ; water supplied to the canal's head, units per second
+  gate-rate         ; most an open gate takes, units per second
+  secs              ; seconds in the water step
+  infra             ; the canal's condition now, 0 to 100
+  supply-now        ; units per second that reach the head this round
+  round-no
+  sec-no
+  game-over?
+  flows             ; water in each stretch of the canal this second (6 stretches)
+  ; the game's tables
+  deliv-upper deliv-value
+  token-upper token-value
+  ; the game being played: one row per round
+  h-infra h-inv h-water h-tokens h-earn h-gini-inv h-gini-tok
+  ; batch: sums over games, then means
+  b-games
+  b-infra b-inv b-water b-tokens b-gini-inv b-gini-tok b-earn
+  mean-infra mean-inv mean-water mean-tokens mean-gini-inv mean-gini-tok mean-earn
+  mean-total-earn   ; per position, over the rounds, averaged over games
+  ; scripted decisions
+  script-inv script-gate
+  mix-ps mix-pr
+  ; settings that the paper fixes or leaves open
+  decay-per-round start-level
+  model-phase       ; what a model player is being asked: "invest" or "target"
+  peer-radius       ; how far a paradigm player sees: the canal's length, or its neighbors
+]
+
+farmers-own [
+  pos ptype
+  gave water tokens-w earned total-earned
+  gate-open? taken-now flow-in
+  ec last-gave seen-gave seen-tokens
+  satisfied? last-water sv-last-goal
+  ; the behavior library's variables (src/behavior.nls) and the water target a paradigm player chose
+  action last-payoff logit-probs satisficing-aspiration satisficed? prospect-ref-point prospect-loss-domain? prospect-value q-action-index q-values imitated? consumat-satisfaction consumat-uncertainty consumat-mode opinion confidence-bound tpb-intention target-action target-last-payoff target-logit-probs target-satisficing-aspiration target-satisficed? target-prospect-ref-point target-prospect-loss-domain? target-prospect-value target-q-action-index target-q-values target-imitated? target-consumat-satisfaction target-consumat-uncertainty target-consumat-mode target-opinion target-confidence-bound target-tpb-intention target-goal
+]
+
+; ---------------------------------------------------------------------------------------------
+; Tables of the game
+
+to-report table-lookup [ x uppers vals ]
+  let i 0
+  while [ i < length uppers and x > item i uppers ] [ set i i + 1 ]
+  report item i vals
+end
+
+to-report delivery-for [ level ]
+  report table-lookup level deliv-upper deliv-value
+end
+
+to-report tokens-for [ units ]
+  report table-lookup units token-upper token-value
+end
+
+to setup-tables
+  ; Table 1 of the paper: water delivered (cfps) by the canal's condition
+  set deliv-upper [ 45 51 55 58 61 65 70 80 100 ]
+  set deliv-value [ 0 5 10 15 20 25 30 35 40 ]
+  ; Figure 1 of the paper: tokens earned by water applied. Nothing below 150; the most at
+  ; 500 to 549 ("more than 549 units, the earnings decline"); symmetric about there; nothing at 900.
+  set token-upper [ 149 199 249 299 349 399 499 549 649 699 749 799 849 899 ]
+  set token-value [ 0 1 4 10 15 18 19 20 19 18 15 10 4 1 0 ]
+end
+
+; ---------------------------------------------------------------------------------------------
+; Setup
+
+to apply-calibration
+  if calibration = "appendix, corrected (2017 archive)" [
+    set ec-start 0.19 set sigma-tremble 0.39 set gamma-w 7.1 set lambda-comm 0.71 set com-limited 0.17
+    set lambda-ext 0.55 set lambda-inv 0.96
+    set alpha 0.98 set beta-sv 0.79 set tau 0.72 set umin 15.5 set frac-satisfied 0.21
+  ]
+  if calibration = "paper, Tables 2 and 3" [
+    set ec-start 0.66 set sigma-tremble 0.99 set gamma-w 8.72 set lambda-comm 0.81 set com-limited 0.68
+    set lambda-ext 0.33 set lambda-inv 0.99
+    set alpha 0.97 set beta-sv 0.54 set tau 37 set umin 13.7 set frac-satisfied 0.22
+  ]
+end
+
+to setup
+  clear-all
+  apply-calibration
+  random-seed seed
+  setup-tables
+  setup-constants
+  setup-world
+  setup-farmers
+  if any? farmers with [ ptype = "model" ] [ llm-setup ]
+  start-game
+  reset-ticks
+end
+
+to setup-constants
+  set n-pos 5
+  set supply-cap 30
+  set gate-rate 25
+  set secs 50
+  set decay-per-round 25
+  set start-level 75
+  set script-inv []
+  set script-gate []
+  if scenario = "scripted" [
+    set script-inv read-from-string scripted-investments
+    set script-gate read-from-string scripted-targets
+  ]
+  ; Table 4 of the paper: the mixed model's shares (selfish, random) for each treatment
+  if mix-shares = "full communication" [ set mix-ps 0.07 set mix-pr 0.06 ]
+  if mix-shares = "limited communication" [ set mix-ps 0.04 set mix-pr 0.53 ]
+  if mix-shares = "both treatments" [ set mix-ps 0.01 set mix-pr 0.34 ]
+end
+
+to setup-farmers
+  let kinds scenario-kinds
+  create-farmers n-pos [
+    set pos who + 1
+    set ptype item (pos - 1) kinds
+    set hidden? false
+    set size 2.4
+    set shape "person"
+  ]
+  ask farmers [
+    setxy gate-x pos 12
+    set label-color black
+    set label (word position-letter pos "  ")
+    set color kind-color ptype
+  ]
+  set peer-radius ifelse-value (treatment = "full") [ 70 ] [ 13.5 ]
+  init-farmers-behavior
+  show-last-round-of-the-others
+end
+
+to-report scenario-kinds
+  if scenario = "custom" [
+    let words split-words player-types
+    if empty? words [ error "player-types is empty: list a type for each position, head first" ]
+    foreach words [ w ->
+      if not member? w [ "selfish" "cooperative" "random" "cc" "sv" "paradigm" "model" "scripted" ] [
+        error (word "player-types: \"" w "\" is not a player type (selfish cooperative random cc sv paradigm model scripted)")
+      ]
+    ]
+    report n-values n-pos [ i -> item (i mod length words) words ]
+  ]
+  if scenario = "scripted" [ report n-values n-pos [ -> "scripted" ] ]
+  if scenario = "paradigm" [ report n-values n-pos [ -> "paradigm" ] ]
+  if scenario = "model" [ report n-values n-pos [ -> "model" ] ]
+  if scenario = "mixed" [
+    report n-values n-pos [ -> report-mixed-kind random-float 1 ]
+  ]
+  report n-values n-pos [ -> scenario ]
+end
+
+; The words of a string, separated by spaces.
+to-report split-words [ text ]
+  let words []
+  let current ""
+  foreach n-values length text [ i -> i ] [ i ->
+    let ch item i text
+    ifelse ch = " "
+      [ if current != "" [ set words lput current words set current "" ] ]
+      [ set current (word current ch) ]
+  ]
+  if current != "" [ set words lput current words ]
+  report words
+end
+
+to-report report-mixed-kind [ u ]
+  if u < mix-ps [ report "selfish" ]
+  if u < mix-ps + mix-pr [ report "random" ]
+  report "cooperative"
+end
+
+to-report position-letter [ p ]
+  report item (p - 1) [ "A" "B" "C" "D" "E" "F" "G" "H" ]
+end
+
+to-report kind-color [ k ]
+  if k = "random" [ report gray ]
+  if k = "selfish" [ report red ]
+  if k = "cooperative" [ report green ]
+  if k = "cc" [ report orange ]
+  if k = "sv" [ report violet ]
+  if k = "paradigm" [ report magenta ]
+  if k = "model" [ report yellow ]
+  report white
+end
+
+; One game from its start: the canal at its starting level, earnings at zero.
+to start-game
+  set round-no 0
+  set game-over? false
+  set infra start-level
+  set supply-now 0
+  set flows n-values 6 [ -> 0 ]
+  set h-infra [] set h-inv [] set h-water [] set h-tokens [] set h-earn []
+  set h-gini-inv [] set h-gini-tok []
+  ask farmers [
+    set gave 0 set water 0 set tokens-w 0 set earned 0 set total-earned 0
+    set gate-open? false set taken-now 0 set flow-in 0
+    set ec ec-start
+    set last-gave 0 set seen-gave 0 set seen-tokens 0
+    set satisfied? (random-float 1 < frac-satisfied)
+    set last-water 0 set sv-last-goal 0
+  ]
+  if show-view? [ draw-all ]
+end
+
+; ---------------------------------------------------------------------------------------------
+; Play
+
+to go
+  if game-over? [ stop ]
+  play-round
+  tick
+end
+
+to play-game
+  while [ not game-over? ] [ play-round ]
+end
+
+to play-round
+  set round-no round-no + 1
+  set model-phase "invest"
+  ask farmers [ decide-investment ]
+  before-investing
+  set infra max (list 0 (min (list 100 (infra + sum [ gave ] of farmers))))
+  set supply-now min (list supply-cap delivery-for infra)
+  set model-phase "target"
+  ask farmers with [ ptype = "model" ] [ set target-goal read-from-string llm-decide "target" ]
+  ask farmers with [ ptype = "paradigm" ] [
+    decide-farmers-target
+    set target-goal read-from-string but-first target-action
+  ]
+  ask farmers with [ ptype = "sv" ] [ set target-goal sv-target set sv-last-goal target-goal ]
+  water-step
+  ask farmers [
+    set tokens-w tokens-for water
+    set earned (10 - gave) + tokens-w
+    set total-earned total-earned + earned
+  ]
+  after-water
+  record-round
+  if show-view? [ draw-all ]
+  ifelse round-no >= num-rounds
+    [ set game-over? true ]
+    [ set infra max (list 0 (infra - decay-per-round)) ]
+end
+
+; ---------------------------------------------------------------------------------------------
+; Investment
+
+to decide-investment
+  let x 0
+  if ptype = "random" [ set x random 11 ]
+  if ptype = "selfish" [ set x selfish-investment pos infra ]
+  if ptype = "cooperative" [ set x cooperative-investment infra ]
+  if ptype = "scripted" [ set x item (pos - 1) item (round-no - 1) script-inv ]
+  if ptype = "cc" [ set x cc-investment ]
+  if ptype = "sv" [ set x sv-investment ]
+  if ptype = "paradigm" [
+    decide-farmers
+    set x read-from-string but-first action
+  ]
+  if ptype = "model" [ set x read-from-string llm-decide "invest" ]
+  set gave max (list 0 (min (list 10 x)))
+end
+
+; The best investment for a player who expects every player upstream to take 500 units, and
+; everyone else to invest nothing. The paper says only that it "invests only if the investment
+; leads to more earnings from extraction". When two amounts earn the same, the larger one wins:
+; the paper is silent, and the irrigation GABM model, probed as a black box over 1,000 rounds at
+; many canal levels (compare/selfish_rule_probe.py), invests the larger amount.
+to-report selfish-investment [ p level ]
+  let best-x 0
+  let best-e -1
+  foreach n-values 11 [ i -> i ] [ x ->
+    let s min (list supply-cap delivery-for (min (list 100 (level + x))))
+    let gain (10 - x) + tokens-for (selfish-water p s)
+    if gain >= best-e [ set best-e gain set best-x x ]
+  ]
+  report best-x
+end
+
+; Water the player in position p collects in 50 seconds from a supply of s, when everyone up to
+; p keeps the gate open until 500 units are collected.
+to-report selfish-water [ p s ]
+  let col n-values p [ -> 0 ]
+  repeat secs [
+    let avail s
+    foreach n-values p [ i -> i ] [ i ->
+      if item i col < 500 [
+        let take min (list gate-rate avail (500 - item i col))
+        set col replace-item i col (item i col + take)
+        set avail avail - take
+      ]
+    ]
+  ]
+  report last col
+end
+
+; "One fifth of the investment needed to reach a minimal condition of 66." The paper does not
+; say how a fraction of a token is treated; `coop-rounding` says.
+to-report cooperative-investment [ level ]
+  let need max (list 0 (66 - level))
+  let share need / group-size
+  if coop-rounding = "up" [ report ceiling share ]
+  if coop-rounding = "down" [ report floor share ]
+  report round share
+end
+
+; The players a player counts as its group: all five when everyone sees everyone (the 2010
+; experiments), itself and its neighbors on the canal when only neighbors are visible (2012).
+; The paper does not say how a cooperative player reads "one fifth" then; the irrigation GABM
+; model, run as a black box (compare/compare_rules.py), divides by the visible group.
+to-report group-size
+  if treatment = "full" [ report n-pos ]
+  report ifelse-value (pos = 1 or pos = n-pos) [ 2 ] [ 3 ]
+end
+
+; ---------------------------------------------------------------------------------------------
+; Conditional cooperation and social values: written from the paper's Sections 4.5 and 4.6
+
+to before-investing
+  ; communication updates the expectation (equation 1, and its limited form)
+  ask farmers with [ ptype = "cc" ] [
+    let pull ifelse-value (treatment = "full") [ 1 ] [ com-limited ]
+    set ec (1 - lambda-comm) * ec + lambda-comm * pull
+  ]
+end
+
+to-report cc-investment
+  let base ifelse-value (ec < 0.5) [ selfish-investment pos infra ] [ cooperative-investment infra ]
+  report round (base + random-normal 0 sigma-tremble)
+end
+
+to-report sv-investment
+  ; satisfied players repeat their last investment; others choose by logit
+  if satisfied? [ report last-gave ]
+  ; Settled by watching irrigation-gabm (compare/lineups.md): the first round, with nothing to go on, an
+  ; unsatisfied player invests half its endowment whatever the other settings are; later it never
+  ; invests 0 by the logit choice, which is over 1 to 10
+  if round-no = 1 [ report 5 ]
+  report sv-logit-choice
+end
+
+to-report sv-logit-choice
+  let us n-values 10 [ i -> sv-expected-utility (i + 1) ]
+  let top max us
+  let weights map [ u -> exp (tau * (u - top) / 10) ] us
+  let total sum weights
+  let r random-float total
+  let acc 0
+  let x 1
+  foreach weights [ w ->
+    set acc acc + w
+    if acc <= r [ set x x + 1 ]
+  ]
+  report min (list 10 x)
+end
+
+; The utility of investing x, when the others do what they did last round.
+to-report sv-expected-utility [ x ]
+  let others other-farmers
+  let level min (list 100 (infra + x + sum [ last-gave ] of others))
+  let s min (list supply-cap delivery-for level)
+  let mine tokens-for (selfish-water pos s)
+  let z (10 - x) + mine
+  let zbar mean [ earned ] of others
+  report z - alpha * max (list (z - zbar) 0) + beta-sv * max (list (zbar - z) 0)
+end
+
+; The utilities the behavior library's paradigms score the options by. Both are what the player
+; would earn if the others did what they did last round and upstream players take 500 units.
+; The library's paradigms imitate and compare with their peers through each peer's `action`,
+; `target-action` and `last-payoff`. A player that does not decide by a paradigm has none of its own,
+; so what it did last round is written there: its investment, the target nearest the water it
+; took, and its earnings. (Before the first round: 0, 0 and 0.) No random number is drawn.
+to show-last-round-of-the-others
+  ask farmers with [ ptype != "paradigm" ] [
+    set action (word "i" gave)
+    set target-action (word "t" nearest-target water)
+    set last-payoff earned
+    set target-last-payoff earned
+  ]
+end
+
+; The option of the water target closest to w units (the first of two equally close).
+to-report nearest-target [ w ]
+  let best 0
+  foreach [ 0 150 200 250 300 350 400 500 ] [ t ->
+    if abs (t - w) < abs (best - w) [ set best t ]
+  ]
+  report best
+end
+
+to-report invest-utility [ x ]
+  let others other-farmers
+  let level min (list 100 (infra + x + sum [ last-gave ] of others))
+  let s min (list supply-cap delivery-for level)
+  report (10 - x) + tokens-for (selfish-water pos s)
+end
+
+to-report target-utility [ t ]
+  report (10 - gave) + tokens-for (min (list t (selfish-water pos supply-now)))
+end
+
+; How satisfied a paradigm player is, 0 to 1: its round's earnings against 20 tokens.
+to-report satisfaction-now
+  report min (list 1 (max (list 0 (earned / 20))))
+end
+
+to-report visible-others
+  if treatment = "full" [ report other-farmers ]
+  let me pos
+  report farmers with [ abs (pos - me) = 1 ]
+end
+
+to-report other-farmers
+  report other farmers
+end
+
+; ---------------------------------------------------------------------------------------------
+; The water step: 50 seconds, upstream first
+
+to water-step
+  ask farmers [ set water 0 set gate-open? true set taken-now 0 ]
+  set sec-no 0
+  repeat secs [
+    set sec-no sec-no + 1
+    let avail supply-now
+    set flows [ ]
+    set flows lput avail flows
+    foreach sort-on [ pos ] farmers [ f ->
+      ask f [
+        set flow-in avail
+        update-gate
+        let take ifelse-value gate-open? [ min (list gate-rate avail) ] [ 0 ]
+        set water water + take
+        set taken-now take
+        set avail avail - take
+      ]
+      set flows lput avail flows
+    ]
+    if show-view? [ draw-second ]
+  ]
+end
+
+; Each second a player decides whether the gate stays open.
+to update-gate
+  if ptype = "selfish" [ set gate-open? (water < 500) ]
+  if ptype = "cooperative" [ set gate-open? (water < supply-now * secs / n-pos) ]
+  if ptype = "random" [ set gate-open? (random 2 = 0) ]
+  if ptype = "scripted" [ set gate-open? (water < item (pos - 1) item (round-no - 1) script-gate) ]
+  if ptype = "cc" and gate-open? [
+    let wc 500 - 200 * ec
+    ifelse water >= wc
+      [ set gate-open? false ]
+      [ if water > 0 and random-float 1 < (water ^ gamma-w) / ((water ^ gamma-w) + (wc ^ gamma-w)) [ set gate-open? false ] ]
+  ]
+  if ptype = "sv" [ set gate-open? (water < target-goal) ]
+  if ptype = "paradigm" or ptype = "model" [ set gate-open? (water < target-goal) ]
+end
+
+; The water an unsatisfied player aims for, as for the investment (compare/lineups.md): the first round, with
+; nothing to go on, 300 (the middle of the targets); later a logit choice over the targets from 150 up, by
+; the utility of the earnings each would give. A satisfied player keeps its last target.
+to-report sv-target
+  if satisfied? [ report sv-last-goal ]
+  if round-no = 1 [ report 300 ]
+  let ts [ 0 300 ]
+  let zbar mean [ earned ] of other farmers
+  let us map [ t -> sv-target-utility t zbar ] ts
+  let top max us
+  let weights map [ u -> exp (tau * (u - top) / 10) ] us
+  let r random-float sum weights
+  let acc 0
+  let k 0
+  foreach weights [ w ->
+    set acc acc + w
+    if acc <= r [ set k k + 1 ]
+  ]
+  report item (min (list (length ts - 1) k)) ts
+end
+
+to-report sv-target-utility [ t zbar ]
+  let z (10 - gave) + tokens-for t
+  report z - alpha * max (list (z - zbar) 0) + beta-sv * max (list (zbar - z) 0)
+end
+
+to after-water
+  ask farmers with [ ptype = "cc" ] [
+    let others other-farmers
+    let ibar mean [ gave ] of others
+    let ratio-i ifelse-value (ibar > 0) [ min (list 1 (gave / ibar)) ] [ 1 ]
+    let ebar mean [ water ] of others
+    let ratio-e ifelse-value (ebar > 0) [ min (list 1 (water / ebar)) ] [ 0 ]
+    set ec (1 - lambda-inv) * ec + lambda-inv * ratio-i
+    set ec (1 - lambda-ext) * ec + lambda-ext * ratio-e
+  ]
+  ask farmers with [ ptype = "sv" ] [
+    let zbar mean [ earned ] of other farmers
+    let u earned - alpha * max (list (earned - zbar) 0) + beta-sv * max (list (zbar - earned) 0)
+    set satisfied? (u >= umin)
+  ]
+  ask farmers with [ ptype = "paradigm" ] [
+    observe-farmers-outcome earned
+    observe-farmers-target-outcome earned
+  ]
+  ask farmers [ set last-gave gave set last-water water ]
+  show-last-round-of-the-others
+end
+
+; ---------------------------------------------------------------------------------------------
+; Records and measures
+
+to-report round-infra
+  report ifelse-value (empty? h-infra) [ 0 ] [ last h-infra ]
+end
+
+to-report round-inv
+  report ifelse-value (empty? h-inv) [ n-values n-pos [ -> 0 ] ] [ last h-inv ]
+end
+
+to-report round-tokens
+  report ifelse-value (empty? h-tokens) [ n-values n-pos [ -> 0 ] ] [ last h-tokens ]
+end
+
+to-report round-gini-inv
+  report ifelse-value (empty? h-gini-inv) [ 0 ] [ last h-gini-inv ]
+end
+
+to-report round-gini-tok
+  report ifelse-value (empty? h-gini-tok) [ 0 ] [ last h-gini-tok ]
+end
+
+to record-round
+  set h-infra lput infra h-infra
+  set h-inv lput (map [ f -> [ gave ] of f ] sort-on [ pos ] farmers) h-inv
+  set h-water lput (map [ f -> [ water ] of f ] sort-on [ pos ] farmers) h-water
+  set h-tokens lput (map [ f -> [ tokens-w ] of f ] sort-on [ pos ] farmers) h-tokens
+  set h-earn lput (map [ f -> [ earned ] of f ] sort-on [ pos ] farmers) h-earn
+  set h-gini-inv lput gini [ gave ] of farmers h-gini-inv
+  set h-gini-tok lput gini [ tokens-w ] of farmers h-gini-tok
+end
+
+; The Gini coefficient of a list: the sum of all absolute differences over 2 n times the sum.
+to-report gini [ xs ]
+  let n length xs
+  let total sum xs
+  if total = 0 [ report 0 ]
+  let acc 0
+  foreach xs [ a -> foreach xs [ b -> set acc acc + abs (a - b) ] ]
+  report acc / (2 * n * total)
+end
+
+to-report total-earned-by-position
+  report map [ f -> [ total-earned ] of f ] sort-on [ pos ] farmers
+end
+
+; ---------------------------------------------------------------------------------------------
+; Batch: many games, the means by round and position
+
+to run-batch
+  if scenario = "model" or (scenario = "custom" and member? "model" split-words player-types) [
+    ; An error here would not stop a headless experiment (its go would repeat), so this only says so.
+    print (word "run batch with model players: about 10 calls per game for each, " (batch-games * 10) " or more in all")
+  ]
+  random-seed seed
+  set b-games 0
+  let rounds num-rounds
+  set b-infra n-values rounds [ -> 0 ]
+  set b-inv n-values rounds [ n-values n-pos [ -> 0 ] ]
+  set b-water n-values rounds [ n-values n-pos [ -> 0 ] ]
+  set b-tokens n-values rounds [ n-values n-pos [ -> 0 ] ]
+  set b-earn n-values n-pos [ -> 0 ]
+  set b-gini-inv n-values rounds [ -> 0 ]
+  set b-gini-tok n-values rounds [ -> 0 ]
+  let was-view show-view?
+  set show-view? false
+  repeat batch-games [
+    clear-turtles
+    setup-farmers
+    start-game
+    play-game
+    set b-games b-games + 1
+    set b-infra (map [ [ a b ] -> a + b ] b-infra h-infra)
+    set b-inv (map [ [ a b ] -> (map [ [ c d ] -> c + d ] a b) ] b-inv h-inv)
+    set b-water (map [ [ a b ] -> (map [ [ c d ] -> c + d ] a b) ] b-water h-water)
+    set b-tokens (map [ [ a b ] -> (map [ [ c d ] -> c + d ] a b) ] b-tokens h-tokens)
+    set b-gini-inv (map [ [ a b ] -> a + b ] b-gini-inv h-gini-inv)
+    set b-gini-tok (map [ [ a b ] -> a + b ] b-gini-tok h-gini-tok)
+    set b-earn (map [ [ a b ] -> a + b ] b-earn total-earned-by-position)
+  ]
+  set mean-infra map [ a -> a / b-games ] b-infra
+  set mean-inv map [ r -> map [ a -> a / b-games ] r ] b-inv
+  set mean-water map [ r -> map [ a -> a / b-games ] r ] b-water
+  set mean-tokens map [ r -> map [ a -> a / b-games ] r ] b-tokens
+  set mean-gini-inv map [ a -> a / b-games ] b-gini-inv
+  set mean-gini-tok map [ a -> a / b-games ] b-gini-tok
+  set mean-total-earn map [ a -> a / b-games ] b-earn
+  set show-view? was-view
+end
+
+; ---------------------------------------------------------------------------------------------
+; The canal view. It draws no random number and changes no result.
+
+to-report gate-x [ p ]
+  report 8 + (p - 1) * 13
+end
+
+to setup-world
+  resize-world 0 66 0 24
+  set-patch-size 10
+  ask patches [ set pcolor white ]
+end
+
+; Drawing asks agentsets, and an `ask` draws a random number to order the agents. The scene is drawn
+; inside with-local-randomness, so the game's random numbers are the same with the view on or off.
+to draw-all
+  with-local-randomness [
+    draw-backdrop
+    draw-condition-bar
+    draw-canal
+    draw-fields
+    ask farmers [ set color kind-color ptype ]
+  ]
+end
+
+; What does not change during a game: the river the canal takes its water from, the words that
+; say which way the water runs and where the head and the tail are, and the bar's key.
+to draw-backdrop
+  ask patches with [ pycor <= 13 or pycor >= 15 ] [ set pcolor white ]
+  ; the river at the head of the canal, where it takes its water
+  ask patches with [ pxcor <= 1 and pycor >= 14 and pycor <= 21 ] [ set pcolor sky - 1 ]
+  ask patch 5 15 [ set plabel "<- river" set plabel-color black ]
+  ask patch 2 19 [ set plabel "HEAD" set plabel-color black ]
+  ask patch 63 19 [ set plabel "TAIL" set plabel-color black ]
+  ask patch 32 20 [ set plabel "upstream  ->  downstream" set plabel-color gray - 2 ]
+  ; the bar's zones: nothing flows up to 45, then more and more, and the full supply from 66
+  ask patches with [ pycor = 22 and pxcor >= 4 and pxcor <= 64 ] [
+    let lvl (pxcor - 4) / 60 * 100
+    set pcolor ifelse-value (lvl >= 66) [ lime + 3 ] [ ifelse-value (lvl >= 46) [ orange + 3 ] [ red + 3 ] ]
+  ]
+  ask patch 4 23 [ set plabel "0" set plabel-color black ]
+  ask patch 32 23 [ set plabel "46" set plabel-color black ]
+  ask patch 44 23 [ set plabel "66" set plabel-color black ]
+  ask patch 64 23 [ set plabel "100" set plabel-color black ]
+  ask patch 13 24 [ set plabel "canal condition" set plabel-color black ]
+end
+
+to draw-condition-bar
+  ; the canal's condition: a darker bar over the zones, up to the level, and a yellow mark at 66
+  ask patches with [ pycor = 22 and pxcor >= 4 and pxcor <= 64 ] [
+    let lvl (pxcor - 4) / 60 * 100
+    if lvl <= infra [
+      set pcolor ifelse-value (infra >= 66) [ green ] [ ifelse-value (infra >= 46) [ orange ] [ red ] ]
+    ]
+  ]
+  ask patches with [ pycor = 21 and pxcor >= 4 and pxcor <= 64 ] [
+    set pcolor ifelse-value (pxcor = round (4 + 0.66 * 60) or pxcor = round (4 + 0.46 * 60)) [ yellow ] [ white ]
+  ]
+end
+
+to draw-canal
+  ; six stretches: head to A, A to B, ... E to the end; deeper blue where more water flows, brown where dry
+  let edges [ 2 8 21 34 47 60 65 ]
+  foreach n-values 6 [ i -> i ] [ k ->
+    let fl ifelse-value (k < length flows) [ item k flows ] [ 0 ]
+    let c ifelse-value (fl <= 0) [ brown + 2 ] [ scale-color blue fl 60 0 ]
+    ask patches with [ pycor >= 16 and pycor <= 18 and pxcor >= item k edges and pxcor < item (k + 1) edges ] [
+      set pcolor c
+      ; arrows that run with the water: more of them where more flows
+      ifelse fl > 0 and (pxcor + pycor) mod (max (list 2 (round (8 - fl / 8)))) = 0 and pycor = 17
+        [ set plabel ">" set plabel-color white ]
+        [ set plabel "" ]
+    ]
+  ]
+  ; the gates: a channel from the canal to the field. Open with water: blue and a bar lifted (label "open").
+  ; Open but dry: pale blue. Closed: gray with the bar across.
+  ask farmers [
+    let c gray
+    let gx gate-x pos
+    let open? gate-open?
+    if open? [ set c ifelse-value (flow-in > 0) [ blue ] [ cyan + 3 ] ]
+    ask patches with [ abs (pxcor - gx) <= 0 and pycor >= 13 and pycor <= 15 ] [ set pcolor c ]
+    ask patches with [ abs (pxcor - gx) <= 1 and pycor = 15 ] [ set pcolor ifelse-value open? [ white ] [ black ] ]
+    ask patch (gx + 4) 15 [ set plabel ifelse-value open? [ "open" ] [ "closed" ] set plabel-color black ]
+  ]
+end
+
+to draw-fields
+  ask farmers [
+    let p pos
+    let w water
+    let c ifelse-value (w > 549) [ cyan ] [ scale-color green w 700 0 ]
+    let gx gate-x p
+    ; a field with a border and rows, greener with the water collected this round, turquoise when flooded
+    ask patches with [ abs (pxcor - gx) <= 4 and pycor >= 4 and pycor <= 11 ] [
+      set pcolor ifelse-value (abs (pxcor - gx) = 4 or pycor = 4 or pycor = 11) [ brown - 1 ] [ c ]
+    ]
+    ask patch gx 8 [ set plabel (word w " u") set plabel-color ifelse-value (w > 350) [ white ] [ black ] ]
+    ask patch gx 2 [ set plabel (word total-earned-of p " tokens") set plabel-color black ]
+  ]
+end
+
+to-report total-earned-of [ p ]
+  report [ total-earned ] of one-of farmers with [ pos = p ]
+end
+
+to draw-second
+  with-local-randomness [
+    draw-canal
+    draw-fields
+  ]
+  display
+end
+
+; ---------------------------------------------------------------------------------------------
+; The model hook: a player whose decisions come from a model that scores the options
+;
+; A `model` player asks the bridge (src/logos-llm.nls, src/logos_llm.py, settings in
+; logos-llm.toml) one question for each decision, "invest" (options 0 to 10) and "target" (options
+; 0 150 200 250 300 350 400 500 units), and gets back a probability for every option. Logos records
+; the probabilities; the choice is drawn from them with this model's own random numbers, one draw
+; for each decision, so a seeded run replays exactly from its recording. Any provider the bridge
+; knows that scores options can answer (a decision API, or a chat model asked for the same
+; numbers); nothing here depends on which.
+
+; What the model is told in every call: the rules, as the paper gives them. No persona, no
+; instruction to cooperate, no forecast of what each option earns.
+to-report model-rules
+  report (word "You are one of " n-pos " farmers who share one irrigation canal for " num-rounds " rounds. "
+    "Your field is at position " pos " of " n-pos ", counted from the head of the canal; water reaches position 1 first. "
+    "Each round: (1) you receive 10 tokens and choose how many, 0 to 10, to invest in the shared canal, keeping the rest; "
+    "(2) you take water. The canal's condition is a number from 0 to 100. It drops by " decay-per-round
+    " every round and rises by 1 for each token anyone invests. Its condition sets the water delivered each second: "
+    "45 or less delivers 0; 46 to 51, 5; 52 to 55, 10; 56 to 58, 15; 59 to 61, 20; 62 to 65, 25; 66 to 70, 30; "
+    "71 to 80, 35; 81 or more, 40 units (at most " supply-cap " units a second are supplied). "
+    "During the water phase an open gate takes up to " gate-rate " units a second for up to " secs " seconds; "
+    "farmers upstream of you are served before you. Tokens earned from water: under 150 units 0; 150, 1; 200, 4; 250, 10; "
+    "300, 15; 350, 18; 400, 19; 500 to 549, 20; more water earns less, and 900 or more earns nothing. "
+    "Your earnings in a round are the tokens you kept plus the tokens from the water you took.")
+end
+
+; What the player may know now: its position, the round, the canal, and what the players it can
+; see did last round (all of them under full communication, its neighbors under limited).
+to-report model-state
+  let seen visible-others
+  let lines ""
+  if round-no > 1 [
+    foreach sort-on [ pos ] seen [ f ->
+      set lines (word lines "The farmer at position " [ pos ] of f " invested " [ last-gave ] of f
+        " and collected " [ last-water ] of f " units. ")
+    ]
+  ]
+  report (word "Round " round-no " of " num-rounds ". You are at position " pos " of " n-pos ". "
+    ifelse-value (model-phase = "invest")
+      [ (word "Canal condition now: " infra ". ") ]
+      [ (word "After this round's investments the canal's condition is " infra ", so "
+          supply-now " units of water flow per second. ") ]
+    ifelse-value (round-no > 1)
+      [ (word "Last round you invested " last-gave " and collected " last-water " units, and earned " earned " tokens. " lines) ]
+      [ "" ]
+    "Your total so far: " total-earned " tokens.")
+end

@@ -1,0 +1,88 @@
+description = "Graves exported by the Corded Ware model (export-graves): one row per simulated grave, in the shared grave-table schema, so the Logos QuantWealth tool or the reference script can score them like real graves. The object types and their order are in grave-good-types.csv."
+source = "Simulated by the Corded Ware model (examples/corded-ware); file name graves-<seed>-<mechanism>.csv. The model's own index values for the same graves are in graves-<seed>-<mechanism>-index.csv."
+license = "CC0 1.0 (model output)"
+format = "csv"
+error = "None: simulated model output, not measured. The same seed gives the same graves on every run."
+
+[[column]]
+name = "grave_id"
+type = "text"
+description = "G followed by the grave number, in order of death."
+
+[[column]]
+name = "site_id"
+type = "text"
+description = "Cemetery A (the excavated one), B, C or D."
+
+[[column]]
+name = "phase"
+type = "text"
+description = "early (died after 2700 BCE), middle (2700-2476) or late (2475 and later)."
+
+[[column]]
+name = "age_class"
+type = "text"
+description = "infans (0-9), juvenis (10-19), adultus (20-39) or maturus (40+)."
+
+[[column]]
+name = "sex_gender"
+type = "text"
+description = "male or female from age 15; undetermined for younger children."
+
+[[column]]
+name = "n_adults"
+type = "integer"
+description = "1 for a person aged 20 or more, else 0 (all graves are single)."
+
+[[column]]
+name = "n_nonadults"
+type = "integer"
+description = "1 for a person under 20, else 0."
+
+[[column]]
+name = "lineage"
+type = "text"
+description = "P followed by the patriline number (the founding household's line)."
+
+[[column]]
+name = "grave_depth_cm"
+type = "integer"
+unit = "cm"
+description = "Pit depth: 20 cm plus the work of guests (allies and household), with a little noise."
+
+[[column]]
+name = "meat_kg"
+type = "integer"
+unit = "kg"
+description = "Meat of the funeral feast (animals killed times 50 kg)."
+
+[[column]]
+name = "obj_amphora"
+type = "integer"
+description = "Count of the type in the grave. One obj_ column per type of grave-good-types.csv, in its order."
+
+[[column]]
+name = "year_bce"
+type = "integer"
+unit = "year BCE"
+description = "Year of death (model only)."
+
+[[column]]
+name = "clade"
+type = "text"
+description = "Y-haplogroup label of the patriline: R1b-L151, Q1b, I2 or R1a-M417 (model only)."
+
+[[column]]
+name = "household_herd_at_death"
+type = "number"
+unit = "animal units"
+description = "The household's herd at the funeral: lived material wealth, which no real grave shows (model only)."
+
+[[column]]
+name = "household_renown_at_death"
+type = "number"
+description = "The household's renown at the funeral: lived relational wealth (model only)."
+
+[sensitivity]
+class = "public"
+indigenous = false

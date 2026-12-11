@@ -1,0 +1,240 @@
+---
+title: Kitengo cha 5. Watu na mandhari
+for: student
+summary: Endesha modeli ya wakulima wanaochosha mashamba yao na kuyapumzisha, tafuta ni mipangilio michache gani inayoamua nani anadumu, kisha acha kaya zitofautiane na uone mkakati upi unashinda.
+time: takriban saa 5
+needs: Vitengo 1 na 4 vinasaidia
+format: 1
+---
+
+Kila mkulima aliyewahi kuishi amekabili uchaguzi uleule: kulima shamba tena, au kuliacha lipumzike. Shamba linalolimwa hutoa chakula sasa lakini huchosha udongo. Shamba lililoachwa hukua tena -- kwanza nyasi, kisha vichaka, kisha msitu -- na udongo wa msitu ni bora kuliko yote. Kaya inayolima kwa nguvu hula vizuri na huchosha ardhi yake; inayolima kidogo hula kidogo, na ardhi yake hudumu.
+
+Kitengo hiki kinatumia modeli ya uchaguzi huo, **Shifting Fields**. Kaya hulima ardhi karibu na nyumba yao, hugawanyika zikiwa na zaidi ya mahitaji, na huhama ardhi yao ikiwa duni.
+
+Kwanza utaiendesha na kutafuta ni mipangilio gani inayoamua kama kaya zinadumu. Kisha utabadilisha jinsi kaya mpya inavyoundwa, ili watoto watofautiane na wazazi wao, na uone njia ipi ya kulima inashinda.
+
+**Utakachoweza kufanya baadaye**
+
+- Kulinganisha uendeshaji wenye thamani ya chini, ya kati, na ya juu ya mpangilio, kwenye ramani na kwenye grafu.
+- Kueleza grafu za modeli yenye ongezeko na anguko kubwa zinaonyesha nini, na zinaficha nini.
+- Kupata mstari wa msimbo ambapo wakala mpya huundwa, na kubadilisha anachorithi.
+- Kuongeza tofauti kwa swichi na kitelezi, na kutumia colors kufuatilia nani ametokana na nani.
+- Kutumia namba kusema mikakati ipi inashinda, na kwa nini.
+
+# Zijue mashamba
+
+## Fungua modeli ya kuanzia
+open: starter shifting-fields
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos imehifadhi nakala yako binafsi ya **Shifting Fields** kwenye folda yako ya Documents ndani ya *Learn ABM / Unit 5*, na kuifungua. Ikiwa folda yako ya Documents iko ndani ya OneDrive, nakala pia iko OneDrive.
+
+Kwenye ramani, rangi ya ardhi inaonyesha imepumzika kwa muda gani. Nyumba nyekundu ni kaya.
+
+Ukibofya kichupo kingine tofauti na kile hatua inachoelekeza, kadi hujikunja kuwa kipande kidogo kinachosema *Imesimamishwa*; bonyeza **Nirudishe** juu yake. **Esc** husitisha mwongozo wa hatua kwa hatua vivyo hivyo, na **Endelea** kwenye kipande huuendeleza.
+
+Kila unachohitaji tayari kiko kwenye Kiolesura. Vidhibiti viwili zaidi viko chini ya vitelezi, **variation?** na **variation-chance**. Ni vya baadaye; hakuna msimbo unaovisoma bado.
+
+## Soma kichupo cha Maelezo
+open: tab info
+point: tab.info
+focus: page.content
+
+Soma kichupo cha Maelezo. Kinaorodhesha kinachotokea kila tick, ambayo ni mwaka mmoja, na kina jedwali la maana ya kila rangi kwenye ramani.
+
+Tafuta mambo mawili: sifa mbili alizonazo kila kaya, na kanuni inayofanya kaya igawanyike mara mbili.
+
+## Iendeshe
+open: tab interface
+point: widget:go
+also: widget:setup, widget:households
+check: ticks-since-setup >= 500 | Modeli imeendeshwa kwa ticks 500 | Bonyeza setup, kisha go, na uache kihesabu cha tick kipite 500.
+write: Iendeshe hadi ticks 500. Eleza grafu na ramani: nini kinatokea kwa idadi ya kaya, kwa rutuba, na kwa rangi za ardhi?
+model: Kidogo hutokea kwa miaka 30 hadi 50 ya kwanza: kaya 15 hulima mashamba 2 kila moja, na hakuna mwenye cha kutosha kugawanyika. Kisha idadi huongezeka (karibu 60 kufikia mwaka 100 katika uendeshaji wote wanne nilioujaribu), na kati ya miaka 150 na 300 hupanda hadi zaidi ya 200 katika baadhi ya uendeshaji, huku ramani ikijaa rangi ya hudhurungi hafifu na kijani kibichi hafifu ardhi inapolimwa. Baada ya hapo idadi mara nyingi hushuka haraka -- kutoka 278 mwaka 300 hadi 42 mwaka 500 katika uendeshaji mmoja, kutoka 121 mwaka 200 hadi 13 mwaka 300 katika mwingine -- kisha hupanda tena. Rutuba ya wastani hubaki juu ya 0.8 kwa uendeshaji wote, kwa sababu ni patches chache tu zinazolimwa kwa wakati mmoja. Uendeshaji wako utatofautiana; tafuta ongezeko na anguko.
+
+Bonyeza **setup** (kitufe kwenye Kiolesura cha modeli, si menyu ya juu), kisha **go**. Modeli husimama yenyewe kwenye **ticks 500**, ili kila uendeshaji uwe na urefu uleule. Ikienda polepole, buruta kitelezi cha **Kasi** kulia.
+
+Tazama ramani, kifuatiliaji cha **households**, na grafu.
+
+# Mpangilio mmoja kwa wakati
+
+## Mashamba kwa kila kaya
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 5 | fields-per-household ni 5 | fields-per-household ni {value}; iburute hadi 5.
+check: ticks-since-setup >= 500 | Modeli imeendeshwa kwa ticks 500 | Bonyeza setup, kisha go, na uache kihesabu cha tick kipite 500.
+write: Tabiri, kisha iendeshe na mashamba 5 kwa kila kaya (kutoka 2). Unatarajia nini kwa kaya, na unaona nini?
+model: Kwa mashamba 5 kwa kila kaya, uendeshaji 6 kati ya 8 niliojaribu uliisha kabla ya tick 500, na ardhi iliyobaki ilikuwa imechoka: rutuba ya wastani 0.43, na msitu asilimia 6 tu. Kwa chaguo-msingi 2, uendeshaji 2 kati ya 8 uliisha, rutuba ilibaki karibu 0.97, na theluthi ya ardhi ilikuwa msitu. Mashamba mengi humaanisha chakula zaidi muda mfupi na uchovu zaidi: kaya zinazolima kwa nguvu hugawanyika mapema, huishiwa ardhi nzuri mapema, kisha hazina cha kutosha kula.
+
+Weka **fields-per-household** iwe 5. Andika unachotarajia kitokee, kisha iendeshe.
+
+## Na 3
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 3 | fields-per-household ni 3 | fields-per-household ni {value}; iburute hadi 3.
+check: ticks-since-setup >= 500 | Modeli imeendeshwa kwa ticks 500 | Bonyeza setup, kisha go, na uache kihesabu cha tick kipite 500.
+write: Sasa jaribu 3, kisha 1. Je, athari inaongezeka au inapungua kwa utaratibu?
+model: Hapana. Kwa shamba 1, uendeshaji wote 8 uliisha, kwa sababu shamba hutoa upeo wa vipimo 8 baada ya gharama, na kaya hula 14. Kwa 2, 6 kati ya 8 vilidumu. Kwa 3, 3 kati ya 8 vilidumu. Kwa 5, 2 kati ya 8. Kwa hiyo kaya huishi tu katika kiwango finyu, mashamba 2 au 3: kulima kidogo mno humaanisha kutokula vya kutosha, na kulima sana humaanisha kuchosha ardhi.
+
+Iendeshe kwa 3, kisha kwa 1, na ulinganishe matokeo na ya 5 na 2.
+
+## Miaka mibaya
+open: tab interface
+point: widget:bad-year-chance
+also: widget:fields-per-household, widget:setup, widget:go
+check: widget:fields-per-household = 2 | fields-per-household imerudi kuwa 2 | fields-per-household ni {value}; irudishe hadi 2.
+check: widget:bad-year-chance = 30 | bad-year-chance ni 30 | bad-year-chance ni {value}; iburute hadi 30.
+check: ticks-since-setup >= 500 | Modeli imeendeshwa kwa ticks 500 | Bonyeza setup, kisha go, na uache kihesabu cha tick kipite 500.
+write: Rudisha fields-per-household iwe 2. Kisha iendeshe na bad-year-chance 0, 10, na 30. Mwaka mbaya hufanya nini kwa kaya na kwa ardhi?
+model: Bila miaka mibaya, hakuna uendeshaji kati ya 8 uliyoisha, na idadi ilifikia kaya takriban 158 kwa wastani, ardhi nyingi ikiwa wazi (asilimia 57) na msitu asilimia 9 tu. Mwaka mbaya mmoja katika miaka 10, uendeshaji 2 kati ya 8 uliisha na wastani ulikuwa 104. Miaka mibaya 3 katika 10, yote 8 iliisha. Mwaka mbaya hupunguza kila mavuno nusu, na kaya zinazokula vipimo 14 kwa mwaka hazina akiba, kwa hiyo miaka mibaya mfululizo humaliza kaya. Miaka mibaya pia hupunguza idadi: bila hiyo kuna kaya nyingi zaidi na ardhi wazi nyingi zaidi.
+
+Rudisha **fields-per-household** iwe **2**. Kisha endesha **bad-year-chance** kwa **0**, kisha **10**, kisha **30**.
+
+Kila mara, tazama ramani, grafu, na vifuatiliaji vya **% bare** na **% forest**.
+
+# Watoto hutoka wapi
+
+## Tafuta kaya inapogawanyika
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Kichupo cha Msimbo kimefunguliwa | Fungua kichupo cha Msimbo.
+write: Tafuta procedure split. hatch hufanya nini, na kaya mpya hurithi nini kutoka kwa mzazi wake?
+model: hatch 1 [ ... ] huunda nakala ya kaya inayoiendesha, yenye thamani ileile katika kila variable: mashamba yaleyale, move-below ileile, rangi ileile. Amri zilizo ndani ya mabano kisha hubadilisha nakala; hapa huihamishia kwenye patch iliyo ndani ya umbali wa 6 kutoka kwa mzazi. Mzazi pia hutoa nusu ya akiba yake (set store store / 2 inakuja kabla ya hatch, kwa hiyo mtoto huanza na nusu hiyo). Kwa hiyo kila mtoto hulima kama mzazi wake, na hakuna kinachobadilika kutoka kizazi hadi kizazi, hata viwe vingapi.
+
+Fungua kichupo cha **Msimbo** na utafute **split**. Ni fupi.
+
+Soma kilichomo ndani ya mabano ya mraba baada ya `hatch 1`, na maoni yaliyo juu yake.
+
+## Panga tofauti
+open: tab code
+point: tab.code
+focus: page.content
+write: Mtoto anaweza kutofautiana na mzazi wake katika sifa mbili, fields na move-below. Vipi? Eleza ukubwa wa mabadiliko utakaoruhusu, mara ngapi yatatokea, na jinsi ungejua kaya zipi zimetokana na kaya iliyobadilika.
+model: Kwa mfano: kila sifa ina nafasi, inayowekwa na kitelezi, ya kubadilika kwa hatua ndogo moja juu au chini -- fields kwa 1 (kamwe chini ya 1), move-below kwa 0.05 (ikibaki kati ya 0 na 1). Mtoto aliyebadilika hupewa rangi mpya ya nasibu, ambayo watoto wake hurithi, kwa hiyo kila rangi huashiria mstari wa ukoo. Huo ndio mpango wa kitengo hiki, na unaweza kuufanya wako: hatua kubwa zaidi, mabadiliko adimu zaidi, au sifa inayoweza kwenda upande mmoja tu.
+
+Panga kabla ya kuandika msimbo. Amua mambo matatu: ukubwa wa mabadiliko, mara ngapi yatatokea, na jinsi utakavyoyaona kwenye ramani.
+
+# Zoezi
+
+## Andika tofauti
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to mutate | Umeandika procedure ya mutate | Ongeza procedure inayoitwa mutate inayobadilisha sifa za mtoto.
+check: code has if variation? | split huiita tu swichi ikiwa imewashwa | Ndani ya split, ndani ya kizuizi cha hatch, endesha mutate tu ikiwa variation? imewashwa.
+check: code has variation-chance | Nafasi inatoka kwenye kitelezi | Tumia variation-chance kama asilimia ya nafasi ya kila sifa kubadilika.
+check: changed >= 2 | Mabadiliko yako yametiwa alama | Weka maoni yanayoanza na CHANGED juu ya kila unachoongeza au kubadilisha (mutate, na mwito ndani ya split). Umeweka alama {value}.
+
+Andika procedure **mutate**, na iite kutoka kizuizi cha **hatch** ndani ya **split**, lakini tu swichi ya **variation?** ikiwa imewashwa.
+
+Ndani ya **mutate**:
+
+- Kila moja ya sifa mbili hubadilika kwa nafasi ya asilimia **variation-chance**, kwa hatua ndogo moja juu au chini.
+- Ikiwa sifa yoyote ilibadilika, mtoto huchukua rangi mpya.
+
+...
+
+Jaribu kuiandika mwenyewe kwanza. Ukikwama, hii hapa njia moja ya kuifanya, ya kulinganisha na yako.
+
+```
+; CHANGED: each trait has a chance, variation-chance percent, to change by a small step, up or
+; down. A child that changed anything takes a new color, which its own children then inherit.
+to mutate
+  let changed? false
+  if random-float 100 < variation-chance [
+    set fields max list 1 (fields + one-of [ -1 1 ])
+    set changed? true
+  ]
+  if random-float 100 < variation-chance [
+    set move-below min list 1 (max list 0 (move-below + one-of [ -0.05 0.05 ]))
+    set changed? true
+  ]
+  if changed? [ set color 15 + 10 * random 12 ]
+end
+```
+
+Na ndani ya **split**, weka hii badala ya maoni yaliyo ndani ya mabano:
+
+```
+    if variation? [
+      mutate
+    ]
+```
+
+Bonyeza **Tumia** kwenye kona ya juu kushoto ya kihariri. Ikiwa modeli inaendeshwa, isitishe kwanza; Tumia haifanyi kazi inapoendeshwa.
+
+## Zima: rangi moja
+open: tab interface
+point: widget:variation?
+also: widget:colors, widget:setup, widget:go
+check: applied = yes | Msimbo wako umetumika | Bonyeza Tumia kwenye kona ya juu kushoto ya kichupo cha Msimbo, kisha rudi hapa.
+check: widget:variation? = off | variation? imezimwa | Zima swichi ya variation?.
+check: ticks-since-setup >= 100 | Modeli imeendeshwa kwa ticks 100 | Bonyeza setup, kisha go, na uache kihesabu cha tick kipite 100.
+check: widget:colors < 2 | Kuna rangi moja | colors inasema {value}. Swichi ikiwa imezimwa, kila kaya ni nyekundu, na kila mtoto ni nakala.
+
+Zima **variation?** na uendeshe ticks 100.
+
+Kifuatiliaji cha **colors** kinapaswa kusema 1, na kila kaya iwe nyekundu: kila mtoto ni nakala ya mzazi wake.
+
+## Washa: rangi kadhaa
+open: tab interface
+point: widget:variation?
+also: widget:variation-chance, widget:colors, widget:setup, widget:go
+check: widget:variation? = on | variation? imewashwa | Washa swichi ya variation?.
+check: widget:variation-chance = 20 | variation-chance ni 20 | variation-chance ni {value}; iburute hadi 20.
+check: ticks-since-setup >= 200 | Modeli imeendeshwa kwa ticks 200 | Bonyeza setup, kisha go, na uache kihesabu cha tick kipite 200.
+check: widget:colors > 1 | Kuna rangi kadhaa | colors inasema {value}. Subiri kaya kadhaa zigawanyike, au ongeza variation-chance.
+
+Washa **variation?**, weka **variation-chance** iwe **20**, na uendeshe **ticks 200**.
+
+Rangi mpya huonekana kwenye ramani kaya zinapogawanyika. **colors** huzihesabu; **mean fields** na **mean move-below** zinaonyesha wastani wa kila sifa kati ya hizo mbili.
+
+Usipoona rangi mpya, subiri kidogo zaidi. Kaya hubadilika tu inapogawanyika.
+
+## Mikakati ipi inashinda
+open: tab interface
+point: widget:mean fields
+also: widget:mean move-below, widget:fields-per-household
+check: widget:variation? = on | variation? imewashwa | Washa swichi ya variation?.
+check: ticks-since-setup >= 500 | Modeli imeendeshwa kwa ticks 500 | Bonyeza setup, kisha go, na uache kihesabu cha tick kipite 500.
+write: Iendeshe hadi ticks 500, mara kadhaa, ikiwa variation imewashwa kwa 20 na fields-per-household ni 2, kisha 4. Nini kinatokea kwa mean fields na mean move-below, na hilo linasema nini kuhusu mikakati inayoshinda? Jibu kwa takriban maneno 100.
+model: Katika uendeshaji 16 kwa kila mwanzo, kaya zilizodumu hadi tick 500 zilimaliza zikilima mengi zaidi ya walivyoanza: kutoka mwanzo wa mashamba 2, uendeshaji 14 uliodumu ulikuwa na wastani kati ya mashamba 10.8 na 18.6; kutoka mwanzo wa 4, uendeshaji 7 uliodumu ulikuwa na wastani kati ya 12.7 na 15.4. Kizingiti cha move-below kilishuka hadi karibu 0.3 (kutoka 0.4) katika kila uendeshaji (0.26 hadi 0.38). Kwa hiyo kukiwa na tofauti, mikakati inayoshinda hulima mengi zaidi kuliko thamani yoyote isiyobadilika iliyofanya vizuri, na hungoja muda mrefu kabla ya kuhama. Sababu ni ushindani: kaya inayolima mashamba mengi hugawanyika mapema na ina vizazi vingi, bila kujali gharama kwa ardhi, na ardhi hushirikiwa. Hii si mkakati bora kwa kila mtu; bila tofauti, thamani zisizobadilika karibu na 2 zilifanya vizuri zaidi. Washindi ni mikakati inayoshinda nyingine. Kudumu kutoka mwanzo wa mashamba 4 kulikuwa bora kidogo kukiwa na tofauti (uendeshaji 7 kati ya 16, dhidi ya 2 kati ya 10 bila tofauti), ingawa uendeshaji huo ni mchache mno kuwa na uhakika.
+
+Swali hili halina jibu moja. Eleza ulichoona, na kwa nini unadhani kilitokea.
+
+## Tazama rangi
+open: tab interface
+point: widget:view
+write: Tazama ramani yenye rangi kadhaa. Je, rangi moja inatawala, au kadhaa zinadumu? Hilo linasema nini kuhusu mistari ya ukoo ya kaya zilizodumu?
+model: Mistari kadhaa ya ukoo hudumu; hakuna unaotawala. Katika uendeshaji 14 uliodumu (variation imewashwa kwa asilimia 20, kuanzia mashamba 2) kulikuwa na rangi 6 hadi 12 zilizobaki kwenye tick 500, na mstari mkubwa zaidi ulikuwa na asilimia 16 hadi 47 ya kaya, kwa kawaida robo hadi theluthi. Mistari iliyochosha ardhi yake ilikufa nayo, lakini kwa mabadiliko mengi njiani kuna mistari mingi, kila mmoja ukilima tofauti kidogo. Uendeshaji wako utatofautiana, kwa hiyo eleza ulichoona.
+
+Tazama rangi kwenye ramani kwenye tick 500. Kila rangi ni **mstari wa ukoo**: kaya zote zinazotokana na kaya moja iliyowahi kubadilika.
+
+# Finish
+
+Nakala yako ya modeli iko kwenye folda yako ya Documents, ndani ya *Learn ABM / Unit 5*; ikiwa Documents iko ndani ya OneDrive, nakala iko OneDrive.
+
+Kaya zinazolima kwa nguvu zaidi hushinda kaya zinazolima kidogo, hata kama kulima kwa nguvu ni mbaya kwa wote. Modeli yenye njia moja tu ya kulima isingeweza kuonyesha hilo kamwe. Kuacha kaya zitofautiane, na kupitisha tofauti hiyo kwa watoto wao, ndiko kunakowezesha kujirekebisha.
+
+question: Kwa nini kaya zote katika modeli ya kuanzia hulima kwa njia ileile, itumike kwa muda wowote?
+answer: Kaya mpya ni nakala ya mzazi wake, kwa hiyo hakuna kinachoweza kubadilika kutoka kizazi hadi kizazi.
+wrong: Kila kaya huchagua mkakati bora kwa ajili yake.
+wrong: Vitelezi huweka upya kaya kila mwaka.
+why: hatch hunakili kila variable ya mzazi, ikiwemo sifa mbili. Bila hatua inayozibadilisha, uteuzi hauna cha kufanyia kazi.
+
+question: Variation ikiwa imewashwa, kaya zinazodumu hadi tick 500 hulima mashamba mengi zaidi kuliko mpangilio wowote usiobadilika uliofanya vizuri. Hii inakuambia nini?
+answer: Kaya inayolima zaidi hugawanyika mapema na ina vizazi vingi, kwa hiyo mkakati unaweza kushinda kwa ushindani hata ikiwa ni mbaya zaidi kwa idadi yote ya watu.
+wrong: Kulima mashamba mengi zaidi ndio mkakati bora kwa kila mtu.
+wrong: Modeli huzuia variation isifanye kazi juu ya mashamba 10.
+why: Uteuzi hufanya kazi kwa kaya, si kwa ardhi. Kulima kwa nguvu zaidi husaidia kaya na vizazi vyake muda mfupi, na huumiza ardhi wanayoshiriki wote.
+
+question: Uendeshaji mmoja wa modeli hii unatoa kaya 278 mwaka 300 na 42 mwaka 500. Unapaswa kuhitimisha nini kutoka uendeshaji mmoja?
+answer: Kwamba modeli hii ina ongezeko na anguko kubwa; kusema mpangilio hufanya nini kwa wastani, unahitaji uendeshaji mwingi.
+wrong: Kwamba kaya hufa njaa zikiwa zaidi ya 250.
+wrong: Kwamba rutuba ilishuka chini ya 0.5 mwaka 500.
+why: Katika uendeshaji minne niliouangalia, idadi ya kaya mwaka 500 ilikuwa 249, 42, 62, na 186, na rutuba ilibaki juu ya 0.9. Uendeshaji mmoja ni mfano mmoja wa ongezeko na anguko.

@@ -1,6 +1,7 @@
 # Rust
 /target/
-/spikes/*/target/
+# A build run from a subfolder with the wrong target directory must not be committable
+**/target/
 **/*.rs.bk
 
 # Bridge (Gradle)
@@ -10,12 +11,9 @@
 # Corpus downloads
 /corpus/.cache/
 
-# A9 conversion inputs and NetLogo GUI conversions, kept local until their licenses are
-# recorded (see corpus/README.md)
+# Conversion inputs and NetLogo GUI conversions, kept local until their licenses are recorded
+# (see corpus/README.md)
 /corpus/legacy/
-
-# Spike results that are regenerated
-/spikes/**/out/
 
 # Editors and OS
 .idea/
@@ -25,12 +23,17 @@
 Thumbs.db
 desktop.ini
 
-# Written by logos run and by test sessions
+# Written by logos run and by tests
 /corpus/own/*/results/
 /test-reports/
-/docs/handoffs/
 
 # Desktop app front end (app/README.md)
 /app/node_modules/
 /app/dist/
 /app/dist-test/
+
+# Python client (python/README.md)
+/python/build/
+/python/src/*.egg-info/
+__pycache__/
+.pytest_cache/

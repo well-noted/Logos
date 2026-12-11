@@ -1,0 +1,10 @@
+*node data
+ID name energy
+a "Alpha" 1.5
+b "Beta" 2
+c "Gamma" 3
+*tie data
+from to strength
+a b 1
+b c 2
+c a 1

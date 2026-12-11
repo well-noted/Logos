@@ -1,0 +1,928 @@
+; Raft, played with: friends keeping one numbered list of plans in a group chat, when messages get lost and phones die.
+; One friend organizes at a time (the leader of a term); the others copy its list. Elections, terms, and a list that
+; never disagrees about what is settled.
+; Author: Thomas Tuoti. See the Info tab.
+
+breed [ servers server ]   ; the friends' phones: each keeps its own copy of the list
+breed [ cells cell ]       ; the boxes of the log table (drawing only)
+breed [ halos halo ]       ; the shrinking ring of an election timer (drawing only)
+breed [ msgs msg ]         ; messages on their way along a link
+breed [ puffs puff ]       ; a short red mark where a message was lost (drawing only)
+breed [ markers marker ]   ; the two ends of a cut line being dragged (drawing only)
+breed [ tags tag ]         ; invisible points that carry text (drawing only)
+
+undirected-link-breed [ netlinks netlink ]   ; every link between two servers: these can be cut
+undirected-link-breed [ cutlines cutline ]   ; the line being dragged (drawing only)
+
+globals [
+  last-msg dragging? net-drop-chance net-delay-chance net-max-extra   ; the shared network's (see network.nls)
+  majority              ; how many servers make a majority
+  plan-names            ; the names plans cycle through
+  term-colors           ; a color per term (term 1 green, 2 yellow, 3 blue, 4 pink, as in the paper's figures)
+  plan-count            ; plans handed out so far; each plan's number (its id)
+  ; the referee: what happened, seen from above (no server sees this)
+  tl-terms tl-leaders   ; every term that had a leader, and the servers (by number) that led it
+  stood-terms           ; every term some server stood for election in
+  committed             ; the plan id at each index, as first committed by a leader (index i is item (i - 1))
+  applied               ; the plan id at each index, as first carried out by any server
+  commit-conflicts applied-conflicts lm-violations lao-violations lc-violations
+  first-commit-tick leader-changes refused-appends overwritten ticks-without-leader leader-crashes
+  msgs-sent msgs-delivered plans-offered
+  ; the scenarios
+  holding?              ; a script decides when servers stand (figure 8): timers are held
+  phase phase-tick fire-who fire-tick
+  crash-done? crash-tick crash-term new-leader-tick
+  old-leader old-ci-cut old-ci-heal minority-plans cut-committed heal-committed new-side-leader-tick two-leaders? converge-tick
+  x-plan x-majority-tick x-lost-tick late-s5-led? after-heal-leader? stale-led? term-at-heal stale-who
+  side-cut? mouse-was-down?
+  banner plan-line head-tags row-tags
+]
+
+turtles-own [ idx up? down-until side tag1 tag2 ]
+servers-own [
+  name
+  current-term voted-for rlog          ; kept through a crash (stable storage): the term, the vote (a server number, 0 = none), the list
+  role commit-index last-applied calendar   ; lost in a crash: the role, what is known committed, what has been carried out
+  next-index match-index              ; a leader's view of each server (item i - 1 for server i)
+  countdown votes last-hb hb-due lead-log changed? my-halo
+]
+cells-own [ row col digit ]   ; digit: the tag that writes the term in the box
+msgs-own [ kind src dst lnk t-left t-total x0 y0 x1 y1 held? drop-at term-m li-m lt-m ents-m lc-m ok-m mi-m ]
+puffs-own [ life ]
+netlinks-own [ cut? ]
+
+;; ---------------------------------------------------------------- setup
+
+to setup
+  clear-all
+  random-seed seed
+  set dragging? false
+  set mouse-was-down? false
+  set side-cut? false
+  set net-drop-chance drop-chance
+  set net-delay-chance delay-chance
+  set net-max-extra max-extra-delay
+  set plan-names [ "tacos" "hike" "pho" "movie" "pizza" "karaoke" "picnic" "bowling" ]
+  set term-colors [ 64 45 96 136 115 25 125 84 ]
+  set majority floor (num-servers / 2) + 1
+  set plan-count 0
+  set tl-terms [] set tl-leaders [] set stood-terms [] set committed [] set applied []
+  set commit-conflicts 0 set applied-conflicts 0 set lm-violations 0 set lao-violations 0 set lc-violations 0
+  set first-commit-tick -1 set leader-changes 0 set refused-appends 0 set overwritten 0 set ticks-without-leader 0
+  set leader-crashes 0
+  set msgs-sent 0 set msgs-delivered 0 set plans-offered 0
+  set holding? (member? scenario [ "figure 8" "figure 8 (e)" ]) and num-servers = 5
+  set phase 0 set phase-tick 0 set fire-who 0 set fire-tick -1
+  set crash-done? false set crash-tick -1 set crash-term -1 set new-leader-tick -1
+  set old-leader nobody set old-ci-cut -1 set old-ci-heal -1 set minority-plans [] set cut-committed -1 set heal-committed -1
+  set new-side-leader-tick -1 set two-leaders? false set converge-tick -1
+  set x-plan 0 set x-majority-tick -1 set x-lost-tick -1 set late-s5-led? false set after-heal-leader? false set stale-led? false
+  set term-at-heal -1 set stale-who 0
+  ask patches [ set pcolor 1 ]
+  create-servers num-servers
+  let k 1
+  foreach sort servers [ s ->
+    ask s [
+      set idx k set name (word "S" k)
+      set up? true set down-until -1 set side 0
+      let h 360 * (k - 1) / num-servers
+      setxy (-18 + 9.5 * sin h) (0.5 + 9.5 * cos h)
+      set shape "phone" set size 2.6 set heading 0 set label ""
+      set current-term 0 set voted-for 0 set rlog []
+      set role "follower" set commit-index 0 set last-applied 0 set calendar []
+      set next-index [] set match-index [] set votes [] set last-hb -1 set hb-due 0 set lead-log [] set changed? false
+      ; the first timers: random, or one after another when timeouts are fixed (as if the phones were switched on in turn)
+      set countdown ifelse-value randomized-timeouts? [ new-timeout ] [ election-timeout-min + 10 * (k - 1) ]
+      hatch-tags 1 [ set shape "none" set size 1 set label "" set label-color white ask myself [ set tag1 myself ] ]
+      hatch-tags 1 [ set shape "none" set size 1 set label "" set label-color grey + 2 ask myself [ set tag2 myself ] ]
+      hatch-halos 1 [ set shape "ring" set color grey set label "" ask myself [ set my-halo myself ] ]
+    ]
+    set k k + 1
+  ]
+  ask servers [ create-netlinks-with other servers with [ idx > [ idx ] of myself ] ]
+  ask netlinks [ set cut? false net-style-link ]
+  ; the log table: a row of boxes per server, 14 columns
+  foreach sort servers [ s ->
+    foreach n-values 14 [ c -> c + 1 ] [ c ->
+      create-cells 1 [
+        set row [ idx ] of s set col c set idx 0
+        setxy (-1 + 2 * (c - 1)) (10 - 2.4 * (row - 1))
+        set shape "box" set size 1.8 set hidden? true set label ""
+        let me self
+        hatch-tags 1 [ set shape "none" set size 1 set hidden? false set label "" set label-color black setxy (xcor - 0.25) (ycor + 0.2) ask me [ set digit myself ] ]
+      ]
+    ]
+  ]
+  set row-tags []
+  foreach sort servers [ s ->
+    create-tags 1 [ set shape "none" set label [ name ] of s set label-color grey + 2 setxy -2.5 (10 - 2.4 * ([ idx ] of s - 1)) set row-tags lput self row-tags ]
+  ]
+  set head-tags []
+  foreach n-values 14 [ c -> c + 1 ] [ c ->
+    create-tags 1 [ set shape "none" set label "" set label-color grey + 1 setxy (-1 + 2 * (c - 1)) 12.3 set head-tags lput self head-tags ]
+  ]
+  create-tags 1 [ set shape "none" set label "index" set label-color grey + 1 setxy -2.5 12.3 ]
+  create-tags 1 [ set shape "none" set label "" set label-color grey + 3 set plan-line self setxy 0 (10 - 2.4 * num-servers - 0.6) ]
+  create-tags 1 [ set shape "none" set label "" set banner self setxy 0 15.4 ]
+  paint
+  reset-ticks
+end
+
+to-report new-timeout
+  if not randomized-timeouts? [ report election-timeout-min ]
+  report election-timeout-min + random (max (list 0 (election-timeout-max - election-timeout-min)) + 1)
+end
+
+;; ---------------------------------------------------------------- go
+
+to go
+  run-scenario
+  restart-due
+  random-crashes
+  offer-plans
+  ask servers with [ up? ] [ server-step ]
+  net-move
+  referee-check
+  paint
+  tick
+end
+
+; One server's own actions in a tick: a leader sends heartbeats or entries when due; a follower or candidate counts
+; down its election timer and stands when it runs out; everyone carries out what it knows is committed.
+to server-step  ; server
+  ifelse role = "leader" [
+    if ticks >= hb-due [ send-all-appends ]
+  ] [
+    if not holding? [
+      set countdown countdown - 1
+      if countdown <= 0 [ start-election ]
+    ]
+  ]
+  apply-committed
+end
+
+;; ---------------------------------------------------------------- elections (O&O section 5.2, Figure 2)
+
+to start-election  ; server
+  set current-term current-term + 1
+  set role "candidate"
+  set voted-for idx
+  set votes (list idx)
+  set countdown new-timeout
+  if not member? current-term stood-terms [ set stood-terms lput current-term stood-terms ]
+  let li length rlog
+  let ltt last-term
+  foreach sort other servers [ s ->
+    send-msg "vote?" s
+    ask last-msg [ set li-m li set lt-m ltt ]
+  ]
+  if length votes >= majority [ become-leader ]
+end
+
+to become-leader  ; server
+  set role "leader"
+  set next-index n-values num-servers [ length rlog + 1 ]
+  set match-index n-values num-servers [ 0 ]
+  set lead-log rlog
+  referee-new-leader
+  send-all-appends
+end
+
+; A term above our own, in any message: take it, forget the vote, and follow (Figure 2, all servers).
+to step-down [ t ]  ; server
+  set current-term t
+  set voted-for 0
+  if role = "leader" [ set countdown new-timeout ]
+  set role "follower"
+end
+
+to-report last-term  ; server
+  report ifelse-value empty? rlog [ 0 ] [ first last rlog ]
+end
+
+to-report term-at [ i ]  ; server: the term of the entry at index i, 0 if none
+  report ifelse-value i < 1 or i > length rlog [ 0 ] [ first item (i - 1) rlog ]
+end
+
+; Is a log ending at index li with term ltt at least as up to date as ours? (O&O section 5.4.1)
+to-report up-to-date? [ li ltt ]  ; server
+  report ltt > last-term or (ltt = last-term and li >= length rlog)
+end
+
+to on-request-vote [ m ]  ; server
+  let c [ src ] of m
+  let ok false
+  if [ term-m ] of m = current-term and (voted-for = 0 or voted-for = [ idx ] of c) [
+    if vote-for-any-log? or up-to-date? [ li-m ] of m [ lt-m ] of m [
+      set ok true
+      set voted-for [ idx ] of c
+      set countdown new-timeout
+    ]
+  ]
+  send-msg ifelse-value ok [ "vote yes" ] [ "vote no" ] c
+end
+
+to on-vote [ m ]  ; server
+  if role = "candidate" and [ term-m ] of m = current-term and [ kind ] of m = "vote yes" [
+    let v [ idx ] of [ src ] of m
+    if not member? v votes [ set votes lput v votes ]
+    if length votes >= majority [ become-leader ]
+  ]
+end
+
+;; ---------------------------------------------------------------- log replication (O&O section 5.3, Figure 2)
+
+; The leader sends server s the entries from its next-index on (at most max-batch), with the index and term of
+; the entry just before them. With nothing to send it is a heartbeat.
+to append-to [ s ]  ; leader
+  let i [ idx ] of s
+  let p item (i - 1) next-index - 1
+  let pt term-at p
+  let es sublist rlog p (min (list length rlog (p + max-batch)))
+  let c commit-index
+  send-msg ifelse-value empty? es [ "heartbeat" ] [ "append" ] s
+  ask last-msg [ set li-m p set lt-m pt set ents-m es set lc-m c set size ifelse-value empty? es [ 0.6 ] [ 1.1 ] ]
+end
+
+to send-all-appends  ; leader
+  foreach sort other servers [ s -> append-to s ]
+  set last-hb ticks
+  set hb-due ticks + heartbeat-every
+end
+
+to on-append [ m ]  ; server
+  let l [ src ] of m
+  if [ term-m ] of m < current-term [ reply-append l false 0 stop ]
+  ; a leader of our term (or a newer one, already taken by step-down): follow it
+  set role "follower"
+  set countdown new-timeout
+  let p [ li-m ] of m
+  if p > length rlog or (p > 0 and term-at p != [ lt-m ] of m) [
+    ; the consistency check fails: no entry at p with that term
+    set refused-appends refused-appends + 1
+    reply-append l false p
+    stop
+  ]
+  let i p + 1
+  foreach [ ents-m ] of m [ ent ->
+    ifelse i <= length rlog [
+      if first item (i - 1) rlog != first ent [
+        ; a conflict: delete this entry and all that follow, then append
+        set overwritten overwritten + length rlog - i + 1
+        set rlog lput ent sublist rlog 0 (i - 1)
+        set changed? true
+      ]
+    ] [
+      set rlog lput ent rlog
+      set changed? true
+    ]
+    set i i + 1
+  ]
+  let last-new p + length [ ents-m ] of m
+  if [ lc-m ] of m > commit-index [ set commit-index max (list commit-index min (list [ lc-m ] of m last-new)) ]
+  reply-append l true last-new
+end
+
+to reply-append [ l ok mi ]  ; server
+  send-msg ifelse-value ok [ "append ok" ] [ "append no" ] l
+  ask last-msg [ set ok-m ok set mi-m mi ]
+end
+
+to on-append-reply [ m ]  ; server
+  if role != "leader" or [ term-m ] of m != current-term [ stop ]
+  let s [ src ] of m
+  let i [ idx ] of s
+  ifelse [ ok-m ] of m [
+    set match-index replace-item (i - 1) match-index max (list item (i - 1) match-index [ mi-m ] of m)
+    set next-index replace-item (i - 1) next-index max (list item (i - 1) next-index (item (i - 1) match-index + 1))
+    advance-commit
+    if item (i - 1) next-index <= length rlog [ append-to s ]
+  ] [
+    ; the follower had no matching entry at mi: step back one entry and try again
+    let p [ mi-m ] of m
+    if p > item (i - 1) match-index [
+      set next-index replace-item (i - 1) next-index max (list 1 (item (i - 1) match-index + 1) (min (list item (i - 1) next-index p)))
+      append-to s
+    ]
+  ]
+end
+
+; The commit rule (Figure 2; sections 5.3 and 5.4.2): the highest N stored on a majority whose entry is from the
+; current term. count-old-terms? breaks the rule on purpose: any term counts.
+to advance-commit  ; leader
+  let n length rlog
+  while [ n > commit-index ] [
+    if count-old-terms? or term-at n = current-term [
+      let have 1 + length filter [ x -> x >= n ] (remove-item (idx - 1) match-index)
+      if have >= majority [
+        referee-commit commit-index n
+        set commit-index n
+        stop
+      ]
+    ]
+    set n n - 1
+  ]
+end
+
+; Carry out, in order, every entry known to be committed: write it in the calendar (the state machine).
+to apply-committed  ; server
+  while [ commit-index > last-applied and last-applied < length rlog ] [
+    set last-applied last-applied + 1
+    let id item 1 item (last-applied - 1) rlog
+    set calendar lput id calendar
+    ifelse length applied >= last-applied [
+      if item (last-applied - 1) applied != id [ set applied-conflicts applied-conflicts + 1 ]
+    ] [
+      set applied lput id applied
+    ]
+  ]
+end
+
+;; ---------------------------------------------------------------- plans
+
+; Every new-plan-every ticks, a new plan reaches every server that believes it is the leader (Info: WHERE PLANS COME FROM).
+to offer-plans
+  if holding? [ stop ]
+  if new-plan-every > 0 and ticks > 0 and ticks mod new-plan-every = 0 [
+    foreach sort servers with [ up? and role = "leader" ] [ s -> ask s [ take-plan true ] ]
+  ]
+end
+
+to suggest-plan
+  foreach sort servers with [ up? and role = "leader" ] [ s -> ask s [ take-plan true ] ]
+  paint
+end
+
+to take-plan [ send? ]  ; server
+  set plan-count plan-count + 1
+  set plans-offered plans-offered + 1
+  set rlog lput (list current-term plan-count) rlog
+  set changed? true
+  if side-cut? and self = old-leader [ set minority-plans lput plan-count minority-plans ]
+  if send? and role = "leader" [
+    ifelse leader-crash-chance > 0 and random-float 1 < leader-crash-chance [
+      ; a crash in the middle of sending: the plan reaches only 0 to n - 2 of the others, chosen at random
+      let others shuffle sort other servers
+      let k random length others
+      foreach sublist others 0 k [ s -> append-to s ]
+      set leader-crashes leader-crashes + 1
+      crash ticks + down-ticks
+    ] [
+      foreach sort other servers [ s -> append-to s ]
+    ]
+  ]
+end
+
+to-report plan-name [ id ]
+  report (word id " " item ((id - 1) mod length plan-names) plan-names)
+end
+
+;; ---------------------------------------------------------------- messages
+
+; A message of kind k from the caller to server b, stamped with the caller's term.
+to send-msg [ k b ]  ; server
+  net-send k b
+  let t current-term
+  ask last-msg [
+    set term-m t set li-m 0 set lt-m 0 set ents-m [] set lc-m 0 set ok-m false set mi-m 0
+    if show-terms-on-dots? [ set label t set label-color white ]
+  ]
+  set msgs-sent msgs-sent + 1
+end
+
+to-report net-hop-ticks [ b ]
+  report link-delay
+end
+
+to-report net-link-to [ b ]
+  report netlink-with b
+end
+
+; A message reaches its server. A crashed server hears nothing: the message is lost at its door.
+to net-deliver [ m ]  ; msg
+  ifelse [ up? ] of dst [
+    set msgs-delivered msgs-delivered + 1
+    ask dst [ receive m ]
+  ] [
+    net-puff
+  ]
+end
+
+to receive [ m ]  ; server
+  if [ term-m ] of m > current-term [ step-down [ term-m ] of m ]
+  let k [ kind ] of m
+  if k = "vote?" [ on-request-vote m stop ]
+  if k = "vote yes" or k = "vote no" [ on-vote m stop ]
+  if k = "append" or k = "heartbeat" [ on-append m stop ]
+  on-append-reply m
+end
+
+to-report msg-color [ k ]
+  if k = "vote?" [ report sky ]
+  if k = "vote yes" [ report lime ]
+  if k = "vote no" [ report red ]
+  if k = "append" [ report orange ]
+  if k = "append ok" [ report turquoise ]
+  if k = "append no" [ report magenta ]
+  report grey + 2   ; heartbeat
+end
+
+;; ---------------------------------------------------------------- crashes and restarts
+
+; down-until: the tick a crashed server comes back by itself, or -1 to stay down until restarted.
+; What survives: current-term, voted-for and log. Everything else is lost (Figure 2).
+to crash [ until-tick ]  ; server
+  if not up? [ stop ]
+  set up? false
+  set down-until until-tick
+  set role "follower"
+end
+
+to restart  ; server
+  if up? [ stop ]
+  set up? true
+  set down-until -1
+  set role "follower" set commit-index 0 set last-applied 0 set calendar []
+  set next-index [] set match-index [] set votes []
+  set countdown new-timeout
+end
+
+to restart-due
+  ask servers with [ not up? and down-until >= 0 and down-until <= ticks ] [ restart ]
+end
+
+to random-crashes
+  if crash-chance > 0 [
+    foreach sort servers [ s ->
+      ask s [ if up? and random-float 1 < crash-chance [ crash ticks + down-ticks ] ]
+    ]
+  ]
+end
+
+to restart-all
+  ask servers [ restart ]
+  paint
+end
+
+to crash-leader
+  let l max-one-of servers with [ up? and role = "leader" ] [ current-term ]
+  if l != nobody [ ask l [ crash -1 ] ]
+  paint
+end
+
+; A forever button: click a server to crash it, click again to restart it.
+to click-crash
+  ifelse mouse-down? [
+    if not mouse-was-down? [
+      set mouse-was-down? true
+      let t min-one-of servers [ distancexy mouse-xcor mouse-ycor ]
+      if t != nobody and [ distancexy mouse-xcor mouse-ycor ] of t < 2.5 [
+        ask t [ ifelse up? [ crash -1 ] [ restart ] ]
+      ]
+      paint
+    ]
+  ] [
+    set mouse-was-down? false
+  ]
+  display
+end
+
+;; ---------------------------------------------------------------- the network
+
+; Cut the current leader and the next servers around the ring (minority-size in all) off from the rest.
+; With no leader, the highest-numbered servers are cut off.
+to cut-off-leader
+  let l max-one-of servers with [ up? and role = "leader" ] [ current-term ]
+  let m max (list 1 min (list minority-size (num-servers - majority)))
+  ask servers [ set side 0 ]
+  ifelse l != nobody [
+    let start [ idx ] of l
+    ask servers with [ (idx - start + num-servers) mod num-servers < m ] [ set side 1 ]
+  ] [
+    ask servers with [ idx > num-servers - m ] [ set side 1 ]
+  ]
+  ask netlinks [ if [ side ] of end1 != [ side ] of end2 [ set cut? true net-style-link ] ]
+  set side-cut? true
+  paint
+end
+
+to heal-network
+  net-heal-all
+  set side-cut? false
+  paint
+end
+
+to net-after-drag-cut
+  paint
+end
+
+to cut-pair [ a b ]
+  ask [ netlink-with srv b ] of srv a [ set cut? true net-style-link ]
+end
+
+; Server number i, or nobody. Found in a sorted list, so it draws nothing from the generator (one-of would).
+to-report srv [ i ]
+  let ss sort servers
+  report ifelse-value i >= 1 and i <= length ss [ item (i - 1) ss ] [ nobody ]
+end
+
+;; ---------------------------------------------------------------- scripted scenarios
+
+to run-scenario
+  if scenario = "leader crash" [
+    ; crash the leader right after it has sent a round of heartbeats (O&O section 8.3)
+    if not crash-done? and ticks >= crash-at [
+      let l servers with [ up? and role = "leader" and last-hb = ticks - 1 ]
+      if any? l [
+        ask one-of l [ set crash-term current-term crash -1 ]
+        set crash-done? true
+        set crash-tick ticks
+      ]
+    ]
+  ]
+  if scenario = "minority leader" [
+    if ticks = cut-at [
+      set old-leader max-one-of servers with [ up? and role = "leader" ] [ current-term ]
+      if old-leader != nobody [ set old-ci-cut [ commit-index ] of old-leader ]
+      set cut-committed length committed
+      cut-off-leader
+    ]
+    if ticks = heal-at [
+      if old-leader != nobody [ set old-ci-heal [ commit-index ] of old-leader ]
+      set heal-committed length committed
+      heal-network
+    ]
+  ]
+  if scenario = "stale candidate" [
+    ; the highest-numbered follower is cut off alone, and fired as soon as it is healed
+    if ticks = cut-at [
+      set stale-who [ idx ] of max-one-of servers with [ role != "leader" ] [ idx ]
+      ask srv stale-who [ ask my-netlinks [ set cut? true net-style-link ] ]
+      set side-cut? true
+    ]
+    if ticks = heal-at and stale-who > 0 [
+      set term-at-heal max [ current-term ] of servers with [ idx != stale-who ]
+      heal-network
+      ask srv stale-who [ if up? and role != "leader" [ start-election ] ]
+    ]
+  ]
+  if holding? [ run-figure-8 ]
+end
+
+; Stand server i for election now (the script fires its timer).
+to fire [ i ]
+  ask srv i [ if up? and role != "leader" [ start-election ] ]
+  set fire-who i
+  set fire-tick ticks
+end
+
+; Fire again if the last try didn't win after 60 ticks (a split or refused vote).
+to refire [ i ]
+  if ticks - fire-tick >= 60 [ fire i ]
+end
+
+to next-phase [ p ]
+  set phase p
+  set phase-tick ticks
+end
+
+; O&O's Figure 8, played out with five servers and the paper's own terms (Info: FIGURE 8, PLAYED OUT).
+; Each step waits for an event, not a tick, so message delays can't reorder the story.
+to run-figure-8
+  if phase = 0 [ fire 2 next-phase 1 ]
+  ; S2 leads term 1; its plan goes to everyone and is committed (index 1, term 1)
+  if phase = 1 and [ role ] of srv 2 = "leader" [ ask srv 2 [ take-plan true ] next-phase 2 ]
+  if phase = 2 and all? servers [ commit-index >= 1 ] [ fire 1 next-phase 3 ]
+  ; (a) S1 leads term 2, and its plan (index 2, term 2) reaches only S2
+  if phase = 3 [
+    ifelse [ role ] of srv 1 = "leader" [
+      cut-pair 1 3 cut-pair 1 4 cut-pair 1 5
+      ask srv 1 [ take-plan true ]
+      set x-plan plan-count
+      next-phase 4
+    ] [ refire 1 ]
+  ]
+  ; (b) S1 crashes; S5 leads term 3 (votes from S3, S4 and itself) and takes a different plan for index 2, then crashes
+  if phase = 4 and [ length rlog ] of srv 2 >= 2 and ticks >= phase-tick + 20 [
+    ask srv 1 [ crash -1 ]
+    net-heal-all
+    fire 5
+    next-phase 5
+  ]
+  if phase = 5 [
+    ifelse [ role ] of srv 5 = "leader" [ ask srv 5 [ crash -1 take-plan false ] next-phase 6 ] [ refire 5 ]
+  ]
+  ; (c) S1 comes back, cut off from S4, and stands until it leads (term 4)
+  if phase = 6 and ticks >= phase-tick + 20 [ ask srv 1 [ restart ] cut-pair 1 4 fire 1 next-phase 7 ]
+  if phase = 7 [
+    ifelse [ role ] of srv 1 = "leader" [
+      ; S1 has heard from S2 and S3 that they hold its index-2 entry: S1 knows it is on a majority (S1, S2, S3)
+      if item 1 [ match-index ] of srv 1 >= 2 and item 2 [ match-index ] of srv 1 >= 2 [
+        ifelse scenario = "figure 8" [
+          ; a plan of term 4 arrives, and S1's links to S2 and S3 are cut, so it can't leave; S1 crashes 3 ticks later
+          cut-pair 1 2 cut-pair 1 3
+          ask srv 1 [ take-plan true ]
+          set crash-tick ticks + 3
+        ] [
+          ; (e): the plan of term 4 is free to reach S2 and S3
+          ask srv 1 [ take-plan true ]
+        ]
+        next-phase 8
+      ]
+    ] [ refire 1 ]
+  ]
+  if phase = 8 [
+    ifelse scenario = "figure 8" [
+      ; (d) S1 crashes; S5 comes back and stands until it leads (term 5), and overwrites index 2
+      if ticks >= crash-tick [
+        ask srv 1 [ crash ticks + restart-at ]
+        net-heal-all
+        ask srv 5 [ restart ]
+        fire 5
+        next-phase 9
+      ]
+    ] [
+      ; (e) once the term-4 entry is on S2 and S3, S1 crashes; S5 can no longer win
+      if [ role ] of srv 1 = "leader" and item 1 [ match-index ] of srv 1 >= 3 and item 2 [ match-index ] of srv 1 >= 3 [
+        ask srv 1 [ crash ticks + restart-at ]
+        net-heal-all
+        ask srv 5 [ restart ]
+        set holding? false
+        next-phase 10
+      ]
+    ]
+  ]
+  if phase = 9 [
+    ifelse [ role ] of srv 5 = "leader" [ set holding? false next-phase 10 ] [ refire 5 ]
+  ]
+end
+
+;; ---------------------------------------------------------------- the referee (no server sees this)
+
+to referee-new-leader  ; server, just elected
+  let t current-term
+  let p position t tl-terms
+  ifelse p = false [
+    set tl-terms lput t tl-terms
+    set tl-leaders lput (list idx) tl-leaders
+  ] [
+    if not member? idx item p tl-leaders [ set tl-leaders replace-item p tl-leaders lput idx item p tl-leaders ]
+  ]
+  ; Leader Completeness: every committed entry must be in the new leader's log
+  let i 1
+  let missing false
+  foreach committed [ id ->
+    if i > length rlog or item 1 item (i - 1) rlog != id [ set missing true ]
+    set i i + 1
+  ]
+  if missing [ set lc-violations lc-violations + 1 ]
+  if first-commit-tick >= 0 [ set leader-changes leader-changes + 1 ]
+  if crash-tick >= 0 and new-leader-tick < 0 and ticks >= crash-tick [ set new-leader-tick ticks ]
+  if scenario = "minority leader" and side-cut? and side = 0 and new-side-leader-tick < 0 [ set new-side-leader-tick ticks ]
+  if member? scenario [ "figure 8" "figure 8 (e)" ] and idx = 5 and phase >= 8 [ set late-s5-led? true ]
+  if scenario = "stale candidate" and ticks > heal-at [
+    set after-heal-leader? true
+    if idx = stale-who and missing [ set stale-led? true ]
+  ]
+end
+
+to referee-commit [ from to-index ]  ; leader
+  let i from + 1
+  while [ i <= to-index ] [
+    let id item 1 item (i - 1) rlog
+    ifelse length committed >= i [
+      if item (i - 1) committed != id [ set commit-conflicts commit-conflicts + 1 ]
+    ] [
+      set committed lput id committed
+    ]
+    set i i + 1
+  ]
+  if first-commit-tick < 0 [ set first-commit-tick ticks ]
+end
+
+to referee-check
+  ; the referee only watches: it draws nothing from the generator, so checking can never change a run
+  with-local-randomness [
+    ; Log Matching (Figure 3): logs that share an entry (same index and term) are identical up to it
+    let changed servers with [ changed? ]
+    ask changed [
+      let la rlog
+      ask other servers [ if not logs-match? la rlog [ set lm-violations lm-violations + 1 ] ]
+    ]
+    ask changed [ set changed? false ]
+    ; Leader Append-Only (Figure 3): a leader's log only grows
+    ask servers with [ role = "leader" and up? ] [
+      if length rlog < length lead-log or sublist rlog 0 length lead-log != lead-log [ set lao-violations lao-violations + 1 ]
+      set lead-log rlog
+    ]
+    if not any? servers with [ up? and role = "leader" and reach >= majority ] [ set ticks-without-leader ticks-without-leader + 1 ]
+    ; the minority-leader measures
+    if scenario = "minority leader" and side-cut? [
+      let ls servers with [ up? and role = "leader" ]
+      if count ls >= 2 and length remove-duplicates [ current-term ] of ls >= 2 [ set two-leaders? true ]
+    ]
+    if scenario = "minority leader" and ticks > heal-at and converge-tick < 0 and old-leader != nobody [
+      let l max-one-of servers with [ up? and role = "leader" ] [ current-term ]
+      if l != nobody and [ role ] of old-leader = "follower" [
+        let n [ commit-index ] of l
+        let pre sublist [ rlog ] of l 0 n
+        if all? servers with [ up? ] [ length rlog >= n and sublist rlog 0 n = pre ] [ set converge-tick ticks ]
+      ]
+    ]
+    ; Figure 8: the term-2 plan on a majority of logs, and lost from it later
+    if x-plan > 0 [
+      let have count servers with [ length rlog >= 2 and item 1 item 1 rlog = x-plan ]
+      if have >= majority and x-majority-tick < 0 [ set x-majority-tick ticks ]
+      if have < majority and x-majority-tick >= 0 and x-lost-tick < 0 [ set x-lost-tick ticks ]
+    ]
+  ]
+end
+
+to-report logs-match? [ la lb ]
+  let k min (list length la length lb)
+  while [ k > 0 and first item (k - 1) la != first item (k - 1) lb ] [ set k k - 1 ]
+  report k = 0 or sublist la 0 k = sublist lb 0 k
+end
+
+; How many servers a server can reach, itself included (up, over uncut links).
+to-report reach  ; server
+  report 1 + count my-netlinks with [ not cut? and [ up? ] of other-end ]
+end
+
+;; ---------------------------------------------------------------- drawing
+
+to paint
+  ; drawing only: it draws nothing from the generator, so the picture can never change a run
+  with-local-randomness [
+    ask servers [
+      set shape ifelse-value role = "leader" [ "crown-phone" ] [ "phone" ]
+      set color ifelse-value up? [ role-color ] [ grey - 3 ]
+      set label ifelse-value up? [ "" ] [ "crashed" ]
+      set label-color red + 1
+      put-tags (word name " · term " current-term) (ifelse-value not up? [ "" ] [ ifelse-value role = "leader" [ "leader" ] [ (word "voted " ifelse-value voted-for = 0 [ "--" ] [ (word "S" voted-for) ]) ] ])
+      let r countdown
+      let showing? up? and role != "leader"
+      ask my-halo [
+        setxy [ xcor ] of myself [ ycor ] of myself
+        set hidden? not showing?
+        set size 2.8 + 2.6 * max (list 0 min (list 1 (r / max (list 1 election-timeout-max))))
+        set color ifelse-value r <= 20 [ orange ] [ grey ]
+      ]
+    ]
+    ; the log table: the last 14 indexes
+    let longest max [ length rlog ] of servers
+    let start max (list 1 (longest - 13))
+    ask cells [
+      let s srv row
+      let i start + col - 1
+      ifelse s != nobody and i <= [ length rlog ] of s [
+        let ent item (i - 1) [ rlog ] of s
+        let c tcolor first ent
+        set hidden? false
+        let t first ent
+        let committed? i <= [ commit-index ] of s
+        ifelse committed? [ set shape "box" set color c ] [ set shape "box-open" set color c ]
+        ask digit [ set label t set label-color ifelse-value committed? [ black ] [ c ] set xcor [ xcor ] of myself - 0.25 + 0.13 * (length (word t) - 1) ]
+      ] [
+        set hidden? true
+        ask digit [ set label "" ]
+      ]
+    ]
+    let k 0
+    foreach head-tags [ t -> ask t [ set label start + k ] set k k + 1 ]
+    ask plan-line [
+      let n length committed
+      let shown sublist committed (max (list 0 (n - 5))) n
+      let j max (list 0 (n - 5))
+      let txt ""
+      foreach shown [ id -> set j j + 1 set txt (word txt (ifelse-value txt = "" [ "" ] [ "   " ]) j ". " item ((id - 1) mod length plan-names) plan-names) ]
+      set label ifelse-value n = 0 [ "the agreed list: nothing settled yet" ] [ (word "the agreed list: " txt) ]
+      set xcor min (list 30.4 (-3 + 0.27 * length label))
+    ]
+    ask banner [
+      ifelse applied-conflicts > 0 or commit-conflicts > 0 [
+        set label "TWO DIFFERENT PLANS SETTLED AT ONE INDEX" set label-color red
+      ] [
+        ifelse max-leaders-in-term > 1 [
+          set label "TWO LEADERS IN ONE TERM" set label-color red
+        ] [
+          set label (word "leader: " leader-text "     all calendars agree") set label-color grey + 2
+        ]
+      ]
+      set xcor min (list 30.4 (0.135 * length label))
+    ]
+    net-age-puffs
+  ]
+end
+
+to-report role-color  ; server
+  if role = "leader" [ report 44 ]
+  if role = "candidate" [ report orange ]
+  report 105
+end
+
+to-report tcolor [ t ]
+  report item ((t - 1) mod length term-colors) term-colors
+end
+
+; Two lines of text, centered under the caller.
+to put-tags [ t1 t2 ]
+  let x xcor let y ycor
+  ask tag1 [ set label t1 setxy min (list 30.4 (x + 0.27 * length t1)) (y - 2.1) ]
+  ask tag2 [ set label t2 setxy min (list 30.4 (x + 0.27 * length t2)) (y - 3.2) ]
+end
+
+;; ---------------------------------------------------------------- reporters for monitors, plots and experiments
+
+to-report leader-text
+  ; a filtered sorted list: sort-on over two or more agents would draw from the generator
+  let ls filter [ s -> [ up? and role = "leader" ] of s ] sort servers
+  if empty? ls [ report (word "none (highest term " highest-term ")") ]
+  report reduce [ [ a b ] -> (word a " and " b) ] map [ s -> (word [ name ] of s ", term " [ current-term ] of s) ] ls
+end
+
+to-report highest-term   ; over a sorted list: "[ ... ] of servers" would draw from the generator
+  report max map [ s -> [ current-term ] of s ] sort servers
+end
+
+to-report max-leaders-in-term
+  report ifelse-value empty? tl-leaders [ 0 ] [ max map length tl-leaders ]
+end
+
+to-report terms-with-leader
+  report length tl-terms
+end
+
+; Terms someone stood in that ended with no leader (a later term has begun).
+to-report split-terms
+  let h highest-term
+  report length filter [ t -> t < h and not member? t tl-terms ] stood-terms
+end
+
+to-report elections-held
+  report length stood-terms
+end
+
+to-report committed-count
+  report length committed
+end
+
+to-report safety-alarms
+  report commit-conflicts + applied-conflicts + lm-violations + lao-violations + lc-violations
+end
+
+to-report messages-lost
+  report msgs-sent - msgs-delivered - count msgs
+end
+
+to-report term-of [ i ]
+  let s srv i
+  report ifelse-value s = nobody [ 0 ] [ [ current-term ] of s ]
+end
+
+to-report commit-of [ i ]
+  let s srv i
+  report ifelse-value s = nobody [ 0 ] [ [ commit-index ] of s ]
+end
+
+to-report in-flight [ k ]
+  report count msgs with [ kind = k ]
+end
+
+; [ term leaders ] for every term from 1 to the highest, 0 for a term with no leader
+to-report leaders-per-term
+  report map [ t -> (list t ifelse-value member? t tl-terms [ length item (position t tl-terms) tl-leaders ] [ 0 ]) ] n-values highest-term [ t -> t + 1 ]
+end
+
+to-report downtime
+  report ifelse-value crash-tick >= 0 and new-leader-tick >= 0 [ new-leader-tick - crash-tick ] [ -1 ]
+end
+
+to-report leader-at-cut?
+  report old-leader != nobody
+end
+
+to-report minority-committed?
+  report not empty? filter [ id -> member? id committed ] minority-plans
+end
+
+to-report old-leader-role
+  report ifelse-value old-leader = nobody [ "none" ] [ [ role ] of old-leader ]
+end
+
+to-report x-committed-everywhere?
+  let r false
+  with-local-randomness [ set r x-plan > 0 and length committed >= 2 and item 1 committed = x-plan and all? servers [ length rlog >= 2 and item 1 item 1 rlog = x-plan ] ]
+  report r
+end
+
+to-report server-states
+  report map [ s -> [ (list name current-term voted-for role rlog commit-index calendar up?) ] of s ] sort servers
+end
+
+to-report rng-probe
+  report (list random-float 1 random-float 1 random 1000000)
+end
+
+; The network code, shared with the other distributed-systems models, follows.
+;; @shared network.nls

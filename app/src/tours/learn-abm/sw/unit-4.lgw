@@ -1,0 +1,322 @@
+---
+title: Kitengo cha 4. Nasibu na unyeti
+for: student
+summary: Tafuta kila mahali modeli inapochora nambari nasibu, pima jinsi uendeshaji wa mpangilio mmoja unavyotofautiana, amua kwa nambari ni uendeshaji ngapi unatosha, na changanua vigezo vinavyohusika.
+time: takriban saa 6
+needs: Kitengo cha 1, na Python kwa hatua za daftari
+format: 1
+---
+
+Endesha modeli inayotumia nasibu mara mbili, nawe utapata majibu mawili. Iendeshe mara mia, nawe utapata majibu mia.
+
+Uendeshaji mmoja unakuonyesha kile *kinachoweza* kutokea. Hauwezi kukuambia kile *kinachotokea mara nyingi*, wala kigezo kina umuhimu kiasi gani.
+
+Katika kitengo hiki unatumia modeli moja, **Give and Take**, na kuuliza maswali matatu. Nasibu yake inatoka wapi? Mpangilio unahitaji uendeshaji ngapi kabla ya kuamini wastani? Ni vigezo gani vinabadilisha matokeo, peke yake na pamoja?
+
+Katika modeli, baadhi ya wakala (wasaidizi) humpa jirani nishati kwa gharama yao wenyewe; wengine (wahifadhi) hawafanyi hivyo kamwe. Kusaidia kunaonekana kama hasara. Je, huwa kunashinda?
+
+**Utakachoweza kufanya baadaye**
+
+- Kupata kila mahali modeli inapochora nambari nasibu.
+- Kuendesha mpangilio mara nyingi, kusoma mtawanyo, na kusema uendeshaji ngapi unatosha kutokana na mahali mgawo wa tofauti unapotulia.
+- Kuchanganua mpangilio kwa **Majaribio** ya Logos, na kusoma matokeo kama wastani na mtawanyo, si uendeshaji mmoja.
+- Kutambua kutoka jedwali la matokeo wakati vigezo viwili vinafanya kazi pamoja (mwingiliano).
+
+# Kutana na modeli
+
+## Fungua modeli ya kuanzia
+open: starter give-and-take
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos imehifadhi nakala yako binafsi ya **Give and Take** kwenye folda ya Documents, ndani ya *Learn ABM / Unit 4*, na kuifungua. Ikiwa folda yako ya Documents iko OneDrive, nakala iko OneDrive pia, na matokeo ya majaribio unayoendesha pia.
+
+Hutabadilisha msimbo katika kitengo hiki. Utausoma kwa makini, kisha utaendesha modeli mara nyingi sana.
+
+Ukibofya mbali na kichupo ambacho hatua inakielekeza, kadi hujikunja kuwa kijichipu kinachosema *Imesimamishwa*; bonyeza **Nirudishe** juu yake ili kurudi. **Esc** husitisha mwongozo wa hatua kwa hatua vivyo hivyo, na **Endelea** kwenye kijichipu huuendeleza. Kitufe cha **Sitisha** cha kadi hukunja kadi tu; hakisimamishi modeli.
+
+## Soma kichupo cha Maelezo
+open: tab info
+point: tab.info
+focus: page.content
+
+Soma kichupo cha Maelezo. Kinaorodhesha kwa mpangilio kile kila wakala hufanya katika tick moja. Zingatia hatua nne: kutafuta chakula, kusaidia, kuzaa, na kufa.
+
+## Iendeshe mara moja
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% helpers
+check: ticks-since-setup >= 300 | Modeli imeendeshwa kwa ticks 300 | Bonyeza setup, kisha go, na uache kihesabu kifike 300; modeli husimama hapo.
+write: Endesha modeli mara moja kwa mipangilio ilivyo. Grafu inafanya nini, na asilimia ngapi ya wakala ni wasaidizi kwenye tick 300?
+model: Idadi ya wakala hupanda kutoka 300 hadi zaidi ya 1,000 ndani ya takriban ticks 20 (gridi ina patches 1,089), kisha hubaki karibu na hapo. Sehemu ya wasaidizi huanza karibu asilimia 50 na hushuka polepole; kwenye tick 300 ilikuwa kati ya asilimia 20 na 30 katika kila uendeshaji tano nilizojaribu (20, 20, 24, 23, na 30). Uendeshaji wako utaishia nambari tofauti, na tofauti hiyo ndiyo mada ya kitengo hiki.
+
+Bonyeza **setup** (kitufe kilicho kwenye Kiolesura cha modeli, si menyu ya juu), kisha **go**.
+
+Modeli husimama yenyewe kwenye **ticks 300**, kwa hiyo kila uendeshaji una urefu sawa. Tazama grafu na kifuatiliaji cha **% helpers**.
+
+# Nasibu iko wapi
+
+## Winda kila uchoraji nasibu
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Kichupo cha Msimbo kimefunguliwa | Fungua kichupo cha Msimbo.
+write: Orodhesha kila mahali kwenye msimbo ambapo nasibu huamua kitu, na uandike kila kimoja kinaamua nini. (Inayofuata inapatikana kabla hujaandika; jibu la mfano hufunguka baada ya takriban maneno sita.)
+model: Ziko kumi. Katika setup: (1) n-of huchagua patches zipi zipate wakala; (2) random 100 < start-helpers huamua kama wakala anaanza kama msaidizi; (3) 5 + random 5 humpa kila wakala nishati ya kuanzia. Kila tick: (4) kila ask turtles hutembelea wakala kwa mpangilio mpya nasibu, ambao huamua nani anatenda kwanza; (5) random-float 2 katika forage huamua kila wakala anapata chakula kiasi gani; (6) one-of turtles-on neighbors huchagua jirani anayesaidiwa na msaidizi; (7) one-of neighbors huchagua patch tupu kwa mtoto; (8) random-float 100 < mutation huamua kama mtoto ni aina nyingine; (9) random-float 100 < harshness huamua kama wakala anakufa katika mwaka mgumu; (10) random-float 100 < disease-chance * ... huamua kama wakala anaugua ugonjwa.
+
+Fungua kichupo cha **Msimbo**. Tafuta kila matumizi ya `random`, `random-float`, `one-of`, na `n-of`.
+
+Tafuta pia kila `ask turtles`: hutembelea wakala kwa mpangilio mpya nasibu kila mara.
+
+...
+
+Ziko kumi. Kuzipata zote ni vigumu kuliko inavyoonekana, kwa sababu tatu kati ya kumi (mpangilio wa `ask`, `one-of`, na `n-of`) hazina neno *random*.
+
+## Uchoraji upi ni muhimu zaidi?
+open: tab code
+point: tab.code
+focus: page.content
+write: Kati ya kumi, unadhani zipi zinabadilisha matokeo zaidi, na zipi hazina athari kubwa? Toa sababu. Utajaribu dhana hii katika sura inayofuata.
+model: Dhana yoyote yenye sababu inafaa. Kwa mfano: mpangilio wa ask na uchaguzi wa jirani wa kusaidiwa hubadilisha nani anakutana na nani ndani ya tick, lakini kwa wakala zaidi ya elfu moja na ticks 300 huenda zinasawazika; uchoraji unaoamua nani anaanza kama msaidizi (2) na kila mtu amesimama wapi (1) huunda muundo ambao kila tick inayofuata inaujenga juu yake, kwa hiyo huenda ni muhimu zaidi. Huwezi kuzima uchoraji ili kuujaribu, kwa hiyo utapima athari yao ya pamoja kwa kuendesha modeli mara nyingi.
+
+Huwezi kulitatua hili kwa kufikiri tu. Lakini unaweza kukisia, na kisio lisilo sahihi ulilolandika hukufundisha zaidi kuliko la bahati ambalo hukuliandika.
+
+# Uendeshaji ngapi?
+
+## Mpangilio mmoja, uendeshaji mwingi
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | Fomu ya uchanganuzi mpya imefunguliwa | Bonyeza Uchanganuzi mpya wa vigezo… kwenye paneli ya Majaribio.
+
+Bonyeza **Uchanganuzi mpya wa vigezo…** kwenye paneli ya **Majaribio**. Kubofya mara ya kwanza kukionyesha kidokezo tu, bofya tena.
+
+Utaendesha mpangilio mmoja mara nyingi, ukiwa na wa pili na wa tatu kando yake, ili uwe na cha kulinganisha.
+
+## Jaza fomu
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = benefit | Badilisha benefit | Unabadilisha {value}; chagua benefit, nishati anayopokea jirani.
+check: sweep.values = 3, 4, 6 | Thamani 3, 4, 6 | Thamani ni {value}; andika 3, 4, 6.
+check: sweep.runs = 40 | Uendeshaji 40 kwa kila thamani | Una uendeshaji {value} kwa kila thamani; ufanye 40.
+check: sweep.stop-tick = 300 | Kila uendeshaji unasimama kwenye tick 300 | Kila uendeshaji unasimama kwenye tick {value}; ufanye 300.
+
+1. Badilisha **benefit** kwa thamani **3, 4, 6**.
+2. Weka uendeshaji **40** kwa kila thamani.
+3. Simamisha kila uendeshaji kwenye tick **300**.
+4. Chini ya **Rekodi mwishoni mwa kila uendeshaji**, weka alama kwenye **% helpers** na **agents**. Fomu hutumia majina ya vifuatiliaji vya modeli; vinarekodi `percent-helpers` na `count turtles`.
+
+...
+
+Kwa nini 40? Bado hujui unahitaji uendeshaji ngapi, kwa hiyo unaanza na zaidi ya kutosha kisha unasoma nambari. Fomu inasema *uendeshaji 120*: thamani 3 mara 40.
+
+## Iunde na uiendeshe
+point: sweep.create
+check: doc = experiment | Ukurasa wa jaribio umefunguliwa | Bonyeza Unda jaribio.
+
+Bonyeza **Unda jaribio**, kisha bonyeza **Endesha** kwenye ukurasa wa jaribio. Tumia kitufe ndani ya ukurasa, si menyu ya **Endesha** juu ya dirisha.
+
+Logos huhifadhi jaribio na matokeo yake kwenye folda ya nakala yako, chini ya *results*. Kila uendeshaji huchukua takriban sekunde moja, kwa hiyo uendeshaji 120 humalizika kwa takriban nusu dakika.
+
+## Soma matokeo
+point: run.results
+check: run.progress shown | Ukurasa wa kundi umefunguliwa | Bonyeza Endesha kwenye ukurasa wa jaribio.
+write: Fungua kichupo cha Matokeo. Kwa percent-helpers kwenye benefit 4, wastani, mtawanyo (SD), na uendeshaji mdogo kabisa na mkubwa kabisa kati ya 40 ni upi?
+model: Kwenye benefit 4, wastani ni takriban asilimia 23.7, SD takriban 5.0, na uendeshaji unatoka takriban asilimia 11.6 hadi 35.3. Kwenye benefit 3 wastani ni takriban 14.9 (SD 4.5); kwenye 6, takriban 30.2 (SD 6.1). Mbegu zimewekwa, kwa hiyo zako zinapaswa kulingana.
+
+Fungua kichupo cha **Matokeo**. Kwa kila thamani ya **benefit**, jedwali linaonyesha wastani, **mkengeuko sanifu** (SD, umbali ambao uendeshaji kwa kawaida uko kutoka wastani), na uendeshaji mdogo kabisa na mkubwa kabisa.
+
+...
+
+Linganisha mkubwa na mdogo: kwenye mpangilio mmoja, uendeshaji mmoja unaweza kuishia na wasaidizi mara mbili ya mwingine. Kama ungeendesha benefit 4 mara moja tu na kupata 35, ungedhani kusaidia kunafanikiwa zaidi kuliko ilivyo.
+
+## Ngapi zinatosha?
+point: run.next
+write: Logos inasema mpangilio unahitaji uendeshaji ngapi. Inasema nini, na nambari hiyo inamaanisha nini?
+model: Inasema takriban uendeshaji 37 kwa kila mpangilio. Hiyo ni idadi ya uendeshaji ambayo baada yake mgawo wa tofauti wa kila kipimo (mtawanyo wa thamani ya mwisho ukilinganishwa na wastani wake) haubadiliki kwa zaidi ya 0.01 ukiongeza zaidi. Ukiwa na pungufu, mtawanyo unaopima bado unayumba. Idadi ya wakala hutulia mapema; asilimia ya wasaidizi, inayotofautiana zaidi kati ya uendeshaji, ndiyo inahitaji takriban 37.
+
+Chini ya chati, Logos hukokotoa marudio (uendeshaji unaorudiwa wa mpangilio mmoja) ambayo mpangilio unahitaji, kutokana na mahali mgawo wa tofauti wa kila kipimo unapotulia. Soma inachosema, na uweke maana yake kwa maneno yako mwenyewe.
+
+...
+
+**Mgawo wa tofauti** (CV) ni mkengeuko sanifu ukigawanywa kwa wastani: mtawanyo ukilinganishwa na ukubwa.
+
+Logos huukokotoa kwa uendeshaji 2 wa kwanza, kisha 3, na kuendelea hadi wote 40. Mwanzoni unayumba; kisha unatulia. Idadi ya uendeshaji ambayo baada yake haubadiliki kwa zaidi ya 0.01 ndiyo unayohitaji.
+
+## Uone ukitulia
+open: panel results
+point: run.notebook
+check: doc = notebook | Daftari limefunguliwa | Bonyeza Fungua katika daftari jipya.
+
+Hatua hii inahitaji Python kwenye kompyuta yako. Ikiwa Logos inasema haiwezi kupata Python, ruka hatua hii na uendelee.
+
+Bonyeza **Fungua katika daftari jipya** kwenye ukurasa wa kundi. **Daftari** ni ukurasa wa msimbo ambapo kila matokeo yanaonyeshwa chini ya msimbo wake. Hili bado halina uchanganuzi wa marudio, kwa hiyo uuongeze:
+
+1. Bonyeza **Uchanganuzi**, na utafute *Replicates*.
+2. Chagua **Marudio yanayohitajika (mgawo wa tofauti)**.
+3. Weka **Variable that numbers the replicates** kuwa **random-seed**. Ikiachwa kuwa *None*, uchanganuzi hauwezi kujua uendeshaji upi ni marudio, na huchapisha mstari wa malalamiko kwa kila mpangilio badala ya jibu.
+4. Bonyeza **Ingiza**, kisha **Endesha zote**.
+
+Daftari huchora CV dhidi ya idadi ya uendeshaji na kuonyesha mahali inapotulia. Kadi ya mwongozo wa hatua kwa hatua ikifunika kitufe, bonyeza **Esc**; kadi hujikunja kuwa kijichipu chini kushoto.
+
+## Sema utatumia uendeshaji ngapi
+point: run.runs
+write: Chagua idadi ya uendeshaji kwa kila mpangilio kwa sehemu iliyobaki ya kitengo, na uihalalishe kwa sentensi mbili, ukitumia CV, si kanuni ya kukisia.
+model: Kwa mfano: uendeshaji 40 kwa kila mpangilio, kwa sababu mgawo wa tofauti hutulia baada ya takriban uendeshaji 37, kwa hiyo pungufu ungeacha mtawanyo ukiendelea kubadilika; 40 ni nambari ya mviringo iliyo karibu juu yake. Chaguo la bei nafuu, uendeshaji 20, linatosha wastani kuwa karibu na ukweli ndani ya pointi chache lakini si kusema uendeshaji unatofautiana kiasi gani; kwa mtazamo wa kwanza wa mpangilio mpya, 20 inakubalika, na 40 ni kwa yale utakayoripoti.
+
+Sehemu iliyobaki ya kitengo hutumia idadi maalum ya uendeshaji kwa kila mpangilio. Chagua nambari hiyo kutoka kwenye matokeo yako.
+
+# Ni vigezo gani vinahusika?
+
+## Uchanganuzi 1: cost 0.5
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 0.5 | cost ni 0.5 | cost ni {value}; kwanza weka kitelezi kwenye Kiolesura cha modeli kuwa 0.5.
+check: sweep.vary = benefit | Badilisha benefit | Unabadilisha {value}; chagua benefit.
+check: sweep.values = 2, 4, 6, 8 | Thamani 2, 4, 6, 8 | Thamani ni {value}; andika 2, 4, 6, 8.
+check: sweep.runs = 20 | Uendeshaji 20 kwa kila thamani | Una uendeshaji {value} kwa kila thamani; ufanye 20.
+check: sweep.stop-tick = 300 | Kila uendeshaji unasimama kwenye tick 300 | Kila uendeshaji unasimama kwenye tick {value}; ufanye 300.
+check: run.progress shown | Kundi limeendeshwa | Bonyeza Unda jaribio, kisha Endesha kwenye ukurasa wa jaribio.
+
+Utachanganua **benefit** mara tatu, kila mara kwa **cost** tofauti, ili uone kama athari ya kimoja inategemea kingine. Uchanganuzi huu wa kwanza uko kwenye **cost 0.5**.
+
+1. Weka **cost** kuwa **0.5** kwenye Kiolesura cha modeli. Bofya kitelezi na utumie vitufe vya mshale kwa hatua ndogo.
+2. Bonyeza **Uchanganuzi mpya wa vigezo…** kwenye paneli ya **Majaribio**.
+3. Badilisha **benefit** kwa thamani **2, 4, 6, 8**, uendeshaji **20** kwa kila thamani, ukisimama kwenye tick **300**.
+4. Rekodi **% helpers**.
+5. Unda jaribio, bonyeza **Endesha**, na usubiri likamilike.
+
+## Uchanganuzi 2: cost 1
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 1 | cost ni 1 | cost ni {value}; kwanza weka kitelezi kwenye Kiolesura cha modeli kuwa 1.
+check: sweep.vary = benefit | Badilisha benefit | Unabadilisha {value}; chagua benefit.
+check: sweep.values = 2, 4, 6, 8 | Thamani 2, 4, 6, 8 | Thamani ni {value}; andika 2, 4, 6, 8.
+check: sweep.runs = 20 | Uendeshaji 20 kwa kila thamani | Una uendeshaji {value} kwa kila thamani; ufanye 20.
+check: run.progress shown | Kundi limeendeshwa | Bonyeza Unda jaribio, kisha Endesha kwenye ukurasa wa jaribio.
+
+Endesha uchanganuzi huo huo kwenye **cost 1**:
+
+1. Weka **cost** kuwa **1**, kisha bonyeza **Uchanganuzi mpya wa vigezo…**.
+2. Badilisha **benefit** kwa **2, 4, 6, 8**, uendeshaji **20** kwa kila thamani, ukisimama kwenye tick **300**.
+3. Rekodi **% helpers**.
+4. Uunde, bonyeza **Endesha**, na usubiri.
+
+## Uchanganuzi 3: cost 2
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 2 | cost ni 2 | cost ni {value}; kwanza weka kitelezi kwenye Kiolesura cha modeli kuwa 2.
+check: sweep.vary = benefit | Badilisha benefit | Unabadilisha {value}; chagua benefit.
+check: sweep.values = 2, 4, 6, 8 | Thamani 2, 4, 6, 8 | Thamani ni {value}; andika 2, 4, 6, 8.
+check: sweep.runs = 20 | Uendeshaji 20 kwa kila thamani | Una uendeshaji {value} kwa kila thamani; ufanye 20.
+check: run.progress shown | Kundi limeendeshwa | Bonyeza Unda jaribio, kisha Endesha kwenye ukurasa wa jaribio.
+
+Endesha uchanganuzi wa tatu kwenye **cost 2**: uchanganuzi huo huo, na **cost** ikiwa **2**.
+
+## Linganisha hivi vitatu
+point: run.results
+write: Jaza jedwali la wastani wa percent-helpers, na safu mlalo za benefit 2, 4, 6, 8 na safu wima za cost 0.5, 1, 2. Unaona nini?
+model: Wastani wa asilimia ya wasaidizi kwa benefit (safu mlalo) na cost (safu wima, 0.5, 1, 2): benefit 2: 29.0, 3.3, 1.1. Benefit 4: 40.8, 23.6, 0.9. Benefit 6: 44.0, 30.2, 6.7. Benefit 8: 47.0, 37.4, 16.4. Wasaidizi hufanya vizuri benefit ikiwa kubwa na cost ndogo, kama ilivyotarajiwa. Lakini linganisha benefit 4 kwenye cost 1 na benefit 8 kwenye cost 2, uwiano ule ule: 23.6 dhidi ya 16.4. Kuongeza vyote maradufu hakuleti matokeo sawa; kusaidia ni vigumu gharama zikiwa kubwa zenyewe. Athari ya cost inategemea benefit, na kinyume chake: mwingiliano.
+
+Jaza jedwali la wastani kutoka kurasa tatu za Matokeo. Tumia safu mlalo moja kwa kila benefit na safu wima moja kwa kila cost, na uweke mpangilio huo kila mara, ili ulinganishe kwa macho.
+
+## Harshness, ugonjwa umezimwa
+open: tab interface
+point: widget:harshness
+also: widget:disease?, widget:cost, widget:benefit
+check: widget:disease? = off | Ugonjwa umezimwa | Zima swichi ya disease?.
+check: widget:cost = 1 | cost ni 1 | cost ni {value}; irudishe kuwa 1.
+check: widget:benefit = 4 | benefit ni 4 | benefit ni {value}; irudishe kuwa 4.
+check: sweep.vary = harshness | Badilisha harshness | Unabadilisha {value}; chagua harshness.
+check: sweep.values = 0, 1, 3 | Thamani 0, 1, 3 | Thamani ni {value}; andika 0, 1, 3.
+check: run.progress shown | Kundi limeendeshwa | Bonyeza Unda jaribio, kisha Endesha kwenye ukurasa wa jaribio.
+
+1. Rudisha **cost** kuwa **1** na **benefit** kuwa **4**, na uhakikishe swichi ya **disease?** imezimwa.
+2. Changanua **harshness** kwa thamani **0, 1, 3**, uendeshaji **20** kwa kila thamani, ukisimama kwenye tick **300**.
+3. Rekodi **% helpers** na **agents**.
+4. Uunde, bonyeza **Endesha**, na usubiri.
+
+## Harshness, ugonjwa umewashwa
+open: tab interface
+point: widget:disease?
+also: widget:harshness
+check: widget:disease? = on | Ugonjwa umewashwa | Washa swichi ya disease?.
+check: sweep.vary = harshness | Badilisha harshness | Unabadilisha {value}; chagua harshness.
+check: sweep.values = 0, 1, 3 | Thamani 0, 1, 3 | Thamani ni {value}; andika 0, 1, 3.
+check: run.progress shown | Kundi limeendeshwa | Bonyeza Unda jaribio, kisha Endesha kwenye ukurasa wa jaribio.
+
+Washa swichi ya **disease?** na uendeshe uchanganuzi huo huo tena.
+
+Ugonjwa huua wakala kwa uwezekano unaoongezeka kadiri idadi ya majirani inavyoongezeka, kwa hiyo huathiri umati zaidi.
+
+## Je, harshness inaumiza wasaidizi?
+point: run.results
+write: Ugonjwa ukiwa umezimwa, na ukiwa umewashwa, harshness zaidi inafanya nini kwa asilimia ya wasaidizi na idadi ya wakala? Je, athari ni ile ile?
+model: Ugonjwa ukiwa umezimwa, harshness zaidi inaumiza wasaidizi: asilimia 33.1 kwenye harshness 0, 23.6 kwenye 1, 19.3 kwenye 3, na idadi ya wakala hupungua kutoka 1,085 hadi takriban 670. Ugonjwa ukiwa umewashwa, mabadiliko yale yale yanawasaidia: 22.3 kwenye harshness 0, 32.9 kwenye 1, 38.5 kwenye 3. Ugonjwa na harshness pamoja huweka umati mwembamba, na katika umati mwembamba msaidizi ana majirani wachache wa kumuumiza; kwa hiyo athari ya harshness ina ishara kinyume kutegemea ugonjwa. Uchanganuzi wa kigezo kimoja kimoja ungekosa hilo: ni mwingiliano.
+
+Linganisha uchanganuzi huu miwili. Wastani si hadithi nzima, kwa hiyo sema pia kinachotokea kwa idadi ya wakala.
+
+# Zoezi
+
+## Panga jaribio lako mwenyewe
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+write: Chagua swali moja kuhusu modeli ambalo uchanganuzi unaweza kulijibu (kwa mfano: mutation ina umuhimu kiasi gani?). Taja kigezo utakachobadilisha, thamani, na utakachopima.
+model: Kwa mfano: "Kiwango cha mutation kina umuhimu kiasi gani?" Badilisha mutation kwa asilimia 0, 1, 2, 5, 10, na cost 1 na benefit 4; pima percent-helpers na hesabu turtles kwenye tick 300. Mpango mzuri hutaja kigezo, thamani, kinachobaki fasta, na kinachopimwa.
+
+Chagua swali lako mwenyewe. Lazima liweze kujibiwa kwa kuchanganua kigezo kimoja kwa angalau thamani nne.
+
+## Liendeshe
+point: sweep.form
+focus: sweep.form
+check: sweep.runs >= 20 | Angalau uendeshaji 20 kwa kila thamani | Una uendeshaji {value} kwa kila thamani; ufanye angalau 20, au nambari uliyochagua awali.
+check: sweep.stop-tick >= 300 | Kila uendeshaji unafika tick 300 au zaidi | Kila uendeshaji unasimama kwenye tick {value}; ufanye angalau 300.
+check: doc = experiment | Ukurasa wa jaribio umefunguliwa | Bonyeza Unda jaribio.
+
+Jenga uchanganuzi kutoka mpango wako, na angalau uendeshaji **20** kwa kila thamani, na usimamishe kila uendeshaji kwenye tick **300** au baadaye. Uunde na uuendeshe.
+
+## Jaribio linapima nini
+open: panel experiments
+point: experiments.metrics
+check: experiments.metrics has percent-helpers | percent-helpers inapimwa | Jaribio lako lazima lipime percent-helpers; liongeze kwenye vipimo.
+
+Jaribio lako linapaswa kupima **percent-helpers**. Kama halipimi, liongeze kwenye reporters zinazopimwa kwenye ukurasa wa jaribio, kisha uendeshe jaribio tena.
+
+## Liandike
+open: panel results
+point: run.notebook
+write: Andika ripoti fupi, aya moja kwa kila kimoja: modeli ina vipengele gani nasibu, na jaribio lako linajaribu vipi kati yake; ulitumia uendeshaji ngapi, na kwa nini; na matokeo yanasema nini, pamoja na chati mbili kutoka kwenye daftari.
+model: Ripoti nzuri hutaja uchoraji kumi nasibu (au angalau muhimu), na kusema jaribio hubadilisha kigezo kimoja huku uchoraji wote kumi bado unafanya kazi katika kila uendeshaji; huhalalisha idadi ya uendeshaji kwa kanuni ya CV (takriban 37 kwa asilimia ya wasaidizi katika modeli hii, kwa hiyo 40); na husema wastani na mtawanyo vinaonyesha nini, mtawanyo pamoja na wastani. Chati mbili zinatosha: thamani ya mwisho kwa kigezo, na CV kwa idadi ya uendeshaji. Haipaswi kudai kigezo kinafanya kazi kwa msingi wa uendeshaji mmoja.
+
+Fungua daftari kutoka ukurasa wa uendeshaji wako, na utumie chati zake mbili. Ripoti yako inahusu vipengele nasibu vya modeli, uendeshaji ulioutumia na kwa nini, na uchanganuzi wako unaonyesha nini, ukitoa mtawanyo pamoja na wastani.
+
+# Finish
+
+Nakala yako ya modeli na matokeo ya kila jaribio ulilolendesha viko kwenye folda yako ya Documents, ndani ya *Learn ABM / Unit 4*. Ikiwa Documents iko OneDrive, viko OneDrive.
+
+Umepata sehemu kumi ambapo modeli hii hutumia nasibu. Umeona kwamba uendeshaji mmoja wa mpangilio mmoja unaweza kupotosha kwa kipengele cha mbili. Ulichagua idadi ya uendeshaji kutoka kwenye mgawo wa tofauti, na ukapata kigezo ambacho athari yake iligeuka wakati cha pili kilibadilika.
+
+Hiyo ndiyo kazi ya uchambuzi wa unyeti: modeli ni kitendakazi cha vigezo vyake na bahati yake, na unahitaji kupima vyote viwili.
+
+question: Uchanganuzi wa kigezo kimoja unatoa asilimia 35 ya wasaidizi katika uendeshaji wake wa kwanza. Unaweza kuhitimisha nini?
+answer: Kidogo sana: uendeshaji wa kigezo kimoja hapa unatoka takriban asilimia 12 hadi 35, kwa hiyo uendeshaji mmoja hauwezi kukuambia kigezo kinafanya nini kwa wastani.
+wrong: Kwamba kigezo kinafanya wasaidizi kuwa takriban asilimia 35 ya idadi ya wakala.
+wrong: Kwamba modeli ina hitilafu, kwa sababu uendeshaji unapaswa kutoa nambari ile ile kila mara.
+why: Kwa uendeshaji 40 kwenye benefit 4, wastani ulikuwa 23.7 na uendeshaji mkubwa zaidi 35.3. Uendeshaji mmoja ni uchoraji mmoja kutoka mtawanyo huo.
+
+question: Inakuambia nini kwamba mgawo wa tofauti hutulia baada ya takriban uendeshaji 37?
+answer: Uendeshaji pungufu ya huo huacha mtawanyo uliopimwa ukiendelea kubadilika, kwa hiyo idadi ya uendeshaji uliotumia inaweza kubadilisha hitimisho lako.
+wrong: Modeli inahitaji uendeshaji 37 hasa ili kumaliza.
+wrong: Kila uendeshaji una nafasi ya asilimia 37 ya kuwa sawa na uliopita.
+why: CV ni mtawanyo ukilinganishwa na wastani, unaokokotolewa kutoka uendeshaji 2, 3, 4 wa kwanza ... Ukishaacha kubadilika kwa zaidi ya 0.01, uendeshaji zaidi huongeza kidogo kwa unachojua kuhusu mtawanyo.
+
+question: Ugonjwa ukiwa umezimwa, harshness zaidi hupunguza sehemu ya wasaidizi; ukiwa umewashwa, harshness zaidi huiongeza. Hilo huitwaje?
+answer: Mwingiliano: athari ya kigezo kimoja inategemea thamani ya kingine.
+wrong: Hitilafu katika jenereta ya nambari nasibu.
+wrong: Bahati mbaya: kuchanganua kigezo kimoja kimoja kila mara kunatosha.
+why: Vigezo viwili pamoja huweka idadi ya wakala nyembamba, jambo linalolinda wasaidizi dhidi ya ugonjwa unaoenea kupitia umati; hakuna uchanganuzi mmoja peke yake ungeonyesha hilo.

@@ -1,0 +1,7849 @@
+{
+ "about": "What NetLogo 7.0.4 with NetLogo's LLM extension 1.1.0 (installed from NetLogo's library list) did with these models, run through Logos's Java bridge against a fake provider on 127.0.0.1 that logs each request and answers it from the request alone (tests/llm.rs answers the same way). PORT stands for the fake's port. Recorded 2026-11-02.",
+ "sections": [
+  {
+   "name": "unconfigured",
+   "code": [
+    "extensions [llm]"
+   ],
+   "files": {},
+   "steps": [
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-6-luna"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:config",
+     "result": {
+      "ok": "provider=openai, max_tokens=1000, temperature=0.7, model=gpt-6-luna, timeout_seconds=30"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:providers-all",
+     "result": {
+      "ok": [
+       "anthropic",
+       "gemini",
+       "groq",
+       "ollama",
+       "openai",
+       "openrouter",
+       "together",
+       "typesafe"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:providers",
+     "result": {
+      "ok": [
+       "ollama"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-status",
+     "result": {
+      "ok": [
+       [
+        "anthropic",
+        [
+         "ready",
+         false
+        ],
+        [
+         "has-key",
+         false
+        ]
+       ],
+       [
+        "gemini",
+        [
+         "ready",
+         false
+        ],
+        [
+         "has-key",
+         false
+        ]
+       ],
+       [
+        "groq",
+        [
+         "ready",
+         false
+        ],
+        [
+         "has-key",
+         false
+        ]
+       ],
+       [
+        "ollama",
+        [
+         "ready",
+         true
+        ],
+        [
+         "reachable",
+         true
+        ],
+        [
+         "base-url",
+         "http://localhost:11434"
+        ]
+       ],
+       [
+        "openai",
+        [
+         "ready",
+         false
+        ],
+        [
+         "has-key",
+         false
+        ]
+       ],
+       [
+        "openrouter",
+        [
+         "ready",
+         false
+        ],
+        [
+         "has-key",
+         false
+        ]
+       ],
+       [
+        "together",
+        [
+         "ready",
+         false
+        ],
+        [
+         "has-key",
+         false
+        ]
+       ],
+       [
+        "typesafe",
+        [
+         "ready",
+         false
+        ],
+        [
+         "has-key",
+         false
+        ]
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:profile",
+     "result": {
+      "ok": "default"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:profiles",
+     "result": {
+      "ok": []
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": []
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        0.0
+       ],
+       [
+        "output-tokens",
+        0.0
+       ],
+       [
+        "total-tokens",
+        0.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        0.0
+       ],
+       [
+        "calls",
+        0.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage-total",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        0.0
+       ],
+       [
+        "output-tokens",
+        0.0
+       ],
+       [
+        "total-tokens",
+        0.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        0.0
+       ],
+       [
+        "calls",
+        0.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"hello\"",
+     "result": {
+      "error": "Extension exception: LLM chat failed: openai requires an API key"
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"nonsense\"",
+     "result": {
+      "error": "Extension exception: Unknown provider: 'nonsense'. Supported providers: groq, openrouter, ollama, typesafe, gemini, together, anthropic, openai"
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"openai\"",
+     "result": {
+      "error": "Extension exception: OpenAI provider requires an API key. Set 'openai_api_key' in config or call llm:set-api-key. For help: print llm:provider-help \"openai\""
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-api-key \"sk-test-1234567890abcd\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"openai\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-6-luna"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:config",
+     "result": {
+      "ok": "openai_api_key=sk-t...abcd, provider=openai, max_tokens=1000, api_key=sk-t...abcd, temperature=0.7, model=gpt-6-luna, timeout_seconds=30"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:providers",
+     "result": {
+      "ok": [
+       "anthropic",
+       "gemini",
+       "groq",
+       "ollama",
+       "openai",
+       "openrouter",
+       "together",
+       "typesafe"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-model \"gpt-4o\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-model \"no-such-model\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openai",
+       "no-such-model"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:get [[\"a\" 1] [\"b\" 2]] \"b\"",
+     "result": {
+      "ok": 2.0
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:get [[\"a\" 1] [\"b\" 2]] \"c\"",
+     "result": {
+      "error": "Extension exception: llm:get: key \"c\" not found. Available keys: a, b"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:get [1 2] \"c\"",
+     "result": {
+      "error": "Extension exception: llm:get: key \"c\" not found. Available keys: (none - the list is not a list of [key value] pairs)"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:compile-error \"fd 1\"",
+     "result": {
+      "ok": ""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:compile-error \"fd\"",
+     "result": {
+      "ok": "FD expected 1 input, a number. (offset 31)"
+     },
+     "requests": []
+    },
+    {
+     "step": "(llm:compile-error \"fd 1 die\" [\"die\"])",
+     "result": {
+      "ok": "Disallowed primitive(s) used: die"
+     },
+     "requests": []
+    }
+   ]
+  },
+  {
+   "name": "chat",
+   "code": [
+    "extensions [llm]",
+    "turtles-own [ r ]"
+   ],
+   "files": {
+    "config.txt": "provider=openai\nopenai_api_key=sk-test-abcdefghijklmnop\nopenai_base_url=http://127.0.0.1:PORT/v1\nmodel=gpt-6-luna\n"
+   },
+   "steps": [
+    {
+     "step": "O> llm:load-config \"config.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-6-luna"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:config",
+     "result": {
+      "ok": "openai_api_key=sk-t...mnop, provider=openai, openai_base_url=http://127.0.0.1:PORT/v1, model=gpt-6-luna"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"first\"",
+     "result": {
+      "ok": "re: first"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "first"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat \"second\"",
+     "result": {
+      "ok": "re: second"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "first"
+         },
+         {
+          "role": "assistant",
+          "content": "re: first"
+         },
+         {
+          "role": "user",
+          "content": "second"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": [
+       [
+        "user",
+        "first"
+       ],
+       [
+        "assistant",
+        "re: first"
+       ],
+       [
+        "user",
+        "second"
+       ],
+       [
+        "assistant",
+        "re: second"
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        22.0
+       ],
+       [
+        "output-tokens",
+        14.0
+       ],
+       [
+        "total-tokens",
+        36.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        42.0
+       ],
+       [
+        "calls",
+        2.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage-total",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        22.0
+       ],
+       [
+        "output-tokens",
+        14.0
+       ],
+       [
+        "total-tokens",
+        36.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        42.0
+       ],
+       [
+        "calls",
+        2.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> crt 2",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "[llm:chat \"turtle says\"] of turtle 0",
+     "result": {
+      "ok": "re: turtle says"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "turtle says"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "[llm:history] of turtle 0",
+     "result": {
+      "ok": [
+       [
+        "user",
+        "turtle says"
+       ],
+       [
+        "assistant",
+        "re: turtle says"
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "[llm:usage] of turtle 0",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        11.0
+       ],
+       [
+        "output-tokens",
+        7.0
+       ],
+       [
+        "total-tokens",
+        18.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        8.0
+       ],
+       [
+        "calls",
+        1.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage-total",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        33.0
+       ],
+       [
+        "output-tokens",
+        21.0
+       ],
+       [
+        "total-tokens",
+        54.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        50.0
+       ],
+       [
+        "calls",
+        3.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:clear-history",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": []
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-history [[\"user\" \"u1\"] [\"assistant\" \"a1\"]]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"after set\"",
+     "result": {
+      "ok": "re: after set"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "u1"
+         },
+         {
+          "role": "assistant",
+          "content": "a1"
+         },
+         {
+          "role": "user",
+          "content": "after set"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-history [\"u1\" \"a1\"]",
+     "result": {
+      "error": "Extension exception: History items must be lists of [role content] pairs"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": [
+       [
+        "user",
+        "u1"
+       ],
+       [
+        "assistant",
+        "a1"
+       ],
+       [
+        "user",
+        "after set"
+       ],
+       [
+        "assistant",
+        "re: after set"
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-history [[\"system\" \"be brief\"]]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"after system\"",
+     "result": {
+      "ok": "re: after system"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:choose \"pick\" [\"move\" \"stay\"]",
+     "result": {
+      "ok": "move"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "You are a decision-making assistant. When given options, choose EXACTLY one option from the list. Reply with a JSON object of the form {\"choice\": \"<option>\"} where <option> is copied exactly as written. No explanation, no extra keys, no extra text."
+         },
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick\n\nOptions:\nmove\nstay\n\nYour choice as {\"choice\": \"<option>\"}:"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "netlogo_schema",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "choice": {
+             "type": "string",
+             "enum": [
+              "move",
+              "stay"
+             ]
+            }
+           },
+           "required": [
+            "choice"
+           ],
+           "additionalProperties": false
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:choose \"pick\" [\"a\" \"a\"]",
+     "result": {
+      "ok": "a"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "You are a decision-making assistant. When given options, choose EXACTLY one option from the list. Reply with a JSON object of the form {\"choice\": \"<option>\"} where <option> is copied exactly as written. No explanation, no extra keys, no extra text."
+         },
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick\n\nOptions:\na\na\n\nYour choice as {\"choice\": \"<option>\"}:"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "netlogo_schema",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "choice": {
+             "type": "string",
+             "enum": [
+              "a",
+              "a"
+             ]
+            }
+           },
+           "required": [
+            "choice"
+           ],
+           "additionalProperties": false
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:choose \"pick\" []",
+     "result": {
+      "error": "Extension exception: Choice list cannot be empty"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:choose \"SAY:STAY\" [\"move\" \"stay\"]",
+     "result": {
+      "error": "Extension exception: llm:choose: response 'STAY\n\nOptions:\nmove\nstay\n\nYour choice as {\"choice\": \"<option>\"}:' did not match any choice. Choices: move, stay"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "You are a decision-making assistant. When given options, choose EXACTLY one option from the list. Reply with a JSON object of the form {\"choice\": \"<option>\"} where <option> is copied exactly as written. No explanation, no extra keys, no extra text."
+         },
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "SAY:STAY\n\nOptions:\nmove\nstay\n\nYour choice as {\"choice\": \"<option>\"}:"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "netlogo_schema",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "choice": {
+             "type": "string",
+             "enum": [
+              "move",
+              "stay"
+             ]
+            }
+           },
+           "required": [
+            "choice"
+           ],
+           "additionalProperties": false
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:choose \"SAY:nothing\" [\"move\" \"stay\"]",
+     "result": {
+      "error": "Extension exception: llm:choose: response 'nothing\n\nOptions:\nmove\nstay\n\nYour choice as {\"choice\": \"<option>\"}:' did not match any choice. Choices: move, stay"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "You are a decision-making assistant. When given options, choose EXACTLY one option from the list. Reply with a JSON object of the form {\"choice\": \"<option>\"} where <option> is copied exactly as written. No explanation, no extra keys, no extra text."
+         },
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "SAY:nothing\n\nOptions:\nmove\nstay\n\nYour choice as {\"choice\": \"<option>\"}:"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "netlogo_schema",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "choice": {
+             "type": "string",
+             "enum": [
+              "move",
+              "stay"
+             ]
+            }
+           },
+           "required": [
+            "choice"
+           ],
+           "additionalProperties": false
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": [
+       [
+        "system",
+        "be brief"
+       ],
+       [
+        "user",
+        "after system"
+       ],
+       [
+        "assistant",
+        "re: after system"
+       ],
+       [
+        "user",
+        "pick"
+       ],
+       [
+        "assistant",
+        "move"
+       ],
+       [
+        "user",
+        "pick"
+       ],
+       [
+        "assistant",
+        "a"
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-json \"json please\"",
+     "result": {
+      "ok": "{\"answer\": 42}"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "Respond with valid JSON only. No prose, no markdown code fences."
+         },
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "json please"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_object"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-json \"SAY:not json\"",
+     "result": {
+      "error": "Extension exception: llm:chat-json: Response was not valid JSON: expected null got \"n\" at index 0. Response text: not json"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "Respond with valid JSON only. No prose, no markdown code fences."
+         },
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "json please"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"answer\": 42}"
+         },
+         {
+          "role": "user",
+          "content": "SAY:not json"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_object"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-with-schema \"schema\" \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"action\\\":{\\\"type\\\":\\\"string\\\"},\\\"n\\\":{\\\"type\\\":\\\"number\\\"},\\\"ok\\\":{\\\"type\\\":\\\"boolean\\\"},\\\"xs\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"integer\\\"}}}}\"",
+     "result": {
+      "ok": [
+       [
+        "action",
+        "text"
+       ],
+       [
+        "n",
+        0.5
+       ],
+       [
+        "ok",
+        true
+       ],
+       [
+        "xs",
+        [
+         3.0
+        ]
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "json please"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"answer\": 42}"
+         },
+         {
+          "role": "user",
+          "content": "schema"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "netlogo_schema",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "action": {
+             "type": "string"
+            },
+            "n": {
+             "type": "number"
+            },
+            "ok": {
+             "type": "boolean"
+            },
+            "xs": {
+             "type": "array",
+             "items": {
+              "type": "integer"
+             }
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "action",
+            "n",
+            "ok",
+            "xs"
+           ]
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-with-schema \"schema\" \"{\\\"type\\\":\\\"object\\\"}\"",
+     "result": {
+      "error": "Extension exception: llm:chat-with-schema: schema of type 'object' is missing 'properties'. An object schema with no properties constrains nothing, so no provider can enforce it."
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-with-schema \"schema\" \"[1]\"",
+     "result": {
+      "error": "Extension exception: llm:chat-with-schema: Schema must be a JSON object, but got an array. Example: {\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\"}}}"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-with-schema \"SAY:{\\\"a\\\": null, \\\"b\\\": {\\\"c\\\": 1.5}}\" \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"a\\\":{\\\"type\\\":\\\"string\\\"},\\\"b\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"c\\\":{\\\"type\\\":\\\"number\\\"}}}}}\"",
+     "result": {
+      "ok": [
+       [
+        "a",
+        ""
+       ],
+       [
+        "b",
+        [
+         [
+          "c",
+          1.5
+         ]
+        ]
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "json please"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"answer\": 42}"
+         },
+         {
+          "role": "user",
+          "content": "schema"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"action\": \"text\", \"n\": 0.5, \"ok\": true, \"xs\": [3]}"
+         },
+         {
+          "role": "user",
+          "content": "SAY:{\"a\": null, \"b\": {\"c\": 1.5}}"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "netlogo_schema",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "a": {
+             "type": "string"
+            },
+            "b": {
+             "type": "object",
+             "properties": {
+              "c": {
+               "type": "number"
+              }
+             },
+             "additionalProperties": false,
+             "required": [
+              "c"
+             ]
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "a",
+            "b"
+           ]
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-with-thinking \"think\"",
+     "result": {
+      "ok": [
+       "re: think",
+       ""
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "json please"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"answer\": 42}"
+         },
+         {
+          "role": "user",
+          "content": "schema"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"action\": \"text\", \"n\": 0.5, \"ok\": true, \"xs\": [3]}"
+         },
+         {
+          "role": "user",
+          "content": "SAY:{\"a\": null, \"b\": {\"c\": 1.5}}"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"a\": null, \"b\": {\"c\": 1.5}}"
+         },
+         {
+          "role": "user",
+          "content": "think"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:usage",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        143.0
+       ],
+       [
+        "output-tokens",
+        91.0
+       ],
+       [
+        "total-tokens",
+        234.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        129.0
+       ],
+       [
+        "calls",
+        13.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"d\" [\"choice\" [\"a\" \"b\"]]",
+     "result": {
+      "error": "Extension exception: provider \"openai\" has no decision API; use llm:choose, or llm:set-provider \"typesafe\""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-all turtles [ -> (word \"I am \" who) ]",
+     "result": {
+      "ok": [
+       [
+        {
+         "turtle": 0
+        },
+        "re: I am 0",
+        true
+       ],
+       [
+        {
+         "turtle": 1
+        },
+        "re: I am 1",
+        true
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "turtle says"
+         },
+         {
+          "role": "assistant",
+          "content": "re: turtle says"
+         },
+         {
+          "role": "user",
+          "content": "I am 0"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "I am 1"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-all turtles [ -> who ]",
+     "result": {
+      "error": "Extension exception: llm:chat-all: the prompt reporter must report a string, but for (turtle 0) it reported 0"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-all (turtle-set turtle 1 turtle 0) [ -> (word \"I am \" who) ]",
+     "result": {
+      "ok": [
+       [
+        {
+         "turtle": 1
+        },
+        "re: I am 1",
+        true
+       ],
+       [
+        {
+         "turtle": 0
+        },
+        "re: I am 0",
+        true
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "I am 1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: I am 1"
+         },
+         {
+          "role": "user",
+          "content": "I am 1"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "turtle says"
+         },
+         {
+          "role": "assistant",
+          "content": "re: turtle says"
+         },
+         {
+          "role": "user",
+          "content": "I am 0"
+         },
+         {
+          "role": "assistant",
+          "content": "re: I am 0"
+         },
+         {
+          "role": "user",
+          "content": "I am 0"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "(llm:chat-all turtles [ -> \"schema all\" ] \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"x\\\":{\\\"type\\\":\\\"string\\\"}}}\")",
+     "result": {
+      "ok": [
+       [
+        {
+         "turtle": 0
+        },
+        [
+         [
+          "x",
+          "text"
+         ]
+        ],
+        true
+       ],
+       [
+        {
+         "turtle": 1
+        },
+        [
+         [
+          "x",
+          "text"
+         ]
+        ],
+        true
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "turtle says"
+         },
+         {
+          "role": "assistant",
+          "content": "re: turtle says"
+         },
+         {
+          "role": "user",
+          "content": "I am 0"
+         },
+         {
+          "role": "assistant",
+          "content": "re: I am 0"
+         },
+         {
+          "role": "user",
+          "content": "I am 0"
+         },
+         {
+          "role": "assistant",
+          "content": "re: I am 0"
+         },
+         {
+          "role": "user",
+          "content": "schema all"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "netlogo_schema",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "x"
+           ]
+          }
+         }
+        }
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "I am 1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: I am 1"
+         },
+         {
+          "role": "user",
+          "content": "I am 1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: I am 1"
+         },
+         {
+          "role": "user",
+          "content": "schema all"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "netlogo_schema",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "x"
+           ]
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "runresult llm:chat-async \"async one\"",
+     "result": {
+      "ok": "re: async one"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "json please"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"answer\": 42}"
+         },
+         {
+          "role": "user",
+          "content": "schema"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"action\": \"text\", \"n\": 0.5, \"ok\": true, \"xs\": [3]}"
+         },
+         {
+          "role": "user",
+          "content": "SAY:{\"a\": null, \"b\": {\"c\": 1.5}}"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"a\": null, \"b\": {\"c\": 1.5}}"
+         },
+         {
+          "role": "user",
+          "content": "think"
+         },
+         {
+          "role": "assistant",
+          "content": "re: think"
+         },
+         {
+          "role": "user",
+          "content": "async one"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-async \"async two\"",
+     "result": {
+      "ok": {
+       "procedure": "org.nlogo.extensions.llm.LLMExtension$$anon$1@4e33decd"
+      }
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "be brief"
+         },
+         {
+          "role": "user",
+          "content": "after system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: after system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "move"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "a"
+         },
+         {
+          "role": "user",
+          "content": "json please"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"answer\": 42}"
+         },
+         {
+          "role": "user",
+          "content": "schema"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"action\": \"text\", \"n\": 0.5, \"ok\": true, \"xs\": [3]}"
+         },
+         {
+          "role": "user",
+          "content": "SAY:{\"a\": null, \"b\": {\"c\": 1.5}}"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"a\": null, \"b\": {\"c\": 1.5}}"
+         },
+         {
+          "role": "user",
+          "content": "think"
+         },
+         {
+          "role": "assistant",
+          "content": "re: think"
+         },
+         {
+          "role": "user",
+          "content": "async one"
+         },
+         {
+          "role": "assistant",
+          "content": "re: async one"
+         },
+         {
+          "role": "user",
+          "content": "async two"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "[ (list who llm:history) ] of turtles",
+     "result": {
+      "ok": [
+       [
+        0.0,
+        [
+         [
+          "user",
+          "turtle says"
+         ],
+         [
+          "assistant",
+          "re: turtle says"
+         ],
+         [
+          "user",
+          "I am 0"
+         ],
+         [
+          "assistant",
+          "re: I am 0"
+         ],
+         [
+          "user",
+          "I am 0"
+         ],
+         [
+          "assistant",
+          "re: I am 0"
+         ],
+         [
+          "user",
+          "schema all"
+         ],
+         [
+          "assistant",
+          "{\"x\": \"text\"}"
+         ]
+        ]
+       ],
+       [
+        1.0,
+        [
+         [
+          "user",
+          "I am 1"
+         ],
+         [
+          "assistant",
+          "re: I am 1"
+         ],
+         [
+          "user",
+          "I am 1"
+         ],
+         [
+          "assistant",
+          "re: I am 1"
+         ],
+         [
+          "user",
+          "schema all"
+         ],
+         [
+          "assistant",
+          "{\"x\": \"text\"}"
+         ]
+        ]
+       ]
+      ]
+     },
+     "requests": []
+    }
+   ]
+  },
+  {
+   "name": "order",
+   "code": [
+    "extensions [llm]",
+    "globals [ a b c ]"
+   ],
+   "files": {
+    "config.txt": "provider=openai\nopenai_api_key=sk-test-abcdefghijklmnop\nopenai_base_url=http://127.0.0.1:PORT/v1\nmodel=gpt-4o-mini\ntemperature=0.2\nmax_tokens=50\n"
+   },
+   "steps": [
+    {
+     "step": "O> llm:load-config \"config.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> crt 10 [ fd 1 ]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> random-seed 7 set a random 1000000",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> random-seed 7 set c llm:chat-all turtles [ -> (word \"t\" who) ] set b random 1000000",
+     "result": {},
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t0"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t1"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t2"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t3"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t4"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t5"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t6"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t7"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t8"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t9"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      }
+     ]
+    },
+    {
+     "step": "(list a b)",
+     "result": {
+      "ok": [
+       818466.0,
+       818466.0
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "map [ r -> [who] of item 0 r ] c",
+     "result": {
+      "ok": [
+       0.0,
+       1.0,
+       2.0,
+       3.0,
+       4.0,
+       5.0,
+       6.0,
+       7.0,
+       8.0,
+       9.0
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> random-seed 7 set c llm:chat-all turtles with [ who mod 2 = 0 ] [ -> (word \"e\" who) ] set b random 1000000",
+     "result": {},
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t0"
+         },
+         {
+          "role": "assistant",
+          "content": "re: t0"
+         },
+         {
+          "role": "user",
+          "content": "e0"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: t2"
+         },
+         {
+          "role": "user",
+          "content": "e2"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t4"
+         },
+         {
+          "role": "assistant",
+          "content": "re: t4"
+         },
+         {
+          "role": "user",
+          "content": "e4"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t6"
+         },
+         {
+          "role": "assistant",
+          "content": "re: t6"
+         },
+         {
+          "role": "user",
+          "content": "e6"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "t8"
+         },
+         {
+          "role": "assistant",
+          "content": "re: t8"
+         },
+         {
+          "role": "user",
+          "content": "e8"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      }
+     ]
+    },
+    {
+     "step": "(list a b)",
+     "result": {
+      "ok": [
+       818466.0,
+       818466.0
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "map [ r -> [who] of item 0 r ] c",
+     "result": {
+      "ok": [
+       0.0,
+       2.0,
+       4.0,
+       6.0,
+       8.0
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> random-seed 7 set c llm:chat-all patches with [ pxcor = 0 and pycor > 2 ] [ -> (word \"p\" pycor) ] set b random 1000000",
+     "result": {},
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "p4"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "p3"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "p5"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      }
+     ]
+    },
+    {
+     "step": "map [ r -> item 0 r ] c",
+     "result": {
+      "ok": [
+       {
+        "patch": [
+         0,
+         5
+        ]
+       },
+       {
+        "patch": [
+         0,
+         4
+        ]
+       },
+       {
+        "patch": [
+         0,
+         3
+        ]
+       }
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"plain\"",
+     "result": {
+      "ok": "re: plain"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "plain"
+         }
+        ],
+        "max_tokens": 50,
+        "temperature": 0.2
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> random-seed 7 set c (llm:decide-all turtles [ -> \"x\" ] [\"yes-no\"]) set b random 1000000",
+     "result": {
+      "error": "Extension exception: provider \"openai\" has no decision API; use llm:choose, or llm:set-provider \"typesafe\""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-all turtles with [ false ] [ -> \"x\" ]",
+     "result": {
+      "ok": []
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-all nobody [ -> \"x\" ]",
+     "result": {
+      "error": "Extension exception: Expected this input to be an agentset but got NOBODY"
+     },
+     "requests": []
+    },
+    {
+     "step": "O> clear-all",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:usage-total",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        0.0
+       ],
+       [
+        "output-tokens",
+        0.0
+       ],
+       [
+        "total-tokens",
+        0.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        0.0
+       ],
+       [
+        "calls",
+        0.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": []
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-4o-mini"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:config",
+     "result": {
+      "ok": "openai_api_key=sk-t...mnop, provider=openai, max_tokens=50, temperature=0.2, openai_base_url=http://127.0.0.1:PORT/v1, model=gpt-4o-mini"
+     },
+     "requests": []
+    }
+   ]
+  },
+  {
+   "name": "providers",
+   "code": [
+    "extensions [llm]"
+   ],
+   "files": {
+    "anthropic.txt": "provider=anthropic\nanthropic_api_key=sk-ant-test-abcdefghij\nanthropic_base_url=http://127.0.0.1:PORT/v1\n",
+    "gemini.txt": "provider=gemini\ngemini_api_key=gem-test-abcdefghij\ngemini_base_url=http://127.0.0.1:PORT/v1beta\n",
+    "ollama.txt": "provider=ollama\nollama_base_url=http://127.0.0.1:PORT\n",
+    "groq.txt": "provider=groq\ngroq_api_key=gsk-test-abcdefghij\ngroq_base_url=http://127.0.0.1:PORT/openai/v1\n",
+    "openrouter.txt": "provider=openrouter\nopenrouter_api_key=sk-or-test-abcdefghij\nopenrouter_base_url=http://127.0.0.1:PORT/api/v1\n",
+    "together.txt": "provider=together\ntogether_api_key=tog-test-abcdefghij\ntogether_base_url=http://127.0.0.1:PORT/v1\n",
+    "typesafe.txt": "provider=typesafe\ntypesafe_api_key=ts-test-abcdefghij\ntypesafe_base_url=http://127.0.0.1:PORT\n"
+   },
+   "steps": [
+    {
+     "step": "O> llm:load-config \"anthropic.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "anthropic",
+       "claude-haiku-5-5"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:config",
+     "result": {
+      "ok": "anthropic_api_key=sk-a...ghij, provider=anthropic, anthropic_base_url=http://127.0.0.1:PORT/v1"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"hi anthropic\"",
+     "result": {
+      "ok": "re: hi anthropic"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "hi anthropic"
+         }
+        ],
+        "max_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-history [[\"system\" \"be brief\"]]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"with system\"",
+     "result": {
+      "ok": "re: with system"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "with system"
+         }
+        ],
+        "max_tokens": 4000,
+        "system": "be brief"
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:choose \"pick\" [\"x\" \"y\"]",
+     "result": {
+      "ok": "x"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "with system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: with system"
+         },
+         {
+          "role": "user",
+          "content": "pick\n\nOptions:\nx\ny\n\nYour choice as {\"choice\": \"<option>\"}:"
+         }
+        ],
+        "max_tokens": 4000,
+        "system": "You are a decision-making assistant. When given options, choose EXACTLY one option from the list. Reply with a JSON object of the form {\"choice\": \"<option>\"} where <option> is copied exactly as written. No explanation, no extra keys, no extra text.",
+        "output_config": {
+         "format": {
+          "type": "json_schema",
+          "schema": {
+           "type": "object",
+           "properties": {
+            "choice": {
+             "type": "string",
+             "enum": [
+              "x",
+              "y"
+             ]
+            }
+           },
+           "required": [
+            "choice"
+           ],
+           "additionalProperties": false
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-json \"json\"",
+     "result": {
+      "error": "Extension exception: llm:chat-json: Response was not valid JSON: expected json value got \"r\" at index 0. Response text: re: json"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "with system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: with system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "x"
+         },
+         {
+          "role": "user",
+          "content": "json"
+         }
+        ],
+        "max_tokens": 4000,
+        "system": "Respond with valid JSON only. No prose, no markdown code fences."
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-with-schema \"s\" \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"x\\\":{\\\"type\\\":\\\"string\\\"}}}\"",
+     "result": {
+      "ok": [
+       [
+        "x",
+        "text"
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "with system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: with system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "x"
+         },
+         {
+          "role": "user",
+          "content": "s"
+         }
+        ],
+        "max_tokens": 4000,
+        "system": "be brief",
+        "output_config": {
+         "format": {
+          "type": "json_schema",
+          "schema": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "x"
+           ]
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking true",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat-with-thinking \"deep\"",
+     "result": {
+      "ok": [
+       "re: deep",
+       ""
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "with system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: with system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "x"
+         },
+         {
+          "role": "user",
+          "content": "s"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"x\": \"text\"}"
+         },
+         {
+          "role": "user",
+          "content": "deep"
+         }
+        ],
+        "max_tokens": 4000,
+        "system": "be brief",
+        "thinking": {
+         "type": "adaptive"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking-budget 2048",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"budget\"",
+     "result": {
+      "ok": "re: budget"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "with system"
+         },
+         {
+          "role": "assistant",
+          "content": "re: with system"
+         },
+         {
+          "role": "user",
+          "content": "pick"
+         },
+         {
+          "role": "assistant",
+          "content": "x"
+         },
+         {
+          "role": "user",
+          "content": "s"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"x\": \"text\"}"
+         },
+         {
+          "role": "user",
+          "content": "deep"
+         },
+         {
+          "role": "assistant",
+          "content": "re: deep"
+         },
+         {
+          "role": "user",
+          "content": "budget"
+         }
+        ],
+        "max_tokens": 4000,
+        "system": "be brief",
+        "thinking": {
+         "type": "adaptive"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking-budget 10",
+     "result": {
+      "error": "Extension exception: Thinking budget must be at least 1024 tokens, got: 10"
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-reasoning-effort \"extreme\"",
+     "result": {
+      "error": "Extension exception: Invalid reasoning effort: 'extreme' for provider 'anthropic'. Must be one of: high, low, medium, none, xhigh"
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-thinking false",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:clear-history",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"gemini.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "gemini",
+       "gemini-3.5-flash-lite"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"hi gemini\"",
+     "result": {
+      "ok": "re: hi gemini"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=gem-test-abcdefghij",
+       "headers": {},
+       "body": {
+        "contents": [
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "hi gemini"
+           }
+          ]
+         }
+        ],
+        "generationConfig": {
+         "temperature": 0.7,
+         "maxOutputTokens": 2048
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-history [[\"system\" \"be brief\"]]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"with system\"",
+     "result": {
+      "ok": "re: with system"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=gem-test-abcdefghij",
+       "headers": {},
+       "body": {
+        "contents": [
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "with system"
+           }
+          ]
+         }
+        ],
+        "systemInstruction": {
+         "parts": [
+          {
+           "text": "be brief"
+          }
+         ]
+        },
+        "generationConfig": {
+         "temperature": 0.7,
+         "maxOutputTokens": 2048
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-json \"json\"",
+     "result": {
+      "ok": "{\"answer\": 42}"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=gem-test-abcdefghij",
+       "headers": {},
+       "body": {
+        "contents": [
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "with system"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: with system"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "json"
+           }
+          ]
+         }
+        ],
+        "systemInstruction": {
+         "parts": [
+          {
+           "text": "Respond with valid JSON only. No prose, no markdown code fences.\n\nbe brief"
+          }
+         ]
+        },
+        "generationConfig": {
+         "temperature": 0.7,
+         "maxOutputTokens": 2048,
+         "responseMimeType": "application/json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-with-schema \"s\" \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"x\\\":{\\\"type\\\":\\\"string\\\"}}}\"",
+     "result": {
+      "ok": [
+       [
+        "x",
+        "text"
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=gem-test-abcdefghij",
+       "headers": {},
+       "body": {
+        "contents": [
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "with system"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: with system"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "json"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "{\"answer\": 42}"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "s"
+           }
+          ]
+         }
+        ],
+        "systemInstruction": {
+         "parts": [
+          {
+           "text": "be brief"
+          }
+         ]
+        },
+        "generationConfig": {
+         "temperature": 0.7,
+         "maxOutputTokens": 2048,
+         "responseMimeType": "application/json",
+         "responseJsonSchema": {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "string"
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "x"
+          ]
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:clear-history",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"ollama.txt\"",
+     "result": {},
+     "requests": [
+      {
+       "method": "GET",
+       "path": "/api/tags",
+       "headers": {},
+       "body": null
+      }
+     ]
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "ollama",
+       "llama3.2"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"hi ollama\"",
+     "result": {
+      "ok": "re: hi ollama"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/api/chat",
+       "headers": {},
+       "body": {
+        "model": "llama3.2",
+        "messages": [
+         {
+          "role": "user",
+          "content": "hi ollama"
+         }
+        ],
+        "stream": false,
+        "options": {
+         "temperature": 0.7,
+         "num_predict": 2048
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-json \"json\"",
+     "result": {
+      "ok": "{\"answer\": 42}"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/api/chat",
+       "headers": {},
+       "body": {
+        "model": "llama3.2",
+        "messages": [
+         {
+          "role": "system",
+          "content": "Respond with valid JSON only. No prose, no markdown code fences."
+         },
+         {
+          "role": "user",
+          "content": "hi ollama"
+         },
+         {
+          "role": "assistant",
+          "content": "re: hi ollama"
+         },
+         {
+          "role": "user",
+          "content": "json"
+         }
+        ],
+        "stream": false,
+        "format": "json",
+        "options": {
+         "temperature": 0.7,
+         "num_predict": 2048
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-with-schema \"s\" \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"x\\\":{\\\"type\\\":\\\"string\\\"}}}\"",
+     "result": {
+      "ok": [
+       [
+        "x",
+        "text"
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/api/chat",
+       "headers": {},
+       "body": {
+        "model": "llama3.2",
+        "messages": [
+         {
+          "role": "user",
+          "content": "hi ollama"
+         },
+         {
+          "role": "assistant",
+          "content": "re: hi ollama"
+         },
+         {
+          "role": "user",
+          "content": "json"
+         },
+         {
+          "role": "assistant",
+          "content": "{\"answer\": 42}"
+         },
+         {
+          "role": "user",
+          "content": "s"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "x": {
+           "type": "string"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "x"
+         ]
+        },
+        "options": {
+         "temperature": 0.7,
+         "num_predict": 2048
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:clear-history",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"groq.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "groq",
+       "openai/gpt-oss-20b"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"hi groq\"",
+     "result": {
+      "ok": "re: hi groq"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/openai/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer gsk-test-abcdefghij"
+       },
+       "body": {
+        "model": "openai/gpt-oss-20b",
+        "messages": [
+         {
+          "role": "user",
+          "content": "hi groq"
+         }
+        ],
+        "max_tokens": 1000,
+        "temperature": 0.7
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:clear-history",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"openrouter.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openrouter",
+       "openai/gpt-oss-20b"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"hi openrouter\"",
+     "result": {
+      "ok": "re: hi openrouter"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/api/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-or-test-abcdefghij"
+       },
+       "body": {
+        "model": "openai/gpt-oss-20b",
+        "messages": [
+         {
+          "role": "user",
+          "content": "hi openrouter"
+         }
+        ],
+        "max_tokens": 1000,
+        "temperature": 0.7
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:clear-history",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"together.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "together",
+       "Qwen/Qwen3.8-Flash"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"hi together\"",
+     "result": {
+      "ok": "re: hi together"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer tog-test-abcdefghij"
+       },
+       "body": {
+        "model": "Qwen/Qwen3.8-Flash",
+        "messages": [
+         {
+          "role": "user",
+          "content": "hi together"
+         }
+        ],
+        "max_tokens": 1000,
+        "temperature": 0.7
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:clear-history",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"typesafe.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "typesafe",
+       "jev-latest"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"hi typesafe\"",
+     "result": {
+      "error": "Extension exception: typesafe (Jev) returns decisions, not text; use llm:decide, llm:decide-all or llm:choose"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" [\"yes-no\"]",
+     "result": {
+      "ok": [
+       false,
+       0.75,
+       [
+        [
+         true,
+         0.25
+        ],
+        [
+         false,
+         0.75
+        ]
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "go?",
+        "questions": {
+         "decision": {
+          "type": "noul",
+          "instructions": "Answer the question or judge the statement in the state: yes (true) or no (false)."
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:decide \"go?\" [\"choice\" [\"a\" \"b\"]]",
+     "result": {
+      "ok": [
+       "b",
+       0.6,
+       [
+        [
+         "a",
+         0.4
+        ],
+        [
+         "b",
+         0.6
+        ]
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "go?",
+        "questions": {
+         "decision": {
+          "type": "choice",
+          "instructions": "Choose the option that best fits the state.",
+          "criteria": {
+           "a": null,
+           "b": null
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:decide \"go?\" [\"score\" [\"lo\" \"mid\" \"hi\"]]",
+     "result": {
+      "ok": [
+       1.0,
+       0.12,
+       [
+        [
+         "lo",
+         0.3333333333333333
+        ],
+        [
+         "mid",
+         0.3333333333333333
+        ],
+        [
+         "hi",
+         0.3333333333333333
+        ]
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "go?",
+        "questions": {
+         "decision": {
+          "type": "score",
+          "instructions": "Rate the state on these levels.",
+          "criteria": [
+           "lo",
+           "mid",
+           "hi"
+          ]
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:choose \"go?\" [\"a\" \"b\"]",
+     "result": {
+      "ok": "b"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "go?",
+        "questions": {
+         "decision": {
+          "type": "choice",
+          "instructions": "Choose the option that best fits the state.",
+          "criteria": {
+           "a": null,
+           "b": null
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:decide \"go?\" [\"choice\" [\"a\" \"a\"]]",
+     "result": {
+      "error": "Extension exception: llm:decide: \"choice\" options must be distinct, but \"a\" appears more than once"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" [\"score\" [\"a\"]]",
+     "result": {
+      "error": "Extension exception: llm:decide: \"score\" needs a list of 2 to 10 levels"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" [\"yes-no\" 1]",
+     "result": {
+      "error": "Extension exception: llm:decide: \"yes-no\" takes no list"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" [\"other\"]",
+     "result": {
+      "error": "Extension exception: llm:decide: unknown decision type \"other\"; use \"choice\", \"score\" or \"yes-no\""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" []",
+     "result": {
+      "error": "Extension exception: llm:decide: spec must be [\"choice\" [options]], [\"score\" [levels]] or [\"yes-no\"]"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        304.0
+       ],
+       [
+        "output-tokens",
+        97.0
+       ],
+       [
+        "total-tokens",
+        401.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        5.04e-06
+       ],
+       [
+        "latency-ms",
+        188.0
+       ],
+       [
+        "calls",
+        21.0
+       ]
+      ]
+     },
+     "requests": []
+    }
+   ]
+  },
+  {
+   "name": "misc",
+   "code": [
+    "extensions [llm]",
+    "turtles-own [ q ]",
+    "globals [ g ]"
+   ],
+   "files": {
+    "config.txt": "# a comment\nprovider=openai\nopenai_api_key=sk-test-abcdefghijklmnop\nopenai_base_url=http://127.0.0.1:PORT/v1\nunknown_key=1\ntemperature=0.3\n",
+    "other.txt": "provider=openai\nopenai_api_key=sk-test-otherotherother\nopenai_base_url=http://127.0.0.1:PORT/v1\nmodel=gpt-6.1-sol\n",
+    "bad.txt": "provider=nonsense\n",
+    "t.yaml": "system: \"You are a forager.\"\ntemplate: |\n  At {x}, {y}.\n  Food: {food} {missing}\n",
+    "notemplate.yaml": "system: \"x\"\n"
+   },
+   "steps": [
+    {
+     "step": "O> llm:load-config \"missing.txt\"",
+     "result": {
+      "error": "Extension exception: Failed to load configuration from 'missing.txt': Configuration file not found: missing.txt. Place the file in the same directory as your NetLogo model or in the current working directory."
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"bad.txt\"",
+     "result": {
+      "error": "Extension exception: Unknown provider 'nonsense' in config. Supported: anthropic, gemini, groq, ollama, openai, openrouter, together, typesafe"
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"config.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:config",
+     "result": {
+      "ok": "openai_api_key=sk-t...mnop, provider=openai, unknown_key=***, temperature=0.3, openai_base_url=http://127.0.0.1:PORT/v1"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"temp check\"",
+     "result": {
+      "ok": "re: temp check"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "temp check"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-with-template \"t.yaml\" [[\"x\" 1] [\"y\" 2.5] [\"food\" true]]",
+     "result": {
+      "ok": "re: At 1.0, 2.5.\nFood: true {missing}\n"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "developer",
+          "content": "You are a forager."
+         },
+         {
+          "role": "user",
+          "content": "temp check"
+         },
+         {
+          "role": "assistant",
+          "content": "re: temp check"
+         },
+         {
+          "role": "user",
+          "content": "At 1.0, 2.5.\nFood: true {missing}\n"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": [
+       [
+        "user",
+        "temp check"
+       ],
+       [
+        "assistant",
+        "re: temp check"
+       ],
+       [
+        "user",
+        "At 1.0, 2.5.\nFood: true {missing}\n"
+       ],
+       [
+        "assistant",
+        "re: At 1.0, 2.5.\nFood: true {missing}\n"
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-with-template \"nofile.yaml\" []",
+     "result": {
+      "error": "Extension exception: Failed to load template 'nofile.yaml': Template file not found: nofile.yaml. Place the file in the same directory as your NetLogo model or in the current working directory."
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-with-template \"notemplate.yaml\" []",
+     "result": {
+      "error": "Extension exception: Failed to load template 'notemplate.yaml': Template file 'notemplate.yaml' is missing required 'template' field"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat-with-template \"t.yaml\" [[\"x\" 1 2]]",
+     "result": {
+      "error": "Extension exception: Variables must be lists of [key value] pairs"
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-profile \"other\" \"other.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-profile \"default\" \"other.txt\"",
+     "result": {
+      "error": "Extension exception: llm:load-profile: 'default' is reserved for the global configuration. Choose another name."
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-profile \"bad\" \"bad.txt\"",
+     "result": {
+      "error": "Extension exception: llm:load-profile: Unknown provider 'nonsense' in config. Supported: anthropic, gemini, groq, ollama, openai, openrouter, together, typesafe"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:profiles",
+     "result": {
+      "ok": [
+       "other"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> crt 3",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> ask turtle 1 [ llm:use-profile \"OTHER\" ]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> ask turtle 2 [ llm:use-profile \"nope\" ]",
+     "result": {
+      "error": "Extension exception: llm:use-profile: no profile named 'nope'. Loaded profiles: other"
+     },
+     "requests": []
+    },
+    {
+     "step": "[llm:profile] of turtles",
+     "result": {
+      "ok": [
+       "other",
+       "default",
+       "default"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "[llm:active] of turtle 1",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-6.1-sol"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "[llm:config] of turtle 1",
+     "result": {
+      "ok": "openai_api_key=sk-t...ther, provider=openai, openai_base_url=http://127.0.0.1:PORT/v1, model=gpt-6.1-sol"
+     },
+     "requests": []
+    },
+    {
+     "step": "[llm:chat \"via profile\"] of turtle 1",
+     "result": {
+      "ok": "re: via profile"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-otherotherother"
+       },
+       "body": {
+        "model": "gpt-6.1-sol",
+        "messages": [
+         {
+          "role": "user",
+          "content": "via profile"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> ask turtle 1 [ llm:set-model \"gpt-4o\" ]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-4o"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "[llm:active] of turtle 1",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-6.1-sol"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-model \"gpt-6-astra\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "[llm:active] of turtle 0",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-6-astra"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> set g llm:chat-async \"async a\"",
+     "result": {},
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-astra",
+        "messages": [
+         {
+          "role": "user",
+          "content": "temp check"
+         },
+         {
+          "role": "assistant",
+          "content": "re: temp check"
+         },
+         {
+          "role": "user",
+          "content": "At 1.0, 2.5.\nFood: true {missing}\n"
+         },
+         {
+          "role": "assistant",
+          "content": "re: At 1.0, 2.5.\nFood: true {missing}\n"
+         },
+         {
+          "role": "user",
+          "content": "async a"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": [
+       [
+        "user",
+        "temp check"
+       ],
+       [
+        "assistant",
+        "re: temp check"
+       ],
+       [
+        "user",
+        "At 1.0, 2.5.\nFood: true {missing}\n"
+       ],
+       [
+        "assistant",
+        "re: At 1.0, 2.5.\nFood: true {missing}\n"
+       ],
+       [
+        "user",
+        "async a"
+       ],
+       [
+        "assistant",
+        "re: async a"
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "runresult g",
+     "result": {
+      "ok": "re: async a"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": [
+       [
+        "user",
+        "temp check"
+       ],
+       [
+        "assistant",
+        "re: temp check"
+       ],
+       [
+        "user",
+        "At 1.0, 2.5.\nFood: true {missing}\n"
+       ],
+       [
+        "assistant",
+        "re: At 1.0, 2.5.\nFood: true {missing}\n"
+       ],
+       [
+        "user",
+        "async a"
+       ],
+       [
+        "assistant",
+        "re: async a"
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "runresult g",
+     "result": {
+      "ok": "re: async a"
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-reasoning-effort \"high\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"effort\"",
+     "result": {
+      "ok": "re: effort"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-astra",
+        "messages": [
+         {
+          "role": "user",
+          "content": "temp check"
+         },
+         {
+          "role": "assistant",
+          "content": "re: temp check"
+         },
+         {
+          "role": "user",
+          "content": "At 1.0, 2.5.\nFood: true {missing}\n"
+         },
+         {
+          "role": "assistant",
+          "content": "re: At 1.0, 2.5.\nFood: true {missing}\n"
+         },
+         {
+          "role": "user",
+          "content": "async a"
+         },
+         {
+          "role": "assistant",
+          "content": "re: async a"
+         },
+         {
+          "role": "user",
+          "content": "effort"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "reasoning_effort": "high"
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking true",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"thinking openai\"",
+     "result": {
+      "ok": "re: thinking openai"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-astra",
+        "messages": [
+         {
+          "role": "user",
+          "content": "temp check"
+         },
+         {
+          "role": "assistant",
+          "content": "re: temp check"
+         },
+         {
+          "role": "user",
+          "content": "At 1.0, 2.5.\nFood: true {missing}\n"
+         },
+         {
+          "role": "assistant",
+          "content": "re: At 1.0, 2.5.\nFood: true {missing}\n"
+         },
+         {
+          "role": "user",
+          "content": "async a"
+         },
+         {
+          "role": "assistant",
+          "content": "re: async a"
+         },
+         {
+          "role": "user",
+          "content": "effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: effort"
+         },
+         {
+          "role": "user",
+          "content": "thinking openai"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "reasoning_effort": "high"
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:chat-with-thinking \"thinking openai 2\"",
+     "result": {
+      "ok": [
+       "re: thinking openai 2",
+       ""
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-astra",
+        "messages": [
+         {
+          "role": "user",
+          "content": "temp check"
+         },
+         {
+          "role": "assistant",
+          "content": "re: temp check"
+         },
+         {
+          "role": "user",
+          "content": "At 1.0, 2.5.\nFood: true {missing}\n"
+         },
+         {
+          "role": "assistant",
+          "content": "re: At 1.0, 2.5.\nFood: true {missing}\n"
+         },
+         {
+          "role": "user",
+          "content": "async a"
+         },
+         {
+          "role": "assistant",
+          "content": "re: async a"
+         },
+         {
+          "role": "user",
+          "content": "effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: effort"
+         },
+         {
+          "role": "user",
+          "content": "thinking openai"
+         },
+         {
+          "role": "assistant",
+          "content": "re: thinking openai"
+         },
+         {
+          "role": "user",
+          "content": "thinking openai 2"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "reasoning_effort": "high"
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> ask turtles [ set q llm:chat \"x\" ]",
+     "result": {},
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-otherotherother"
+       },
+       "body": {
+        "model": "gpt-6.1-sol",
+        "messages": [
+         {
+          "role": "user",
+          "content": "via profile"
+         },
+         {
+          "role": "assistant",
+          "content": "re: via profile"
+         },
+         {
+          "role": "user",
+          "content": "x"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-astra",
+        "messages": [
+         {
+          "role": "user",
+          "content": "x"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "reasoning_effort": "high"
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-astra",
+        "messages": [
+         {
+          "role": "user",
+          "content": "x"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "reasoning_effort": "high"
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> clear-all",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:profiles",
+     "result": {
+      "ok": [
+       "other"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage-total",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        0.0
+       ],
+       [
+        "output-tokens",
+        0.0
+       ],
+       [
+        "total-tokens",
+        0.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        ""
+       ],
+       [
+        "latency-ms",
+        0.0
+       ],
+       [
+        "calls",
+        0.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": []
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-6-astra"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> crt 1",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "[llm:profile] of turtle 0",
+     "result": {
+      "ok": "default"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"openai\"",
+     "result": {
+      "ok": "OpenAI Setup Instructions:\n\n1. Get an API key:\n   - Visit https://platform.openai.com/api-keys\n   - Create a new API key\n\n2. Set the key:\n   - In config file: openai_api_key=sk-your-key-here\n   - Or at runtime: llm:set-api-key \"sk-your-key-here\"\n\n3. Verify:\n   - Check llm:provider-status for \"has-key: true\""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"zzz\"",
+     "result": {
+      "ok": "Unknown provider: zzz. Supported: groq, openrouter, ollama, typesafe, gemini, together, anthropic, openai"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:list-models",
+     "result": {
+      "ok": "=== Available Models ===\n\n--- anthropic ---\n  claude-fable-5\n  claude-fable-5-1\n  claude-haiku-4-5-20251001\n  claude-haiku-5-5\n  claude-opus-4-5-20251101\n  claude-opus-4-6\n  claude-opus-4-7\n  claude-opus-4-8\n  claude-opus-5\n  claude-opus-5-5\n  claude-sonnet-4-6\n  claude-sonnet-5\n  claude-sonnet-5-5\n\n--- gemini ---\n  gemini-2.5-flash [reasoning]\n  gemini-2.5-flash-lite [reasoning]\n  gemini-2.5-pro [reasoning]\n  gemini-3-flash-preview\n  gemini-3.1-pro-preview [reasoning]\n  gemini-3.5-flash-lite [reasoning]\n  gemini-3.6-flash [reasoning]\n  gemini-3.8-flash [reasoning]\n  gemini-4-argon\n\n--- groq ---\n  meta-models/muse-spark-open\n  minimaxai/minimax-m2.7\n  openai/gpt-oss-120b [reasoning]\n  openai/gpt-oss-20b [reasoning]\n  qwen/qwen3.8-27b [reasoning]\n\n--- ollama ---\n  codellama:13b\n  codellama:34b\n  codellama:7b\n  deepseek-coder-v2:16b\n  deepseek-coder-v2:6.7b\n  deepseek-r1:1.5b [reasoning]\n  deepseek-r1:14b [reasoning]\n  deepseek-r1:32b [reasoning]\n  deepseek-r1:70b [reasoning]\n  deepseek-r1:8b [reasoning]\n  gemma2:27b\n  gemma2:2b\n  gemma2:9b\n  gemma3:12b\n  gemma3:4b\n  gemma4:e4b\n  gpt-oss:20b\n  llama3.1:405b\n  llama3.1:70b\n  llama3.1:8b\n  llama3.2\n  llama3.2:1b\n  llama3.2:3b\n  llama3.3:70b\n  llama3.3:8b\n  llava:13b\n  llava:34b\n  llava:7b\n  mistral\n  mistral-nemo:12b\n  mistral:7b\n  mixtral:8x22b\n  mixtral:8x7b\n  orca-mini:3b\n  phi3:14b\n  phi3:3.8b\n  phi4\n  phi4:14b\n  qwen2-vl:2b\n  qwen2-vl:7b\n  qwen2.5-coder:1.5b\n  qwen2.5-coder:32b\n  qwen2.5-coder:7b\n  qwen2.5:0.5b\n  qwen2.5:1.5b\n  qwen2.5:14b\n  qwen2.5:32b\n  qwen2.5:3b\n  qwen2.5:72b\n  qwen2.5:7b\n  qwen3.5:4b [reasoning]\n  qwen3.5:9b [reasoning]\n  qwen3:4b [reasoning]\n  qwen3:8b [reasoning]\n  solar:10.7b\n  stablelm2:1.6b\n  tinyllama:1.1b\n  vicuna:13b\n  vicuna:7b\n\n--- openai ---\n  gpt-4o-mini\n  gpt-5.4 [reasoning]\n  gpt-5.4-mini [reasoning]\n  gpt-5.5 [reasoning]\n  gpt-5.6-luna [reasoning]\n  gpt-5.6-sol [reasoning]\n  gpt-5.6-terra [reasoning]\n  gpt-6-astra [ACTIVE] [reasoning]\n  gpt-6-luna [reasoning]\n  gpt-6-sol [reasoning]\n  gpt-6.1-sol [reasoning]\n\n--- openrouter ---\n  anthropic/claude-haiku-5.5\n  deepseek/deepseek-v4.1-flash\n  google/gemini-2.5-flash\n  google/gemini-2.5-pro\n  google/gemini-3.5-flash-lite\n  google/gemini-3.8-flash\n  meta-llama/llama-3.1-8b-instruct\n  meta-llama/llama-3.3-70b-instruct\n  mistralai/mistral-small-2603\n  openai/gpt-4o-mini\n  openai/gpt-6-luna [reasoning]\n  openai/gpt-oss-120b\n  openai/gpt-oss-20b\n  openrouter/auto\n  qwen/qwen3.8-27b\n  qwen/qwen3.8-flash\n\n--- together ---\n  MiniMaxAI/MiniMax-M3\n  Qwen/Qwen3.5-9B [reasoning]\n  Qwen/Qwen3.7-Plus [reasoning]\n  Qwen/Qwen3.8-Flash [reasoning]\n  deepseek-ai/DeepSeek-V4.1-Flash\n  meta-models/Muse-Glimmer-30B\n  moonshotai/Kimi-K3\n  nvidia/NVIDIA-Nemotron-3.5-Super-VL\n  openai/gpt-oss-120b\n  zai-org/GLM-5.3-Flash\n\n--- typesafe ---\n  jev-1.13.0\n  jev-1.14.0\n  jev-latest\n  jev-preview\n\nCurrently using: openai / gpt-6-astra\n"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:compile-error \"\"",
+     "result": {
+      "ok": ""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:compile-error \"ask turtles [ set q 1 ]\"",
+     "result": {
+      "ok": ""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:compile-error \"set g 1\"",
+     "result": {
+      "ok": ""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:compile-error \"crt 1\"",
+     "result": {
+      "ok": "You can't use CRT in a turtle context,\r because CRT is observer-only. (offset 31)"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:compile-error \"fd x\\nlet x 5\"",
+     "result": {
+      "ok": "Nothing named X has been defined. (offset 34)"
+     },
+     "requests": []
+    },
+    {
+     "step": "(llm:compile-error \"DIE ; die\" [\"Die\"])",
+     "result": {
+      "ok": "Disallowed primitive(s) used: die"
+     },
+     "requests": []
+    },
+    {
+     "step": "(llm:compile-error \"fd 1\" [1])",
+     "result": {
+      "error": "Extension exception: llm:compile-error expects a list of primitive names as strings, but got: 1"
+     },
+     "requests": []
+    }
+   ]
+  },
+  {
+   "name": "decide",
+   "code": [
+    "extensions [llm]"
+   ],
+   "files": {
+    "typesafe.txt": "provider=typesafe\ntypesafe_api_key=ts-test-abcdefghij\ntypesafe_base_url=http://127.0.0.1:PORT\n"
+   },
+   "steps": [
+    {
+     "step": "O> llm:load-config \"typesafe.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" [\"yes-no\"]",
+     "result": {
+      "ok": [
+       false,
+       0.75,
+       [
+        [
+         true,
+         0.25
+        ],
+        [
+         false,
+         0.75
+        ]
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "go?",
+        "questions": {
+         "decision": {
+          "type": "noul",
+          "instructions": "Answer the question or judge the statement in the state: yes (true) or no (false)."
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:decide \"go?\" [\"choice\" [\"a\" \"b\" \"c\"]]",
+     "result": {
+      "ok": [
+       "c",
+       0.6,
+       [
+        [
+         "a",
+         0.2
+        ],
+        [
+         "b",
+         0.2
+        ],
+        [
+         "c",
+         0.6
+        ]
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "go?",
+        "questions": {
+         "decision": {
+          "type": "choice",
+          "instructions": "Choose the option that best fits the state.",
+          "criteria": {
+           "a": null,
+           "b": null,
+           "c": null
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:decide \"go?\" [\"score\" [\"lo\" \"mid\" \"hi\"]]",
+     "result": {
+      "ok": [
+       1.0,
+       0.12,
+       [
+        [
+         "lo",
+         0.3333333333333333
+        ],
+        [
+         "mid",
+         0.3333333333333333
+        ],
+        [
+         "hi",
+         0.3333333333333333
+        ]
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "go?",
+        "questions": {
+         "decision": {
+          "type": "score",
+          "instructions": "Rate the state on these levels.",
+          "criteria": [
+           "lo",
+           "mid",
+           "hi"
+          ]
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:choose \"go?\" [\"a\" \"b\"]",
+     "result": {
+      "ok": "b"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "go?",
+        "questions": {
+         "decision": {
+          "type": "choice",
+          "instructions": "Choose the option that best fits the state.",
+          "criteria": {
+           "a": null,
+           "b": null
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": []
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        120.0
+       ],
+       [
+        "output-tokens",
+        16.0
+       ],
+       [
+        "total-tokens",
+        136.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        5.04e-06
+       ],
+       [
+        "latency-ms",
+        51.0
+       ],
+       [
+        "calls",
+        4.0
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> crt 3",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:decide-all turtles [ -> (word \"s\" who) ] [\"choice\" [\"x\" \"y\"]]",
+     "result": {
+      "ok": [
+       [
+        {
+         "turtle": 0
+        },
+        [
+         "y",
+         0.6,
+         [
+          [
+           "x",
+           0.4
+          ],
+          [
+           "y",
+           0.6
+          ]
+         ]
+        ],
+        true
+       ],
+       [
+        {
+         "turtle": 1
+        },
+        [
+         "y",
+         0.6,
+         [
+          [
+           "x",
+           0.4
+          ],
+          [
+           "y",
+           0.6
+          ]
+         ]
+        ],
+        true
+       ],
+       [
+        {
+         "turtle": 2
+        },
+        [
+         "y",
+         0.6,
+         [
+          [
+           "x",
+           0.4
+          ],
+          [
+           "y",
+           0.6
+          ]
+         ]
+        ],
+        true
+       ]
+      ]
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "s0",
+        "questions": {
+         "decision": {
+          "type": "choice",
+          "instructions": "Choose the option that best fits the state.",
+          "criteria": {
+           "x": null,
+           "y": null
+          }
+         }
+        }
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "s1",
+        "questions": {
+         "decision": {
+          "type": "choice",
+          "instructions": "Choose the option that best fits the state.",
+          "criteria": {
+           "x": null,
+           "y": null
+          }
+         }
+        }
+       }
+      },
+      {
+       "method": "POST",
+       "path": "/v1/systemone",
+       "headers": {
+        "authorization": "Bearer ts-test-abcdefghij"
+       },
+       "body": {
+        "model": "jev-latest",
+        "state": "s2",
+        "questions": {
+         "decision": {
+          "type": "choice",
+          "instructions": "Choose the option that best fits the state.",
+          "criteria": {
+           "x": null,
+           "y": null
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "llm:decide-all turtles [ -> who ] [\"yes-no\"]",
+     "result": {
+      "error": "Extension exception: llm:decide-all: the prompt reporter must report a string, but for (turtle 0) it reported 0"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" [\"choice\" [1 2]]",
+     "result": {
+      "error": "Extension exception: llm:decide: \"choice\" options must be non-empty strings"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" [\"choice\" [\"\" \"b\"]]",
+     "result": {
+      "error": "Extension exception: llm:decide: \"choice\" options must be non-empty strings"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:decide \"go?\" \"yes-no\"",
+     "result": {
+      "error": "LLM:DECIDE expected this input to be a list, but got a string instead"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:usage-total",
+     "result": {
+      "ok": [
+       [
+        "input-tokens",
+        210.0
+       ],
+       [
+        "output-tokens",
+        28.0
+       ],
+       [
+        "total-tokens",
+        238.0
+       ],
+       [
+        "reasoning-tokens",
+        0.0
+       ],
+       [
+        "cache-read-tokens",
+        0.0
+       ],
+       [
+        "cache-write-tokens",
+        0.0
+       ],
+       [
+        "cost",
+        8.82e-06
+       ],
+       [
+        "latency-ms",
+        62.0
+       ],
+       [
+        "calls",
+        7.0
+       ]
+      ]
+     },
+     "requests": []
+    }
+   ]
+  },
+  {
+   "name": "numbers",
+   "code": [
+    "extensions [llm]"
+   ],
+   "files": {
+    "o1.txt": "provider=openai\nopenai_api_key=sk-test-abcdefghijklmnop\nopenai_base_url=http://127.0.0.1:PORT/v1\nmax_tokens=50\ntemperature=0.1\n",
+    "o2.txt": "provider=openai\nopenai_api_key=sk-test-abcdefghijklmnop\nopenai_base_url=http://127.0.0.1:PORT/v1\nmax_tokens=8000\n",
+    "o3.txt": "provider=openai\nopenai_api_key=sk-test-abcdefghijklmnop\nopenai_base_url=http://127.0.0.1:PORT/v1\nmodel=gpt-4o\n",
+    "a1.txt": "provider=anthropic\nanthropic_api_key=sk-ant-test-abcdefghij\nanthropic_base_url=http://127.0.0.1:PORT/v1\ntemperature=0.2\nmax_tokens=100\n",
+    "a2.txt": "provider=anthropic\nanthropic_api_key=sk-ant-test-abcdefghij\nanthropic_base_url=http://127.0.0.1:PORT/v1\nmodel=claude-sonnet-4-6\n",
+    "g1.txt": "provider=gemini\ngemini_api_key=gem-test-abcdefghij\ngemini_base_url=http://127.0.0.1:PORT/v1beta\ntemperature=0.1\nmax_tokens=10\n",
+    "l1.txt": "provider=ollama\nollama_base_url=http://127.0.0.1:PORT\nmodel=qwen3:4b\ntemperature=0.1\nmax_tokens=10\n",
+    "r1.txt": "provider=openrouter\nopenrouter_api_key=sk-or-test-abcdefghij\nopenrouter_base_url=http://127.0.0.1:PORT/api/v1\ntemperature=0.1\nmax_tokens=10\n",
+    "generic.txt": "provider=openai\napi_key=sk-generic-abcdefghijk\nbase_url=http://127.0.0.1:PORT/v1\nmodel=gpt-4o-mini\n"
+   },
+   "steps": [
+    {
+     "step": "O> llm:load-config \"o1.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"o1\"",
+     "result": {
+      "ok": "re: o1"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         }
+        ],
+        "max_completion_tokens": 50
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:load-config \"o2.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"o2\"",
+     "result": {
+      "ok": "re: o2"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-6-luna",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         }
+        ],
+        "max_completion_tokens": 8000
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:load-config \"o3.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"o3\"",
+     "result": {
+      "ok": "re: o3"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         }
+        ],
+        "max_tokens": 1000,
+        "temperature": 0.7
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking true",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"o3 thinking\"",
+     "result": {
+      "ok": "re: o3 thinking"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         }
+        ],
+        "max_completion_tokens": 4000
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-reasoning-effort \"low\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"o3 effort\"",
+     "result": {
+      "ok": "re: o3 effort"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-test-abcdefghijklmnop"
+       },
+       "body": {
+        "model": "gpt-4o",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         }
+        ],
+        "max_completion_tokens": 4000,
+        "reasoning_effort": "low"
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking false",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"a1.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"a1\"",
+     "result": {
+      "ok": "re: a1"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         }
+        ],
+        "max_tokens": 100
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking true",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"a1 thinking\"",
+     "result": {
+      "ok": "re: a1 thinking"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         }
+        ],
+        "max_tokens": 100,
+        "thinking": {
+         "type": "adaptive"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:load-config \"a2.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"a2\"",
+     "result": {
+      "ok": "re: a2"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-sonnet-4-6",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         }
+        ],
+        "max_tokens": 4000,
+        "temperature": 0.7
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking true",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"a2 thinking\"",
+     "result": {
+      "ok": "re: a2 thinking"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-sonnet-4-6",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2"
+         },
+         {
+          "role": "user",
+          "content": "a2 thinking"
+         }
+        ],
+        "max_tokens": 4000,
+        "thinking": {
+         "type": "adaptive"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking-budget 3000",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"a2 budget\"",
+     "result": {
+      "ok": "re: a2 budget"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-sonnet-4-6",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2"
+         },
+         {
+          "role": "user",
+          "content": "a2 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2 budget"
+         }
+        ],
+        "max_tokens": 4000,
+        "thinking": {
+         "type": "adaptive"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-reasoning-effort \"low\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"a2 effort\"",
+     "result": {
+      "ok": "re: a2 effort"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/messages",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "sk-ant-test-abcdefghij"
+       },
+       "body": {
+        "model": "claude-sonnet-4-6",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2"
+         },
+         {
+          "role": "user",
+          "content": "a2 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 budget"
+         },
+         {
+          "role": "user",
+          "content": "a2 effort"
+         }
+        ],
+        "max_tokens": 4000,
+        "thinking": {
+         "type": "adaptive"
+        },
+        "output_config": {
+         "effort": "low"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:load-config \"g1.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"g1\"",
+     "result": {
+      "ok": "re: g1"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=gem-test-abcdefghij",
+       "headers": {},
+       "body": {
+        "contents": [
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o1"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o1"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o2"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o2"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3 effort"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3 effort"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a1"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a1"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a1 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a1 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 budget"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 budget"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 effort"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 effort"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "g1"
+           }
+          ]
+         }
+        ],
+        "generationConfig": {
+         "temperature": 0.1,
+         "maxOutputTokens": 10
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking true",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"g1 thinking\"",
+     "result": {
+      "ok": "re: g1 thinking"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=gem-test-abcdefghij",
+       "headers": {},
+       "body": {
+        "contents": [
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o1"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o1"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o2"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o2"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3 effort"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3 effort"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a1"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a1"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a1 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a1 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 budget"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 budget"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 effort"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 effort"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "g1"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: g1"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "g1 thinking"
+           }
+          ]
+         }
+        ],
+        "generationConfig": {
+         "temperature": 0.1,
+         "maxOutputTokens": 10,
+         "thinkingConfig": {}
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking-budget 2000",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"g1 budget\"",
+     "result": {
+      "ok": "re: g1 budget"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=gem-test-abcdefghij",
+       "headers": {},
+       "body": {
+        "contents": [
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o1"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o1"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o2"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o2"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "o3 effort"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: o3 effort"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a1"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a1"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a1 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a1 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 budget"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 budget"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "a2 effort"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: a2 effort"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "g1"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: g1"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "g1 thinking"
+           }
+          ]
+         },
+         {
+          "role": "model",
+          "parts": [
+           {
+            "text": "re: g1 thinking"
+           }
+          ]
+         },
+         {
+          "role": "user",
+          "parts": [
+           {
+            "text": "g1 budget"
+           }
+          ]
+         }
+        ],
+        "generationConfig": {
+         "temperature": 0.1,
+         "maxOutputTokens": 10,
+         "thinkingConfig": {
+          "thinkingBudget": 2000
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:load-config \"l1.txt\"",
+     "result": {},
+     "requests": [
+      {
+       "method": "GET",
+       "path": "/api/tags",
+       "headers": {},
+       "body": null
+      }
+     ]
+    },
+    {
+     "step": "llm:chat \"l1\"",
+     "result": {
+      "ok": "re: l1"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3:4b",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2"
+         },
+         {
+          "role": "user",
+          "content": "a2 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 budget"
+         },
+         {
+          "role": "user",
+          "content": "a2 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 effort"
+         },
+         {
+          "role": "user",
+          "content": "g1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1"
+         },
+         {
+          "role": "user",
+          "content": "g1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "g1 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 budget"
+         },
+         {
+          "role": "user",
+          "content": "l1"
+         }
+        ],
+        "stream": false,
+        "options": {
+         "temperature": 0.1,
+         "num_predict": 10
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking true",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"l1 thinking\"",
+     "result": {
+      "ok": "re: l1 thinking"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3:4b",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2"
+         },
+         {
+          "role": "user",
+          "content": "a2 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 budget"
+         },
+         {
+          "role": "user",
+          "content": "a2 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 effort"
+         },
+         {
+          "role": "user",
+          "content": "g1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1"
+         },
+         {
+          "role": "user",
+          "content": "g1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "g1 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 budget"
+         },
+         {
+          "role": "user",
+          "content": "l1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: l1"
+         },
+         {
+          "role": "user",
+          "content": "l1 thinking"
+         }
+        ],
+        "stream": false,
+        "think": true,
+        "options": {
+         "temperature": 0.1,
+         "num_predict": 10
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:load-config \"r1.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"r1\"",
+     "result": {
+      "ok": "re: r1"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/api/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-or-test-abcdefghij"
+       },
+       "body": {
+        "model": "openai/gpt-oss-20b",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2"
+         },
+         {
+          "role": "user",
+          "content": "a2 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 budget"
+         },
+         {
+          "role": "user",
+          "content": "a2 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 effort"
+         },
+         {
+          "role": "user",
+          "content": "g1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1"
+         },
+         {
+          "role": "user",
+          "content": "g1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "g1 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 budget"
+         },
+         {
+          "role": "user",
+          "content": "l1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: l1"
+         },
+         {
+          "role": "user",
+          "content": "l1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: l1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "r1"
+         }
+        ],
+        "max_tokens": 10,
+        "temperature": 0.1
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-thinking true",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"r1 thinking\"",
+     "result": {
+      "ok": "re: r1 thinking"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/api/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-or-test-abcdefghij"
+       },
+       "body": {
+        "model": "openai/gpt-oss-20b",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2"
+         },
+         {
+          "role": "user",
+          "content": "a2 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 budget"
+         },
+         {
+          "role": "user",
+          "content": "a2 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 effort"
+         },
+         {
+          "role": "user",
+          "content": "g1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1"
+         },
+         {
+          "role": "user",
+          "content": "g1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "g1 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 budget"
+         },
+         {
+          "role": "user",
+          "content": "l1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: l1"
+         },
+         {
+          "role": "user",
+          "content": "l1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: l1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "r1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: r1"
+         },
+         {
+          "role": "user",
+          "content": "r1 thinking"
+         }
+        ],
+        "max_completion_tokens": 10
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:load-config \"generic.txt\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:config",
+     "result": {
+      "ok": "provider=openai, api_key=sk-g...hijk, base_url=http://127.0.0.1:PORT/v1, model=gpt-4o-mini"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:chat \"generic\"",
+     "result": {
+      "ok": "re: generic"
+     },
+     "requests": [
+      {
+       "method": "POST",
+       "path": "/v1/chat/completions",
+       "headers": {
+        "authorization": "Bearer sk-generic-abcdefghijk"
+       },
+       "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+         {
+          "role": "user",
+          "content": "o1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o1"
+         },
+         {
+          "role": "user",
+          "content": "o2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o2"
+         },
+         {
+          "role": "user",
+          "content": "o3"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3"
+         },
+         {
+          "role": "user",
+          "content": "o3 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 thinking"
+         },
+         {
+          "role": "user",
+          "content": "o3 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: o3 effort"
+         },
+         {
+          "role": "user",
+          "content": "a1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1"
+         },
+         {
+          "role": "user",
+          "content": "a1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2"
+         },
+         {
+          "role": "user",
+          "content": "a2 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 thinking"
+         },
+         {
+          "role": "user",
+          "content": "a2 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 budget"
+         },
+         {
+          "role": "user",
+          "content": "a2 effort"
+         },
+         {
+          "role": "assistant",
+          "content": "re: a2 effort"
+         },
+         {
+          "role": "user",
+          "content": "g1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1"
+         },
+         {
+          "role": "user",
+          "content": "g1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "g1 budget"
+         },
+         {
+          "role": "assistant",
+          "content": "re: g1 budget"
+         },
+         {
+          "role": "user",
+          "content": "l1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: l1"
+         },
+         {
+          "role": "user",
+          "content": "l1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: l1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "r1"
+         },
+         {
+          "role": "assistant",
+          "content": "re: r1"
+         },
+         {
+          "role": "user",
+          "content": "r1 thinking"
+         },
+         {
+          "role": "assistant",
+          "content": "re: r1 thinking"
+         },
+         {
+          "role": "user",
+          "content": "generic"
+         }
+        ],
+        "max_tokens": 1000,
+        "temperature": 0.7
+       }
+      }
+     ]
+    },
+    {
+     "step": "O> llm:set-provider \"anthropic\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-api-key \"sk-ant-runtime-1234\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"anthropic\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "anthropic",
+       "claude-haiku-5-5"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:config",
+     "result": {
+      "ok": "anthropic_api_key=sk-a...1234, provider=anthropic, api_key=sk-a...1234, max_tokens=4000, temperature=0.7, openai_base_url=http://127.0.0.1:PORT/v1, model=claude-haiku-5-5"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:providers",
+     "result": {
+      "ok": [
+       "anthropic",
+       "gemini",
+       "groq",
+       "ollama",
+       "openai",
+       "openrouter",
+       "together",
+       "typesafe"
+      ]
+     },
+     "requests": []
+    }
+   ]
+  },
+  {
+   "name": "help",
+   "code": [
+    "extensions [llm]"
+   ],
+   "files": {
+    "noKey.txt": "provider=anthropic\n",
+    "ol.txt": "provider=ollama\nollama_base_url=http://127.0.0.1:9\n"
+   },
+   "steps": [
+    {
+     "step": "llm:provider-help \"anthropic\"",
+     "result": {
+      "ok": "Anthropic (Claude) Setup Instructions:\n\n1. Get an API key:\n   - Visit https://console.anthropic.com/\n   - Create a new API key\n\n2. Set the key:\n   - In config file: anthropic_api_key=sk-ant-your-key-here\n   - Or at runtime: llm:set-api-key \"sk-ant-your-key-here\"\n\n3. Verify:\n   - Check llm:provider-status for \"has-key: true\""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"gemini\"",
+     "result": {
+      "ok": "Google Gemini Setup Instructions:\n\n1. Get an API key:\n   - Visit https://makersuite.google.com/app/apikey\n   - Create a new API key\n\n2. Set the key:\n   - In config file: gemini_api_key=your-key-here\n   - Or at runtime: llm:set-api-key \"your-key-here\"\n\n3. Verify:\n   - Check llm:provider-status for \"has-key: true\""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"ollama\"",
+     "result": {
+      "ok": "Ollama Setup Instructions:\n\n1. Install Ollama:\n   - Visit https://ollama.ai/download\n   - Download and install for your platform\n\n2. Start Ollama server:\n   - Open terminal and run: ollama serve\n   - Or start Ollama app (it runs in background)\n\n3. Pull a model:\n   - Run: ollama pull llama3.2\n   - Or try: ollama pull deepseek-r1:1.5b (smaller)\n\n4. Verify installation:\n   - Check llm:provider-status for \"reachable: true\"\n\n5. Custom server URL:\n   - In config: ollama_base_url=http://your-server:11434\n   - Default: http://localhost:11434\n\nFor more models: ollama.ai/library"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"openrouter\"",
+     "result": {
+      "ok": "OpenRouter Setup Instructions:\n\n1. Get an API key:\n   - Visit https://openrouter.ai/keys\n   - Create a new API key\n\n2. Set the key:\n   - In config file: openrouter_api_key=sk-or-your-key-here\n   - Or at runtime: llm:set-api-key \"sk-or-your-key-here\"\n\n3. Set a model (vendor-prefixed):\n   - llm:set-model \"openai/gpt-oss-20b\"\n   - llm:set-model \"anthropic/claude-haiku-5.5\"\n   - llm:set-model \"google/gemini-3.5-flash-lite\"\n\n4. Verify:\n   - Check llm:provider-status for \"has-key: true\"\n\nBrowse 200+ models: https://openrouter.ai/models"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"together\"",
+     "result": {
+      "ok": "Together AI Setup Instructions:\n\n1. Get an API key:\n   - Visit https://api.together.ai/settings/api-keys\n   - Create a new API key\n\n2. Set the key:\n   - In config file: together_api_key=your-key-here\n   - Or at runtime: llm:set-api-key \"your-key-here\"\n\n3. Set a model (vendor-prefixed):\n   - llm:set-model \"Qwen/Qwen3.8-Flash\"\n   - llm:set-model \"openai/gpt-oss-120b\"\n   - llm:set-model \"deepseek-ai/DeepSeek-V4.1-Flash\"\n\n4. Verify:\n   - Check llm:provider-status for \"has-key: true\"\n\nBrowse models: https://api.together.ai/models"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"groq\"",
+     "result": {
+      "ok": "Groq Setup Instructions:\n\n1. Get an API key:\n   - Visit https://console.groq.com/keys\n   - Create a new API key\n\n2. Set the key:\n   - In config file: groq_api_key=gsk_your-key-here\n   - Or at runtime: llm:set-api-key \"gsk_your-key-here\"\n\n3. Set a model:\n   - llm:set-model \"openai/gpt-oss-20b\"\n   - llm:set-model \"openai/gpt-oss-120b\"\n   - llm:set-model \"qwen/qwen3.8-27b\"\n\n4. Verify:\n   - Check llm:provider-status for \"has-key: true\"\n\nGroq's free tier is fast and generous — a good fit for classrooms.\nBrowse models: https://console.groq.com/docs/models"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"typesafe\"",
+     "result": {
+      "ok": "TypeSafe (Jev) Setup Instructions:\n\nJev answers typed questions with calibrated probabilities instead of\nwriting text. Use llm:decide, llm:decide-all or llm:choose with it;\nllm:chat and the other text primitives are not available.\n\n1. Get an API key:\n   - Visit https://console.typesafe.ai/\n   - Create a new API key\n\n2. Set the key:\n   - In config file: typesafe_api_key=your-key-here\n   - Or at runtime: llm:set-api-key \"your-key-here\"\n\n3. Set a model (optional):\n   - llm:set-model \"jev-latest\"   (stable, the default)\n   - llm:set-model \"jev-preview\"  (newest release)\n   - llm:set-model \"jev-1.14.0\"   (pinned version)\n\n4. Verify:\n   - Check llm:provider-status for \"has-key: true\"\n\nDocs: https://docs.typesafe.ai"
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:provider-help \"OpenAI\"",
+     "result": {
+      "ok": "OpenAI Setup Instructions:\n\n1. Get an API key:\n   - Visit https://platform.openai.com/api-keys\n   - Create a new API key\n\n2. Set the key:\n   - In config file: openai_api_key=sk-your-key-here\n   - Or at runtime: llm:set-api-key \"sk-your-key-here\"\n\n3. Verify:\n   - Check llm:provider-status for \"has-key: true\""
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"noKey.txt\"",
+     "result": {
+      "error": "Extension exception: Config loaded but Anthropic (Claude) provider requires an API key. Set 'anthropic_api_key' in config. For help: print llm:provider-help \"anthropic\""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openai",
+       "gpt-6-luna"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"gemini\"",
+     "result": {
+      "error": "Extension exception: Google Gemini provider requires an API key. Set 'gemini_api_key' in config or call llm:set-api-key. For help: print llm:provider-help \"gemini\""
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"typesafe\"",
+     "result": {
+      "error": "Extension exception: TypeSafe (Jev) provider requires an API key. Set 'typesafe_api_key' in config or call llm:set-api-key. For help: print llm:provider-help \"typesafe\""
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"groq\"",
+     "result": {
+      "error": "Extension exception: Groq provider requires an API key. Set 'groq_api_key' in config or call llm:set-api-key. For help: print llm:provider-help \"groq\""
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"together\"",
+     "result": {
+      "error": "Extension exception: Together AI provider requires an API key. Set 'together_api_key' in config or call llm:set-api-key. For help: print llm:provider-help \"together\""
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"openrouter\"",
+     "result": {
+      "error": "Extension exception: OpenRouter provider requires an API key. Set 'openrouter_api_key' in config or call llm:set-api-key. For help: print llm:provider-help \"openrouter\""
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:load-config \"ol.txt\"",
+     "result": {
+      "error": "Extension exception: Config loaded but Ollama not reachable at http://127.0.0.1:9. Please start the server or change ollama_base_url in config. For help: print llm:provider-help \"ollama\""
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:active",
+     "result": {
+      "ok": [
+       "openrouter",
+       "openai/gpt-oss-20b"
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-provider \"OPENAI\"",
+     "result": {
+      "error": "Extension exception: OpenAI provider requires an API key. Set 'openai_api_key' in config or call llm:set-api-key. For help: print llm:provider-help \"openai\""
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-reasoning-effort \"HIGH\"",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-thinking-budget 1024.5",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-history [[\"robot\" \"x\"]]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:history",
+     "result": {
+      "ok": [
+       [
+        "robot",
+        "x"
+       ]
+      ]
+     },
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-history [[\"user\" 5]]",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "O> llm:set-history []",
+     "result": {},
+     "requests": []
+    },
+    {
+     "step": "llm:get [[\"a\" 1] [\"a\" 2]] \"a\"",
+     "result": {
+      "ok": 1.0
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:get [] \"a\"",
+     "result": {
+      "error": "Extension exception: llm:get: key \"a\" not found. The list is empty."
+     },
+     "requests": []
+    },
+    {
+     "step": "llm:get [[\"a\"]] \"a\"",
+     "result": {
+      "error": "Extension exception: llm:get: key \"a\" not found. Available keys: (none - the list is not a list of [key value] pairs)"
+     },
+     "requests": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-memoryless-row
+# file: eq-memetics.nls
+# reporter: grammar-memoryless-row
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[[1 0.5] [0.5 1]] | 0 | 3 => [0x3fee000000000000 0x3fb0000000000000]
+[[1 0.5] [0.5 1]] | 1 | 3 => [0x3fb0000000000000 0x3fee000000000000]
+[[1 0.2 0.4] [0.6 1 0.1] [0 0.9 1]] | 0 | 5 => [0x3fed5b3b4863d54b 0x3fa0af33173cebd3 0x3fa99d186285bf82]
+[[1 0.2 0.4] [0.6 1 0.1] [0 0.9 1]] | 2 | 1 => [0x3f91111111111110 0x3fddddddddddddde 0x3fe0888888888888]
+[[1 0.5] [0.5 1]] | 0 | 0 => [0x3fe0000000000000 0x3fe0000000000000]
+[[1 0] [0 1]] | 0 | 10 => [0x3ff0000000000000 0x0000000000000000]
+[[1 1] [1 1]] | 0 | 4 => [0x3fe0000000000000 0x3fe0000000000000]
+[[1]] | 0 | 3 => [0x3ff0000000000000]
+[[1 0.5] [0.5 1]] | 5 | 2 => error: Can't find element 5 of the list [[1 0.5] [0.5 1]], which is only of length 2.
+[[1 0.5] [0.5 1]] | 0 | 40 => [0x3feffffffffff000 0x3d60000000000000]

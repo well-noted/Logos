@@ -1,0 +1,29 @@
+description = "The land zones of Long House Valley as a grid of 9,600 cells (80 columns by 120 rows, 100 m by 100 m each), one zone code per cell, in the order the model reads them: column by column from x = 0, each column from y = 119 down to y = 0. Codes: 0 General Valley Floor, 10 North Valley Floor, 15 North Dunes, 20 Mid Valley Floor, 25 Mid Dunes, 30 Natural (non-arable uplands), 40 Arable Uplands, 50 Kinbiko Canyon, 60 empty (outside the valley)."
+source = "NetLogo Models Library, Artificial Anasazi (Stonedahl, F. and Wilensky, U. (2010). NetLogo Artificial Anasazi model. http://ccl.northwestern.edu/netlogo/models/ArtificialAnasazi. Center for Connected Learning and Computer-Based Modeling, Northwestern University), a light adaptation of Marco Janssen's NetLogo replication (Janssen, M. A. (2009). Understanding Artificial Anasazi. Journal of Artificial Societies and Social Simulation 12(4) 13; codebase https://www.comses.net/codebases/2222/releases/1.1.0/) of the Artificial Anasazi model of Dean, Gumerman, Epstein, Axtell, Swedlund, Parker and McCarroll (Dean et al. 2000; see also Axtell et al. 2002). Copied into this repository unchanged."
+format = "whitespace-separated integers in one line, 9,600 values"
+license = "Creative Commons Attribution-NonCommercial-ShareAlike 3.0 (corpus/own/aa4-combined/LICENSE.md: the files in data/ were copied from the NetLogo 7.0.4 Models Library copy of Artificial Anasazi, Copyright 2010 Uri Wilensky; the model's Info tab carries the BSD notice of the original Ascape code and the full statement)."
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+sha256 = "7c5c09004b7199da9dac9d8cad1e315035166c47bea094640f16f65b31c4b18e"
+
+[era]
+from = 800
+to = 1400
+basis = "stand-in"
+
+[[column]]
+name = "zone"
+type = "integer"
+unit = "zone code"
+description = "One of 0, 10, 15, 20, 25, 30, 40, 50, 60 (counts: 60: 4966, 30: 3396, 0: 637, 10: 328, 40: 145, 20: 51, 15: 35, 50: 27, 25: 15)."
+
+[known_gaps_and_cautions]
+source_gap = "The Info tab and LICENSE.md name the model and its authors but not the primary sources of this file (survey, tree-ring or hydrology publications); the full titles and venues of Dean et al. 2000 and Axtell et al. 2002 are not in this tree. UNKNOWN: primary source and any rights beyond the CC BY-NC-SA statement."
+indigenous = "Long House Valley is in Arizona and was lived in by the people the model calls Anasazi; no source read here names the nations descended from them or the present-day authority over the land, so none is named. No permission or authority is recorded in this tree."
+georeference = "The grid's real-world position (projection, origin) is not stated in this tree; the Info says only 100 m cells and that it is Long House Valley in Arizona."
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one."

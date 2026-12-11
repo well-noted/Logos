@@ -1,0 +1,222 @@
+{
+  "args": [
+    {
+      "ok": 7.0
+    }
+  ],
+  "ask-and-of": [
+    {
+      "ok": 2.0
+    },
+    {
+      "ok": [
+        2.0,
+        0.0
+      ]
+    },
+    {
+      "ok": [
+        28.0,
+        30.0
+      ]
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": 2.0
+    },
+    {
+      "ok": 20.0
+    },
+    {
+      "ok": 1887229717.0
+    }
+  ],
+  "assign": [
+    {
+      "ok": [
+        42.0,
+        42.0
+      ]
+    }
+  ],
+  "child-compile-error": {
+    "error": "bridge returned an error: Extension exception: Model 0 (child.nlogox) encountered an error: Expected an anonymous command here, rather than a list or block. (code 1002)"
+  },
+  "child-runtime-error": {
+    "error": "bridge returned an error: Extension exception: Model 0 (child.nlogox) encountered an error at expression 'ask turtle 99 [ die ]':\n\nASK expected input to be an agent or agentset but got NOBODY instead.\nerror while observer running ASK\n  called by procedure FAIL-HERE\n  called by (anonymous command: [ fail-here ])\n  called by (anonymous command: [ [__lsargs] -> __apply [ fail-here ] __lsargs ])\n  called by procedure __EVALUATOR (code 1002)"
+  },
+  "close": [
+    {
+      "ok": [
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "ok": false
+    }
+  ],
+  "create": [
+    {
+      "ok": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "ok": "child.nlogox"
+    },
+    {
+      "ok": [
+        "child.nlogox",
+        "child.nlogox"
+      ]
+    },
+    {
+      "ok": "DATA/child.nlogox"
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": 1887229717.0
+    }
+  ],
+  "create-broken": {
+    "error": "bridge returned an error: Extension exception: Nothing named FROBNICATE has been defined. (code 1002)"
+  },
+  "create-missing": {
+    "error": "bridge returned an error: Extension exception: DATA/missing.nlogox (The system cannot find the file specified) (code 1002)"
+  },
+  "create-with-command": [
+    {
+      "ok": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "ok": [
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "interactive": [
+    {
+      "ok": [
+        0.0
+      ]
+    },
+    {
+      "ok": 503793105.0
+    }
+  ],
+  "let": [
+    {
+      "ok": 8.0
+    }
+  ],
+  "let-in-blocks": {
+    "error": "bridge returned an error: Nothing named N has been defined. (code 1001)"
+  },
+  "local-randomness": [
+    {
+      "ok": [
+        [
+          65.0,
+          137.0,
+          719.0
+        ],
+        [
+          65.0,
+          137.0,
+          719.0
+        ]
+      ]
+    }
+  ],
+  "nested": [
+    {
+      "ok": true
+    },
+    {
+      "ok": 26.0
+    },
+    {
+      "ok": 16.0
+    },
+    {
+      "ok": 503793105.0
+    }
+  ],
+  "nested-seed": [
+    {
+      "ok": 261.0
+    },
+    {
+      "ok": 336.0
+    },
+    {
+      "ok": 2106880197.0
+    }
+  ],
+  "no-model": {
+    "error": "bridge returned an error: Extension exception: There is no model with ID 5 (code 1002)"
+  },
+  "pass-agent": [],
+  "random-seed": [
+    {
+      "ok": [
+        890.0,
+        469.0
+      ]
+    },
+    {
+      "ok": 1735392014.0
+    }
+  ],
+  "random-seed-range": {
+    "error": "bridge returned an error: Extension exception: 2147483648 is not in the allowable range for random seeds (-2147483648 to 2147483647) (code 1002)"
+  },
+  "report-agents": [
+    {
+      "error": "Extension exception: Model 0 (child.nlogox) encountered an error: You cannot report agents or agentsets from LevelSpace models."
+    },
+    {
+      "error": "Extension exception: Model 0 (child.nlogox) encountered an error: You cannot report agents or agentsets from LevelSpace models."
+    }
+  ],
+  "reset": [
+    {
+      "ok": [
+        0.0
+      ]
+    }
+  ],
+  "set-name": [
+    {
+      "ok": "first"
+    }
+  ],
+  "with": [
+    {
+      "ok": [
+        1.0
+      ]
+    }
+  ],
+  "with-not-boolean": [
+    {
+      "error": "Extension exception: ls:with expected a true/false value from child.nlogox, but got 0 instead."
+    }
+  ]
+}

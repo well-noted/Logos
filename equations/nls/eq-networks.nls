@@ -1,0 +1,119 @@
+; eq-networks.nls: networks (measures on a link set passed as an argument) as plain NetLogo reporters (Logos equation library).
+;
+; Plain NetLogo 7.0.4 only: NetLogo and Logos run this same file and give the same numbers, bit
+; for bit (equations/golden, tools/equations/golden.py). No globals, breeds or -own here; inputs
+; and locals use names a model is unlikely to use for a global (docs/equations-in-code.md).
+; Add a reporter by appending it at the end of the file.
+
+; ---- Multiplex measures (cut down from the Alaska multiplex showcase's multiplex-plain.nls) -------
+; A multiplex network is given as lists: n-nodes nodes, numbered 0 to n-nodes - 1, and layer-edges, a
+; list with one entry per layer, each entry a list of links [ a b ] of node numbers. A node has a
+; copy in a layer where it has a link (a link from a node to itself counts once).
+
+; The sum over the nodes of k (k - 1), k the number of layers in which the node has a link.
+to-report net-interlayer-sum [ n-nodes layer-edges ]
+  let ks n-values n-nodes [ 0 ]
+  foreach layer-edges [ edges ->
+    let touched remove-duplicates (reduce sentence (fput [] edges))
+    foreach touched [ i -> set ks replace-item i ks (item i ks + 1) ]
+  ]
+  let total 0
+  foreach ks [ k -> set total total + k * (k - 1) ]
+  report total
+end
+
+; Interconnectedness: the sum of k (k - 1) over the nodes, over n L (L - 1), L the number of layers;
+; 0 for no node or fewer than two layers. 1 when every node is in every layer.
+to-report layer-interconnectedness [ n-nodes layer-edges ]
+  let layers-count length layer-edges
+  if n-nodes = 0 or layers-count < 2 [ report 0 ]
+  report net-interlayer-sum n-nodes layer-edges / (n-nodes * layers-count * (layers-count - 1))
+end
+
+; Relative interconnectedness: the sum of k (k - 1) now over the same sum at a reference network
+; (the same nodes and layers, the links when the reference was taken).
+to-report relative-layer-interconnectedness [ n-nodes layer-edges reference-edges ]
+  let reference-total net-interlayer-sum n-nodes reference-edges
+  if reference-total = 0 [
+    error "the reference network had no node in two layers, so there is nothing to compare with"
+  ]
+  report net-interlayer-sum n-nodes layer-edges / reference-total
+end
+
+; Participation of a node (Battiston, Nicosia and Latora 2014): how evenly its links spread over the
+; layers, from its number of links in each layer: L (o^2 - sum of x^2) / ((L - 1) o^2), o the sum of
+; the numbers; 0 for one layer or no links.
+to-report layer-participation [ links-per-layer ]
+  let layers-count length links-per-layer
+  let total 0
+  let squares 0
+  foreach links-per-layer [ x ->
+    set total total + x
+    set squares squares + x * x
+  ]
+  if layers-count < 2 or total = 0 [ report 0 ]
+  report (layers-count * (total * total - squares)) / ((layers-count - 1) * (total * total))
+end
+
+; The strength of a node in one layer: the sum of the weights of its links there, added in link order.
+; edges and weights run alongside (weight i is for link i); direction is "in", "out", "any" or "total"
+; (another word for "any"); an undirected layer (directed-layer? false) counts a link at both its
+; ends whatever the direction.
+to-report node-layer-strength [ edges weights node-number directed-layer? direction ]
+  if not member? direction [ "in" "out" "any" "total" ] [
+    error (word "a direction is \"in\", \"out\" or \"any\", not \"" direction "\"")
+  ]
+  let total 0
+  foreach range length edges [ i ->
+    let a item 0 item i edges
+    let b item 1 item i edges
+    let ends []
+    ifelse (not directed-layer?) or direction = "any" or direction = "total" [
+      set ends ifelse-value a = b [ (list a) ] [ (list a b) ]
+    ] [
+      set ends ifelse-value direction = "out" [ (list a) ] [ (list b) ]
+    ]
+    if member? node-number ends [ set total total + item i weights ]
+  ]
+  report total
+end
+; Barabasi-Albert preferential attachment, one new node (Barabasi and Albert 1999): a new node
+; links to an existing node i with probability
+;   Pi(k_i) = k_i / sum_j k_j
+; DRAWS RANDOM NUMBERS. Draw order: the links are chosen one after another, links-m of them. For
+; each link ONE random-float is drawn, in the range 0 to the sum of the degrees of the nodes not
+; yet chosen (the sum is added up in list order); the chosen node is the first one, in list order,
+; whose running total of degrees exceeds the draw. A chosen node leaves the pool, so the new node
+; links to links-m different nodes. degrees-now: the list of the existing nodes' degrees; links-m:
+; the number of links the new node makes. Returns the list of the chosen positions (0-based, in
+; the order drawn). Seed both engines the same (random-seed) to compare.
+to-report preferential-attachment-targets [ degrees-now links-m ]
+  let pool-degrees degrees-now
+  let chosen-positions []
+  repeat links-m [
+    let pool-total 0
+    foreach pool-degrees [ degree-i -> set pool-total pool-total + degree-i ]
+    let draw-x random-float pool-total
+    let running-total 0
+    let pick-position -1
+    let position-i 0
+    foreach pool-degrees [ degree-i ->
+      set running-total running-total + degree-i
+      if pick-position < 0 and running-total > draw-x [ set pick-position position-i ]
+      set position-i position-i + 1
+    ]
+    set pool-degrees replace-item pick-position pool-degrees 0
+    set chosen-positions lput pick-position chosen-positions
+  ]
+  report chosen-positions
+end
+
+; Shannon entropy (Shannon 1948, theorem 2): H = -K sum_i p_i log p_i, with K a positive constant
+; that sets the unit (K = 1 with the natural log gives nats; K = 1 / ln 2 gives bits). The sum is
+; added up in list order. A probability of 0 contributes 0 (the limit of p log p). probs-list:
+; the list of probabilities (summing to 1); unit-k: K. A negative probability is a NetLogo error.
+to-report entropy-of-probs [ probs-list unit-k ]
+  let entropy-sum 0
+  foreach probs-list [ prob-i -> if prob-i != 0 [ set entropy-sum entropy-sum + prob-i * ln prob-i ] ]
+  report 0 - unit-k * entropy-sum
+end

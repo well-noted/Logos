@@ -1,0 +1,65 @@
+description = "The key to the 36 layers of the Wainwright edge file: for each layer number its name, direction, label in the supporting information's chart, species (resource), category (terrestrial, marine or riverine), social relation, weight unit and, as the project's own addition, a role for the flow cascade. The data repository gives no key; these were worked out from the supporting information (corpus/multiplex/alaska/README.md says how, with the checks that confirm it). Holds names and numbers from the article and its supporting information, nothing of the networks."
+source = "Worked out by the Logos project from Baggio, J. A., BurnSilver, S. B., Arenas, A., Magdanz, J. S., Kofinas, G. P., and De Domenico, M. (2016). Multiplex social ecological network analysis reveals how social changes affect community robustness more than resource depletion. Proceedings of the National Academy of Sciences 113(48): 13708-13713. doi:10.1073/pnas.1604401113. and its supporting information (Figs. 15 to 17, Table 3, correlation figures), for the networks at github.com/manlius/Alaska. The `role` attribute is the project's own; the publications say nothing of it."
+format = "text, one layer per line: number name direction attribute=value ... ; lines starting # are comments"
+license = "The Logos project's own file under the repository's license (corpus/multiplex/alaska/README.md); the names and numbers are taken from the article, credited to the authors."
+sha256 = "3f5cc328cf190bf4d6805b8ee6e3567244f0e13b544d1b9aec339a6b42b8fa1b"
+
+[derived]
+by = "hand and test-checked reconstruction, see corpus/multiplex/alaska/README.md, 'How the layer keys were found'"
+rows = 36
+
+[[column]]
+name = "number"
+type = "integer"
+description = "Layer number, 1 to 36, as in the edge file."
+
+[[column]]
+name = "name"
+type = "string"
+description = "Layer name (species and relation, lower case, hyphenated)."
+
+[[column]]
+name = "direction"
+type = "string"
+description = "directed."
+
+[[column]]
+name = "label"
+type = "string"
+description = "The layer's label in the supporting information's Fig. 15, 16 or 17 chart."
+
+[[column]]
+name = "resource"
+type = "string"
+description = "The species; empty for the cash and equipment layers."
+
+[[column]]
+name = "category"
+type = "string"
+description = "terrestrial, marine or riverine."
+
+[[column]]
+name = "relation"
+type = "string"
+description = "The social relation, as the article's Fig. 3 and SI Table 3 group them."
+
+[[column]]
+name = "unit"
+type = "string"
+description = "pounds (food) or items (contributions)."
+
+[[column]]
+name = "role"
+type = "string"
+description = "produce, redistribute or support: the project's own addition for the flow cascade."
+
+[known_gaps_and_cautions]
+indigenous = "Names the species and sharing relations of the Wainwright households' subsistence economy, from the article; it holds no household data. Indigenous data: the three communities (Wainwright and Kaktovik, Inupiat; Venetie, Gwich'in Athabascan, as named in the example model's communities note) are Indigenous. No consent, permission or authority for Logos's use is recorded in this tree; the model's land acknowledgement and CARE citation are needed (indigenous = true)."
+gap = "Two layers are assigned from Fig. 3 and the correlation figures, not from labels (the bowhead crew-share layer counts as cooperative; the second layer of Wainwright and Venetie is beluga sharing); the README lists them."
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one."

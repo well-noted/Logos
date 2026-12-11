@@ -1,0 +1,14 @@
+*Node data
+ID name energy
+a "Alpha" 1.5
+b Beta INF
+*Node properties
+ID x y color shortlabel
+a 1 2 16711680 "A label"
+b 3 bad 255 B
+c 0 0 0 C
+*Tie data
+from to strength note
+a b 2.5 x
+b c bad y
+c a 1 ""

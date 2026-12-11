@@ -1,0 +1,11 @@
+[package]
+name = "logos-platform-fs"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "The file reads the engine makes: std::fs on a computer, a table of the files a web page carries in a page"
+
+# No dependencies: std only.
+[dependencies]

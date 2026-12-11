@@ -1,0 +1,23 @@
+GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+Corded Ware households, graves and patrilines
+
+Copyright 2026 Thomas Tuoti
+
+This model (its code, its Info tab, its notes, its pictures and its documentation) is free software: you
+can redistribute it and modify it under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+more details: https://www.gnu.org/licenses/gpl-3.0.html
+
+Data under their own terms
+
+The files in data/ carry their own terms, stated in each .dictionary.toml:
+
+- nr2026-*.csv: values read or digitized from Nørtoft and Rohrlach 2026, Journal of Neolithic Archaeology 28: 215–263 (CC BY 4.0), credited to it.
+- papac2021-y-summary.csv: counts stated in Papac et al. 2021, Science Advances 7: eabi6941 (CC BY-NC 4.0), restated with credit.
+- papac2021-y-lineages.csv: from the Nørtoft and Rohrlach Zenodo deposit (doi:10.5281/zenodo.23882268, CC BY 4.0); the data originate in Papac et al. 2021.
+- grave-good-types.csv: part of the model (GPL v3 or later).
+- qw-fixture-*.csv: a made-up test table (CC0 1.0).

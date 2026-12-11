@@ -1,0 +1,12 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: defense-power
+# file: eq-sociology.nls
+# reporter: defense-power
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+2 | 5 | 0.1 | 0.5 | 1.2 => 0x4004cccccccccccd
+0 | 0 | 0.1 | 0.5 | 0 => 0x3ff0000000000000
+3 | 1 | 0.5 | 0 | 2 => 0x4004000000000000
+2 | 5 | 0.1 | 0.5 | -0.1 => 0x3fff333333333333
+1.5 | 10 | 0 | 1 | 0.25 => 0x3ff4000000000000
+0.25 | 12 | 0.3 | 0.2 | 3.3 => 0x40047ae147ae147b

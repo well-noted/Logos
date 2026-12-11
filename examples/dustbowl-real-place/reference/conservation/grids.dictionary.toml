@@ -1,0 +1,10 @@
+title = "Grids of the soil-conservation reference run"
+description = "Every file under grids/: land-kind.asc (each patch's land use as the model's land-kind reporter gives it, 0 to 4) and tint-0.asc (the 3D view's topsoil tint at the first frame), 48 by 48 patches, from the conservation run in reference/conservation/recording.json."
+source = "Written by this project's recording of examples/dustbowl-real-place (variant conservation); no source data."
+format = "asc"
+made_by = "the model's recording"
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Model output on the Morton County window, whose inputs are classed public in their own dictionaries: land use and topsoil of simulated farms, no persons, households or sites (xllcorner 0, no coordinates)."

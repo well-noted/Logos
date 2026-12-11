@@ -1,0 +1,252 @@
+---
+title: Kitengo cha 2. Utengano wa Schelling
+for: student
+summary: Endesha modeli ya majirani ambao kila mmoja anataka wachache wa aina yake karibu naye, tafuta mpangilio ambapo mji huacha kutulia, kisha soma msimbo na ubadilishe kanuni moja.
+time: takriban saa 4
+needs: Kitengo cha 1 kinasaidia, lakini unaweza kuanzia hapa
+format: 1
+---
+
+Mji una aina mbili za kaya, za rangi ya machungwa na za buluu. Kila kaya huangalia patches nane zinazoizunguka, na inataka sehemu fulani ya kaya zilizopo hapo iwe ya aina yake. Ikiwa ina chini ya inavyotaka, **haijaridhika** (**unhappy**; inataka kuhama) na inahamia mahali pengine; vinginevyo inabaki.
+
+Hakuna mtu katika modeli anayetaka mji ugawanywe nusu mbili. Hamu yenyewe ni ndogo. Swali ni mji unaonekanaje baada ya wote waliotaka kuhama kuhama.
+
+Kitengo hiki kina sehemu mbili. Kwanza unafanya **jaribio**: unaendesha modeli, unabadilisha mpangilio, na unatafuta wakati mji unapobadilika. Kisha unasoma **msimbo** alioandika mtu mwingine, na unabadilisha kanuni moja ndani yake.
+
+**Utakachoweza kufanya baadaye**
+
+- Kuendesha modeli mara kadhaa kwa mpangilio mmoja, na kueleza kwa nini uendeshaji mmoja haitoshi.
+- Kupata kiwango cha mpito kwa kusogeza kitelezi wakati modeli inaendeshwa.
+- Kusoma modeli ambayo hukuiandika: kupata procedures zake na kueleza kila moja inafanya nini.
+- Kubadilisha kanuni, kuandika reporter, na kuacha maoni yanayosema ulibadilisha nini.
+
+# Tazama kwanza
+
+## Fungua modeli ya kuanzia
+open: starter neighbors
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos imehifadhi nakala yako binafsi ya modeli, inayoitwa **Neighbors**, kwenye folda yako ya Documents ndani ya *Learn ABM / Unit 2*, na kuifungua. Ikiwa folda yako ya Documents iko OneDrive, nakala pia iko OneDrive. Nakala ni yako; Logos haitafuta mabadiliko yako kamwe.
+
+Ukibofya mbali na kichupo ambacho hatua inaelekeza, kadi hujikunja na kuwa kichipu kidogo kinachosema *Imesimamishwa*. Bonyeza **Nirudishe** kwenye kichipu ili uendelee. **Esc** husitisha mwongozo wa hatua kwa hatua vivyo hivyo, na **Endelea** kwenye kichipu huuendeleza tena.
+
+Mraba mweusi ni mji. Kila patch ni kiwanja cha ardhi, na mraba ulio juu ya patch ni kaya. Patch isiyo na mraba ni kiwanja kisicho na mtu.
+
+## Soma kichupo cha Maelezo
+open: tab info
+point: tab.info
+focus: page.content
+
+Kila modeli ina kichupo cha **Maelezo**, chenye maelezo ya mwandishi mwenyewe kuhusu modeli. Soma hiki kwanza. Kinasema modeli ni nini, inafanyaje kazi, na vitelezi vyake viwili vinafanya nini.
+
+Unaposoma, tafuta mambo mawili: ni nini kinachofanya kaya **iridhike**, na kaya hufanya nini isiporidhika.
+
+## Iandae
+open: tab interface
+point: widget:setup
+check: ticks >= 0 | Mji umeandaliwa | Bonyeza setup.
+
+Rudi kwenye kichupo cha **Kiolesura** na ubonyeze **setup**. Mji unajaa kaya za machungwa na buluu, zilizochanganywa kwa nasibu.
+
+Tazama vifuatiliaji chini ya mwonekano. **percent-similar** ni sehemu ya majirani wote wa kaya ambao ni wa aina ya kaya yenyewe. **percent-unhappy** ni sehemu ya kaya zinazotaka kuhama.
+
+Mwanzoni, percent-similar iko karibu na 50. Aina mbili zikichanganywa kwa nasibu, takriban nusu ya majirani wa yeyote ni wa aina yake.
+
+# Jaribio
+
+## Uendeshaji mmoja kwa mpangilio uliowekwa
+open: tab interface
+point: widget:go
+also: widget:density, widget:similar-wanted
+check: widget:density = 80 | density ni 80 | density ni {value}; buruta kitelezi hadi 80.
+check: widget:similar-wanted = 30 | similar-wanted ni 30 | similar-wanted ni {value}; buruta kitelezi hadi 30.
+check: ticks > 0 | Uendeshaji umeanza | Bonyeza setup, kisha go.
+write: Endesha modeli mara tatu, ukibonyeza setup kabla ya kila uendeshaji. Andika percent-similar na ticks mwishoni mwa kila uendeshaji. Unaona nini?
+model: Kila uendeshaji huisha na percent-similar karibu asilimia 73, juu au chini kidogo kila mara (kwa uendeshaji 20 wastani ulikuwa 73.4, na hakuna uliokuwa chini ya 71 wala juu ya 76), baada ya takriban ticks 12 (kutoka 9 hadi 17). Mji huanza karibu 52 na kuishia karibu 73, kwa hiyo hamu inayohitaji jirani mmoja tu kati ya watatu awe wa aina yake huzalisha mji ambapo majirani watatu kati ya wanne ni wa aina moja. Uendeshaji hutofautiana kidogo kwa sababu kila mmoja huanza kutoka mji tofauti wa nasibu.
+
+Weka **density** iwe 80 na **similar-wanted** iwe 30. Kila kaya sasa inataka angalau asilimia 30 ya majirani wake wawe wa aina yake.
+
+1. Bonyeza **setup**, kisha **go**. Modeli husimama yenyewe wakati hakuna asiyeridhika.
+2. Andika percent-similar na kaunta ya ticks inaposimama.
+3. Fanya hivi mara tatu, ukibonyeza **setup** kabla ya kila uendeshaji.
+
+...
+
+Uendeshaji mmoja unakuambia kidogo kuhusu modeli inayotumia bahati. Kila setup huchora mji mpya wa nasibu, kwa hiyo uendeshaji miwili kwa mpangilio uleule huisha tofauti. Ndiyo maana unaendesha modeli mara tatu, na ndiyo maana Kitengo cha 4 kinauliza uendeshaji wangapi unatosha.
+
+## Hamu ya juu zaidi
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:similar-wanted = 50 | similar-wanted ni 50 | similar-wanted ni {value}; buruta kitelezi hadi 50.
+check: widget:percent-similar > 80 | percent-similar imepita 80 | Bonyeza setup, kisha go, na usubiri modeli isimame. percent-similar sasa ni {value}.
+write: Kwa 50, percent-similar ilifikia kiasi gani, na mji ulihitaji ticks ngapi kutulia? Linganisha na matokeo yako kwa 30.
+model: Kwa 50 mji huishia karibu asilimia 88 ya majirani wa aina moja (kutoka 87 hadi 90 kwa uendeshaji 20) na unahitaji takriban ticks 17, ikilinganishwa na asilimia 73 na takriban ticks 12 kwa 30. Hamu ya juu hutoa majirani wengi zaidi wa aina moja na huchukua muda mrefu kutulia, kwa sababu kaya nyingi zaidi hazijaridhika kila hatua, na kuhamisha kaya moja kunaweza kuwafanya majirani wake wapya wasiridhike.
+
+Weka **similar-wanted** iwe 50 na uendeshe modeli tena. Kaya sasa zinataka nusu ya majirani wawe kama zenyewe. Bonyeza **setup** kwanza, kisha **go**.
+
+## Telezesha wakati inaendeshwa
+open: tab interface
+point: widget:similar-wanted
+also: widget:percent-unhappy, widget:go
+check: widget:similar-wanted >= 76 | similar-wanted ni 76 au zaidi | similar-wanted ni {value}; ipandishe hadi 76 au zaidi.
+check: widget:percent-unhappy > 20 | Sehemu kubwa ya kaya hazijaridhika | percent-unhappy ni {value}. Pandisha similar-wanted na ubonyeze go tena; ikiwa modeli imesimama, go inaianzisha.
+
+Unaweza kubadilisha kitelezi wakati modeli inaendeshwa, na tick inayofuata hutumia thamani mpya. Tumia hili kupata mahali mji unapobadilika.
+
+1. Weka **similar-wanted** iwe 60. Bonyeza **setup**, kisha **go**, na usubiri mji utulie. **go** hujizima yenyewe mji unapotulia.
+2. Pandisha kitelezi kidogo kidogo (hadi 65, 70, 72), na ubonyeze **go** tena baada ya kila mabadiliko. Kila mara, **go** hukagua mji tena kwa namba mpya, na huendesha tena ikiwa kuna asiyeridhika.
+3. Endelea hadi 76 na zaidi. Tazama **percent-unhappy** na ticks. Mji ambao haujatulia kufikia tick 500 husimama hapo, na hiyo ni ishara kwamba hautatulia kamwe.
+
+...
+
+Hadi karibu 70, mji hutulia kila unapopandisha kitelezi, ingawa huchukua muda mrefu zaidi kila mara. Karibu 75 huchukua muda mrefu sana. Kuanzia 76, **percent-unhappy** hubaki juu na mji hautulii: modeli huendesha hadi tick 500 na kusimama hapo huku kaya nyingi bado hazijaridhika.
+
+## Unabadilika wapi?
+open: tab interface
+point: widget:percent-unhappy
+write: Kwa thamani gani ya similar-wanted mji uliacha kutulia? Eleza kwa kutumia majirani: kaya ina wengi zaidi wanane.
+model: Kati ya 75 na 76. Kwa 75, kaya yenye majirani wanane inahitaji sita wawe wa aina yake (asilimia 75 ya nane ni sita), na mji hutulia, ingawa polepole (takriban ticks 170 kwa wastani kwa uendeshaji 10 kwa density 80, ikilinganishwa na 12 kwa 30). Kwa 76 au zaidi, kaya yenye majirani wanane inahitaji saba wawe wa aina yake, na kiwanja huru kilichochaguliwa kwa nasibu karibu hakina kamwe majirani saba wa aina hiyo, kwa hiyo kaya huendelea kuhama na mji haututulii kamwe (huendelea hadi kikomo cha tick 500). Takriban asilimia 88 hubaki hazijaridhika (kwa density 80, kwa uendeshaji 10).
+
+Kiwango cha mpito ni idadi ya majirani, si asilimia. Kaya ina majirani wanane zaidi, kwa hiyo hamu yake huhesabu majirani kamili: asilimia 75 ya nane ni sita, na asilimia 76 inahitaji saba. Hakuna kinachobadilika katika modeli kwa 75.5, lakini mji hubadilika.
+
+...
+
+Mifumo mingi halisi hubadilika hivi. Kidogo zaidi cha kitu ambacho hadi sasa kimeleta tofauti ndogo ghafla huleta tofauti kubwa, kwa sababu kanuni inayohesabu vitu vizima huvuka mstari.
+
+# Soma msimbo
+
+## Tafuta kaya isiyoridhika hufanya nini
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Kichupo cha Msimbo kimefunguliwa | Fungua kichupo cha Msimbo.
+write: Kwa maneno yako mwenyewe, kaya isiyoridhika hufanya nini katika relocate?
+model: Huchagua patch moja huru kwa nasibu kutoka mji mzima na kuhamia hapo. Haiangalii majirani wangekuwa nani, kwa hiyo kaya inaweza kuhama kutoka mahali isipopenda hadi mahali inapopenda hata kidogo zaidi, kisha ikahama tena.
+
+Fungua kichupo cha **Msimbo** na utafute procedures tatu: **go**, **update-households**, na **relocate**. Soma **go** kwanza. Ni saa ya modeli, na huita nyingine mbili.
+
+Kisha soma **relocate**, kanuni ya kaya isiyoridhika. Hii ndiyo procedure utakayobadilisha.
+
+## Panga mabadiliko
+open: tab code
+point: tab.code
+focus: page.content
+write: Kaya huhama bila kuangalia zinakokwenda. Tuseme zingehamia tu kwenye patch huru ambapo zingeridhika. Nini kitokee wakati hakuna patch kama hiyo? Nini kinaweza kwenda vibaya?
+model: Kaya isiyoridhika isiyopata patch ambapo ingeridhika inapaswa kubaki ilipo. Kinachoweza kwenda vibaya: ikiwa hamu ni ya juu, huenda hakuna patch ya kuridhisha kwa yeyote, na hapo hakuna anayehama na hakuna aliyeridhika, kwa hiyo modeli huendelea hadi kikomo cha tick 500. Kuangalia kila patch huru pia huchukua muda, kwa hiyo ni nafuu kuangalia chache zilizochaguliwa kwa nasibu.
+
+Panga mabadiliko kabla ya kuyaandika. Fikiria mambo matatu:
+
+- kaya inahitaji kujua nini kuhusu patch huru kabla ya kuhamia huko;
+- inafanya nini jibu likiwa hapana kila mahali;
+- inapaswa kuangalia patches ngapi.
+
+# Zoezi
+
+## Viwango viwili
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:density = 80 | density ni 80 | density ni {value}; buruta kitelezi hadi 80.
+write: Endesha modeli ya awali kwa similar-wanted 30 na 60, na utazame mwonekano. Eleza maumbo yanayotengenezwa na rangi hizo mbili na kingo zake zinavyoonekana.
+model: Kwa 30 rangi huunda mabaka yenye kingo zisizo laini, na mchanganyiko mwingi kwenye mipaka: asilimia 73 ya majirani ni wa aina moja. Kwa 60 rangi huunda vitalu vikubwa imara vyenye kingo laini na kaya chache sana upande usio sahihi wa mpaka: asilimia 97 ya majirani ni wa aina moja. Hamu iliyo mara mbili juu hutoa vitalu vikubwa zaidi sana, si makundi zaidi kidogo tu.
+
+Kabla ya kubadilisha msimbo, tazama msimbo wa sasa unazalisha nini. Endesha modeli kwa **similar-wanted** 30 na 60, na **density** ikiwa 80. Kila mara, tazama picha katika mwonekano pamoja na vifuatiliaji.
+
+## Andika mabadiliko
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to-report happy-at? | Umeandika reporter inayosema kama patch ingefanya kaya iridhike | Katika kichupo cha Msimbo, andika procedure ya to-report iitwayo happy-at?.
+check: code has up-to-n-of | relocate huangalia patches chache huru | Katika relocate, chagua patches chache huru kwa up-to-n-of, badala ya one-of ya mji mzima.
+check: changed >= 2 | Mabadiliko mawili yametiwa alama | Weka maoni yanayoanza na CHANGED juu ya kila procedure mbili unazoandika au kubadilisha. Umetia alama {value}.
+
+Sasa badilisha kanuni: kaya isiyoridhika huhamia tu kwenye patch huru ambapo ingeridhika, na hubaki ilipo isipopata yoyote.
+
+Unahitaji vitu viwili:
+
+1. **Reporter** (procedure inayokokotoa na kurudisha thamani) inayojibu "je, ningeridhika kwenye patch hii?".
+2. **relocate** mpya inayoitumia.
+
+Andika zote mbili, na uweke maoni juu ya kila moja yanayoanza na neno CHANGED. Ukimaliza, bonyeza **Tumia** kwenye kona ya juu kushoto ya kihariri. Hatua inayofuata inajaribu msimbo wako.
+
+...
+
+Ukikwama, hii ni njia moja ya kufanya. Jaribu kuandika mwenyewe kwanza, kisha tumia hii kulinganisha. Reporter huhesabu kaya zilizo kwenye patches zinazozunguka patch huru, na inakuacha wewe nje, kwa sababu ungehama kutoka patch yako ya zamani:
+
+```
+; CHANGED: would I be happy on this patch? My own patch doesn't count: I would have left it.
+to-report happy-at? [ spot ]
+  let me self
+  let near (turtles-on [ neighbors ] of spot) with [ self != me ]
+  let same count near with [ color = [ color ] of me ]
+  report same >= similar-wanted * count near / 100
+end
+```
+
+**relocate** mpya huchagua hadi patches 30 huru kwa nasibu, huweka zile ambapo ungeridhika, na kuhamia mojawapo ikiwa zipo:
+
+```
+; CHANGED: an unhappy household only moves where it would be happy.
+to relocate
+  let free-spots up-to-n-of 30 patches with [ not any? turtles-here ]
+  let good-spots filter [ spot -> happy-at? spot ] sort free-spots
+  if not empty? good-spots [
+    move-to one-of good-spots
+  ]
+end
+```
+
+Badilisha **relocate** ya zamani na mpya, ongeza reporter, na ubonyeze **Tumia**. Tumia haifanyi kazi wakati modeli inaendeshwa; ikiwa inaendeshwa, bonyeza **go** kwanza kuisitisha.
+
+## Je, inaendeshwa?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: applied = yes | Msimbo wako umetumika | Bonyeza Tumia kwenye kona ya juu kushoto ya kichupo cha Msimbo, kisha urudi hapa.
+check: widget:similar-wanted = 30 | similar-wanted ni 30 | similar-wanted ni {value}; bofya kitelezi na ubonyeze vitufe vya mshale ukisogeze hadi 30.
+check: widget:percent-unhappy <= 1 | Mji umetulia | Bonyeza setup, kisha go, na usubiri modeli isimame. percent-unhappy sasa ni {value}.
+
+Jaribu kanuni mpya.
+
+1. Weka **similar-wanted** iwe 30.
+2. Bonyeza **setup** (kitufe kilicho kwenye Kiolesura cha modeli, si menyu ya juu).
+3. Bonyeza **go**.
+
+Mji unapaswa kutulia, na **percent-unhappy** inapaswa kufika 0.
+
+Ikiwa kichupo cha Msimbo kinaonyesha tatizo baada ya Tumia, soma ujumbe: unatoa mstari. Makosa ya kawaida ni mabano yaliyokosekana, au nafasi iliyokosekana ndani yake. NetLogo inataka `[ spot -> ... ]` kwa nafasi.
+
+## Linganisha modeli mbili
+open: tab interface
+point: widget:similar-wanted
+write: Linganisha kanuni mpya na ya zamani: kiwango cha mpito kiko wapi, mji unaonekanaje, unachukua muda gani kutulia, na kubadilisha density kunafanya nini. Eleza kila tofauti inakuambia nini kuhusu jinsi kaya zinavyohama.
+model: Kwa kanuni mpya mji hutulia kwa kasi zaidi ya mara mbili kwa hamu ya wastani (takriban ticks 7 kwa 50 na density 80, ikilinganishwa na takriban 17), na mifumo inafanana sana: takriban asilimia 87 ya majirani wa aina moja, ikilinganishwa na 88. Kiwango cha mpito kinashuka: kwa 70, baadhi ya miji bado haijatulia kwenye tick 300, na kaya chache hazijaridhika, kwa sababu kaya isiyoridhika hubaki ilipo kila isipopata patch ya kuridhisha kati ya 30 inazoangalia, kisha hakuna anayehama. Kwa hiyo kuangalia kabla ya kuhama hufanya mji utulie haraka, na pia unaweza kuukwamisha. Density ina athari ndogo kwa mifumo (asilimia 88 hadi 90 kutoka density 50 hadi 90 katika modeli ya zamani), lakini hupunguza kasi ya kutulia kidogo (takriban ticks 14 kwa density 50, hadi 20 kwa density 90): kaya nyingi zaidi humaanisha majirani wengi zaidi wa kukosea. Kanuni ya zamani ni ya kupoteza muda lakini haiwezi kukwama, kwa kuwa hatua ya nasibu inaweza kubadilisha kitu daima.
+
+Endesha modeli mpya kwa thamani kadhaa za **similar-wanted** (30, 50, 70) na kwa density mbili (60 na 90), na ulinganishe matokeo na ulichoona awali. Weka jedwali dogo la ulichopata: safu moja kwa kila mpangilio, ikiwa na percent-similar na ticks zilizochukua.
+
+# Finish
+
+Umesoma modeli ya mtu mwingine, umeijaribu, na umebadilisha kanuni yake moja. Nakala yako ya modeli iko kwenye folda yako ya Documents, ndani ya *Learn ABM / Unit 2*; ikiwa Documents iko OneDrive, nakala iko OneDrive.
+
+Beba mambo mawili mbele. Kwanza, kiwango cha mpito kinaweza kutokana na kanuni inayohesabu vitu vizima. Pili, kanuni inayoonekana ya busara (hama tu mahali utakaporidhika) inaweza kuacha mfumo umekwama kwa namna ambayo kanuni ya kizembe haikuwahi kufanya.
+
+question: Kwa nini mji huacha kutulia kati ya similar-wanted 75 na 76, wakati hakuna kitu kinachoonekana kubadilika katika kanuni?
+answer: Kaya ina majirani wanane zaidi, kwa hiyo hamu yake huhesabu majirani kamili, na asilimia 76 ya nane ni zaidi ya sita, kwa hiyo inahitaji saba.
+wrong: Modeli ina hitilafu inayojitokeza juu ya 75.
+wrong: Kwa 76, kaya zinakuwa na uwezekano mkubwa wa kuhama kwa nasibu.
+why: Asilimia 75 ya majirani wanane ni sita kamili; chochote juu ya hapo kinahitaji saba. Kanuni haikubadilika kwa 75.5; idadi ya majirani wa aina moja ambao kaya lazima iwe nao ndiyo ilibadilika.
+
+question: Uliendesha modeli mara tatu kwa mpangilio uleule na ukapata matokeo matatu yanayotofautiana kidogo. Hii inakuambia nini?
+answer: Modeli hutumia bahati, kwa hiyo kila uendeshaji huanza kutoka mji tofauti wa nasibu; uendeshaji mmoja haitoshi kusema mpangilio unafanya nini.
+wrong: Mojawapo ya uendeshaji huo mitatu lazima iwe na kosa.
+wrong: Vitelezi havidhibiti modeli kwa usahihi.
+why: Kila setup huweka kaya kwa nasibu. Tofauti ni ndogo hapa kwa sababu mji ni mkubwa, lakini ndizo sababu unaendesha modeli mara kadhaa.
+
+question: Kaya inayohama tu mahali ambapo ingeridhika hubaki ilipo isipopata mahali kama hapo. Hili linaweza kusababisha nini ambacho kanuni ya zamani haikuwahi kusababisha?
+answer: Mji ambapo hakuna anayehama lakini baadhi ya kaya bado hazijaridhika.
+wrong: Kaya zinazohama milele kati ya patches mbili zilezile.
+wrong: Kaya zinazotoweka kwenye gridi.
+why: Chini ya kanuni ya zamani kaya isiyoridhika daima huhamia mahali fulani, jambo linaloweza kubadilisha wanachoona majirani wake wapya. Chini ya kanuni mpya inaweza kukosa pa kwenda na kubaki, na ikiwa hilo ni kweli kwa kila kaya isiyoridhika, hakuna kinachobadilika tena.

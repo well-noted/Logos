@@ -101,7 +101,7 @@ class WorkspaceTest {
         }
     }
 
-    /** Phase 0 criterion A12 in small: reading values every step must not change the run. */
+    /** Reading values every step must not change the run. */
     @Test
     void observingDoesNotChangeTheRun() throws Exception {
         String[] finals = {"year", "count households", "sum [age] of households",
@@ -202,6 +202,26 @@ class WorkspaceTest {
             List<Map<String, Object>> errors = (List<Map<String, Object>>) r.get("errors");
             assertEquals(1, errors.size());
             assertTrue(r.get("workspace") instanceof Long);
+        }
+    }
+
+    /** NaN comes from extensions (gis:apply-raster outside the raster); it must not hang observe. */
+    @Test
+    void nanInObservedListsIsReportedAsDisplayText() throws Exception {
+        try (TestClient c = new TestClient()) {
+            long ws = openString(c, "extensions [gis] patches-own [elev]");
+            command(c, ws, "gis:set-world-envelope [-16 16 -16 16] "
+                    + "gis:apply-raster (gis:create-raster 2 2 (list -16 0 -16 0)) elev");
+            List<Map<String, Object>> v = observe(c, ws, "[elev] of patch 0 0",
+                    "[elev] of patch -5 -5", "(list 1 ([elev] of patch 0 0) 2)",
+                    "count patches with [ is-number? elev ]");
+            assertEquals(Map.of("display", "NaN"), ok(v.get(0)));
+            assertEquals(0.0, ok(v.get(1)));
+            assertEquals(List.of(1.0, Map.of("display", "NaN"), 2.0), ok(v.get(2)));
+            assertEquals(121.0, ok(v.get(3)));
+            List<?> all = (List<?>) ok(observe(c, ws, "[elev] of patches").get(0));
+            assertEquals(121, all.size());
+            assertTrue(all.contains(Map.of("display", "NaN")));
         }
     }
 

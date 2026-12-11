@@ -1,0 +1,33 @@
+description = "The 27 curves of Fig. 3 of Baggio et al. (2016) as numbers: the vertices of each curve read from the figure's own vector drawing in the article's PDF (exact coordinates of the drawing), as fraction removed and relative interconnectedness, to four decimals. One 'curve community unit targeting' line starts each curve, then one 'fraction value' pair per line."
+source = "Baggio, J. A., BurnSilver, S. B., Arenas, A., Magdanz, J. S., Kofinas, G. P., and De Domenico, M. (2016). Multiplex social ecological network analysis reveals how social changes affect community robustness more than resource depletion. Proceedings of the National Academy of Sciences 113(48): 13708-13713. doi:10.1073/pnas.1604401113. Fig. 3."
+format = "text, curve header lines then two-number lines; lines starting # are comments"
+license = "Numbers read from a copyrighted article and used as data with credit (the authors' published results); the article itself does not ship. No license text stated for the figure."
+sha256 = "d3ce1dd8f7780a75dcb56a345e7a2ffe01dfe7e289246805f1aa325a5ae7de3f"
+
+[derived]
+by = "read from the vector drawing in the article's PDF; see corpus/multiplex/alaska/README.md"
+rows = 27
+
+[[column]]
+name = "fraction"
+type = "number"
+unit = "fraction of units removed"
+description = "x axis of the figure, 0 to 1, four decimals."
+
+[[column]]
+name = "value"
+type = "number"
+unit = "relative interconnectedness (0 to 1)"
+description = "y axis of the figure, four decimals."
+
+[known_gaps_and_cautions]
+precision = "Four decimals, exact vertices of the drawing; the random curves are the mean of 100 realizations."
+indigenous = "Results about the Wainwright, Kaktovik and Venetie networks; no household rows. Indigenous data: the three communities (Wainwright and Kaktovik, Inupiat; Venetie, Gwich'in Athabascan, as named in the example model's communities note) are Indigenous. No consent, permission or authority for Logos's use is recorded in this tree; the model's land acknowledgement and CARE citation are needed (indigenous = true)."
+gap = "The article's PDF page and Crossref-level rights for the figure were not re-read in this task."
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one."

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[__includes [ "../../../landscape/nls/wind-erosion.nls" ]
+
+; The check world of tools/landscape/wind_nls_check.py: 12 patches across and 9 down, 60 m
+; each, with soil, cover and shelter by formula of the column c (from the west) and the row r
+; (from the north). crates/logos-landscape/tests/wind_nls.rs builds the same.
+
+patches-own [ c r sand silt clay om cover shelter crr fine avail inside? qmax s loss deposit dust ]
+
+to run-check
+  clear-all
+  let rose [ 0.2 0 0.3 0.1 0 0 0.4 0 ]
+  let bins landscape-wind-bins 6 2
+  let days 10
+  let wetness landscape-wind-soil-wetness 0.00162 6 2 12 (18 * days) days
+  ask patches [
+    set c pxcor - min-pxcor
+    set r max-pycor - pycor
+    set sand 30 + 5 * (c mod 7) + 2 * (r mod 3)
+    set silt 20 + (r mod 5)
+    set clay 3 + ((c + r) mod 9)
+    set om 0.5 + 0.25 * (c mod 4)
+    set cover 0.06 * ((c * 3 + r * 5) mod 10)
+    set shelter 0.05 * (r mod 4)
+    set crr 0.5 * (c mod 2)
+    set fine 0.1 + 0.05 * (r mod 3)
+    set avail ifelse-value (c + r) mod 5 = 0 [ 1e300 ] [ 0.02 * (1 + c) ]
+    set inside? not (c = 5 and r = 4)
+  ]
+  let account n-values 6 [ 0 ]
+  foreach range 8 [ k ->
+    let share item k rose
+    if share > 0 [
+      let from-heading k * 45
+      ; Ridges 4 cm high and 40 cm apart run north to south: each wind takes its own angle.
+      let apart from-heading mod 180
+      let between ifelse-value apart > 90 [ 180 - apart ] [ apart ]
+      ask patches [
+        ifelse inside? [
+          let x landscape-wind-product (9 * (1 - shelter)) bins 0.002 5 days 1.225 wetness 0 (landscape-wind-erodible-fraction sand silt clay om 0) (landscape-wind-crust-factor clay om) (landscape-wind-roughness-factor 4 40 (90 - between) crr) (landscape-wind-crop-factor 0 0 cover)
+          set qmax landscape-wind-qmax x
+          set s landscape-wind-s x
+        ] [
+          set qmax -1
+          set s -1
+        ]
+      ]
+      let part landscape-wind-sweep from-heading share 60 150 [ -> qmax ] [ -> s ] [ -> fine ] [ -> avail ] [ [ taken blown ] -> set loss loss + taken set dust dust + blown set avail avail - taken ] [ [ laid ] -> set deposit deposit + laid set avail avail + laid ]
+      set account (map + account part)
+    ]
+  ]
+  let name "wind-nls-recorded.csv"
+  if file-exists? name [ file-delete name ]
+  file-open name
+  file-print "what,number,loss,deposit,dust"
+  foreach sort-on [ landscape-wind-patch-number ] patches [ p ->
+    ask p [ file-print (word "patch," landscape-wind-patch-number "," loss "," deposit "," dust) ]
+  ]
+  file-print "what,entered,eroded,suspended,deposited,left,capped"
+  file-print (word "account," item 0 account "," item 1 account "," item 2 account "," item 3 account "," item 4 account "," item 5 account)
+  ; The helpers by themselves.
+  file-print "what,values"
+  file-print (word "bins," reduce [ [ a b ] -> (word a "," b) ] bins)
+  file-print (word "rose," reduce [ [ a b ] -> (word a "," b) ] landscape-wind-rose-from [ 10 200 200 355 90.5 ])
+  file-print (word "gamma," landscape-wind-gamma 2.5 "," landscape-wind-gamma 0.5)
+  file-print (word "barrier," landscape-wind-barrier-wind 50 10 "," landscape-wind-shelter-cut 5 0.5 20 "," landscape-wind-climatic-factor 6 40)
+  file-close
+  reset-ticks
+end
+]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="0" height="280" showTickCounter="true" patchSize="30.0" fontSize="10" wrappingAllowedY="false" width="370" tickCounterLabel="ticks" maxPycor="8" updateMode="1" maxPxcor="11" minPxcor="0"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="120">run-check</button>
+  </widgets>
+  <info><![CDATA[The check world of tools/landscape/wind_nls_check.py: the plain-NetLogo wind step (landscape/nls/wind-erosion.nls) on a world built by formula, recorded for the crate's test.]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point><point x="40" y="250"></point><point x="150" y="205"></point><point x="260" y="250"></point>
+      </polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <experiments>
+    <experiment name="record" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1">
+      <setup>run-check</setup>
+      <go>tick</go>
+      <metrics>
+        <metric>count patches</metric>
+      </metrics>
+    </experiment>
+  </experiments>
+</model>

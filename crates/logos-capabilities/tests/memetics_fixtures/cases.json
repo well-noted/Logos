@@ -1,0 +1,986 @@
+{
+ "cases": [
+  {
+   "name": "uniform-tape",
+   "command": "random-seed 42 set res n-values 6 [ random-float 1 ]",
+   "expect": [
+    "0.3745401173314896",
+    "0.9507143077766118",
+    "0.7319939401699751",
+    "0.5986584811933362",
+    "0.15601863631356883",
+    "0.1559945210810738"
+   ],
+   "next": "0.0580836155898703"
+  },
+  {
+   "name": "normal-tape",
+   "command": "random-seed 42 set res n-values 7 [ random-normal 0 1 ]",
+   "expect": [
+    "-0.13826429850136587",
+    "0.496714138924532",
+    "1.5230298737076067",
+    "0.6476885303210084",
+    "-0.23413693760274681",
+    "-0.2341533520579529",
+    "0.7674346720942988"
+   ],
+   "next": "0.020584494716101465"
+  },
+  {
+   "name": "pick-index",
+   "command": "random-seed 8 set res n-values 12 [ meme-pick-index 7 ]",
+   "expect": [
+    "6.0",
+    "6.0",
+    "6.0",
+    "3.0",
+    "1.0",
+    "0.0",
+    "3.0",
+    "2.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "3.0"
+   ],
+   "next": "0.7608955711525286"
+  },
+  {
+   "name": "wf-step",
+   "command": "random-seed 3 set res meme-wf-step (n-values 15 [ i -> i ]) 0.2 15",
+   "expect": [
+    [
+     "10.0",
+     "7.0",
+     "13.0",
+     "15.0",
+     "0.0",
+     "0.0",
+     "9.0",
+     "10.0",
+     "0.0",
+     "3.0",
+     "4.0",
+     "6.0",
+     "16.0",
+     "11.0",
+     "3.0"
+    ],
+    "17.0"
+   ],
+   "next": "0.38797126290830997"
+  },
+  {
+   "name": "wf-40-generations",
+   "command": "random-seed 5 let w (list (n-values 20 [ i -> i mod 3 ]) 3) repeat 40 [ set w meme-wf-step (item 0 w) 0.05 (item 1 w) ] set res w",
+   "expect": [
+    [
+     "25.0",
+     "5.0",
+     "33.0",
+     "25.0",
+     "36.0",
+     "25.0",
+     "25.0",
+     "33.0",
+     "17.0",
+     "35.0",
+     "36.0",
+     "25.0",
+     "25.0",
+     "25.0",
+     "35.0",
+     "25.0",
+     "36.0",
+     "25.0",
+     "36.0",
+     "33.0"
+    ],
+    "37.0"
+   ],
+   "next": "0.5234460022205905"
+  },
+  {
+   "name": "moran-200-steps",
+   "command": "random-seed 6 let w (list (n-values 10 [ i -> i ]) 10) repeat 200 [ set w meme-moran-step (item 0 w) 0.03 (item 1 w) ] set res w",
+   "expect": [
+    [
+     "11.0",
+     "11.0",
+     "11.0",
+     "15.0",
+     "15.0",
+     "15.0",
+     "15.0",
+     "11.0",
+     "11.0",
+     "15.0"
+    ],
+    "16.0"
+   ],
+   "next": "0.5051928670180604"
+  },
+  {
+   "name": "copy-error",
+   "command": "random-seed 9 set res n-values 5 [ i -> meme-copy-error (i + 1) 0.1 0.05 ]",
+   "expect": [
+    "0.9565683996008284",
+    "2.000221710447947",
+    "2.9967793052978298",
+    "3.6651801167610354",
+    "4.831602623609572"
+   ],
+   "next": "0.41850817408452656"
+  },
+  {
+   "name": "wf-values-5-generations",
+   "command": "random-seed 2 set res n-values 10 [ i -> i * 0.5 ] repeat 5 [ set res meme-wf-step-values res 0.2 0.01 ]",
+   "expect": [
+    "2.6661184382279735",
+    "2.5064948400884473",
+    "2.7984926095163933",
+    "1.0180847562311088",
+    "2.35962116952525",
+    "1.1918027065797177",
+    "3.1878146633658844",
+    "2.8696671138966376",
+    "1.703841627487201",
+    "2.6935299157629418"
+   ],
+   "next": "0.2637785359493753"
+  },
+  {
+   "name": "bias-choose-unbiased",
+   "command": "random-seed 11 set res n-values 24 [ meme-bias-choose \"unbiased\" [1 2 3 3 2] [0.5 2 1 2 0.1] 0.7 ]",
+   "expect": [
+    "1.0",
+    "1.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "1.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "3.0",
+    "1.0",
+    "2.0",
+    "2.0",
+    "1.0",
+    "3.0",
+    "1.0",
+    "1.0",
+    "2.0",
+    "1.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0"
+   ],
+   "next": "0.1116612384319936"
+  },
+  {
+   "name": "bias-choose-conformist",
+   "command": "random-seed 11 set res n-values 24 [ meme-bias-choose \"conformist\" [1 2 3 3 2] [0.5 2 1 2 0.1] 0.7 ]",
+   "expect": [
+    "2.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "1.0",
+    "2.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "3.0",
+    "2.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "2.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "2.0"
+   ],
+   "next": "0.7926213811284422"
+  },
+  {
+   "name": "bias-choose-anti-conformist",
+   "command": "random-seed 11 set res n-values 24 [ meme-bias-choose \"anti-conformist\" [1 2 3 3 2] [0.5 2 1 2 0.1] 0.7 ]",
+   "expect": [
+    "1.0",
+    "1.0",
+    "1.0",
+    "3.0",
+    "1.0",
+    "1.0",
+    "1.0",
+    "2.0",
+    "1.0",
+    "2.0",
+    "1.0",
+    "1.0",
+    "1.0",
+    "1.0",
+    "1.0",
+    "1.0",
+    "2.0",
+    "1.0",
+    "1.0",
+    "1.0",
+    "1.0",
+    "3.0",
+    "1.0",
+    "1.0"
+   ],
+   "next": "0.401676485259565"
+  },
+  {
+   "name": "bias-choose-prestige",
+   "command": "random-seed 11 set res n-values 24 [ meme-bias-choose \"prestige\" [1 2 3 3 2] [0.5 2 1 2 0.1] 0.7 ]",
+   "expect": [
+    "2.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "1.0",
+    "2.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "3.0",
+    "2.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "2.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "2.0"
+   ],
+   "next": "0.7926213811284422"
+  },
+  {
+   "name": "bias-choose-content",
+   "command": "random-seed 11 set res n-values 24 [ meme-bias-choose \"content\" [1 2 3 3 2] [0.5 2 1 2 0.1] 0.7 ]",
+   "expect": [
+    "1.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "2.0",
+    "1.0",
+    "2.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "1.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "3.0",
+    "2.0",
+    "3.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "2.0"
+   ],
+   "next": "0.7926213811284422"
+  },
+  {
+   "name": "bias-step-unbiased",
+   "command": "random-seed 12 let w (list (n-values 30 [ i -> i mod 5 ]) 5) repeat 3 [ set w meme-bias-step \"unbiased\" (item 0 w) (n-values 30 [ i -> (i mod 5) + 1 ]) 5 0.8 0.02 (item 1 w) ] set res w",
+   "expect": [
+    [
+     "1.0",
+     "1.0",
+     "1.0",
+     "1.0",
+     "1.0",
+     "2.0",
+     "4.0",
+     "1.0",
+     "2.0",
+     "1.0",
+     "7.0",
+     "2.0",
+     "1.0",
+     "1.0",
+     "4.0",
+     "0.0",
+     "4.0",
+     "6.0",
+     "6.0",
+     "4.0",
+     "7.0",
+     "1.0",
+     "1.0",
+     "1.0",
+     "1.0",
+     "4.0",
+     "5.0",
+     "3.0",
+     "4.0",
+     "1.0"
+    ],
+    "8.0"
+   ],
+   "next": "0.9633881612026945"
+  },
+  {
+   "name": "bias-step-conformist",
+   "command": "random-seed 12 let w (list (n-values 30 [ i -> i mod 5 ]) 5) repeat 3 [ set w meme-bias-step \"conformist\" (item 0 w) (n-values 30 [ i -> (i mod 5) + 1 ]) 5 0.8 0.02 (item 1 w) ] set res w",
+   "expect": [
+    [
+     "1.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "2.0",
+     "3.0",
+     "4.0",
+     "3.0",
+     "2.0",
+     "3.0",
+     "3.0",
+     "3.0",
+     "4.0",
+     "2.0",
+     "0.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "1.0",
+     "2.0",
+     "0.0",
+     "2.0",
+     "3.0",
+     "6.0",
+     "4.0"
+    ],
+    "7.0"
+   ],
+   "next": "0.1094604671670828"
+  },
+  {
+   "name": "bias-step-anti-conformist",
+   "command": "random-seed 12 let w (list (n-values 30 [ i -> i mod 5 ]) 5) repeat 3 [ set w meme-bias-step \"anti-conformist\" (item 0 w) (n-values 30 [ i -> (i mod 5) + 1 ]) 5 0.8 0.02 (item 1 w) ] set res w",
+   "expect": [
+    [
+     "3.0",
+     "2.0",
+     "2.0",
+     "7.0",
+     "0.0",
+     "8.0",
+     "4.0",
+     "7.0",
+     "4.0",
+     "2.0",
+     "4.0",
+     "3.0",
+     "3.0",
+     "0.0",
+     "7.0",
+     "0.0",
+     "6.0",
+     "4.0",
+     "5.0",
+     "4.0",
+     "3.0",
+     "3.0",
+     "6.0",
+     "0.0",
+     "2.0",
+     "0.0",
+     "4.0",
+     "7.0",
+     "0.0",
+     "3.0"
+    ],
+    "9.0"
+   ],
+   "next": "0.8486669646251214"
+  },
+  {
+   "name": "bias-step-prestige",
+   "command": "random-seed 12 let w (list (n-values 30 [ i -> i mod 5 ]) 5) repeat 3 [ set w meme-bias-step \"prestige\" (item 0 w) (n-values 30 [ i -> (i mod 5) + 1 ]) 5 0.8 0.02 (item 1 w) ] set res w",
+   "expect": [
+    [
+     "0.0",
+     "4.0",
+     "4.0",
+     "0.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "3.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "3.0",
+     "3.0",
+     "3.0",
+     "3.0",
+     "0.0",
+     "4.0",
+     "2.0",
+     "0.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "2.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "4.0",
+     "0.0"
+    ],
+    "5.0"
+   ],
+   "next": "0.9954513463829969"
+  },
+  {
+   "name": "bias-step-content",
+   "command": "random-seed 12 let w (list (n-values 30 [ i -> i mod 5 ]) 5) repeat 3 [ set w meme-bias-step \"content\" (item 0 w) (n-values 30 [ i -> (i mod 5) + 1 ]) 5 0.8 0.02 (item 1 w) ] set res w",
+   "expect": [
+    [
+     "2.0",
+     "4.0",
+     "2.0",
+     "0.0",
+     "4.0",
+     "2.0",
+     "3.0",
+     "6.0",
+     "4.0",
+     "3.0",
+     "0.0",
+     "3.0",
+     "3.0",
+     "3.0",
+     "3.0",
+     "4.0",
+     "2.0",
+     "3.0",
+     "4.0",
+     "3.0",
+     "3.0",
+     "4.0",
+     "3.0",
+     "5.0",
+     "3.0",
+     "3.0",
+     "3.0",
+     "4.0",
+     "5.0",
+     "3.0"
+    ],
+    "7.0"
+   ],
+   "next": "0.830434265925448"
+  },
+  {
+   "name": "axelrod-list-300-steps",
+   "command": "random-seed 13 set res n-values 16 [ n-values 3 [ meme-pick-index 4 ] ] let m (grid-nbrs 4 4) repeat 300 [ set res meme-axelrod-step res m ] set res (list res (meme-axelrod-regions res m) (meme-axelrod-active-links res m))",
+   "expect": [
+    [
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "3.0",
+      "1.0"
+     ],
+     [
+      "2.0",
+      "3.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "2.0",
+      "0.0",
+      "3.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "2.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "3.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "3.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "3.0"
+     ],
+     [
+      "2.0",
+      "0.0",
+      "1.0"
+     ]
+    ],
+    "6.0",
+    "22.0"
+   ],
+   "next": "0.9696674238460582"
+  },
+  {
+   "name": "axelrod-agent-300-steps",
+   "command": "random-seed 13 make-agents 4 4 3 4 let a sort turtles repeat 300 [ meme-axelrod-agent-step a [ t -> [nbrs] of t ] [ t -> [culture] of t ] [ [t c] -> ask t [ set culture c ] ] ] let cs map [ t -> [culture] of t ] a set res (list cs (meme-axelrod-regions cs (grid-nbrs 4 4)) (meme-axelrod-active-links cs (grid-nbrs 4 4)))",
+   "expect": [
+    [
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "3.0",
+      "1.0"
+     ],
+     [
+      "2.0",
+      "3.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "2.0",
+      "0.0",
+      "3.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "2.0",
+      "0.0",
+      "1.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "3.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "3.0"
+     ],
+     [
+      "0.0",
+      "0.0",
+      "3.0"
+     ],
+     [
+      "2.0",
+      "0.0",
+      "1.0"
+     ]
+    ],
+    "6.0",
+    "22.0"
+   ],
+   "next": "0.9696674238460582"
+  },
+  {
+   "name": "naming-mixed-300-steps",
+   "command": "random-seed 14 let w (list (n-values 10 [ i -> [] ]) 0 true) repeat 300 [ set w meme-ng-step-mixed (item 0 w) (item 1 w) ] set res (list (item 0 w) (item 1 w) (meme-ng-total-words (item 0 w)))",
+   "expect": [
+    [
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ],
+     [
+      "1.0"
+     ]
+    ],
+    "5.0",
+    "10.0"
+   ],
+   "next": "0.17614010349408826"
+  },
+  {
+   "name": "naming-ring-300-steps",
+   "command": "random-seed 15 let w (list (n-values 10 [ i -> [] ]) 0 true) repeat 300 [ set w meme-ng-step (item 0 w) (ring-nbrs 10) (item 1 w) ] set res (list (item 0 w) (item 1 w) (meme-ng-converged? (item 0 w)))",
+   "expect": [
+    [
+     [
+      "4.0"
+     ],
+     [
+      "4.0"
+     ],
+     [
+      "4.0"
+     ],
+     [
+      "4.0"
+     ],
+     [
+      "0.0"
+     ],
+     [
+      "0.0"
+     ],
+     [
+      "0.0"
+     ],
+     [
+      "0.0"
+     ],
+     [
+      "0.0"
+     ],
+     [
+      "0.0",
+      "4.0"
+     ]
+    ],
+    "5.0",
+    false
+   ],
+   "next": "0.2535916081501869"
+  },
+  {
+   "name": "deffuant-200-steps",
+   "command": "random-seed 4 set res n-values 12 [ random-float 1 ] repeat 200 [ set res meme-deffuant-step res 0.3 0.5 ] set res (list res (meme-bc-cluster-sizes res 0.01))",
+   "expect": [
+    [
+     "0.8509699881876818",
+     "0.26039226542121513",
+     "0.8564932833395285",
+     "0.8492565699506343",
+     "0.8509699881876818",
+     "0.26039226542121513",
+     "0.8492565699506343",
+     "0.30311525330570205",
+     "0.26399795894796796",
+     "0.26399795894796796",
+     "0.8509699881876818",
+     "0.30311525330570205"
+    ],
+    [
+     "4.0",
+     "2.0",
+     "6.0"
+    ]
+   ],
+   "next": "0.7008072318950329"
+  },
+  {
+   "name": "hk-5-updates",
+   "command": "random-seed 16 set res n-values 15 [ random-float 1 ] repeat 5 [ set res meme-hk-update res 0.25 ] set res (list res (meme-bc-cluster-sizes res 0.000000001))",
+   "expect": [
+    [
+     "0.19555752894128228",
+     "0.6050138865620434",
+     "0.6050138865620434",
+     "0.19555752894128228",
+     "0.19555752894128228",
+     "0.19555752894128228",
+     "0.6050138865620434",
+     "0.19555752894128228",
+     "0.19555752894128228",
+     "0.6050138865620434",
+     "0.6050138865620434",
+     "0.19555752894128228",
+     "0.6050138865620434",
+     "0.19555752894128228",
+     "0.19555752894128228"
+    ],
+    [
+     "9.0",
+     "6.0"
+    ]
+   ],
+   "next": "0.2934872613994939"
+  },
+  {
+   "name": "expectations",
+   "command": "set res (list (meme-conformist-expected 0.3 0.8) (meme-anticonformist-expected 0.7 0.5) (meme-prestige-expected 0.4 0.6 3) (meme-content-expected 0.25 3 0.9) (meme-ewens-expected-variants 50 2) (meme-wf-expected-heterozygosity 50 0.02) (meme-heterozygosity [1 1 2 3 3 3]) (meme-richness [1 1 2 3 3 3]))",
+   "expect": [
+    "0.2328",
+    "0.616",
+    "0.6304000000000001",
+    "0.475",
+    "7.037626362933359",
+    "0.6599102162971029",
+    "0.6111111111111112",
+    "3.0"
+   ],
+   "next": null
+  },
+  {
+   "name": "deffuant-pair",
+   "command": "set res (list (meme-deffuant-pair 0.2 0.5 0.4 0.3) (meme-deffuant-pair 0.2 0.9 0.4 0.3))",
+   "expect": [
+    [
+     "0.29000000000000004",
+     "0.41000000000000003"
+    ],
+    [
+     "0.2",
+     "0.9"
+    ]
+   ],
+   "next": null
+  }
+ ],
+ "ensembles": [
+  {
+   "name": "fixation-n20-p0.3",
+   "command": "set res ens-fixation 100 200 20 6",
+   "expect": "0.305"
+  },
+  {
+   "name": "diversity-n50-mu0.02",
+   "command": "set res ens-diversity 500 60 50 0.02 200 20 5",
+   "expect": [
+    "0.6496826666666665",
+    "7.036666666666667"
+   ]
+  },
+  {
+   "name": "value-variance-n30",
+   "command": "set res ens-value-variance 900 40 30 1 300 30 5",
+   "expect": "30.8780880617297"
+  },
+  {
+   "name": "bias-conformist-p0.3-s0.8",
+   "command": "set res ens-bias 21 \"conformist\" 0.3 0.8 20000",
+   "expect": "0.23045"
+  },
+  {
+   "name": "bias-conformist-p0.7-s0.8",
+   "command": "set res ens-bias 21 \"conformist\" 0.7 0.8 20000",
+   "expect": "0.7625"
+  },
+  {
+   "name": "bias-anti-conformist-p0.7-s0.5",
+   "command": "set res ens-bias 21 \"anti-conformist\" 0.7 0.5 20000",
+   "expect": "0.6209"
+  },
+  {
+   "name": "bias-anti-conformist-p0.3-s0.5",
+   "command": "set res ens-bias 21 \"anti-conformist\" 0.3 0.5 20000",
+   "expect": "0.3796"
+  },
+  {
+   "name": "bias-prestige-p0.3-s0.6",
+   "command": "set res ens-bias 21 \"prestige\" 0.3 0.6 20000",
+   "expect": "0.51465"
+  },
+  {
+   "name": "content-p0.25-a3-s0.9",
+   "command": "set res ens-content 22 10 40 3 0.9 20000",
+   "expect": "0.47285"
+  },
+  {
+   "name": "axelrod-6x6-f5-q2",
+   "command": "set res ens-axelrod 300 8 6 5 2",
+   "expect": "1.0"
+  },
+  {
+   "name": "axelrod-6x6-f5-q10",
+   "command": "set res ens-axelrod 300 8 6 5 10",
+   "expect": "5.375"
+  },
+  {
+   "name": "axelrod-6x6-f5-q30",
+   "command": "set res ens-axelrod 300 8 6 5 30",
+   "expect": "23.75"
+  },
+  {
+   "name": "axelrod-6x6-f5-q100",
+   "command": "set res ens-axelrod 300 8 6 5 100",
+   "expect": "32.5"
+  },
+  {
+   "name": "naming-mixed-n50",
+   "command": "set res ens-ng 1000 10 50",
+   "expect": [
+    "1071.8",
+    "158.1"
+   ]
+  },
+  {
+   "name": "naming-mixed-n100",
+   "command": "set res ens-ng 1000 10 100",
+   "expect": [
+    "2193.6",
+    "380.2"
+   ]
+  },
+  {
+   "name": "naming-mixed-n200",
+   "command": "set res ens-ng 1000 10 200",
+   "expect": [
+    "5725.1",
+    "1070.9"
+   ]
+  },
+  {
+   "name": "naming-mixed-n400",
+   "command": "set res ens-ng 1000 10 400",
+   "expect": [
+    "14501.3",
+    "2814.6"
+   ]
+  },
+  {
+   "name": "deffuant-n100-d0.5",
+   "command": "set res ens-deffuant 40 6 100 40000 0.5 0.5 5",
+   "expect": "1.0"
+  },
+  {
+   "name": "deffuant-n100-d0.2",
+   "command": "set res ens-deffuant 40 6 100 40000 0.2 0.5 5",
+   "expect": "2.3333333333333335"
+  },
+  {
+   "name": "deffuant-n100-d0.1",
+   "command": "set res ens-deffuant 40 6 100 40000 0.1 0.5 5",
+   "expect": "4.833333333333333"
+  },
+  {
+   "name": "hk-n100",
+   "command": "set res (list (ens-hk 100 0.3 100) (ens-hk 100 0.2 100) (ens-hk 100 0.15 100) (ens-hk 100 0.1 100) (ens-hk 100 0.05 100))",
+   "expect": [
+    "1.0",
+    "2.0",
+    "3.0",
+    "4.0",
+    "8.0"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,311 @@
+---
+title: 第6单元 网络与重连
+for: student
+summary: 观察感染沿着一圈人传播，编写重连部分 link 的代码，用 nw 扩展测量网络，并通过参数扫描看重连如何改变疫情。
+time: 约6小时
+needs: 学过第1单元和第4单元会有帮助；笔记本步骤需要 Python
+format: 1
+---
+
+感染不会在人群中随机传播。它沿着人与人之间的 link 传播：谁和谁同住，谁和谁同事，谁和谁见面。这个 link 网络的形状会改变感染的表现。
+
+在本单元中，人们围成一个环，与最近的邻居相连。感染从一个人开始，沿着 link 传播。你将编写**重连**部分 link 的代码（把连向近邻的 link 换成连向环上任意一个人的 link）。然后你会问：要重连多少，才能改变疫情？
+
+**学完之后你将能够**
+
+- 说明 NetLogo 中的 link 是什么，并能创建、计数和替换 link。
+- 编写一个使用 `nw` 扩展的 reporter，测量网络的平均路径长度和聚类程度。
+- 说明什么是 **small world**：在这种网络里，每个人到其他人只需几步，而朋友之间仍然互相认识。
+- 用第4单元的方法（重复运行和参数扫描）研究一个新问题。
+
+# 一个环
+
+## 打开起始模型
+open: starter rewire-and-spread
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos 已在你的 Documents 文件夹的 *Learn ABM / Unit 6* 下保存了一份 **Rewire and Spread** 的个人副本，并已打开。如果你的 Documents 文件夹在 OneDrive 中，副本也在 OneDrive 中。按下 **setup** 之前，视图是空的。按下它，人们就会站成一个圆圈。每个人与两侧各两个最近的人相连；那些线就是 link。
+
+如果你点到了步骤所指的标签页之外，卡片会收成一个写着*已暂停*的小标签；请按上面的**带我回去**。**Esc** 也会同样暂停导览，按小标签上的**继续**即可恢复。
+
+滑块设定有多少人、每人每侧连接多少邻居、开始时有多少人生病、感染的难易程度，以及网络如何构建。**network-type** 选择器和 **rewire-percent** 滑块在界面上，但现在还没有任何代码使用它们。
+
+## 阅读信息标签页
+open: tab info
+point: tab.info
+focus: page.content
+
+阅读信息标签页。它说明每个人在每个 tick 里做什么，以及监视器显示什么。
+
+## 在环上运行疫情
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% ever sick
+check: ticks > 0 | 模型已运行 | 按 setup，然后按 go。
+write: 运行三次，每次都先按 setup。记下 **% ever sick** 和运行停止时的 tick。观察红色：感染是如何在环上移动的？
+model: 在环上，感染像一段慢慢变宽的红色弧线一样蔓延，因为它只能传给一个人的四个相连邻居。在20次运行中，典型的一次感染了约四分之一的人（平均25%），用了约31个 tick。单次运行差别很大，从百分之几的人到一半的人都有：第一个人可能谁也没感染，而环上没有绕过缺口的捷径。
+
+按 **setup**（是模型界面上的按钮，不是顶部菜单），然后按 **go**。观察红色的移动。运行三次，并写下你看到的。卡片无法统计你的运行次数，所以第一次之后它就会打勾。
+
+# 重连 link
+
+## 了解环是如何构建的
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | 代码标签页已打开 | 打开代码标签页。
+
+打开**代码**标签页，找到 **make-network**。它的注释说目前只构建环；你马上要改变这一点。它按顺序遍历所有人，把每个人与后面的 **neighbors-each-side** 个人相连。
+
+一个 **link** 连接两个人。`create-link-with` 创建一个 link，它两端的两个人分别是 `end1` 和 `end2`。
+
+**network-type** 选择器在界面上，但代码中还没有任何地方读取它。
+
+## 编写重连代码
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to rewire-links | 你写好了 rewire-links 过程 | 添加一个名为 rewire-links 的过程，它接收要重连的百分比。
+check: code has n-of how-many links | 它随机挑出相应数量的 link | 用 n-of how-many links 来挑选要替换的 link。
+check: changed >= 1 | 新过程已加标记 | 在 rewire-links 上方写一行以 CHANGED 开头的注释。你已标记了 {value}。
+
+编写一个过程 **rewire-links**，它接收一个百分比，并替换相应比例的 link。对于挑中的每个 link，保留一端，把另一端换成环上任意一个、且第一端尚未与之相连的人。link 的总数不能变。
+
+...
+
+下面是一种写法。先自己试着写，再用它来对照。它把替换的每个 link 都计入全局变量 **rewired**，监视器会显示它：
+
+```
+; CHANGED: replace a share of the links. Each link chosen keeps one end and swaps the other for
+; a person it is not yet linked to, chosen from the whole ring. The number of links stays the same.
+to rewire-links [ percent ]
+  let how-many round (percent / 100 * count links)
+  ask n-of how-many links [
+    let keeper end1
+    let stranger one-of turtles with [ self != keeper and not link-neighbor? keeper ]
+    if stranger != nobody [
+      ask keeper [ create-link-with stranger ]
+      set rewired rewired + 1
+      die
+    ]
+  ]
+end
+```
+
+这里 `die` 删除旧的 link；link 可以像 turtle 一样消亡。把这个过程添加到代码标签页的底部。先不要按“应用”：下一步才会完成代码。
+
+## 连接选择器
+open: tab code
+point: tab.code
+focus: page.content
+check: code has network-type = "small world" | make-network 读取选择器 | 在 make-network 中，先构建环，然后在 network-type 是 "small world" 或 "random" 时进行重连。
+check: changed >= 2 | 两处修改都已加标记 | 在 rewire-links 上方和 make-network 上方各写一行以 CHANGED 开头的注释。你已标记了 {value}。
+
+现在 **make-network** 需要读取选择器：
+
+- **ring** 保持环不变。
+- **small world** 是按 **rewire-percent** 重连后的环。
+- **random** 是重连100%的环。
+
+把 **make-network** 中的循环移到一个名为 **make-ring** 的新过程里。然后写一个新的 **make-network**，它先构建环，再按 **network-type** 重连。旧注释也要替换，新注释以 CHANGED 开头。然后按编辑器左上角的**应用**。
+
+...
+
+```
+; CHANGED: build the ring, then rewire it as the chooser says.
+to make-network
+  make-ring
+  if network-type = "small world" [ rewire-links rewire-percent ]
+  if network-type = "random" [ rewire-links 100 ]
+end
+```
+
+## 测试
+open: tab interface
+point: widget:network-type
+also: widget:rewire-percent, widget:setup
+check: applied = yes | 你的代码已应用 | 按代码标签页左上角的“应用”，然后回到这里。
+check: widget:network-type = small world | network-type 是 small world | network-type 是 {value}；请选择 small world。
+check: widget:rewire-percent = 10 | rewire-percent 是 10 | rewire-percent 是 {value}；请把它拖到 10。
+check: widget:links >= 200 | 有 200 个 link | links 监视器显示 {value}。请按 setup。无论怎样重连，它都应显示 200。
+check: widget:links <= 200 | link 不超过 200 个 | links 监视器显示 {value}。请按 setup。无论怎样重连，它都应显示 200。
+check: widget:rewired >= 20 | 有 20 个 link 被重连 | rewired 监视器显示 {value}。请按 setup。200 个 link 的 10% 是 20。
+check: widget:rewired <= 20 | 被重连的 link 不超过 20 个 | rewired 监视器显示 {value}。请按 setup。200 个 link 的 10% 是 20。
+
+选择 **small world**，把 **rewire-percent** 设为 **10**，然后按 **setup**。在视图中，大多数 link 仍然很短，少数 link 横跨圆圈。**rewired** 应显示 **20**（200 个 link 的 10%），**links** 应仍显示 **200**。
+
+试试 50%，然后选择 **random**。它应重连全部 200 个 link，圆圈会变成一团乱麻。
+
+# 测量网络
+
+## 两个度量
+open: tab code
+point: tab.code
+focus: page.content
+check: code has extensions [ nw ] | nw 扩展已加载 | 在代码的最顶部添加 extensions [ nw ]。
+check: code has nw:mean-path-length | 你用 nw 测量了路径长度 | 用 nw:mean-path-length 编写 average-path-length reporter。
+check: code has nw:clustering-coefficient | 你用 nw 测量了聚类程度 | 用 nw:clustering-coefficient 编写 average-clustering reporter。
+check: changed >= 4 | 你的修改已加标记 | 在这两个 reporter 的上方，以及它们前面两个过程的上方，各写一行以 CHANGED 开头的注释。你已标记了 {value}。
+
+有两个数字可以描述网络的形状：
+
+- **平均路径长度**是两个人之间最短路线上的 link 数，对所有人对取平均。值小表示每个人到其他人只需几步。
+- **聚类程度**表示一个人的朋友之间彼此也是朋友的频率，范围从 0 到 1。
+
+起始模型里有两个用于这些度量的 reporter，它们都返回 0，注释里也这样说明。请替换这两个 reporter 及其注释，并让每条新注释以 CHANGED 开头。`nw` 扩展（一个用于网络的 NetLogo 附加包）会完成计算：
+
+1. 在代码最顶部添加 `extensions [ nw ]`。
+2. 填写这两个 reporter。
+3. 按编辑器左上角的**应用**。
+
+```
+; CHANGED: the average number of links on the shortest route between two people.
+; It reports -1 if the network has come apart into pieces.
+to-report average-path-length
+  nw:set-context turtles links
+  let p nw:mean-path-length
+  report ifelse-value is-number? p [ p ] [ -1 ]
+end
+
+; CHANGED: the average of everyone's clustering coefficient.
+to-report average-clustering
+  nw:set-context turtles links
+  report mean [ nw:clustering-coefficient ] of turtles
+end
+```
+
+## 读取结果
+open: tab interface
+point: widget:path length
+also: widget:clustering, widget:network-type, widget:setup
+check: applied = yes | 你的代码已应用 | 按代码标签页左上角的“应用”，然后回到这里。
+check: widget:path length > 0 | path length 监视器显示了数字 | 请按 setup。path length 显示 {value}。
+check: widget:clustering > 0 | clustering 监视器显示了数字 | 请按 setup。clustering 显示 {value}。
+write: 填写环、5% 和 25% 的 small world，以及 random 网络的 path length 和 clustering。你注意到了什么？
+model: 这些是许多网络的平均值，所以每次按 setup 得到的数字会略有不同（在 5% 时，100 个网络的路径长度从 5.5 到 7.7 不等，一次 setup 可能显示 5.8）。环：路径长度 12.9，聚类 0.50（环每次都一样）。5% 的 small world：路径 6.2，聚类 0.44。25% 时：路径 4.0，聚类 0.23。random：路径约 3.5，聚类约 0.04（40 个随机网络中有 5 个断开了，对这些网络，reporter 返回 -1）。重连 5% 的 link 就让路径长度减半（12.9 到 6.2），而聚类几乎没有损失（0.50 到 0.44）：从任何人到任何人只需几步，而且人们的朋友仍然互相认识。这就是 small world。要降低聚类，需要重连多得多。
+
+选择每种网络，按 **setup**，读取监视器。记录问题要求的数值。
+
+...
+
+small world 网络之所以受到关注，是因为它们无处不在：社交网络、大脑连接和电网。少数长距离 link 会大幅改变距离，却几乎不改变邻里关系。
+
+## 它对疫情有什么影响
+open: tab interface
+point: widget:go
+also: widget:% ever sick
+check: ticks-since-setup >= 10 | 模型已运行至少 10 个 tick | 按 setup，然后按 go。
+write: 在环、5% 的 small world 和 random 网络上各运行几次疫情。重连是对感染有利，还是对人们有利？
+model: 它对感染有利。在感染概率同为 20% 的 20 次运行中，在环上平均只有四分之一的人被感染（25%）；重连 5% 时超过一半（55%）；重连 25% 时超过五分之四（84%）。长距离 link 让感染跳过圆圈，而不是沿着它慢慢爬行。在 random 网络上疫情也结束得更早（23 个 tick，环上是 31 个）。不过这里单次运行说明不了什么：单次运行的 **% ever sick** 从 2% 到 100% 不等。
+
+每种网络多运行几次。相同的设置会产生差别很大的运行：有些疫情在感染几个人后就消失了，另一些则几乎传遍所有人。
+
+# 参数扫描
+
+## 先选择网络
+open: tab interface
+point: widget:network-type
+check: widget:network-type = small world | network-type 是 small world | network-type 是 {value}；请选择 small world。
+
+现在用第4单元的方法研究这个问题：重连在多大程度上改变疫情？参数扫描只改变一个滑块，其他一切保持界面上当前的样子。所以先把 **network-type** 选为 **small world**。
+
+## 重连多少才重要
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | 新建参数扫描表单已打开 | 在“实验”面板中按“新建参数扫描…”。
+
+在**实验**面板中按**新建参数扫描…**。
+
+## 表单
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = rewire-percent | 改变 rewire-percent | 你改变的是 {value}；请选择 rewire-percent。
+check: sweep.values = 0, 5, 25, 100 | 取值 0, 5, 25, 100 | 取值是 {value}；请输入 0, 5, 25, 100。
+check: sweep.runs >= 100 | 每个取值至少 100 次运行 | 每个取值你设了 {value} 次运行；请至少设为 100。
+check: sweep.stop-tick = 400 | 每次运行在 tick 400 停止 | 每次运行在 tick {value} 停止；请设为 400。
+
+填写表单：
+
+1. 改变 **rewire-percent**，取值为 **0, 5, 25, 100**。
+2. 每个取值设为 **100** 次运行。这个模型的运行差别很大，所以需要很多次。
+3. 让每次运行在 tick **400** 停止。
+4. 记录 **% ever sick** 和 **path length**。表单使用和模型监视器相同的名称；它们记录的是 `percent-ever-infected` 和 `average-path-length`。
+5. 创建实验并运行它。
+
+当你选择 **rewire-percent** 时，表单会在取值框里填入 `0, 10, 100`；请用你自己的取值替换它。它还会勾选要记录的 **sick now**；请取消勾选，因为你不需要它。在实验页面上，请忽略说停止条件未设置的那一行；它只表示每次运行都会到 tick 400。请按页面内的**运行**，不是窗口顶部的**运行**菜单。
+
+## 阅读结果
+point: run.results
+check: run.progress shown | 这批实验的页面已打开 | 在实验页面上按“运行”。
+write: 在每个重连取值下，感染比例（percent-ever-infected）的均值和离散程度是多少？均值是否随重连稳步上升？
+model: 每个取值 100 次运行，我得到：重连 0%，平均 28% 的人生病（SD 19）；5%，59（SD 31）；25%，90（SD 17）；100%，84（SD 26）。均值起初上升很快，然后趋于平缓：超过约 25% 的重连后，几乎没有更多提升，因为那时感染已经传到了它能到达的几乎所有人。每一行的离散程度都很大，而且每一行都有一些运行很快消失，因为第一个人几乎没感染任何人（生病人数不到 10% 的运行：环上 100 次中有 17 次，5% 时 7 次，25% 时 3 次，100% 时 9 次）。如果你的数字略有不同，请检查 network-type 是否为 small world，停止 tick 是否为 400；种子是固定的。
+
+打开结果标签页。读取每个 **rewire-percent** 取值的均值和 **SD**（标准差，即各次运行的离散程度）。在 path length 表中，100% 那一行也计入了断开的 random 网络，它们返回 -1，所以其均值低于连通网络的 3.5。
+
+## 需要多少次运行？
+point: run.next
+write: Logos 对一个设置需要的运行次数是怎么说的？它与你的做法一致吗？
+model: 它说每个设置约需 98 次运行：这是各项度量所需的最大次数，即变异系数的变化不再超过 0.01 时的次数。对于 **% ever sick**，环需要 81 次，5% 需要 93 次，25% 需要 91 次，100% 需要 85 次；98 来自 100% 时的 path length，它的运行包含断开的网络（-1）。只有 40 次运行时，没有一项稳定下来。这个度量需要这么多次运行，是因为疫情要么暴发，要么消失，而这两类运行所占的比例稳定得很慢。所以 100 次运行刚好够用，20 次则远远不够。这正是变异系数规则的用途：它告诉你什么时候还不够。
+
+像第4单元那样，使用 Logos 给出的数字。如果它说你的运行没有稳定，就多运行几次。如果 Logos 没有给出数字（因为参数扫描改变的数值没有超过两个取值），请从笔记本中的 **CV**（变异系数）图表读取同样的信息。
+
+# 作业
+
+## 重连的数量
+open: tab interface
+point: widget:rewire-percent
+also: widget:rewired, widget:links, widget:setup
+check: widget:network-type = small world | network-type 是 small world | network-type 是 {value}；请选择 small world。
+check: widget:rewire-percent = 20 | rewire-percent 是 20 | rewire-percent 是 {value}；请把它拖到 20。
+check: widget:rewired >= 40 | 有 40 个 link 被重连 | rewired 显示 {value}。请按 setup。200 个 link 的 20% 是 40。
+check: widget:rewired <= 40 | 被重连的 link 不超过 40 个 | rewired 显示 {value}。请按 setup。200 个 link 的 20% 是 40。
+check: widget:links >= 200 | link 的数量没有变 | links 显示 {value}。它必须保持 200。
+check: widget:links <= 200 | link 不超过 200 个 | links 显示 {value}。它必须保持 200。
+
+对照滑块检查你的代码。当 **rewire-percent** 为 20 时，**rewired** 必须显示 40，**links** 必须仍显示 200。也试试 0 和 100。
+
+## 选择器
+open: tab interface
+point: widget:network-type
+also: widget:path length, widget:setup
+check: widget:network-type = ring | network-type 是 ring | network-type 是 {value}；请选择 ring。
+check: widget:path length > 10 | 环的 path length 大于 10 | path length 显示 {value}。选好 ring 后请按 setup。
+check: widget:rewired >= 0 | 没有任何 link 被重连 | rewired 显示 {value}。请按 setup。
+check: widget:rewired <= 0 | 被重连的 link 不超过 0 个 | rewired 显示 {value}。请按 setup。
+
+依次选择三种网络，并按 **setup**。ring 的 path length 应大于 10，**rewired** 为 0。**random** 应重连 200 个 link，path length 小于 6；如果那个 random 网络断开了，则显示 -1，这时请再按一次 setup。
+
+## 撰写敏感性报告
+open: panel results
+point: run.notebook
+write: 写一份简短的报告：几种重连水平下的网络有何不同（path length、clustering 和疫情），再写一份关于参数扫描的敏感性报告：你用了多少次运行以及原因，每个水平的均值和离散程度，以及你能得出和不能得出的结论。
+model: 好的报告有两部分。第一部分比较网络：环的路径长（12.9）、聚类高（0.50）；少数随机 link 就让路径长度减半（5% 时为 6.2），而聚类几乎不变（0.44）；在 100% 时路径约为 3，聚类约为 0。第二部分报告参数扫描：运行次数及其原因（来自变异系数），每个重连水平的均值和 SD，以及数据允许得出的结论：重连使感染传到更多的人（28、59、90%），并出现平台期，但同一设置的不同运行从百分之几到几乎所有人都有，所以单次运行说明不了任何问题。报告还应说明模型忽略了什么：会改变 link 的人、康复后再次感染的人，以及真实网络的形状。
+
+在笔记本中写报告，或用你自己的话写，并使用你的参数扫描结果。
+
+# Finish
+
+你的模型副本和参数扫描结果在 Documents 文件夹的 *Learn ABM / Unit 6* 下；如果 Documents 在 OneDrive 中，它们就在 OneDrive 中。
+
+有少数长距离 link 的环就是 small world：路径短，朋友之间又互相认识。在环上慢慢爬行的同一种感染，在 small world 中却能一跃而过。而且和第4单元一样，一个设置的一次运行说明不了多少问题。
+
+question: 重连环上 5% 的 link 会使平均路径长度减半，却几乎不改变聚类程度。为什么？
+answer: 少数长距离 link 在整个环上形成捷径，而大多数 link，也就是大多数朋友圈，保持原样。
+wrong: 重连会把人从网络中移除。
+wrong: 聚类统计的是 link，而 link 的数量没有变。
+why: 路径长度是对所有人对的平均值，所以少数捷径就能缩短许多路线。聚类统计的是朋友的朋友，而每条捷径只会破坏少数人的这种关系。
+
+question: 你的重连代码用 die 来删除一个 link。如果你忘了创建新的 link，link 的数量会怎样？
+answer: 它会减少，每替换一个 link 就少一个。
+wrong: 它会保持不变，因为 link 会自己回来。
+wrong: 它会增加，因为旧 link 还在，又添加了一个新的。
+why: 替换一个 link 意味着删除一个、再创建一个。重连后检查 links 仍是 200，就是在检验你是否让这两步保持同步。
+
+question: 在同一个网络上用相同的设置，疫情可能只传到 3% 的人，也可能传到 99%。这对你比较两个网络意味着什么？
+answer: 要比较许多次运行的均值并看离散程度，并根据变异系数决定运行次数。
+wrong: 比较每个网络上最好的一次运行。
+wrong: 每次换一个不同的随机种子，直到网络给出你预期的答案。
+why: 从一个病人开始的疫情，会偶然地要么暴发，要么消失。单次运行只显示发生了哪一种，而不是每种结果有多大可能。

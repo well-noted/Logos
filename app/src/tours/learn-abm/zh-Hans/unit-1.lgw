@@ -1,0 +1,463 @@
+---
+title: 第 1 单元：你的第一个模型
+for: student
+summary: 从一个空模型开始，分八个小检查点，搭建三只小猪的模型，然后把它变成你自己的模型。
+time: 约 3 小时
+needs: 学过第 0 单元会有帮助，但不是必需的
+format: 1
+---
+
+你一定知道这个故事：三只小猪用稻草、树枝和砖头盖房子，大灰狼呼呼地吹。在这里，故事变成了一个小世界。草地上有一群房子和几只狼。狼四处游荡，经过房子时可能会把它吹倒。房子会反击：在自己旁边盖新房子。
+
+最后要回答的问题是：**哪种房子会获胜？**
+
+你要自己一点一点地写出这个模型，每次写几行。每个检查点之后模型都能运行，所以你总能看到刚写的几行起了什么作用。
+
+**学完之后你将能够**
+
+- 写出每个模型都有的两个过程：`setup` 和 `go`。
+- 创建一种智能体（*breed*），给它自己的变量，并创建智能体。
+- 让智能体移动、死亡和繁殖，并带有一定的概率。
+- 用代码画出图表，并说明模型的数字表示什么。
+
+# 准备工作
+
+## 打开初始模型
+open: starter three-little-pigs
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos 已经在你的 Documents 文件夹的 *Learn ABM / Unit 1* 中保存了初始模型的个人副本，并为你打开了它。放心去尝试：这个副本是你的，Logos 绝不会覆盖你的修改。
+
+**界面**标签页上的一切都已经连接好，随时可以使用，包括各种控件、黑色的世界 **view**、实时的 **agents** 监视器和一个图表。在**代码**标签页里，你会看到一些有用的注释，以及两个空的过程（`setup` 和 `go`）。现在，点击这些按钮不会有任何反应：让这些过程动起来，是你的任务。
+
+## tick 计数器
+open: tab interface
+point: interface.ticks
+
+在**界面**标签页的右上角，**ticks:** 是模拟的时钟。模型运行时，它每次向上数一步（即一个“tick”），记录已经过去了多少模拟时间。每次你点击 **setup** 开始新的运行，它都会重置为 0。
+
+## 代码标签页和应用
+open: tab code
+point: tab.code
+also: code.apply
+
+你所有的指令都在**代码**标签页里编写和修改。每次修改后，一定要点击编辑器左上角的**应用**：这会编译你更新后的代码，并把它发送给模型。模型运行时“应用”不起作用，所以先暂停它（再按一次 **go**）。在你按下“应用”之前，模型会一直使用之前的代码。
+
+## 一开始就有的控件
+open: tab interface
+point: widget:number-of-wolves
+also: widget:number-of-houses, widget:straw-blown-down
+
+滑块会给你的代码提供数字：有多少只狼（1），有多少座房子（2），以及狼吹倒稻草房的可能性，用百分比表示（3）。下面还有更多滑块，用于树枝房和砖房，以及每种房子建造的速度。现在先不要动它们。
+
+# 动手搭建
+
+## 检查点 1：让按钮起作用
+open: tab code
+point: tab.code
+focus: page.content
+check: code has reset-ticks | setup 清空世界并重置时钟 | 确保你的 setup 过程在 to setup 和 end 之间包含 reset-ticks（以及用来清空世界的 clear-all）。
+check: code has tick end | go 让模拟时钟前进 | 在 go 过程中，to go 和 end 之间添加 tick 命令。
+check: applied = yes | 你更新后的代码已应用 | 在代码标签页中的修改，要等你点击编辑器左上角的“应用”后才会生效。
+
+切换到**代码**标签页，编写几乎每个模型都有的两个核心过程：**setup**（按下 setup 按钮时运行）和 **go**（按下 go 时运行）。**过程**就是一份有名字的指令清单，写在 `to` 和 `end` 之间。
+
+把编辑器里现有的全部内容替换为下面的代码：
+
+- 点击代码块上的**复制**。
+- 点击代码标签页内部，按 Ctrl+A 选中现有文本，再按 Ctrl+V 粘贴。
+- 如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。
+- 点击编辑器左上角的**应用**，让 Logos 编译你的修改。
+
+```
+to setup
+  clear-all
+  reset-ticks
+end
+
+to go
+  tick
+end
+```
+
+下面是每条命令的作用：
+
+- `clear-all` 清空世界，让你从头开始。
+- `reset-ticks` 把模拟时钟重置为 0。
+- `tick` 让时钟前进一步。
+
+## 试一试按钮
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks > 0 | tick 计数器已经开始前进 | 切换到界面标签页，按 setup，然后按 go，让 ticks: 计数器开始往上数。
+
+切换回**界面**标签页，测试你的新代码。点击 **setup** 重置世界，然后点击 **go** 开始模拟。看右上角的 **ticks:** 计数器：它应该开始往上数了！世界视图暂时还是黑的，因为你还没有添加任何智能体，这说明你的时钟正常工作。准备好时，再点击一次 **go** 就能暂停。
+
+## 检查点 2：两种智能体
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | wolves 和 houses 两种 breed 都已定义 | 在代码的最顶部、to setup 之上，添加 breed [ wolves wolf ] 和 breed [ houses house ]。
+check: code has houses-own [ material ] | 房子有自己的 material 变量 | 在两行 breed 的正下方（仍在 to setup 之上）添加 houses-own [ material ]。
+check: applied = yes | 你更新后的代码已应用 | 点击编辑器左上角的“应用”，让 Logos 记录新的 breed。
+
+现在你的时钟已经能运行了，接下来该定义“角色”了。在 NetLogo 中，世界里的每个个体都叫作 **agents**，你可以把不同类型的智能体分成不同的 **breeds**，这里就是狼和房子。你还可以给一个 breed 设置它自己的**变量**（每个智能体为自己记录的信息，比如房子是用什么材料建的）。
+
+切换回**代码**标签页，在编辑器的最顶部、`to setup` 的正上方添加这三行：
+
+```
+breed [ wolves wolf ]
+breed [ houses house ]
+
+houses-own [ material ]
+```
+
+语法是这样分解的：
+
+- `breed [ plural singular ]` 定义一种新的智能体。第一个词是整个群体的名字（wolves），第二个词是单个成员的名字（wolf）。注意方括号 `[` 和 `]` 里面都要留一个空格。
+- `houses-own [ material ]` 让每座房子都有自己的 `material` 变量，这样每座房子都能记住自己是用稻草、树枝还是砖头建的。
+
+如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。在顶部添加好这些行后，点击**应用**保存修改。
+
+## 检查点 3：把智能体撒到世界里
+open: tab code
+point: tab.code
+focus: page.content
+check: code has create-houses number-of-houses | 你的 setup 过程会生成房子 | 确保 create-houses number-of-houses [ ... ] 这段代码在 setup 过程内、end 之前。
+check: code has create-wolves number-of-wolves | 你的 setup 过程会生成狼 | 确保 create-wolves number-of-wolves [ ... ] 这段代码在 setup 过程内、end 之前。
+check: applied = yes | 你更新后的代码已应用 | 点击编辑器左上角的“应用”，让 Logos 记录扩展后的 setup 过程。
+
+现在 Logos 已经知道房子和狼是什么了，该给世界添加居民了。我们要扩展你的 `setup` 过程，让它读取界面上的滑块，并把初始的智能体放到地图上。
+
+如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。在**代码**标签页中，选中你现有的整个 `setup` 过程（从 `to setup` 到 `end`），用下面的代码替换它，然后点击**应用**：
+
+```
+to setup
+  clear-all
+  create-houses number-of-houses [
+    set shape "house"
+    set size 1.4
+    setxy random-xcor random-ycor
+  ]
+  create-wolves number-of-wolves [
+    set shape "default"
+    set size 2
+    set color gray
+    setxy random-xcor random-ycor
+  ]
+  reset-ticks
+end
+```
+
+setup 运行时，新增的几行会这样工作：
+
+- `create-houses number-of-houses` 和 `create-wolves number-of-wolves` 检查界面滑块的当前值，并按这个数量生成每种 breed。
+- `set shape`、`set size` 和 `set color` 设置每个智能体在世界视图中的外观。
+- `setxy random-xcor random-ycor` 把每个智能体放到随机的 x 和 y 坐标上，所以它们一开始散布在整个地图上。
+
+（先不要在界面标签页按 setup：我们下一步再测试！）
+
+## 看看 setup 做出了什么
+open: tab interface
+point: widget:view
+check: widget:agents > 10 | 世界里已经创建了房子和狼 | 切换到界面标签页，点击 setup。如果世界仍然是空的，回到代码标签页，确认你点击了“应用”！
+
+切换到**界面**标签页，按 **setup** 让你的世界活起来：你应该会看到房子和灰色的狼散布在黑色的视图上！接着看 **agents** 监视器，它统计世界中房子和狼的总数。试着把 **number-of-houses** 滑块拖到一个新值，再按一次 setup，看监视器自动更新。
+
+## 检查点 4：狼四处游荡
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to prowl | 狼有了 prowl 行为 | 在代码标签页的底部添加 to prowl ... end 代码块（包含 rt random 360 和 fd 2）。
+check: code has ask wolves [ prowl ] | 你的 go 过程让狼在每个 tick 都 prowl | 在 go 过程中，tick 的正上方添加 ask wolves [ prowl ]。
+check: applied = yes | 你更新后的代码已应用 | 在切换回界面标签页之前，先点击编辑器左上角的“应用”。
+
+现在，时钟在走，狼却一动不动。我们来更新 `go` 过程，让每只狼在每个 tick 都执行新的 `prowl` 行为，这样它们就会动起来。
+
+在**代码**标签页中，用下面的代码替换你现有的 `go` 过程（从 `to go` 到 `end`），并在文件底部、它的正下方添加新的 `prowl` 过程：
+
+```
+to go
+  ask wolves [ prowl ]
+  tick
+end
+```
+
+```
+to prowl
+  rt random 360
+  fd 2
+end
+```
+
+移动是这样实现的：
+
+- `ask wolves [ prowl ]` 让世界中的每只狼在每个 tick 都执行 `prowl` 过程。
+- `rt random 360` 让每只狼向右转一个 0 到 359 度之间的随机角度，也就是选一个新的方向。
+- `fd 2` 让每只狼朝新的方向前进 2 步。
+
+如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。添加好代码后，点击**应用**，切换到**界面**标签页，先按 **setup** 再按 **go**，看你的狼在地图上游荡吧！
+
+## 检查点 5：用不同材料建的房子
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has one-of [ "straw" "sticks" "brick" ] | 每座房子随机选择 straw、sticks 或 brick | 在 setup 的 create-houses 里面，set size 1.4 的正下方添加 set material one-of [ "straw" "sticks" "brick" ]。
+check: code has to-report material-color | 房子用 material-color 报告器来设置颜色 | 在 create-houses 里添加 set color material-color，并确保 to-report material-color [ kind ] ... end 过程在代码的底部。
+check: applied = yes | 你更新后的代码已应用 | 在界面标签页按 setup 之前，先点击编辑器左上角的“应用”。
+
+现在每座房子看起来都一样。我们让每座房子随机得到一种建筑材料（**straw**、**sticks** 或 **brick**），并给它们涂上不同的颜色，这样一眼就能分辨。
+
+为了让代码保持整洁，我们还要引入一个**报告器**（`to-report`）。普通的过程是执行一个动作，而报告器是计算出一个值并把它交回来，有点像一个小计算器。这里，我们的 `material-color` 报告器会接收房子的材料作为输入（`[ kind ]`），并返回对应的颜色。
+
+**1. 更新 `setup`。** 在你的 `create-houses` 代码块里（`set size 1.4` 的正下方），添加这两行，让每座房子随机选一种材料，并向 `material-color` 询问对应的颜色：
+
+```
+    set material one-of [ "straw" "sticks" "brick" ]
+    set color material-color material
+```
+
+**2. 添加报告器。** 在**代码**标签页的最底部（`to prowl ... end` 之后），添加 `material-color` 报告器：
+
+```
+to-report material-color [ kind ]
+  if kind = "straw"  [ report yellow ]
+  if kind = "sticks" [ report brown ]
+  report red
+end
+```
+
+它们是这样配合工作的：
+
+- `one-of [ "straw" "sticks" "brick" ]` 从三个词中随机选一个，并把它存入房子的 `material` 变量。
+- `material-color material` 把刚选好的材料传给报告器的 `[ kind ]` 输入，报告器检查它是不是 straw（黄色）、sticks（棕色），或其他（红色，代表 brick），并把颜色报告回 `set color`。
+
+如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。点击**应用**，切换到**界面**标签页，按 **setup**：你应该会看到黄色（straw）、棕色（sticks）和红色（brick）的房子五颜六色地散布在世界里！
+
+## 检查点 6：狼把房子吹倒
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has in-radius | 狼检查半径 2.5 以内的房子 | 把你的 prowl 过程替换为包含 ask houses in-radius 2.5 [ ... ] 的新版本。
+check: code has die | 房子进行概率判断，被吹倒时用 die 移除 | 确保 if random-float 100 < blown-down-chance material [ die ] 在 ask houses 代码块里，并在代码底部添加 to-report blown-down-chance 报告器。
+check: applied = yes | 你更新后的代码已应用 | 在界面标签页运行模拟之前，先点击编辑器左上角的“应用”。
+
+现在房子有了材料，狼也在游荡，该让狼呼呼地吹了。狼移动之后，我们要让它检查附近有没有房子，并判断能不能把它们吹倒：稻草房很容易倒，砖房则很结实。
+
+**1. 更新 `prowl`。** 在**代码**标签页中，用下面的扩展版本替换你现有的 `prowl` 过程（从 `to prowl` 到 `end`）：
+
+```
+to prowl
+  rt random 360
+  fd 2
+  ask houses in-radius 2.5 [
+    if random-float 100 < blown-down-chance material [ die ]
+  ]
+end
+```
+
+**2. 添加概率报告器。** 在**代码**标签页的最底部（`material-color` 之后），再添加一个报告器，它从界面滑块中查出每种材料有多容易被吹倒：
+
+```
+to-report blown-down-chance [ kind ]
+  if kind = "straw"  [ report straw-blown-down ]
+  if kind = "sticks" [ report sticks-blown-down ]
+  report brick-blown-down
+end
+```
+
+每一步的互动是这样进行的：
+
+- `ask houses in-radius 2.5` 找出狼的新位置 2.5 步以内的每座房子，并运行方括号里的判断。
+- `random-float 100 < blown-down-chance material` 生成一个 0 到 100 之间的随机小数，并与该房子材料对应的滑块值比较。例如，如果 `straw-blown-down` 设为 60，随机数大约有 60% 的时候会小于 60。
+- 只要概率判断成功，`[ die ]` 就会把这座房子从模拟中移除。
+
+如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。点击**应用**，切换回**界面**标签页，先按 **setup** 再按 **go**：看黄色的稻草房最先消失，同时 **agents** 监视器随着房子被吹倒而下降！
+
+## 检查点 7：房子盖出更多房子
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has hatch 1 | 房子寻找相邻的空 patch，并在上面 hatch 1 个副本 | 在代码标签页的底部添加 to maybe-build ... end 过程（包含 hatch 1 [ move-to spot ]）和 build-chance 报告器。
+check: code has ask houses [ maybe-build ] | 你的 go 过程让房子在每个 tick 运行 maybe-build | 在 go 过程中，ask wolves [ prowl ] 和 tick 之间添加 ask houses [ maybe-build ]。
+check: applied = yes | 你更新后的代码已应用 | 在界面标签页运行模拟之前，先点击编辑器左上角的“应用”。
+
+现在，狼最终会把地图上的每一座房子都消灭掉。为了让世界有恢复的机会，我们让幸存的房子重建：每个 tick，每座房子都有一个小小的概率，在紧挨着自己的空格子上盖一座**相同材料**的新房子。
+
+**1. 更新 `go`。** 在**代码**标签页中，替换你现有的 `go` 过程（从 `to go` 到 `end`），让它在每个 tick 都让房子运行新的 `maybe-build` 判断：
+
+```
+to go
+  ask wolves [ prowl ]
+  ask houses [ maybe-build ]
+  tick
+end
+```
+
+**2. 添加建造过程。** 在**代码**标签页的最底部（`blown-down-chance` 之后），添加 `maybe-build`，以及一个读取建造滑块的 `build-chance` 报告器：
+
+```
+to maybe-build
+  if random-float 100 < build-chance material [
+    let spot one-of neighbors with [ not any? houses-here ]
+    if spot != nobody [
+      hatch 1 [ move-to spot ]
+    ]
+  ]
+end
+
+to-report build-chance [ kind ]
+  if kind = "straw"  [ report straw-built ]
+  if kind = "sticks" [ report sticks-built ]
+  report brick-built
+end
+```
+
+一座房子是这样在隔壁盖房子的：
+
+- `neighbors with [ not any? houses-here ]` 检查房子周围的八个网格（叫作 **patches**），只保留空的那些。`let spot ...` 把随机选中的一个空 patch 存入名为 `spot` 的临时局部变量。
+- `if spot != nobody` 确认确实存在空 patch（`nobody` 是 NetLogo 表示“没找到”的方式）。如果周围八个格子都已经满了，房子就不再建造。
+- `hatch 1 [ move-to spot ]` 创建父房子的一个完全相同的副本，自动继承它的 `material`、`color` 和 `shape`，并把这座新房子移到 `spot` 上。
+
+如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。点击**应用**，切换回**界面**标签页，先按 **setup** 再按 **go**：看草地随着狼吹倒房子、幸存的街区重建而起起落落！
+
+## 检查点 8：画出图表
+open: tab code
+point: tab.code
+focus: page.content
+check: code has set-current-plot "houses by material" | update-plot 过程已在你的代码中定义 | 在代码标签页的最底部添加 to update-plot ... end 代码块。
+check: code has update-plot reset-ticks | setup 在重置 ticks 之前调用 update-plot | 在 setup 里，reset-ticks 的正上方添加 update-plot 这一行。
+check: code has update-plot tick | go 在每个 tick 调用 update-plot | 在 go 里，tick 的正上方添加 update-plot 这一行。
+check: applied = yes | 你更新后的代码已应用 | 点击编辑器左上角的“应用”，让 Logos 记录你的绘图代码。
+
+现在房子有起有落，我们来在 **houses by material** 图表上跟踪它们数量随时间的变化。图表为每支 **pen** 画一条线；这里为 `straw`、`sticks` 和 `brick` 各设一支 pen。我们写一个专门的 `update-plot` 过程，并在 `setup` 和 `go` 里调用它的名字，这样就能记录初始数量，并在每个 tick 更新图表。
+
+**1. 添加绘图过程。** 在**代码**标签页的最底部（`build-chance` 之后），添加 `update-plot`：
+
+```
+to update-plot
+  set-current-plot "houses by material"
+  set-current-plot-pen "straw"
+  plot count houses with [ material = "straw" ]
+  set-current-plot-pen "sticks"
+  plot count houses with [ material = "sticks" ]
+  set-current-plot-pen "brick"
+  plot count houses with [ material = "brick" ]
+end
+```
+
+**2. 在 `setup` 和 `go` 中调用 `update-plot`。** 要运行一个过程，只需把它的名字单独写成一行。在两个地方添加 `update-plot`：
+
+- 在 `setup` 里，`reset-ticks` 的正上方（这样图表会显示 tick 0 时的初始数量）。
+- 在 `go` 里，`tick` 的正上方（这样图表在每一步结束时都会增加一个新的数据点）。
+
+如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。完成后，点击编辑器左上角的**应用**。
+
+## 运行并读懂图表
+open: tab interface
+point: widget:houses by material
+also: widget:setup, widget:go
+check: ticks-since-setup >= 1000 | 模型已经运行了至少 1000 个 tick | 切换到界面标签页，按 setup 重置时钟，然后按 go，让计数器超过 1000，再点击 go 暂停。
+write: 运行结束时，哪种建筑材料的房子最多？你认为为什么会这样？
+model: 地图上有 8 只狼游荡时，brick 最终会胜出，房子数量远多于 straw 或 sticks。一开始，重建很快的 straw 领先，但狼吹倒稻草房和树枝房的速度比它们恢复的速度快得多，于是耐久的砖房街区在大约 tick 600 时反超，并占满整片草地。
+
+切换回**界面**标签页，测试你完整的模拟。点击 **setup** 把 tick 计数器重置为 0，然后点击 **go**，观察 **houses by material** 图表如何记录每种房子的数量变化。计数器超过 **1000 ticks** 后，再点击 **go** 暂停模型，查看最终的数量。
+
+你可以加快速度：把界面顶部工具栏里的**速度**滑块向右拖（拖到最右边就是全速）。正常速度下，1000 个 tick 大约需要一分钟。
+
+## 更少的狼
+open: tab interface
+point: widget:number-of-wolves
+also: widget:setup, widget:go
+check: widget:number-of-wolves = 2 | number-of-wolves 滑块设为 2 | 当前设置为 {value}：按 setup 之前，把 number-of-wolves 滑块拖到 2。
+check: ticks-since-setup >= 300 | 模型已经运行了至少 300 个 tick | 按 setup 把时钟重置为 0，然后按 go，让计数器超过 300 再暂停。
+write: 现在哪种材料获胜？为什么？
+model: 地图上只有几只狼时，straw 反而获胜：它重建得最快，而这么少的狼根本来不及吹倒稻草房。哪种材料占优势，直接取决于环境中狼的压力有多大。
+
+我们来看看狼的压力下降时会发生什么。把 **number-of-wolves** 滑块拖到 **2**，点击 **setup** 重置世界，然后按 **go**，让模拟运行超过 **300 ticks** 再暂停。观察 **houses by material** 图表，看平衡如何变化。
+
+# 作业
+
+## 选择你的改动
+open: tab code
+point: tab.code
+focus: page.content
+write: 你打算做哪种改动？请用一句话描述你的计划。
+model: 例如：我会重命名这些 breed 和故事，让狼变成狐狸，让房子变成洞穴。
+
+现在该把模型变成你自己的了。从下面的定制方向中选一个，在**代码**标签页中动手试试：
+
+- **重命名 breed 和故事：** 用新的主题重新讲述这个模拟，例如狐狸和洞穴，或者风暴和帐篷。
+- **增加第四种建筑材料：** 在 `material-color` 中引入一种有自己颜色的新材料，并在每个报告器里添加相应的规则（它的概率可以直接用一个数字，例如 `report 10`）。
+- **增加第二种狼：** 创建一种专门的捕食者 breed，它在地图上移动得更快，或者更容易吹倒房子。
+
+## 做出改动
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | 你更新后的模型仍然包含至少两个不同的 breed | 点击“应用”之前，确保你的代码在文件顶部声明了至少两行 breed [ ... ]。
+
+现在，在**代码**标签页中把你的定制变成现实吧。
+
+修改代码时，请记住几条小提示：
+
+- **修改已有的过程：** 先选中整个过程，从 `to` 到它的 `end`，再粘贴或输入你修改后的版本来覆盖它。
+- **重命名 breed：** 如果你选择重命名某个 breed，要确保更新整个文件中对它的每一处引用。按 **Ctrl+F** 是找出它们的好办法。
+- **先暂停：** 如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。
+- **确认世界重置：** 点击**应用**时，Logos 可能会提醒你，修改会清除当前世界的一部分。这完全正常：放心确认，然后切换到**界面**标签页，按 **setup** 来测试你的新作品。
+
+## 写注释
+open: tab code
+point: tab.code
+focus: page.content
+check: comments >= 4 | 你已添加至少四行注释来解释你的修改 | 在你编辑的每个部分正上方添加以 ; 开头的行。你的代码中目前有 {value} 条注释。
+check: applied = yes | 你更新后的代码已应用 | 点击编辑器左上角的“应用”，让 Logos 记录你最新的修改。
+
+好的代码不只是写给计算机看的，也是写给以后阅读它的人看的。在 NetLogo 中，任何以分号（`;`）开头的行都是**注释**。Logos 运行模型时会完全忽略注释行，所以你可以留下清楚的说明，解释每一部分的作用。
+
+回到你的**代码**标签页，在你修改或添加的每个部分正上方加一条简短的注释（例如 `; a faster wolf` 或 `; added stone material`）。目标是总共至少四条注释，让你的定制内容容易理解。完成后，如果模型还在运行，先按 **go** 暂停；模型运行时“应用”不起作用。然后点击**应用**，切换到**界面**标签页，按 **setup** 和 **go**，确认一切仍然运行顺畅。
+
+## 它还能运行吗？
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks-since-setup >= 200 | 你更新后的模型已经运行了至少 200 个 tick | 点击 setup 把 tick 计数器重置为 0，然后点击 go，让模拟超过 200 个 tick 再暂停。
+
+切换到**界面**标签页，测试你的修改。点击 **setup** 把 tick 计数器重置为 0，然后点击 **go**，让模拟运行超过 **200 ticks**，再点击一次 **go** 暂停。
+
+如果出了问题，或者模型无法运行，请查看底部面板里的**问题**标签页。它会逐行列出所有语法错误或运行时错误，并给出准确的行号，方便你找到它们。
+
+## 说说谁占优势
+point: widget:houses by material
+write: 在你的模型版本中，哪种房子或智能体最终数量最多？为什么？请务必解释狼对每一种做了什么，以及每一种重建得有多快。
+model: 总体生存平衡最好的那一种通常会获胜，这取决于两个相互竞争的速率：狼多频繁地摧毁它，以及它重建得多快。容易被吹倒的类型，如果重建很快，在狼很少时仍然可以占优势；重建很慢的类型，只要很少被摧毁，在狼很多时也会占领全场。请确保你的解释同时说明了每一种的被摧毁速率和重建速率，而不是只关注其中一个因素。
+
+看看你修改后的模拟的图表（如果你添加了还没有画进图表的新智能体类型，就观察世界视图和 **agents** 监视器），看看你的改动带来了什么结果。
+
+# Finish
+
+做得好！你从零开始搭建了一个完整的智能体模型：定义了 breed，用代码写出了摧毁和繁殖的概率，并画出了哪种策略会随时间获胜。两种对立力量之间的这种张力，几乎出现在你接下来要探索的每个复杂系统中。结束之前，用最后三个问题检查一下你的理解。
+
+question: 在 NetLogo 中，breed 是什么？
+answer: 一种独特的智能体，有自己的名字，还可以有自己专属的变量。
+wrong: 一个每个智能体在每个 tick 都会自动运行一次的过程。
+wrong: 界面标签页上控制初始数量的滑块。
+why: wolves 和 houses 是两个不同的 breed。使用 houses-own 只给 houses 这个 breed 增加了 material 变量，不会影响 wolves。
+
+question: reset-ticks 有什么作用？为什么它要放在 setup 里？
+answer: 它把模拟时钟重置为 0，这样每次新的运行都从 tick 0 开始。
+wrong: 它把每个智能体移回最初的起始坐标。
+wrong: 它暂停模拟并停止 go 按钮。
+why: setup 清空世界，生成初始的智能体，并把时钟重置为 0。初始状态准备好之后，go 就一次一个 tick 地推进模拟。
+
+question: 假设有一种房子，每个 tick 有 4% 的概率盖出一个副本，每当有狼经过附近时有 30% 的概率被吹倒。什么决定了这种房子会扩散还是消失？
+answer: 狼遇到它的频率，与它重建的速度之间的平衡。
+wrong: 只取决于它的建造概率，因为重建发生在每个 tick 狼游荡之后。
+wrong: 只取决于地图上狼的总数，与房子建造得多快无关。
+why: 两种对立的力量在相互拉扯：摧毁和繁殖。狼很多时，30% 的摧毁率占主导；狼很少时，4% 的建造率让房子得以扩散。

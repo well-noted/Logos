@@ -1,0 +1,24 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: q-learning
+# file: eq-memetics.nls
+# reporter: q-learning-update
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0 | 1 | [0 0 0 0] | 0.2 | 0.9 => 0x3fc999999999999a
+0.5 | 1 | [0.2 0.8 0.1 0] | 0.2 | 0.9 => 0x3fe7ced916872b03
+0.5 | -1 | [0.2 0.8 0.1 0] | 0.2 | 0.9 => 0x3fd604189374bc6b
+0.5 | 1 | [-0.2 -0.8] | 0.5 | 0.95 => 0x3fe4f5c28f5c28f6
+0.5 | 1 | [0.7] | 0 | 0.9 => 0x3fe0000000000000
+0.5 | 1 | [0.7] | 1 | 0.9 => 0x3ffa147ae147ae14
+0.5 | 1 | [0.7] | 1 | 0 => 0x3ff0000000000000
+0.3 | 2 | [1 2 3] | 0.1 | 1 => 0x3fe8a3d70a3d70a4
+0.1 | 0.2 | [0.3 0.1 0.2] | 0.1 | 0.3 => 0x3fbe76c8b4395812
+0.1 | 0.2 | [] | 0.1 | 0.3 => error: Can't find the maximum of a list with no numbers: []
+1e300 | 1e300 | [1e300] | 0.5 | 1 => 0x7e41eb2d66005835
+1e308 | 1e308 | [1e308] | 1 | 1 => error: math operation produced a number too large for NetLogo
+-1e300 | 0 | [-1e300] | 0.5 | 1 => 0xfe37e43c8800759c
+1e-300 | 1e-300 | [1e-300] | 0.5 | 0.5 => 0x01aac9a7b3b73030
+4.9e-324 | 4.9e-324 | [4.9e-324] | 0.5 | 1 => 0x0000000000000001
+0 | 4.9e-324 | [0] | 1 | 1 => 0x0000000000000001
+0.5 | 1 | [0.7] | 1.5 | 0.9 => 0x40018f5c28f5c28f
+0.5 | 1 | [0.7] | -0.5 | 0.9 => 0xbfb0a3d70a3d70a0

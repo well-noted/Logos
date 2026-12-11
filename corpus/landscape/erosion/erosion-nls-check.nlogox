@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[__includes [ "../../../landscape/nls/erosion.nls" ]
+
+; The check of tools/landscape/erosion_nls_check.py: the grids of corpus/landscape/grids/, one
+; case after another, the year's change in every cell written for the crate's test to compare.
+; crates/logos-landscape/tests/erosion_nls.rs builds the same inputs.
+
+globals [ ncols cell ]
+
+; The grid of a file, the world made its size; -9999 where it has no data.
+to-report load-grid [ file ]
+  file-open file
+  let head n-values 6 [ file-read-line ]
+  let value [ line -> read-from-string (substring line (position " " line + 1) length line) ]
+  set ncols (runresult value item 0 head)
+  let nrows (runresult value item 1 head)
+  set cell (runresult value item 4 head)
+  let nodata (runresult value item 5 head)
+  resize-world 0 (ncols - 1) 0 (nrows - 1)
+  let out []
+  repeat ncols * nrows [
+    let v file-read
+    set out lput (ifelse-value (v = nodata) [ -9999 ] [ v ]) out
+  ]
+  file-close
+  report out
+end
+
+to-report bedrock-of [ kind z i ]
+  if z = -9999 [ report -9999 ]
+  let r floor (i / ncols)
+  let c i mod ncols
+  if kind = "even" [ report z - 1.5 ]
+  if kind = "thin" [
+    let m (r + c) mod 4
+    report ifelse-value (m = 0) [ z ] [ ifelse-value (m = 1) [ z - 0.01 ] [ z - 1.5 ] ]
+  ]
+  report z - item ((c + 2 * r) mod 4) [ 0 0.05 0.5 1.5 ]
+end
+
+to run-case [ name file kind years ]
+  let z load-grid file
+  let n length z
+  let bedrock (map [ [ v i ] -> bedrock-of kind v i ] z (range n))
+  foreach range years [ y ->
+    let year y + 1
+    let cover n-values n [ k -> ifelse-value ((k + year) mod 3 = 0) [ 0.1 ] [ 0.005 ] ]
+    reset-timer
+    let result landscape-erosion-year z bedrock 0.3 cover 1 1218.4 0.03 100 20 86400 0.05 cell
+    let took timer
+    set z item 0 result
+    file-open "erosion-nls-recorded.csv"
+    file-type (word "case," name "," year ",")
+    foreach item 1 result [ v -> file-type (word v ",") ]
+    file-print ""
+    file-close
+    file-open "erosion-nls-seconds.csv"
+    file-print (word name "," year "," took)
+    file-close
+  ]
+end
+
+to run-check
+  clear-all
+  foreach [ "erosion-nls-recorded.csv" "erosion-nls-seconds.csv" ] [ f -> if file-exists? f [ file-delete f ] ]
+  file-open "erosion-nls-recorded.csv"
+  file-print "what,case,year,the change in each cell (m), row by row from the top-left"
+  file-close
+  run-case "evol30" "../grids/evol30.asc" "even" 5
+  run-case "evol30-thin" "../grids/evol30.asc" "thin" 1
+  run-case "terrain100" "../grids/terrain100.asc" "even" 3
+  run-case "valley" "../grids/valley.asc" "layers" 1
+  run-case "hill" "../grids/hill.asc" "layers" 1
+  run-case "rough" "../grids/rough.asc" "layers" 1
+  run-case "holes" "../grids/holes.asc" "layers" 1
+  run-case "pit" "../grids/pit.asc" "layers" 1
+  run-case "cone" "../grids/cone.asc" "layers" 1
+  run-case "waves" "../grids/waves.asc" "layers" 1
+  reset-ticks
+end
+]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="0" height="280" showTickCounter="true" patchSize="30.0" fontSize="10" wrappingAllowedY="false" width="370" tickCounterLabel="ticks" maxPycor="8" updateMode="1" maxPxcor="11" minPxcor="0"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="120">run-check</button>
+  </widgets>
+  <info><![CDATA[The check of tools/landscape/erosion_nls_check.py: the plain-NetLogo erosion year (landscape/nls/erosion.nls) on the corpus grids, recorded for the crate's test.]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point><point x="40" y="250"></point><point x="150" y="205"></point><point x="260" y="250"></point>
+      </polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <experiments>
+    <experiment name="record" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1">
+      <setup>run-check</setup>
+      <go>tick</go>
+      <metrics>
+        <metric>count patches</metric>
+      </metrics>
+    </experiment>
+  </experiments>
+</model>

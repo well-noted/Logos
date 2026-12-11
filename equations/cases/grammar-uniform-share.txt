@@ -1,0 +1,9 @@
+# grammar-uniform-share: grammars-n
+2
+3
+10
+1
+1e300
+0.5
+7
+100

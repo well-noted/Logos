@@ -1,0 +1,265 @@
+---
+title: Building an assignment, with tolerances
+for: instructor
+summary: Make a part with questions and an answer key with tolerances, package it as an assignment, work through it as a student would, and check the submission, with answers outside the tolerance flagged.
+time: 40 to 50 minutes
+needs: NetLogo 7 installed (Logos opens Wolf Sheep Predation from its Models Library). Help › Walkthroughs › Teach with an assignment is the short overview of the same ground.
+format: 1
+---
+
+A **Logos assignment** is one file, ending `.lga`, that students open, work through and hand back as a submission, ending `.lgs`. This walkthrough builds one from Wolf Sheep Predation from start to end. You make a part with two questions and an **answer key**: the expected answer, and how far off an answer may be, its *tolerance*. Then you package the assignment, do it yourself as a student would, and check the submission, where an answer outside the tolerance is flagged for you.
+
+**What you will be able to do afterwards**
+
+- Make a part (a *preset*): what students vary, the settings they can't change, what is recorded, and their questions.
+- Give each question an expected answer and choose a tolerance for it, and say why students never see the key.
+- Package the parts as an assignment, and say what a student's copy holds.
+- Check a submission: whether the runs came from your model, what deviated, and which answers to look at.
+
+# Set up
+
+## Turn on instructor mode
+open: settings teaching
+point: settings.roles
+
+Logos then adds three things you will use: **New preset…** in the Experiments panel (the flask on the left), and **Make a Logos assignment** and **Check a Logos submission** in the **File** menu. This only changes the menus. It does not hide anything from students: anyone can tick Instructor.
+
+Under **Roles**, tick **Instructor**. Keep any other roles you have. Then press **Next**.
+
+## Make a copy you can edit
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: menu.file
+check: model has lesson | You work in your copy, Wolf Sheep lesson | The model is {value}; choose File › Save Model As… and name it Wolf Sheep lesson.
+
+Logos has opened **Wolf Sheep Predation** from the Models Library, the sample models that come with NetLogo 7. (If it did not open, NetLogo 7 is not installed.) In this model, wolves eat sheep, sheep eat grass, and both reproduce. Models Library files can't be changed. The questions you write are saved in a file beside the model, so first save your own copy.
+
+Choose **File › Save Model As…**. A Save dialog opens. In it, go to **Documents** and make a new folder named `Course`. Open `Course` and make a folder named `lesson` inside it. Open `lesson`, type the name `Wolf Sheep lesson`, and press **Save**.
+
+# A part with an answer key
+
+## Start a part
+open: panel experiments
+point: experiments.new-preset
+check: doc = preset | The New preset page is open | Press New preset… in the Experiments panel.
+
+An **experiment** runs the model many times with different settings and collects the results. A **preset** is an experiment you set up for students, with their questions. Each preset becomes one **part** of an assignment.
+
+In the Experiments panel (the flask on the left), press **New preset…**. If you don't see it, go **Back** to step 1 and tick **Instructor**. If Logos asks you to save a copy, you are still in the Models Library model. Close it and go **Back** to step 2.
+
+## Name the part
+point: preset.name
+check: preset.name has wolves | The part is named | Name it Wolves and sheep.
+
+Replace the name (1) *Assignment* with `Wolves and sheep`. In **Instructions**, type what students read first: `Run the part, then answer both questions.`
+
+## What students vary
+point: preset.vary
+also: preset.values
+check: preset.vary = initial-number-wolves | It varies initial-number-wolves | It varies {value}; choose initial-number-wolves.
+check: preset.values = 25, 50, 100 | Values 25, 50, 100 | The values are {value}; type 25, 50, 100.
+
+A **slider** is a control on the model's Interface that sets one number, such as how many wolves the model starts with. Keep **Run an experiment** and **This preset varies one slider**. Change **Slider to vary** to `initial-number-wolves` and **Values** to `25, 50, 100`: students run the model with each of three starting numbers of wolves.
+
+## The questions
+point: preset.questions
+check: preset.questions has 50 wolves | The first question is typed | Type the first question.
+check: preset.questions has 100 wolves | The second question is typed | Type the second question on its own line.
+
+Scroll down to **Questions, one per line** and type these two lines. (A **tick** is one step of the model's clock. Each run counts ticks from 0.)
+
+- `On average, how many sheep are alive at tick 200 when the model starts with 50 wolves?`
+- `Do the wolves die out in any of your runs with 100 wolves? Answer yes or no.`
+
+The **Answer key** appears below them; leave it empty for now: you'll fill it in once you know the answers.
+
+## Lock the model version
+
+Scroll down the preset form to the section named **More** and open it. This is not the **More** button on this card. The boxes for this step are inside it. Leave everything else as it is.
+
+Under **Locked ("do not change")**, tick `model-version` and type `"sheep-wolves-grass"` in its box, with the quotes, because the setting is a word, not a number. Every student then runs the version with grass. If a student changes it, Logos asks them to confirm, and the change shows when you check their submission.
+
+## What is recorded
+
+Under **Record at the end of each run** (the numbers Logos writes down when each run ends), tick `sheep` and `wolves` and untick `grass`: record what the questions ask about.
+
+## Stop at tick
+point: preset.stop
+check: preset.stop = 200 | Each run stops at tick 200 | Each run stops at tick {value}; make it 200.
+
+Set **Stop at tick** to `200`. It is inside the **More** section you opened in the last step, so open **More** again if it is closed. Each run ends at tick 200. Keep **Runs per value** at `4`: Logos runs each number of wolves 4 times. So the part has 3 × 4 = 12 runs.
+
+## Save the preset
+point: preset.save
+check: preset.save gone | The preset is saved | Press Save the preset at the bottom of the form.
+
+Scroll to the bottom of the form and press **Save the preset**. It is saved beside your model, in `Wolf Sheep lesson.experiments.toml`, and listed under **Presets** in the Experiments panel.
+
+## Start an experiment
+point: preset.start
+check: doc = experiment | The experiment's page is open | Press Start an experiment from this preset.
+
+Before you can say what a right answer is, run the part as a student would. Press **Start an experiment from this preset**. Logos opens the experiment's page.
+
+## Run it
+check: run.progress has 12 of 12 runs done | The part has run | Press Run on the experiment's page and wait until it says 12 of 12 runs done.
+
+Press **Run**. Logos runs the model 12 times: 3 numbers of wolves, 4 runs each. It takes a second or two.
+
+## Read your answers
+point: run.results
+
+On the experiment's page, open **Results**. In the **sheep** table, the row for 50 wolves has a mean of **153.5**, with a standard deviation (SD) of 17.6 over its 4 runs. Note the row for 100 wolves too: its mean is **135**. You will need it in the next step. Scroll to the **wolves** table: in the row for 100 wolves, the smallest number left in a run (**Min**) is 63, so the wolves never die out. The answers are 153.5 and *no*.
+
+If your numbers are different, a setting is off. Go back to your preset and check that **Values** is `25, 50, 100`, **Stop at tick** is `200`, **Runs per value** is `4`, and `model-version` is locked to `"sheep-wolves-grass"`. Then run it again.
+
+Each run of a part has its own fixed **random seed**: the number that decides every chance event in that run. So a student who runs the part unchanged gets exactly these numbers. The check confirms that later.
+
+## Open the preset again
+point: panel.experiments
+check: doc = preset | The preset is open for editing | Click Wolves and sheep under Presets, then press Edit the preset.
+
+Click **Wolves and sheep** under **Presets** in the Experiments panel, then press **Edit the preset**.
+
+## Type the key
+check: preset.keys = 153.5 | The first answer is 153.5 | Press Edit the preset, then type 153.5 as the first expected answer.
+
+In **Answer key**, give the first question the expected answer `153.5` and the tolerance `5`. That is in the answer's own units, so any one number from 148.5 to 158.5 is in tolerance. Give the second question `no` and leave its tolerance empty: without one, the answer must match the words, ignoring case, spaces and punctuation, so "No." matches.
+
+## How to choose a tolerance
+
+How to choose a tolerance: wide enough for every fair answer, narrower than the distance to a wrong one. Here every student gets exactly 153.5, so a fair answer differs only by rounding. A student who rounds to the nearest 10 writes 150, which is 3.5 off. Rounding to the nearest 10 is never more than 5 off. The likeliest wrong answer is the mean from the 100-wolves row, 135, which is 18.5 off. So a tolerance of 5 accepts 150 and flags 135. Anything from 5 to about 15 would too.
+
+If each student ran with their own seeds, their means would differ from yours by chance. That spread, the standard error, is about SD ÷ √(runs per value): here 17.6 ÷ √4 ≈ 9. A tolerance wide enough for it (about 18, two standard errors) would also let 135 through. So keep the seeds fixed, or ask a question whose wrong answers are further away.
+
+Each tolerance has a unit: the answer's own units, as here, or **percent of the expected** answer. Use percent when your questions have answers of very different sizes. Then one rule, such as 5%, fits them all.
+
+...
+
+Word answers match only the words: "No, they never die out" doesn't match `no`, and is flagged for you to read. So ask for one word, as the second question does.
+
+## Save the key
+point: preset.save
+check: preset.save gone | The key is saved | Press Save the preset.
+
+Press **Save the preset**. The saved preset shows *Answer key: 153.5 ± 5; no (only you see it)*. The key is saved with the preset in `Wolf Sheep lesson.experiments.toml`, beside your model.
+
+# The assignment
+
+## Make the assignment
+open: command file.makeAssignment
+point: assignment.parts
+check: assignment.parts = on | The part is ticked | Tick Wolves and sheep under Parts, in order.
+
+Logos opened **File › Make a Logos assignment**, which collects presets into an assignment. Replace the **Title** with `Wolves and sheep`, and tick **Wolves and sheep** under **Parts, in order**. The section named **More**, lower on this page (not the More button on this card), holds the rest: a walkthrough for students, credits, data files, and **Turn off the AI assistant for this assignment**. You don't need it now.
+
+## Save it
+point: assignment.save
+
+Press **Save the assignment…**. If it is gray, go **Back** and tick **Wolves and sheep** under **Parts, in order**. A Save dialog opens. Open your `Course` folder (not `lesson`), name the file `Wolves and sheep.lga`, and press **Save**. That one file is what you hand out. It holds the model, the part and the instructions, but not the answer key: Logos leaves the key out, so a student who opens the file in a zip tool finds no answers.
+
+# As a student
+
+## Open the assignment
+point: menu.file
+check: assignment.card shown | The assignment is open | Choose File › Open model… and open Wolves and sheep.lga.
+
+Now be a student, on this computer. Choose **File › Open model…**. If Logos asks **Save changes first?**, press **Save**. Then open `Course/Wolves and sheep.lga`. Logos unpacks it into a new folder `Course/Wolves and sheep`, and the Experiments panel shows the assignment's card: its part, **Your name** and **Submit…**. The model inside is also named `Wolf Sheep lesson`, but it has no answer key. You now have two models with the same name. A later step takes you back to yours. (In instructor mode, the card also offers **Edit this assignment…**, which a student doesn't see.)
+
+## Start the part
+point: assignment.start
+
+On the assignment's card, press **Start** on the part. Its page has three stages along the top. In **1. Choose**, press **Set up the experiment**.
+
+## Hypothesis and Run
+
+Write a **Hypothesis** (what you expect to happen) and a **Reasoning** (why). A student must fill both before **Run** can be pressed. Then press **Run**. The page moves to **3. Results and answers**. The numbers are the same as yours, run for run.
+
+## Answer the questions
+point: part.notes
+
+Under **Your answers**, type `About 150 sheep.` for the first question. For the second, type `Yes.`, a wrong answer, so you can see what the check does with it. Click outside each box to keep it. The part then says *Wolves and sheep is done*.
+
+## Hand it in
+point: assignment.name
+also: assignment.submit
+
+On the assignment's card in the Experiments panel, type a student's name, `Ada`, in **Your name** (1), and press **Submit…** (2). **Submit…** stays gray until the part has run and every question has an answer, so if it is gray, go **Back** and finish the part. A Save dialog opens. Open `Course`, name the file `Ada - Wolves and sheep.lgs`, and press **Save**. A message names the saved file. It holds Ada's runs, each with its seed, her hypothesis, notes and answers, and her reports.
+
+# Checking
+
+## Back to your copy
+open: panel experiments
+point: menu.file
+check: assignment.card gone | It is your copy, without the assignment's card | Choose the one in your lesson folder, not in Wolves and sheep.
+check: model has lesson | You are in Wolf Sheep lesson | The model is {value}; open Wolf Sheep lesson from your lesson folder.
+
+Check a submission against **your own copy**, the one with the key. Choose **File › Open Recent**. If Logos asks **Save changes first?**, press **Save**. Two entries are named `Wolf Sheep lesson`. Choose the one in `Course/lesson`. The other, in `Course/Wolves and sheep`, is the student's copy: it has no key, and the Experiments panel shows the assignment's card when it is open.
+
+## Check the submission
+point: menu.file
+check: submission.answers shown | The check shows the answers | Choose File › Check a Logos submission and open Ada's submission.
+
+Choose **File › Check a Logos submission**. In the file dialog, open `Course/Ada - Wolves and sheep.lgs`. The page starts with the **Parts** table: 12 runs, *all 12* from the unmodified model, and *No settings deviated from the assignment*.
+
+...
+
+If a student changed the model, changed a locked setting, or typed in numbers that their runs' seeds can't produce, this table would say so.
+
+## Read the flags
+point: submission.answers
+
+**Answers** marks each answer against your key. *About 150 sheep.* is **In tolerance**, off by 3.5. *Yes.* **Doesn't match** your *no*, and the line above the table says *1 answer to check*. An answer with no number, or two ("between 140 and 160"), is marked **To read**: Logos never counts it right or wrong. A flag shows you where to look; the grade is yours.
+
+## Make the tolerance tighter
+point: panel.experiments
+
+See what a tolerance does. Click **Wolves and sheep** under **Presets**, press **Edit the preset**, make the first tolerance `2`, and press **Save the preset**.
+
+## Check again
+point: menu.file
+check: submission.answers shown | The check shows the answers | Choose File › Check a Logos submission and open Ada's again.
+
+Choose **File › Check a Logos submission** and open Ada's again. *About 150 sheep.* is now **Out of tolerance**: it is 3.5 off, more than 2, though it is a fair answer. The line above says *2 answers to check*.
+
+## Set it back
+point: panel.experiments
+
+Edit the preset again, set the first tolerance back to `5`, and save. Too tight a tolerance flags good answers. Too loose a one (20, say) would let the wrong row, 135, through.
+
+## Run it again
+point: submission.rerun
+
+Choose **File › Check a Logos submission** and open Ada's again. Press **Run 3 runs of each part again**. It repeats three of Ada's runs from their recorded seeds in a copy of your model, and shows each measure beside her submitted value. Logos runs them again with the same seeds, so it gets the same numbers. If someone edited a number in the submission file, it won't match the rerun, and you see the difference here.
+
+...
+
+Fixed seeds also mean every student gets the same numbers, so they can share answers: the check shows whose runs are real, not who wrote what.
+
+# Finish
+
+You made a part with an answer key, packaged it, did it as a student, and checked the submission, with a wrong answer flagged and a fair one flagged by too tight a tolerance. To take it to a class: write fuller instructions, add a second part, and give each question a tolerance from how precisely students can answer it. Help › Walkthroughs › **Teach with an assignment** has the short overview, and Logos's classroom guide (docs/classroom.md) has every option.
+
+question: Why can't a student find the answer key in the assignment file?
+answer: Logos leaves the key out of the .lga; it stays in your own copy's settings.
+wrong: The key is encrypted with the student's name.
+wrong: The key is hidden on the student's Interface tab.
+why: Saving the assignment writes the part without its key. Only your copy has it, which is why you check submissions against your copy.
+
+question: Every student who runs this part unchanged gets 153.5. What is the tolerance of ± 5 for, then?
+answer: For how precisely students read and round the result.
+wrong: For the randomness between students' runs.
+wrong: For the difference between NetLogo and Logos.
+why: Each run's seed is fixed, so the runs repeat exactly. The tolerance covers "about 150" and similar readings; if students ran their own seeds, it would have to cover their spread too.
+
+question: With fixed seeds, the right answer is 153.5 and the likeliest wrong one is 135. Which tolerance fits?
+answer: 5: it takes a rounded 150 and still flags 135.
+wrong: 20: wide enough for anything a student writes.
+wrong: 0: only the exact number counts.
+why: A tolerance should be wide enough for every fair answer and narrower than the distance to a wrong one. At 0 a rounded 150 is flagged; at 20, 135 passes.
+
+question: An answer reads "between 140 and 160". What does the check say?
+answer: To read: it has two numbers, so Logos leaves it to you.
+wrong: In tolerance, because 150 is in the middle.
+wrong: Out of tolerance, because 140 is too low.
+why: A number is marked only when the answer holds exactly one. Anything else is for you to read, never counted right or wrong.

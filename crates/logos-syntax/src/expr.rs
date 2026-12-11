@@ -1,4 +1,4 @@
-//! The expression parser for procedure bodies (Phase 1, Part S).
+//! The expression parser for procedure bodies.
 //!
 //! It follows the behavior of NetLogo 7.0.4's compiler front end, as described in the NetLogo
 //! documentation and observed against the engine: every name is classified (keyword,
@@ -111,6 +111,9 @@ pub(crate) struct Names<'a> {
     breed_prims: HashMap<String, (bool, Syntax, Target)>,
     variables: HashMap<String, Target>,
     procedures: HashMap<String, (bool, usize)>,
+    /// Names a new local variable cannot take, other than primitives, constants and keywords:
+    /// lower-case name and what NetLogo calls the thing that has it ("global variable").
+    taken: HashMap<String, String>,
 }
 
 impl<'a> Names<'a> {
@@ -201,12 +204,106 @@ impl<'a> Names<'a> {
             .iter()
             .map(|(name, reporter, params)| (name.to_ascii_lowercase(), (*reporter, params.len())))
             .collect();
+        // What a `let`, procedure input or anonymous procedure argument cannot be named after,
+        // as NetLogo 7.0.4 reports it (recorded from NetLogo): the kinds of variable, then the
+        // breeds' names, then procedures. Link breeds' own variables are not checked by NetLogo,
+        // and neither are the primitives made from breeds (`create-<breeds>`).
+        let mut taken: HashMap<String, String> = HashMap::new();
+        let mut take = |name: &str, what: &str| {
+            taken
+                .entry(name.to_ascii_lowercase())
+                .or_insert_with(|| what.to_owned());
+        };
+        for b in s.breeds.iter().filter(|b| !b.is_link) {
+            for v in &b.owns {
+                take(v, &format!("{}-OWN variable", b.name.to_ascii_uppercase()));
+            }
+        }
+        for v in lang.turtle_variables.iter().chain(&s.turtles_own) {
+            take(v, "turtle variable");
+        }
+        for v in lang.patch_variables.iter().chain(&s.patches_own) {
+            take(v, "patch variable");
+        }
+        for v in lang.link_variables.iter().chain(&s.links_own) {
+            take(v, "link variable");
+        }
+        for v in lang
+            .observer_variables
+            .iter()
+            .chain(&s.globals)
+            .chain(ctx.interface_globals)
+        {
+            take(v, "global variable");
+        }
+        for b in &s.breeds {
+            let (plural, singular) = if b.is_link {
+                ("link breed", "singular link breed name")
+            } else {
+                ("breed", "singular breed name")
+            };
+            take(&b.name, plural);
+            if let Some(n) = &b.singular {
+                take(n, singular);
+            }
+        }
+        for (name, _, _) in &s.procedures {
+            take(name, "procedure");
+        }
         Names {
             lang,
             breed_prims,
             variables,
             procedures,
+            taken,
         }
+    }
+
+    /// The error NetLogo 7.0.4 gives when a new local variable, procedure input or anonymous
+    /// procedure argument (`kind`) is named `lower` (lower case), or None if the name is free.
+    /// `listed` is a name in `let [a b] ...`, which NetLogo does not check against constants.
+    /// A name already used as a local is the caller's to check.
+    pub(crate) fn name_clash(&self, lower: &str, kind: LocalKind, listed: bool) -> Option<String> {
+        let upper = lower.to_ascii_uppercase();
+        let lang = self.lang;
+        if lang.constants.contains(lower) {
+            return match kind {
+                _ if listed => None,
+                LocalKind::Let => Some("Expected variable name here".into()),
+                LocalKind::AnonymousArgument => Some("Expected a variable name here".into()),
+                LocalKind::Parameter => Some("Input name conflicts with a constant.".into()),
+            };
+        }
+        if let Some(what) = self.taken.get(lower) {
+            return Some(format!("There is already a {what} called {upper}"));
+        }
+        // `end` ends the procedure before it can be a name, so it never gets here.
+        if lang.is_keyword(lower) && lower != "end" {
+            return Some(format!("Keyword {upper} cannot be used in this context."));
+        }
+        let a = |what: &str| {
+            let article = if what.starts_with('e') { "an" } else { "a" };
+            Some(format!("There is already {article} {what} called {upper}"))
+        };
+        if lang.commands.contains_key(lower) {
+            return a("primitive command");
+        }
+        if lang.reporters.contains_key(lower) {
+            return a("primitive reporter");
+        }
+        // NetLogo lets a `let` have an extension primitive's name (the name still means the
+        // primitive afterwards); inputs and arguments cannot.
+        if kind != LocalKind::Let {
+            let command = lang.extension_commands.contains_key(lower);
+            if command || lang.extension_reporters.contains_key(lower) {
+                return match kind {
+                    LocalKind::Parameter if command => a("extension command"),
+                    LocalKind::Parameter => a("extension reporter"),
+                    _ => Some("Expected a variable name here".into()),
+                };
+            }
+        }
+        None
     }
 
     /// Classifies a name, with the current procedure's parameters.
@@ -333,6 +430,9 @@ struct BodyParser<'a, 'n> {
     classes: HashMap<usize, Class>,
     /// Local names in scope here (`let` variables and anonymous procedure arguments).
     scope: Scope,
+    /// The application whose arguments are being read: its name as NetLogo words it (upper case) and
+    /// its syntax, for the error of an input that is missing.
+    app: Option<(String, Syntax)>,
 }
 
 /// The result of parsing one procedure body.
@@ -370,6 +470,7 @@ pub(crate) fn parse_body(
         locals: Vec::new(),
         classes: HashMap::new(),
         scope: Vec::new(),
+        app: None,
     };
     let top = p.statements();
     // Write the tree: the statements in order, with every token of the range.
@@ -517,6 +618,10 @@ impl BodyParser<'_, '_> {
                 let span = self.span(p);
                 let kind = self.tok(p).kind;
                 let message = match kind {
+                    // A parenthesis closed where an expression (or a command) should start.
+                    R_PAREN if p == start || (p > 0 && self.kind_at(p - 1) == Some(L_PAREN)) => {
+                        expected.to_owned()
+                    }
                     R_PAREN => "Unexpected closing parenthesis.".to_owned(),
                     R_BRACKET => "Unexpected closing bracket.".to_owned(),
                     IDENT if matches!(self.class(p), Class::Unknown) => format!(
@@ -549,10 +654,15 @@ impl BodyParser<'_, '_> {
         let mut parts = vec![self.tok_part(head)];
         let is_prim = |n: &str| target == Target::Primitive(n.to_owned());
         if is_prim("let") {
-            // The name (or a bracketed list of names) comes into scope before the value.
+            // The name (or a bracketed list of names) comes into scope after the value: in
+            // NetLogo `let a a` and `let a 1 + a` don't compile ("Nothing named A").
+            let before = self.scope.clone();
             let names = self.let_names()?;
             parts.push(Part::Node(names));
-            let value = self.argument(&syntax, self.masks.wildcard)?;
+            let defined = std::mem::replace(&mut self.scope, before);
+            let value = self.argument(&syntax, self.masks.wildcard);
+            self.scope = defined;
+            let value = value?;
             parts.push(Part::Node(self.resolve(value, self.masks.wildcard)));
         } else if is_prim("set") && self.kind() == Some(L_BRACKET) {
             let targets = self.set_names()?;
@@ -560,7 +670,7 @@ impl BodyParser<'_, '_> {
             let value = self.argument(&syntax, self.masks.wildcard)?;
             parts.push(Part::Node(self.resolve(value, self.masks.wildcard)));
         } else {
-            let args = self.arguments(&syntax, variadic)?;
+            let args = self.arguments(head, &syntax, variadic)?;
             parts.extend(args);
         }
         Ok(self.node(STATEMENT, parts))
@@ -614,7 +724,7 @@ impl BodyParser<'_, '_> {
                             parts.push(Part::Node(inner));
                         }
                         Some(IDENT) => {
-                            let n = self.define(LocalKind::Let);
+                            let n = self.define(LocalKind::Let, true);
                             parts.push(Part::Node(n));
                         }
                         Some(_) => return Err(Fail::Unexpected(self.pos)),
@@ -625,7 +735,7 @@ impl BodyParser<'_, '_> {
             // The name after `let` is a new name whatever else it could mean. Later uses are
             // classified as usual, so a name like `holes-here` still means the breed
             // primitive when used.
-            Some(IDENT) => Ok(self.define(LocalKind::Let)),
+            Some(IDENT) => Ok(self.define(LocalKind::Let, false)),
             _ => {
                 let span = self.span(self.pos.min(self.limit.max(1) - 1));
                 self.error(span, "Expected variable name here");
@@ -635,10 +745,23 @@ impl BodyParser<'_, '_> {
     }
 
     /// A name being defined at the current token.
-    fn define(&mut self, kind: LocalKind) -> usize {
+    fn define(&mut self, kind: LocalKind, listed: bool) -> usize {
         let pos = self.pos;
         let name = self.text(pos).to_ascii_uppercase();
         let span = self.span(pos);
+        // NetLogo refuses a name that is taken, checking what the program and the primitives
+        // use first, then the locals in scope (this procedure's inputs among them).
+        let clash = self
+            .names
+            .name_clash(&name.to_ascii_lowercase(), kind, listed)
+            .or_else(|| {
+                (self.scope.iter().any(|(n, _)| *n == name)
+                    || self.params.iter().any(|(n, _)| *n == name))
+                .then(|| format!("There is already a local variable here called {name}"))
+            });
+        if let Some(message) = clash {
+            self.error(span.clone(), message);
+        }
         self.scope.retain(|(n, _)| *n != name);
         self.scope.push((name.clone(), span.clone()));
         self.locals.push(LocalDefinition { name, span, kind });
@@ -688,13 +811,38 @@ impl BodyParser<'_, '_> {
     /// The arguments of a command or reporter: in parentheses (`variadic`), any number up to
     /// the closing parenthesis; otherwise exactly the default number, plus an optional
     /// command block if one follows.
-    fn arguments(&mut self, syntax: &Syntax, variadic: bool) -> Result<Vec<Part>, Fail> {
+    fn arguments(
+        &mut self,
+        name: usize,
+        syntax: &Syntax,
+        variadic: bool,
+    ) -> Result<Vec<Part>, Fail> {
+        let saved = self
+            .app
+            .replace((self.text(name).to_ascii_uppercase(), syntax.clone()));
+        let result = self.arguments_of(syntax, variadic);
+        self.app = saved;
+        result
+    }
+
+    fn arguments_of(&mut self, syntax: &Syntax, variadic: bool) -> Result<Vec<Part>, Fail> {
         let m = self.masks;
         let mut out = Vec::new();
         if variadic && syntax.is_variadic(&m) {
             let mut goal = 0usize;
             loop {
                 match self.kind() {
+                    // The code ends inside the parentheses: NetLogo says an input is missing
+                    // (and not that a parenthesis is).
+                    None if self.pos >= self.sig.len() => {
+                        let span = self.span(self.pos.saturating_sub(1));
+                        let message = match &self.app {
+                            Some((name, syntax)) => self.missing_input(name, syntax),
+                            None => "Missing input.".to_owned(),
+                        };
+                        self.error(span, message);
+                        return Err(Fail::Reported);
+                    }
                     None | Some(R_PAREN) => break,
                     _ => {}
                 }
@@ -786,15 +934,34 @@ impl BodyParser<'_, '_> {
         let start = self.pos;
         match self.expression(false, syntax.precedence, goal) {
             Ok(e) => Ok(e),
-            Err(Fail::Unexpected(p) | Fail::MissingPrefix(p)) => {
+            Err(f @ (Fail::Unexpected(p) | Fail::MissingPrefix(p))) => {
+                // An operator with nothing to its left, first in parentheses.
+                let first_in_parentheses = matches!(f, Fail::MissingPrefix(_))
+                    && p > 0
+                    && self.kind_at(p - 1) == Some(L_PAREN);
                 let message = match self.kind_at(p) {
+                    _ if first_in_parentheses => "Missing input on the left.".to_owned(),
+                    // A command where a reporter is wanted, at the start of a parenthesis.
+                    Some(IDENT)
+                        if matches!(self.class(p), Class::Command(..))
+                            && p > 0
+                            && self.kind_at(p - 1) == Some(L_PAREN) =>
+                    {
+                        "Expected reporter.".to_owned()
+                    }
+                    Some(R_PAREN) if p > 0 && self.kind_at(p - 1) == Some(L_PAREN) => {
+                        "Expected reporter.".to_owned()
+                    }
                     Some(R_PAREN) => "Unexpected closing parenthesis.".to_owned(),
                     Some(R_BRACKET) => "Unexpected closing bracket.".to_owned(),
                     Some(IDENT) if matches!(self.class(p), Class::Unknown) => format!(
                         "Nothing named {} has been defined.",
                         self.text(p).to_ascii_uppercase()
                     ),
-                    _ => "Missing input.".to_owned(),
+                    _ => match &self.app {
+                        Some((name, syntax)) => self.missing_input(name, syntax),
+                        None => "Missing input.".to_owned(),
+                    },
                 };
                 let at = if p < self.limit {
                     p
@@ -810,6 +977,71 @@ impl BodyParser<'_, '_> {
                 Err(Fail::Reported)
             }
             Err(Fail::Reported) => Err(Fail::Reported),
+        }
+    }
+
+    /// NetLogo's words for an application that has too few inputs: `SET expected 2 inputs.`, `MAP
+    /// expected at least 2 inputs, an anonymous reporter and a list.`, `+ expected 1 input on the
+    /// right, a number.` (`ExpressionParser.missingInput`, 7.0.4).
+    fn missing_input(&self, name: &str, syntax: &Syntax) -> String {
+        let m = self.masks;
+        let default = syntax.right_default(&m) + usize::from(syntax.takes_optional_block(&m));
+        let input = if default > 1 { "inputs" } else { "input" };
+        let variadic = syntax.is_variadic(&m);
+        let head = if variadic && syntax.minimum_args == 0 {
+            format!(
+                "{name} expected {default} {input} on the right or any number of inputs when surrounded by parentheses"
+            )
+        } else {
+            format!(
+                "{name} expected{} {default} {input}{}",
+                if variadic { " at least" } else { "" },
+                if syntax.is_infix() {
+                    " on the right"
+                } else {
+                    ""
+                }
+            )
+        };
+        let optional_repeatable = m.optional | m.repeatable;
+        let types: Vec<String> = syntax
+            .right
+            .iter()
+            .map(|&t| {
+                let words = self
+                    .names
+                    .lang
+                    .type_names
+                    .get(&t)
+                    .or_else(|| self.names.lang.type_names.get(&(t & !optional_repeatable)))
+                    .map_or("anything", String::as_str);
+                let article = if words.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                    "an"
+                } else {
+                    "a"
+                };
+                if words == "anything"
+                    || words == "any input"
+                    || (t & !optional_repeatable) == m.wildcard
+                    || (t & !optional_repeatable) == m.symbol
+                    || words == "variable"
+                {
+                    "any input".to_owned()
+                } else {
+                    format!("{article} {words}")
+                }
+            })
+            .collect();
+        if types.iter().all(|t| t == "any input") {
+            format!("{head}.")
+        } else if types.len() == 1 {
+            format!("{head}, {}.", types[0])
+        } else {
+            format!(
+                "{head}, {} and {}.",
+                types[..types.len() - 1].join(", "),
+                types[types.len() - 1]
+            )
         }
     }
 
@@ -917,7 +1149,7 @@ impl BodyParser<'_, '_> {
                             Expr::Node(self.node(CONCISE, vec![head]))
                         } else {
                             let mut parts = vec![head];
-                            parts.extend(self.arguments(&syntax, variadic)?);
+                            parts.extend(self.arguments(pos, &syntax, variadic)?);
                             Expr::Node(self.node(REPORTER_APP, parts))
                         }
                     }
@@ -960,7 +1192,7 @@ impl BodyParser<'_, '_> {
             self.pos += 1;
             let left = self.resolve(expr, left);
             let mut parts = vec![Part::Node(left), self.tok_part(pos)];
-            parts.extend(self.arguments(&syntax, false)?);
+            parts.extend(self.arguments(pos, &syntax, false)?);
             expr = Expr::Node(self.node(REPORTER_APP, parts));
         }
     }
@@ -999,12 +1231,102 @@ impl BodyParser<'_, '_> {
     fn delay_block(&mut self) -> Delayed {
         let open = self.pos;
         let (close, closed) = self.matching_close(open);
+        if !closed {
+            // NetLogo reads the block's tokens when it reaches the bracket.
+            let span = self.span(open);
+            self.error(span, "No closing bracket for this open bracket.");
+        }
+        self.scan_arrows(open, close);
         self.pos = if closed { close + 1 } else { close };
         Delayed {
             open,
             close,
             closed,
             scope: self.scope.clone(),
+        }
+    }
+
+    /// What NetLogo refuses in the arguments of an anonymous procedure (`[ x -> ...]`) when it reads
+    /// the tokens of the block that is one: a word that is not a name, a nested bracket, two or
+    /// more names with no brackets round them. It looks at the head of the block (up to its own
+    /// arrow), when the parser reaches the bracket, before anything is parsed; the blocks inside
+    /// the block are looked at when it is parsed.
+    fn scan_arrows(&mut self, open: usize, close: usize) {
+        let limit = close.min(self.sig.len());
+        // The first arrow that is not in a bracket of its own.
+        let mut depth = 0usize;
+        let mut arrow = None;
+        for p in open + 1..limit {
+            match self.tok(p).kind {
+                L_BRACKET => depth += 1,
+                R_BRACKET => depth = depth.saturating_sub(1),
+                IDENT if depth == 0 && self.text(p) == "->" => {
+                    arrow = Some(p);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let Some(a) = arrow else {
+            return;
+        };
+        let bracketed = a > open + 1 && self.tok(a - 1).kind == R_BRACKET;
+        let (names_from, names_to) = if bracketed {
+            // The list opens at the first bracket after the block's.
+            if self.tok(open + 1).kind != L_BRACKET {
+                return;
+            }
+            (open + 2, a - 1)
+        } else {
+            (open + 1, a)
+        };
+        let mut names = 0usize;
+        let mut second = None;
+        // The first word, in order, that NetLogo refuses.
+        let mut refused: Option<(usize, String)> = None;
+        let mut seen: Vec<String> = Vec::new();
+        for p in names_from..names_to {
+            let message = match self.tok(p).kind {
+                IDENT => {
+                    names += 1;
+                    if names == 2 {
+                        second = Some(p);
+                    }
+                    // A name the program or NetLogo uses, or one already an argument or a local
+                    // here: refused when the tokens are read too.
+                    let upper = self.text(p).to_ascii_uppercase();
+                    let taken = self.names.name_clash(
+                        &upper.to_ascii_lowercase(),
+                        LocalKind::AnonymousArgument,
+                        false,
+                    );
+                    let local = seen.contains(&upper)
+                        || self.scope.iter().any(|(n, _)| *n == upper)
+                        || self.params.iter().any(|(n, _)| *n == upper);
+                    seen.push(upper.clone());
+                    taken.or_else(|| {
+                        local.then(|| {
+                            format!("There is already a local variable here called {upper}")
+                        })
+                    })
+                }
+                _ => Some("Expected a variable name here".to_owned()),
+            };
+            if refused.is_none()
+                && let Some(message) = message
+            {
+                refused = Some((p, message));
+            }
+        }
+        if let Some((p, message)) = refused {
+            let span = self.span(p);
+            self.error(span, message);
+        } else if let (false, Some(p)) = (bracketed, second) {
+            let span = self.span(p);
+            self.error(
+                span,
+                "An anonymous procedures of two or more arguments must enclose its argument list in brackets",
+            );
         }
     }
 
@@ -1027,12 +1349,40 @@ impl BodyParser<'_, '_> {
         if first < d.close && self.tok(first).kind == IDENT && is_arrow(first + 1) {
             return Some(first + 1);
         }
-        if first < d.close && self.tok(first).kind == L_BRACKET {
-            let mut p = first + 1;
-            while p < d.close && self.tok(p).kind == IDENT {
+        // A literal where the argument name belongs (`[ 0 -> 1 ]`): still an arrow, so that
+        // the argument gets NetLogo's "Expected a variable name here" (`lambda_params`).
+        if first < d.close && matches!(self.tok(first).kind, NUMBER | STRING) && is_arrow(first + 1)
+        {
+            return Some(first + 1);
+        }
+        // `[ x y -> ...]`: arguments that need their own brackets (`lambda_params` says so).
+        if first < d.close && self.tok(first).kind == IDENT {
+            let mut p = first;
+            while p < d.close && self.tok(p).kind == IDENT && !is_arrow(p) {
                 p += 1;
             }
-            if p < d.close && self.tok(p).kind == R_BRACKET && is_arrow(p + 1) {
+            if p > first + 1 && is_arrow(p) {
+                return Some(p);
+            }
+        }
+        if first < d.close && self.tok(first).kind == L_BRACKET {
+            // Whatever is in the brackets (`[ [v1 0] -> ...]`, `[ [ [v1] ] -> ...]`): the arguments
+            // are looked at when they are named (`lambda_params`).
+            let (mut p, mut depth) = (first + 1, 1usize);
+            while p < d.close {
+                match self.tok(p).kind {
+                    L_BRACKET => depth += 1,
+                    R_BRACKET => {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                p += 1;
+            }
+            if p < d.close && depth == 0 && is_arrow(p + 1) {
                 return Some(p + 1);
             }
         }
@@ -1054,10 +1404,6 @@ impl BodyParser<'_, '_> {
         let saved_limit = self.limit;
         let saved_pos = self.pos;
         let saved_scope = std::mem::replace(&mut self.scope, d.scope.clone());
-        if !d.closed {
-            let span = self.span(d.open);
-            self.error(span, "No closing bracket for this open bracket.");
-        }
         let compatible = |t: u32| goal & t != 0;
         let list_not_wanted = !compatible(m.list);
         let open = self.tok_part(d.open);
@@ -1103,7 +1449,31 @@ impl BodyParser<'_, '_> {
                 (LITERAL_LIST, self.literal_list(&d))
             } else {
                 let span = self.span(d.open);
-                self.error(span, "Expected a value here, rather than a list or block.");
+                // Named as the input is: "Expected a number here", "an agent or number or
+                // string". An input the table doesn't name that way is a value.
+                let optional_repeatable =
+                    self.names.lang.masks.optional | self.names.lang.masks.repeatable;
+                let words = self
+                    .names
+                    .lang
+                    .type_names
+                    .get(&goal)
+                    .or_else(|| {
+                        self.names
+                            .lang
+                            .type_names
+                            .get(&(goal & !optional_repeatable))
+                    })
+                    .map_or("value", String::as_str);
+                let article = if words.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                    "an"
+                } else {
+                    "a"
+                };
+                self.error(
+                    span,
+                    format!("Expected {article} {words} here, rather than a list or block."),
+                );
                 (
                     ERROR,
                     (d.open + 1..d.close).map(|i| self.tok_part(i)).collect(),
@@ -1136,7 +1506,7 @@ impl BodyParser<'_, '_> {
         while self.pos < arrow {
             match self.tok(self.pos).kind {
                 IDENT => {
-                    let n = self.define(LocalKind::AnonymousArgument);
+                    let n = self.define(LocalKind::AnonymousArgument, false);
                     parts.push(Part::Node(n));
                 }
                 _ => {
@@ -1183,34 +1553,75 @@ impl BodyParser<'_, '_> {
 
     /// A literal list: numbers, strings, constants and nested lists.
     fn literal_list(&mut self, d: &Delayed) -> Vec<Part> {
-        let mut parts = Vec::new();
+        let parts = (d.open + 1..d.close).map(|p| self.tok_part(p)).collect();
         let mut p = d.open + 1;
-        // Inside braces (agent literals such as `{turtle 3}`) anything goes.
-        let mut braces = 0usize;
-        while p < d.close {
-            let t = self.tok(p).kind;
-            match t {
-                L_BRACE => braces += 1,
-                R_BRACE => braces = braces.saturating_sub(1),
-                _ => {}
+        if let Err((at, message)) = self.literal_items(&mut p, d.close) {
+            // At the end of a list with no closing bracket, that is the mistake, said already.
+            if at < d.close || d.closed {
+                let span = self.span(at);
+                self.error(span, message);
             }
-            let ok = braces > 0
-                || match t {
-                    NUMBER | STRING | EXTENSION_LITERAL | L_BRACKET | R_BRACKET | L_PAREN
-                    | R_PAREN | R_BRACE => true,
-                    IDENT => matches!(self.class(p), Class::Literal),
-                    _ => false,
-                };
-            if !ok {
-                let span = self.span(p);
-                self.error(span, "Expected a literal value.");
-            } else if t == IDENT {
-                self.reference(p, Target::Constant);
-            }
-            parts.push(self.tok_part(p));
-            p += 1;
         }
         parts
+    }
+
+    /// The literal values from `*p` to the bracket that closes their list, or `end`, noting
+    /// the constants they name: the first mistake's place and NetLogo's message for it.
+    fn literal_items(&mut self, p: &mut usize, end: usize) -> Result<(), (usize, &'static str)> {
+        while *p < end && self.tok(*p).kind != R_BRACKET {
+            self.literal_value(p, end)?;
+        }
+        Ok(())
+    }
+
+    /// One literal value: a number, a string, a constant, a list of them in brackets, an
+    /// agent in braces as world files write it (anything goes inside), or one such value in
+    /// parentheses (behavior: NetLogo 7.0.4 reads `["Red" (red)]` as `["Red" 15]`; `[(1 2)]`
+    /// is "Expected a closing parenthesis." at the 2, `[()]` "Expected a literal value." at
+    /// the closing parenthesis).
+    fn literal_value(&mut self, p: &mut usize, end: usize) -> Result<(), (usize, &'static str)> {
+        let at = *p;
+        if at >= end {
+            return Err((end, "Expected a literal value."));
+        }
+        *p += 1;
+        let kind = self.tok(at).kind;
+        match kind {
+            NUMBER | STRING | EXTENSION_LITERAL => Ok(()),
+            IDENT if matches!(self.class(at), Class::Literal) => {
+                self.reference(at, Target::Constant);
+                Ok(())
+            }
+            L_BRACKET => {
+                self.literal_items(p, end)?;
+                if *p < end {
+                    *p += 1;
+                }
+                Ok(())
+            }
+            L_PAREN => {
+                self.literal_value(p, end)?;
+                if *p < end && self.tok(*p).kind == R_PAREN {
+                    *p += 1;
+                    Ok(())
+                } else {
+                    Err((*p, "Expected a closing parenthesis."))
+                }
+            }
+            L_BRACE => {
+                let mut depth = 1usize;
+                while *p < end && depth > 0 {
+                    match self.tok(*p).kind {
+                        L_BRACE => depth += 1,
+                        R_BRACE => depth -= 1,
+                        _ => {}
+                    }
+                    *p += 1;
+                }
+                Ok(())
+            }
+            _ => Err((at, "Expected a literal value.")),
+        }
     }
 
     // ------------------------------------------------------------ writing the tree

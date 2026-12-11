@@ -1,0 +1,379 @@
+{
+  "random-utility": {
+    "use_when": "agents pick among options by chance, better options being likelier, and one setting (beta) sets how strongly the better ones win.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:191",
+      "crates/logos-capabilities/src/behavior.rs:234",
+      "crates/logos-capabilities/src/behavior.rs:329"
+    ]
+  },
+  "satisficing": {
+    "use_when": "agents keep an action while its payoff meets their target, search when it falls short, and adjust the target as they go.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:192",
+      "crates/logos-capabilities/src/behavior.rs:237",
+      "crates/logos-capabilities/src/behavior.rs:336-339"
+    ]
+  },
+  "prospect-theory": {
+    "use_when": "agents should judge each outcome as a gain or loss from a moving reference point, with losses counting more, and distort the probabilities.",
+    "not_fit_when": "you need outcomes ranked the way cumulative prospect theory ranks them: this module uses the separable form instead.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:193",
+      "crates/logos-capabilities/src/behavior.rs:240"
+    ]
+  },
+  "q-learning": {
+    "use_when": "agents learn each action's value from the payoffs they get in one fixed situation, usually pick the best-looking one, and sometimes try another.",
+    "not_fit_when": "what an agent should do depends on the situation it is in: this module has a single state.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:194",
+      "crates/logos-capabilities/src/behavior.rs:243"
+    ]
+  },
+  "cultural-imitation": {
+    "use_when": "agents copy peers who earn more, and also lean toward whatever most of their peers do.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:195-196",
+      "crates/logos-capabilities/src/behavior.rs:246"
+    ]
+  },
+  "consumat": {
+    "use_when": "agents switch among four ways of deciding (repeat, imitate, think it through, compare with others) depending on how satisfied and how uncertain they are.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:198",
+      "crates/logos-capabilities/src/behavior.rs:249"
+    ]
+  },
+  "bounded-confidence": {
+    "use_when": "agents move their opinion toward the average opinion of all peers whose opinions are within a set distance (epsilon), and act on that opinion.",
+    "not_fit_when": "you need Deffuant's random pairwise update: it is not implemented, only Hegselmann-Krause averaging.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:199",
+      "crates/logos-capabilities/src/behavior.rs:252"
+    ]
+  },
+  "planned-behavior": {
+    "use_when": "agents form an intention from three weighted parts: their attitude, the share of peers who adopt, and how much control they feel they have.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:200",
+      "crates/logos-capabilities/src/behavior.rs:255"
+    ]
+  },
+  "moore-radius": {
+    "use_when": "an agent's peers should be the other agents of its breed within a set distance on the map.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:583",
+      "crates/logos-capabilities/src/behavior.rs:594"
+    ]
+  },
+  "von-neumann": {
+    "use_when": "an agent's peers should be the other agents of its breed on the four patches directly next to it.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:584",
+      "crates/logos-capabilities/src/behavior.rs:597"
+    ]
+  },
+  "small-world": {
+    "use_when": "peers come from a ring of agents, each linked to its nearest neighbors, with each link rewired at random with a chosen probability.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:585",
+      "crates/logos-capabilities/src/behavior.rs:600"
+    ]
+  },
+  "scale-free": {
+    "use_when": "a network should grow as each newcomer adds a set number of links, preferring agents that already have many links.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:586",
+      "crates/logos-capabilities/src/behavior.rs:603"
+    ]
+  },
+  "mean-field": {
+    "use_when": "every other agent of the same breed should be a peer, so everyone mixes with everyone.",
+    "checked_against": [
+      "crates/logos-capabilities/src/behavior.rs:587",
+      "crates/logos-capabilities/src/behavior.rs:606"
+    ]
+  },
+  "chepil-1962": {
+    "use_when": "you want a field's yearly soil loss from wind, a rain-and-evaporation index, soil erodibility and ridge roughness, for a wide, unsheltered field.",
+    "not_fit_when": "you need the Wind Erosion Equation's field-length and plant-cover steps: they are not modeled, and the loss is scaled by the bare share of the ground instead.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:543",
+      "crates/logos-capabilities/src/ecology.rs:588-595"
+    ]
+  },
+  "rweq-1998": {
+    "use_when": "you want a field's soil loss from wind, weather, soil texture, roughness and plant cover, averaged over a field of a chosen length.",
+    "not_fit_when": "wind barriers, hills, or changes over time in roughness, residue and crust matter: those are not modeled.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:547",
+      "crates/logos-capabilities/src/ecology.rs:596-606"
+    ]
+  },
+  "bagnold-1941": {
+    "use_when": "you want how much sand the wind can carry, from its friction speed (how hard it drags) past a threshold and the grain size.",
+    "not_fit_when": "the soil supply can run out: crusts, clumps of grains and a limited depth of loose soil are not modeled.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:550",
+      "crates/logos-capabilities/src/ecology.rs:574-580"
+    ]
+  },
+  "owen-1964": {
+    "use_when": "you want the wind's carrying rate to include how fast the grains settle, from friction speed past a threshold (Owen's law).",
+    "not_fit_when": "the soil supply can run out: crusts, clumps of grains and a limited depth of loose soil are not modeled.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:553",
+      "crates/logos-capabilities/src/ecology.rs:574-580"
+    ]
+  },
+  "kawamura-1951": {
+    "use_when": "you want the carrying rate from Kawamura's wind-tunnel work, from friction speed past a threshold, with his constant 2.78.",
+    "not_fit_when": "the soil supply can run out: crusts, clumps of grains and a limited depth of loose soil are not modeled.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:556",
+      "crates/logos-capabilities/src/ecology.rs:574-580"
+    ]
+  },
+  "white-1979": {
+    "use_when": "you want Kawamura's form with White's wind-tunnel constant (2.61), the carrying rate most global dust models use.",
+    "not_fit_when": "the soil supply can run out: crusts, clumps of grains and a limited depth of loose soil are not modeled.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:559",
+      "crates/logos-capabilities/src/ecology.rs:574-580"
+    ]
+  },
+  "janssen-2010-reversible": {
+    "use_when": "worn soil should always grow back once use stops, regrowth being fastest when the soil is at half its capacity.",
+    "not_fit_when": "your time steps are not a year: the yearly change is scaled to the step, which matches Janssen's paper only for yearly steps.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:562",
+      "crates/logos-capabilities/src/ecology.rs:581-586"
+    ]
+  },
+  "janssen-2010-hysteresis": {
+    "use_when": "badly worn soil should recover slowly, regrowth being fastest at two thirds of capacity. This is Janssen's default case.",
+    "not_fit_when": "your time steps are not a year: the yearly change is scaled to the step, which matches Janssen's paper only for yearly steps.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:565",
+      "crates/logos-capabilities/src/ecology.rs:581-586",
+      "crates/logos-capabilities/src/ecology.rs:726"
+    ]
+  },
+  "janssen-2010-irreversible": {
+    "use_when": "badly worn soil should hardly recover, regrowth being fastest at three quarters of capacity.",
+    "not_fit_when": "your time steps are not a year: the yearly change is scaled to the step, which matches Janssen's paper only for yearly steps.",
+    "checked_against": [
+      "crates/logos-capabilities/src/ecology.rs:568",
+      "crates/logos-capabilities/src/ecology.rs:581-586"
+    ]
+  },
+  "slope": {
+    "use_when": "you want how steep each patch is, in degrees, from elevation.",
+    "checked_against": [
+      "landscape/primitives.toml:176"
+    ]
+  },
+  "aspect": {
+    "use_when": "you want which way each patch faces, as a compass heading from 0 to 360 (flat patches get no value).",
+    "checked_against": [
+      "landscape/primitives.toml:193"
+    ]
+  },
+  "curvature": {
+    "use_when": "you want to know whether the ground bulges (positive values) or dips (negative values) at each patch, from elevation.",
+    "checked_against": [
+      "landscape/primitives.toml:210"
+    ]
+  },
+  "hillshade": {
+    "use_when": "you want shaded relief for a sun position you choose, as a number from 0 to 255 on each patch.",
+    "checked_against": [
+      "landscape/primitives.toml:227"
+    ]
+  },
+  "fill-depressions": {
+    "use_when": "you want every pit and hollow in an elevation grid filled up to the level where water would spill out.",
+    "checked_against": [
+      "landscape/primitives.toml:244"
+    ]
+  },
+  "wetness-index": {
+    "use_when": "you want an index (Beven and Kirkby) that is higher where more area drains into a patch and its slope is gentler.",
+    "checked_against": [
+      "landscape/primitives.toml:261"
+    ]
+  },
+  "flow-direction": {
+    "use_when": "you want to know which of its eight neighbors each patch drains to, as a heading.",
+    "checked_against": [
+      "landscape/primitives.toml:280"
+    ]
+  },
+  "flow-accumulation": {
+    "use_when": "you want to count how many patches drain through each patch, itself included, by one direction, several directions or least cost.",
+    "checked_against": [
+      "landscape/primitives.toml:297"
+    ]
+  },
+  "catchment": {
+    "use_when": "you want the set of patches that drain to a chosen patch, itself included.",
+    "checked_against": [
+      "landscape/primitives.toml:331"
+    ]
+  },
+  "basins": {
+    "use_when": "you want each drainage basin numbered, counting from the cells that drain nowhere.",
+    "checked_against": [
+      "landscape/primitives.toml:349"
+    ]
+  },
+  "cost-distance": {
+    "use_when": "you want the least total cost of reaching each patch from start patches, when each patch has its own cost per meter.",
+    "checked_against": [
+      "landscape/primitives.toml:368"
+    ]
+  },
+  "walking-time": {
+    "use_when": "you want the shortest walking time in seconds from start patches to each patch, by Tobler's hiking function, which depends on each step's slope.",
+    "checked_against": [
+      "landscape/primitives.toml:385"
+    ]
+  },
+  "cost-path": {
+    "use_when": "you want the route from a patch down a cost surface to a start patch.",
+    "not_fit_when": "costs differ from patch to patch and you need the cheapest route or the nearest start: it is not always either.",
+    "checked_against": [
+      "landscape/primitives.toml:402"
+    ]
+  },
+  "viewshed": {
+    "use_when": "you want the patches visible from a chosen patch, given an eye height, a target height and a radius.",
+    "checked_against": [
+      "landscape/primitives.toml:420"
+    ]
+  },
+  "water-step": {
+    "use_when": "you want surface water moved over the terrain for one time step, from rain, soaking into the ground and ground roughness.",
+    "checked_against": [
+      "landscape/primitives.toml:458"
+    ]
+  },
+  "runoff-curve-number": {
+    "use_when": "you want a storm's runoff depth in millimeters from its rainfall and a curve number you supply (SCS method).",
+    "checked_against": [
+      "landscape/primitives.toml:527"
+    ]
+  },
+  "usped": {
+    "use_when": "you want net erosion or deposition a year from flow accumulation, slope and the rain, soil, cover and practice factors you supply.",
+    "checked_against": [
+      "landscape/primitives.toml:546"
+    ]
+  },
+  "stream-power": {
+    "use_when": "you want the net yearly change from flowing water, from flow accumulation, rain per storm, storms per year and ground roughness.",
+    "checked_against": [
+      "landscape/primitives.toml:563"
+    ]
+  },
+  "hillslope-diffusion": {
+    "use_when": "you want soil creep: the change in elevation that smooths slopes, from a creep rate (kappa) and a time step.",
+    "not_fit_when": "your time step is long for the cell size: it is refused where kappa times the step over the cell size squared is more than a quarter.",
+    "checked_against": [
+      "landscape/primitives.toml:580"
+    ]
+  },
+  "erosion-step": {
+    "use_when": "you want one year of erosion and deposition over the whole landscape, as GRASS's r.landscape.evol runs it.",
+    "checked_against": [
+      "landscape/primitives.toml:597"
+    ]
+  },
+  "wind-step": {
+    "use_when": "you want soil lost, carried and laid down from patch to patch along the wind, by RWEQ.",
+    "not_fit_when": "the ground changes from patch to patch and you need a published result: across changing ground this is the extension's assumption, not a published result.",
+    "checked_against": [
+      "landscape/primitives.toml:635"
+    ]
+  },
+  "wind-rose-from": {
+    "use_when": "you have recorded wind directions and want the share of the wind from each of eight headings.",
+    "checked_against": [
+      "landscape/primitives.toml:652"
+    ]
+  },
+  "glo30": {
+    "use_when": "you want elevation at about 30 meters for your area (Copernicus DEM, GLO-30).",
+    "not_fit_when": "your area is one of the places whose GLO-30 tiles are withheld, or open ocean: GLO-90 stands in for withheld tiles.",
+    "checked_against": [
+      "crates/logos-geo/src/place/sources.rs:42-58",
+      "crates/logos-geo/src/place/fetch.rs:27",
+      "crates/logos-geo/src/place/fetch.rs:240"
+    ]
+  },
+  "glo90": {
+    "use_when": "GLO-30 has no tile for your area and elevation at about 90 meters will do.",
+    "checked_against": [
+      "crates/logos-geo/src/place/sources.rs:63-69",
+      "crates/logos-geo/src/place/fetch.rs:240-242"
+    ]
+  },
+  "worldcover": {
+    "use_when": "you want land cover at 10 meters for the year 2021 (ESA WorldCover).",
+    "checked_against": [
+      "crates/logos-geo/src/place/sources.rs:79-85"
+    ]
+  },
+  "osm-waterways": {
+    "use_when": "you want rivers, streams and canals as lines, from OpenStreetMap's current data.",
+    "checked_against": [
+      "crates/logos-geo/src/place/sources.rs:94-100"
+    ]
+  },
+  "chirps-v3": {
+    "use_when": "you want monthly and yearly rain on a 0.05 degree grid, from 1981 to now, between 60 degrees north and south.",
+    "not_fit_when": "your place is north of 60 or south of 60 degrees: v3 does not cover it.",
+    "checked_against": [
+      "CHIRPS documentation"
+    ]
+  },
+  "chirps-v2": {
+    "use_when": "you want CHIRPS v2 rain (0.05 degree grid, 50 degrees north to south, 1981 on); never join it to v3, which is wetter.",
+    "not_fit_when": "your place is north of 50 or south of 50 degrees: v2 does not cover it.",
+    "checked_against": [
+      "CHIRPS documentation"
+    ]
+  },
+  "ghcn-daily": {
+    "use_when": "you want one weather station's daily wind, with records starting as early as 1763.",
+    "checked_against": [
+      "crates/logos-geo/src/wind/sources.rs:54-58"
+    ]
+  },
+  "ghcnh": {
+    "use_when": "you want one weather station's hourly wind, with records starting as early as 1790.",
+    "checked_against": [
+      "crates/logos-geo/src/wind/sources.rs:72-76"
+    ]
+  },
+  "20cr": {
+    "use_when": "you want wind for a grid cell instead of a station, for 1836 to 2015, from a computer reconstruction of past weather (a reanalysis).",
+    "not_fit_when": "you need gusts: this wind comes from surface pressure alone and is smooth.",
+    "checked_against": [
+      "crates/logos-geo/src/wind/sources.rs:89-93"
+    ]
+  },
+  "nasa-power": {
+    "use_when": "you want a daily wind series for a grid cell from 1981 on, from a reanalysis, with no account.",
+    "checked_against": [
+      "crates/logos-geo/src/wind/sources.rs:107-111"
+    ]
+  },
+  "era5": {
+    "use_when": "you want an hourly wind series for a grid cell from 1940 on, from a reanalysis; it needs your own free Copernicus account and key.",
+    "checked_against": [
+      "crates/logos-geo/src/wind/sources.rs:123-127"
+    ]
+  }
+}

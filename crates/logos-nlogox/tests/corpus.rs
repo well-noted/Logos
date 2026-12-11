@@ -1,4 +1,4 @@
-//! Spike B round-trip tests over the corpus (docs/phase-0-spec.md, B1-B3).
+//! Round-trip tests over the corpus.
 //!
 //! The corpus here is AA4-Combined from `corpus/own`, every `.nlogox` in the NetLogo 7.0.4
 //! Models Library when NetLogo is installed (`LOGOS_NETLOGO_HOME` or the default location),
@@ -6,7 +6,7 @@
 //!
 //! ```text
 //! cargo test -p logos-nlogox --test corpus -- --nocapture
-//! cargo test -p logos-nlogox --test corpus -- --ignored --nocapture   # B3, needs the bridge
+//! cargo test -p logos-nlogox --test corpus -- --ignored --nocapture   # NetLogo accepts edits; needs the bridge
 //! ```
 
 use std::ops::Range;
@@ -97,7 +97,7 @@ fn check_tiling(f: &Nlogox, e: &Element, path: &Path) {
     let _ = f;
 }
 
-/// B1: reading and writing an unmodified file gives the same bytes, and the parse accounts for
+/// Round trip: reading and writing an unmodified file gives the same bytes, and the parse accounts for
 /// every byte of every element.
 #[test]
 fn b1_unmodified_round_trip() {
@@ -130,7 +130,7 @@ fn b1_unmodified_round_trip() {
         }
     }
     eprintln!(
-        "B1: {} files ({sources}), {} byte-identical, {} failures",
+        "{} files ({sources}), {} byte-identical, {} failures",
         files.len(),
         files.len() - failures.len(),
         failures.len()
@@ -171,7 +171,7 @@ fn bumped(max: &str) -> String {
     }
 }
 
-/// Applies the B2 edits to `text`, checking that each changes only its own bytes. Returns the
+/// Applies the edits of the edit round-trip test to `text`, checking that each changes only its own bytes. Returns the
 /// edited file and whether a slider was changed.
 fn b2_edit(text: &str, path: &Path) -> Result<(String, bool), String> {
     let mut f = Nlogox::parse(text).map_err(|e| e.to_string())?;
@@ -217,7 +217,7 @@ fn b2_edit(text: &str, path: &Path) -> Result<(String, bool), String> {
     Ok((f.into_text(), slider.is_some()))
 }
 
-/// B2: edit round-trip. Replacing the code with itself plus a comment line, and changing one
+/// Edit round-trip. Replacing the code with itself plus a comment line, and changing one
 /// slider's `max`, changes only the bytes of those two parts.
 #[test]
 fn b2_edit_round_trip() {
@@ -232,7 +232,7 @@ fn b2_edit_round_trip() {
         }
     }
     eprintln!(
-        "B2: {} files ({sources}), {} with a slider; edits confined to their regions in {}, \
+        "{} files ({sources}), {} with a slider; edits confined to their regions in {}, \
          {} failures",
         files.len(),
         sliders,
@@ -245,7 +245,7 @@ fn b2_edit_round_trip() {
     assert!(failures.is_empty());
 }
 
-/// B3: NetLogo accepts edited files. Each B2 output is written next to a copy of the model's
+/// NetLogo accepts edited files. Each edited file is written next to a copy of the model's
 /// `.nls` include files and opened in NetLogo 7.0.4 through the bridge; it must compile exactly
 /// as the original does (models that need an extension NetLogo can't find fail the same way
 /// both times).
@@ -332,7 +332,7 @@ fn b3_netlogo_accepts_edited_files() {
         .map(|r| r.0.file_name().unwrap().to_string_lossy().into_owned())
         .collect();
     eprintln!(
-        "B3: {} files ({sources}): {compiled} compile before and after editing; {} don't \
+        "{} files ({sources}): {compiled} compile before and after editing; {} don't \
          compile either way {:?}; {} differ",
         results.len(),
         not_compiling.len(),

@@ -1,0 +1,177 @@
+{
+  "empty-port-name": {
+    "error": "bridge returned an error: java.lang.StringIndexOutOfBoundsException: String index out of range: 0 (code 1099)"
+  },
+  "init-after-use": {
+    "error": "bridge returned an error: Extension exception: Error in loading HID services (code 1002)"
+  },
+  "init-gogo": [
+    {
+      "ok": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "init-gogo6": [],
+  "init-twice": {
+    "error": "bridge returned an error: Extension exception: Error in loading HID services (code 1002)"
+  },
+  "init-unknown": {
+    "error": "bridge returned an error: Extension exception: Error in loading HID services (code 1002)"
+  },
+  "lists": [
+    {
+      "ok": [
+        "primitives <this command, returns prims listing>",
+        "----reading (inputs)---",
+        "read-sensors {returns all 8 sensor values in a list}",
+        "read-sensor <number> {number should be between 1 and 8 inclusive}",
+        "----writing (outputs)---",
+        "beep",
+        "led <0 off 1 on> {refers to the user LED (yellow)",
+        "talk-to-output-ports <List of output letter(s) to talk to> {e.g, [\"A\"] for port A, [\"A\" \"B\" \"D\" ] for ports A, B, and D}",
+        "set-output-port-power <power value 0-100 for current output-port (see talk-to-output-ports)> {0 = full off; 100 = full on.  Sets board value to <power>% of 255.}",
+        "output-port-on {turns current output-port (see talk-to-output-ports) on}",
+        "output-port-off {turns current output-port (see talk-to-output-ports) off}",
+        "output-port-clockwise {makes current output-port (see talk-to-output-ports) go clockwise}",
+        "output-port-counterclockwise {makes current output-port (see talk-to-output-ports) go counterclockwise}",
+        "set-servo <position> {makes current servo (see talk-to-output-ports) move to position <position> 0-255}",
+        "----utility functions---",
+        "read-all <returns entire byte sequence of HID device's status message> {converts to byte digits to hex strings}",
+        "send-bytes <sends any byte sequence to the gogo> {list of integers will get padded out with zeroes.}",
+        "howmany-gogos <returns number of HID gogos currently connected>"
+      ]
+    },
+    {
+      "ok": 0.0
+    }
+  ],
+  "old-commands": [],
+  "old-reporter": [],
+  "old-reporter-word": [
+    {
+      "ok": "[<null>]"
+    }
+  ],
+  "read-sensor-high": {
+    "error": "bridge returned an error: Extension exception: Sensor Number must be between 1 and 8 (inclusive).  You entered 9 (code 1002)"
+  },
+  "read-sensor-low": {
+    "error": "bridge returned an error: Extension exception: Sensor Number must be between 1 and 8 (inclusive).  You entered 0 (code 1002)"
+  },
+  "reads": [
+    {
+      "ok": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": [
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00"
+      ]
+    }
+  ],
+  "send-text": {
+    "error": "bridge returned an error: java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Double (java.lang.String and java.lang.Double are in module java.base of loader 'bootstrap') (code 1099)"
+  },
+  "writes": [
+    {
+      "ok": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

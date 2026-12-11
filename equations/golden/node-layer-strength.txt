@@ -1,0 +1,24 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: node-layer-strength
+# file: eq-networks.nls
+# reporter: node-layer-strength
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[[0 1] [1 2] [0 2]] | [0.1 0.2 0.3] | 0 | false | "any" => 0x3fd999999999999a
+[[0 1] [1 2] [0 2]] | [0.1 0.2 0.3] | 2 | true | "in" => 0x3fe0000000000000
+[[0 1] [1 2] [0 2]] | [0.1 0.2 0.3] | 0 | true | "out" => 0x3fd999999999999a
+[[0 1] [1 2] [0 2]] | [0.1 0.2 0.3] | 1 | true | "any" => 0x3fd3333333333334
+[[0 1] [1 2] [0 2]] | [0.1 0.2 0.3] | 1 | false | "in" => 0x3fd3333333333334
+[[0 1] [1 2] [0 2]] | [0.1 0.2 0.3] | 1 | true | "total" => 0x3fd3333333333334
+[[0 0] [0 1]] | [1.5 2.5] | 0 | false | "any" => 0x4010000000000000
+[[0 0] [0 1]] | [1.5 2.5] | 0 | true | "in" => 0x3ff8000000000000
+[[0 0] [0 1]] | [1.5 2.5] | 0 | true | "out" => 0x4010000000000000
+[[0 1] [0 2] [0 3]] | [1e16 1 1] | 0 | false | "any" => 0x4341c37937e08000
+[[0 1] [0 2] [0 3]] | [1 1 1e16] | 0 | false | "any" => 0x4341c37937e08001
+[] | [] | 0 | false | "any" => 0x0000000000000000
+[[0 1] [1 2]] | [1] | 0 | false | "any" => 0x3ff0000000000000
+[[0 1]] | [1] | 0 | true | "sideways" => error: a direction is "in", "out" or "any", not "sideways"
+[[0 1] [1 0] [2 1]] | [0.7 0.1 0.2] | 1 | true | "in" => 0x3feccccccccccccc
+[[0 1] [1 0] [2 1]] | [0.7 0.1 0.2] | 1 | true | "out" => 0x3fb999999999999a
+[[0 1] [1 0] [2 1]] | [-1e308 1e308 1e-308] | 1 | true | "any" => 0x000730d67819e8d2
+[[0 1] [1 2]] | [1e308 1e308] | 1 | false | "any" => error: math operation produced a number too large for NetLogo

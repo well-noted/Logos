@@ -1,5 +1,5 @@
-//! User settings, recent files and custom themes, kept in the app data folder (D-24). Nothing
-//! here is ever written into a project folder or a model file (D-19).
+//! User settings, recent files and custom themes, kept in the app data folder. Nothing
+//! here is ever written into a project folder or a model file.
 
 use std::path::{Path, PathBuf};
 
@@ -22,12 +22,207 @@ pub struct Settings {
     pub font_size: u32,
     /// Code font size in pixels; 0 means the default.
     pub code_font_size: u32,
+    /// The AI features switch; `None` until the user sets it, which means on until the
+    /// first-time walkthrough asks.
+    pub ai_features: Option<bool>,
+    /// The GABM features switch, separate from `ai_features`; `None` means on.
+    pub gabm_features: Option<bool>,
+    /// Providers for the assistant and the LLM bridge, chat models and decision APIs, as `ProviderConfig` objects. Keys are not here; each names its secret in the
+    /// credential store. Kept as written, so an entry this version can't read (a provider
+    /// of a kind it does not know) is neither an error nor lost.
+    pub providers: Vec<serde_json::Value>,
+    /// Clients of the local API the user allowed, per project, with the sorts of calls
+    /// remembered for them: `{ "client", "project", "allowed": [category, ...] }`. Kept as
+    /// written, like `providers`.
+    pub api_clients: Vec<serde_json::Value>,
+    /// Ids of the Logos IDE extensions the user turned off.
+    pub disabled_ide_extensions: Vec<String>,
+    /// Phones paired with the mobile companion, with their tokens' hashes only.
+    pub companion_devices: Vec<crate::companion::Device>,
+    /// The companion's port; 0 means the default. Whether it runs is not kept: it is off
+    /// whenever Logos starts.
+    pub companion_port: u16,
+    /// Model files the user turned Remote control on for: the only models paired phones see.
+    pub companion_models: Vec<PathBuf>,
     /// Keys Logos doesn't know yet, kept when the file is rewritten.
     #[serde(flatten)]
     pub other: serde_json::Map<String, serde_json::Value>,
 }
 
 impl Settings {
+    /// The AI switches and providers as the capability layer reads them.
+    pub fn ai(&self) -> logos_capabilities::AiSettings {
+        logos_capabilities::AiSettings {
+            ai_features: self.ai_features.unwrap_or(true),
+            gabm_features: self.gabm_features.unwrap_or(true),
+            providers: self
+                .providers
+                .iter()
+                .filter_map(|p| serde_json::from_value(p.clone()).ok())
+                .collect(),
+            pdfs: self.pdf_setting(),
+        }
+    }
+
+    /// The user's limits on one run's `llm:` calls and tokens, kept as `llmMaxCalls` and
+    /// `llmMaxTokens` (positive whole numbers; absent or anything else: no limit), as the
+    /// variables the native engine reads.
+    pub fn llm_limit_env(&self) -> Vec<(String, String)> {
+        // The servers the user approved (`llmApprovedHosts`), which `llm:` may send to.
+        let mut env = Vec::new();
+        if let Some(a) = self
+            .other
+            .get("llmApprovedHosts")
+            .and_then(|v| v.as_array())
+        {
+            let hosts: Vec<&str> = a.iter().filter_map(|h| h.as_str()).collect();
+            if !hosts.is_empty() {
+                env.push(("LOGOS_LLM_ALLOW_HOSTS".to_owned(), hosts.join(",")));
+            }
+        }
+        env.extend(
+            [
+                ("llmMaxCalls", "LOGOS_LLM_MAX_CALLS"),
+                ("llmMaxTokens", "LOGOS_LLM_MAX_TOKENS"),
+            ]
+            .into_iter()
+            .filter_map(|(key, var)| {
+                let n = self.other.get(key)?.as_u64().filter(|n| *n > 0)?;
+                Some((var.to_owned(), n.to_string()))
+            }),
+        );
+        env
+    }
+
+    /// How the assistant sends PDFs, kept as `assistantPdfs` (`native`, `text`
+    /// or `ask`); native where the provider takes PDFs until the user chooses. A value this
+    /// version doesn't know is the default, and is kept as written.
+    pub fn pdf_setting(&self) -> logos_capabilities::PdfSetting {
+        self.other
+            .get("assistantPdfs")
+            .and_then(|v| v.as_str())
+            .map(logos_capabilities::PdfSetting::parse)
+            .unwrap_or_default()
+    }
+
+    /// The engine the user chose in the walkthrough or Settings, kept as `engine`;
+    /// a project's `[engine] kind` replaces it. `None` until chosen: NetLogo.
+    pub fn engine_kind(&self) -> Option<logos_project::EngineKind> {
+        self.other
+            .get("engine")
+            .and_then(|v| v.as_str())
+            .and_then(logos_project::EngineKind::parse)
+    }
+
+    /// Parallel mode on the native engine as chosen in Settings, kept as `parallel`
+    /// (`off`, `exact` or `fast`); a project's `[engine] parallel` replaces it. `None` until
+    /// chosen: off.
+    pub fn parallel(&self) -> Option<logos_project::ParallelSetting> {
+        self.other
+            .get("parallel")
+            .and_then(|v| v.as_str())
+            .and_then(logos_project::ParallelSetting::parse)
+    }
+
+    /// GPU diffusion on the native engine as chosen in Settings, kept as `gpu`; a project's
+    /// `[engine] gpu` replaces it. `None` until chosen: off.
+    pub fn gpu(&self) -> Option<bool> {
+        self.other.get("gpu").and_then(|v| v.as_bool())
+    }
+
+    /// Machine code on the native engine as chosen in Settings, kept as `jit`; a project's
+    /// `[engine] jit` replaces it. `None` until chosen: on where the engine has it on by
+    /// default (`logos_experiment::native::jit_default`), off elsewhere.
+    pub fn jit(&self) -> Option<bool> {
+        self.other.get("jit").and_then(|v| v.as_bool())
+    }
+
+    /// The Python the `py` extension uses on the native engine when the project names none
+    /// kept as `python`; `None` until set.
+    pub fn python(&self) -> Option<String> {
+        self.other
+            .get("python")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .map(str::to_owned)
+    }
+
+    /// How the assistant's changes on the flowchart are approved, kept as
+    /// `chartAssistant`; Manual for everything until the user chooses.
+    pub fn chart_approval(&self) -> logos_capabilities::ChartApproval {
+        self.other
+            .get("chartAssistant")
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default()
+    }
+
+    /// The user's settings for new concept charts, kept as `flowchart`.
+    pub fn chart_defaults(&self) -> Option<logos_project::flow::concept::ChartSettings> {
+        self.other
+            .get("flowchart")
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+    }
+
+    /// The default background of the Interface tab as chosen in Settings, kept as
+    /// `interfaceBackground` (`#rrggbb`); `None` follows the theme. A model's own choice wins.
+    pub fn interface_background(&self) -> Option<String> {
+        self.other
+            .get("interfaceBackground")
+            .and_then(|v| v.as_str())
+            .and_then(logos_project::background::valid)
+    }
+
+    /// The sorts of calls remembered for a client in a project, if the user allowed it there.
+    pub fn api_client(
+        &self,
+        client: &str,
+        project: &Path,
+    ) -> Option<Vec<logos_capabilities::Category>> {
+        self.api_clients.iter().find_map(|c| {
+            (c.get("client")?.as_str()? == client
+                && Path::new(c.get("project")?.as_str()?) == project)
+                .then(|| {
+                    c.get("allowed")
+                        .and_then(|a| a.as_array())
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|v| serde_json::from_value(v.clone()).ok())
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                })
+        })
+    }
+
+    /// Remembers a client for a project, adding sorts of calls to what it may do unasked.
+    pub fn allow_api_client(
+        &mut self,
+        client: &str,
+        project: &Path,
+        add: &[logos_capabilities::Category],
+    ) {
+        let mut allowed = self.api_client(client, project).unwrap_or_default();
+        for c in add {
+            if !allowed.contains(c) {
+                allowed.push(*c);
+            }
+        }
+        self.forget_api_client(client, project);
+        self.api_clients.push(serde_json::json!({
+            "client": client,
+            "project": project.to_string_lossy(),
+            "allowed": allowed,
+        }));
+    }
+
+    pub fn forget_api_client(&mut self, client: &str, project: &Path) {
+        self.api_clients.retain(|c| {
+            !(c.get("client").and_then(|v| v.as_str()) == Some(client)
+                && c.get("project").and_then(|v| v.as_str()).map(Path::new) == Some(project))
+        });
+    }
+
     pub fn add_recent(&mut self, path: &Path) {
         self.recent.retain(|p| p != path);
         self.recent.insert(0, path.to_path_buf());
@@ -140,9 +335,73 @@ pub fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
+/// The Pythons a model's `py` extension uses on the native engine: its project's
+/// `[python] interpreter` when the user confirmed it (one written outside the app, or on a
+/// network path, is held and never started), then Logos's from Settings. A relative path with
+/// a folder in it is the project folder's.
+pub fn python_setting(
+    store: Option<&Path>,
+    dir: Option<&Path>,
+    settings: Option<String>,
+) -> logos_experiment::native::PythonSetting {
+    use logos_project::confirmed::Interpreter;
+    let mut python = logos_experiment::native::PythonSetting {
+        settings,
+        ..Default::default()
+    };
+    let Some(project) = dir.and_then(|d| logos_project::Project::open(d).ok()) else {
+        return python;
+    };
+    match logos_project::confirmed::interpreter_for(store, &project) {
+        Interpreter::Confirmed(i) => {
+            let named = Path::new(&i);
+            python.project = Some(if named.is_relative() && named.components().count() > 1 {
+                project.dir().join(named).display().to_string()
+            } else {
+                i
+            });
+        }
+        Interpreter::Held(i) | Interpreter::Network(i) => python.held = Some(i),
+        Interpreter::Path => {}
+    }
+    python
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn llm_limits_become_variables_only_when_set_to_a_positive_number() {
+        let mut s = Settings::default();
+        assert!(s.llm_limit_env().is_empty());
+        s.other.insert("llmMaxCalls".into(), 50.into());
+        s.other.insert("llmMaxTokens".into(), 0.into());
+        assert_eq!(
+            s.llm_limit_env(),
+            vec![("LOGOS_LLM_MAX_CALLS".to_owned(), "50".to_owned())]
+        );
+        s.other
+            .insert("llmMaxCalls".into(), serde_json::Value::Null);
+        s.other.insert("llmMaxTokens".into(), "12".into());
+        assert!(s.llm_limit_env().is_empty());
+    }
+
+    #[test]
+    fn approved_servers_become_the_hosts_the_engine_allows() {
+        let mut s = Settings::default();
+        s.other.insert(
+            "llmApprovedHosts".into(),
+            serde_json::json!(["a.example:443", "b.example:8080", 7]),
+        );
+        assert_eq!(
+            s.llm_limit_env(),
+            vec![(
+                "LOGOS_LLM_ALLOW_HOSTS".to_owned(),
+                "a.example:443,b.example:8080".to_owned()
+            )]
+        );
+    }
 
     #[test]
     fn settings_round_trip_and_keep_unknown_keys() {
@@ -170,6 +429,100 @@ mod tests {
     }
 
     #[test]
+    fn ai_settings_default_on_and_keep_unknown_providers() {
+        let s = Settings::default();
+        assert!(s.ai().ai_features && s.ai().gabm_features);
+        let s: Settings = serde_json::from_str(
+            r#"{"aiFeatures":false,"providers":[
+                {"kind":"jev","model":"jev-1"},
+                {"kind":"a-provider-from-later","model":"x"}]}"#,
+        )
+        .unwrap();
+        let ai = s.ai();
+        assert!(!ai.ai_features);
+        assert!(ai.gabm_features);
+        assert_eq!(ai.providers.len(), 1);
+        assert_eq!(ai.providers[0].kind, logos_capabilities::ProviderKind::Jev);
+        assert_eq!(ai.providers[0].key_name().as_deref(), Some("JEV_API_KEY"));
+        let back: serde_json::Value = serde_json::to_value(&s).unwrap();
+        assert_eq!(back["providers"][1]["kind"], "a-provider-from-later");
+    }
+
+    /// A settings file without these keys loads with PDFs native and no
+    /// endpoint taking PDFs; the choices persist with the AI settings and survive a rewrite.
+    #[test]
+    fn pdf_settings_default_for_old_files_and_persist() {
+        use logos_capabilities::PdfSetting;
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path().to_path_buf());
+        std::fs::write(
+            store.settings_path(),
+            r#"{"aiFeatures":true,"providers":[
+                {"kind":"openai","model":"m","endpoint":"http://127.0.0.1:1234"},
+                {"kind":"anthropic","model":"c"}]}"#,
+        )
+        .unwrap();
+        let old = store.load();
+        assert_eq!(old.pdf_setting(), PdfSetting::Native);
+        let ai = old.ai();
+        assert_eq!(ai.pdfs, PdfSetting::Native);
+        assert_eq!(ai.providers.len(), 2);
+        assert!(ai.providers.iter().all(|p| !p.takes_pdfs));
+
+        let mut s = old;
+        s.other.insert("assistantPdfs".into(), "ask".into());
+        s.providers[0]["takesPdfs"] = true.into();
+        store.save(&s).unwrap();
+        let back = store.load();
+        assert_eq!(back.ai().pdfs, PdfSetting::Ask);
+        assert!(back.ai().providers[0].takes_pdfs);
+        assert!(!back.ai().providers[1].takes_pdfs);
+
+        for (written, expected) in [
+            ("text", PdfSetting::Text),
+            ("native", PdfSetting::Native),
+            ("something-later", PdfSetting::Native),
+        ] {
+            let mut s = Settings::default();
+            s.other.insert("assistantPdfs".into(), written.into());
+            assert_eq!(s.pdf_setting(), expected, "{written}");
+            // An unknown value is kept as written when the file is rewritten.
+            let again: Settings =
+                serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+            assert_eq!(again.other["assistantPdfs"], written);
+        }
+    }
+
+    #[test]
+    fn remembered_api_clients() {
+        use logos_capabilities::Category;
+        let mut s = Settings::default();
+        let p = Path::new("/models/aa4");
+        assert_eq!(s.api_client("claude-code", p), None);
+        s.allow_api_client("claude-code", p, &[]);
+        assert_eq!(s.api_client("claude-code", p), Some(vec![]));
+        s.allow_api_client("claude-code", p, &[Category::Edit]);
+        s.allow_api_client("claude-code", p, &[Category::Edit, Category::Run]);
+        assert_eq!(
+            s.api_client("claude-code", p),
+            Some(vec![Category::Edit, Category::Run])
+        );
+        assert_eq!(
+            s.api_client("claude-code", Path::new("/models/other")),
+            None
+        );
+        assert_eq!(s.api_clients.len(), 1);
+        // A category this version doesn't know is skipped, not an error.
+        s.api_clients[0]["allowed"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!("teleport"));
+        assert_eq!(s.api_client("claude-code", p).unwrap().len(), 2);
+        s.forget_api_client("claude-code", p);
+        assert_eq!(s.api_client("claude-code", p), None);
+    }
+
+    #[test]
     fn unreadable_settings_are_kept_aside() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::new(dir.path().to_path_buf());
@@ -193,5 +546,39 @@ mod tests {
         );
         store.delete_custom_theme("My theme").unwrap();
         assert!(store.custom_themes().is_empty());
+    }
+
+    /// the project's Python once the user confirmed it, held before; Logos's from
+    /// Settings beside it.
+    #[test]
+    fn the_py_extension_gets_the_projects_python_and_logoss() {
+        use logos_project::confirmed::{Part, confirm_project};
+        let config = tempfile::tempdir().unwrap();
+        let store = config.path().join("confirmed");
+        let dir = tempfile::tempdir().unwrap();
+        let mine = Some("C:/Python/python.exe".to_owned());
+        // No project: Logos's only.
+        let none = python_setting(Some(&store), Some(dir.path()), mine.clone());
+        assert_eq!(none.settings, mine);
+        assert_eq!((none.project, none.held), (None, None));
+        // A project that arrives naming a Python: held.
+        let mut p = logos_project::Project::new(dir.path(), "Model.nlogox").unwrap();
+        p.set_python(&logos_project::Python {
+            requirements: None,
+            interpreter: Some("venv/Scripts/python.exe".into()),
+        });
+        p.save().unwrap();
+        let held = python_setting(Some(&store), Some(dir.path()), mine.clone());
+        assert_eq!(held.project, None);
+        assert_eq!(held.held.as_deref(), Some("venv/Scripts/python.exe"));
+        assert_eq!(held.settings, mine);
+        // Confirmed: used, found in the project's folder.
+        confirm_project(&store, dir.path(), Part::All).unwrap();
+        let confirmed = python_setting(Some(&store), Some(dir.path()), None);
+        assert_eq!(
+            confirmed.project.map(PathBuf::from),
+            Some(dir.path().join("venv/Scripts/python.exe"))
+        );
+        assert_eq!((confirmed.held, confirmed.settings), (None, None));
     }
 }

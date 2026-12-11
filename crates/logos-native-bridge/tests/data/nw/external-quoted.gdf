@@ -1,0 +1,8 @@
+nodedef>name VARCHAR,label VARCHAR,color VARCHAR,name VARCHAR,flag BOOLEAN,size INT
+a,'Alpha, first','255,0,0',INFO,1,3
+"b","Beta",'0,128,255',plain,false,
+c,"Ga\"mma",red,null,true,4
+edgedef>node1 VARCHAR,node2 VARCHAR,weight DOUBLE,directed BOOLEAN,label VARCHAR
+a,b,0.1,true,"ab"
+b,c,2,false,
+c,d,,,

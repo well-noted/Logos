@@ -8,8 +8,20 @@ rust-version.workspace = true
 description = "Logos projects: a NetLogo model and the files around it, described in logos.toml"
 
 [dependencies]
+# The Logos block an export carries in the code: zlib, then base64 (both MIT OR Apache-2.0).
+base64 = "0.22"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 getrandom = "0.4"
 logos-nlogox = { path = "../logos-nlogox" }
+logos-readers = { path = "../logos-readers" }
 logos-syntax = { path = "../logos-syntax" }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
 thiserror = "2"
 toml_edit = "0.25"
+
+[dev-dependencies]
+logos-protocol = { path = "../logos-protocol" }
+tempfile = "3"

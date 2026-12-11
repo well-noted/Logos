@@ -1,4 +1,4 @@
-//! Phase 0 A7: models using the `gis` and `nw` extensions run in the bridge.
+//! models using the `gis` and `nw` extensions run in the bridge.
 //!
 //! Each model is opened from the NetLogo Models Library, a fixed sequence of its own example
 //! procedures is run, and a set of values is read. The sequence runs in two workspaces with the

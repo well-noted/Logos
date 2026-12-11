@@ -1,0 +1,17 @@
+# The shared plain-NetLogo libraries Logos recognizes by hash (`logos_syntax::library`).
+#
+# One entry per library version. A procedure is swapped for its native version only when it
+# has a `conformance` record (the NetLogo 7.0.4 run that proved bit equality) and every
+# procedure in its `group` has one too. Shipped empty: with no entry, no model changes.
+#
+# [[library]]
+# name = "landscape"
+# version = "1.0.0"
+# sha256 = "<64 hex digits of the normalized text>"
+#
+# [[library.procedure]]
+# name = "ls-hillshade"        # as written in the file
+# native = "hillshade-grid"    # the hidden primitive, called as __hillshade-grid
+# group = "terrain-pure"       # the swap unit; a procedure with no group is its own
+# conformance = "<record id>"  # absent: the procedure runs as written
+# call = "z ls-width ls-height edge? az alt"  # optional; the stub passes its own arguments

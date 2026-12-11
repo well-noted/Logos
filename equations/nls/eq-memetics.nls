@@ -1,0 +1,636 @@
+; eq-memetics.nls: cultural-transmission equations as plain NetLogo reporters (Logos equation
+; library).
+;
+; Plain NetLogo 7.0.4 only: NetLogo and Logos run this same file and give the same numbers, bit
+; for bit (equations/golden, tools/equations/golden.py). Each reporter takes numbers and reports
+; a number; none draws random numbers.
+
+; Fermi imitation probability: the chance that an agent copies a peer, from the two payoffs,
+;   p = 1 / (1 + exp (-beta (peer-payoff - my-payoff)))
+; beta is the strength of selection: 0 copies at random (p = 1/2), a large beta copies only a
+; better peer. Beyond |beta (peer-payoff - my-payoff)| = 50 it reports 0 or 1 exactly, which keeps
+; exp from overflowing. The same arithmetic as the behavior library's fermi-probability, with
+; names a model is unlikely to use for a global (NetLogo refuses an input or local named like one).
+to-report fermi-imitation-probability [ own-payoff peer-payoff selection-beta ]
+  let payoff-gap (peer-payoff - own-payoff)
+  let fermi-exponent (-1 * selection-beta * payoff-gap)
+  if fermi-exponent > 50 [ report 0.0 ]
+  if fermi-exponent < -50 [ report 1.0 ]
+  report 1.0 / (1.0 + exp fermi-exponent)
+end
+
+; Conformist copying, power form: the weight an option gets from the share of the peers that
+; use it,
+;   weight = share ^ (1 + bias)        (0 when the share is 0 or less)
+; Weights are then divided by their sum to give the chance of copying each option. bias = 0 is
+; unbiased copying (the weight is the share itself); a positive bias gives the more common option
+; more than its share. The same arithmetic as the behavior library's conformist-weight; the
+; inputs are named so a model is unlikely to use them for a global.
+to-report conformist-power-weight [ peer-share conformist-bias ]
+  if peer-share <= 0 [ report 0 ]
+  report peer-share ^ (1.0 + conformist-bias)
+end
+
+; Conformist copying, cubic form for two variants (three role models, Boyd and Richerson's model
+; as Denton et al. 2020 print it): the share of variant A after one round of copying,
+;   p' = p + D p (1 - p) (2 p - 1)
+; p is the share of A now (0 to 1); D is the strength of conformity (D > 0 favors the more common
+; variant; D < 0 favors the rarer). 0, 1/2 and 1 stay where they are.
+to-report conformist-cubic-step [ share-now conformity-d ]
+  report share-now + (((conformity-d * share-now) * (1 - share-now)) * ((2 * share-now) - 1))
+end
+
+; Conformist copying, learning-rate form: a speaker's share q of one variant after hearing a
+; sample of counts of the variants,
+;   q' = (1 - rate) q + rate g / (sum of g over the variants),   g = count ^ gamma
+; count-here is the count of this variant, counts-all the counts of every variant in order
+; (this variant included). gamma = 1 is unbiased (g is the count itself, no power taken); gamma
+; above 1 is conformist, below 1 favors rare variants. A count of 0 gives g = 0. With no variant
+; heard (the g sum is 0) q stays as it is. The sum runs in the listed order.
+to-report conformist-learning-step [ share-q learn-rate count-here counts-all bias-gamma ]
+  let g-here 0
+  if count-here > 0 [ set g-here ifelse-value (bias-gamma = 1) [ count-here ] [ count-here ^ bias-gamma ] ]
+  let g-total 0
+  foreach counts-all [ c-one ->
+    if c-one > 0 [ set g-total g-total + ifelse-value (bias-gamma = 1) [ c-one ] [ c-one ^ bias-gamma ] ]
+  ]
+  if g-total <= 0 [ report share-q ]
+  report ((1 - learn-rate) * share-q) + (learn-rate * (g-here / g-total))
+end
+
+; Bounded confidence (Hegselmann and Krause): the opinion of agent number agent-index (counting
+; from 0) at the next step, the mean of every opinion in the list within confidence-eps of its own
+; (its own included),
+;   x_i(t+1) = (sum of x_j with |x_i - x_j| <= eps) / (how many there are)
+; All agents are updated together, so call it once for each agent on the same list and then
+; replace the list. The sum runs in the listed order. With a negative eps no opinion is
+; within reach (not even its own): the opinion stays as it is.
+to-report bounded-confidence-update [ opinion-list agent-index confidence-eps ]
+  let own-opinion item agent-index opinion-list
+  let near-sum 0
+  let near-count 0
+  foreach opinion-list [ other-opinion ->
+    if abs (own-opinion - other-opinion) <= confidence-eps [
+      set near-sum near-sum + other-opinion
+      set near-count near-count + 1
+    ]
+  ]
+  if near-count = 0 [ report own-opinion ]
+  report near-sum / near-count
+end
+
+; Q-learning update (Watkins and Dayan 1992, Eqs. 1-2): the new value of the action just taken,
+;   Q' = (1 - alpha) Q + alpha (r + gamma V),   V = the largest of the values of the next state
+; q-old is the value of the action now; reward-r the payoff received; next-values the list of
+; the action values of the state reached (the same list for a single-state problem); rate-alpha
+; the learning rate (0 to 1); discount-gamma the discount factor (0 to 1). An empty next-values
+; is an error (NetLogo: max of an empty list).
+to-report q-learning-update [ q-old reward-r next-values rate-alpha discount-gamma ]
+  report ((1.0 - rate-alpha) * q-old) + (rate-alpha * (reward-r + (discount-gamma * max next-values)))
+end
+; Language dynamics, Nowak, Komarova and Niyogi 2002 (Nature 417, Eq 1, printed p. 616): the
+; change in the relative abundance x_j of speakers of language L_j,
+;   dx_j/dt = sum_i f_i Q_ij x_i - phi x_j,   f_i = sum_j x_j F_ij,   phi = sum_i f_i x_i
+; shares-now: the list of abundances x_i (summing to 1); payoff-rows: the payoff matrix F as a
+; list of rows (item j of row i is F_ij, the payoff to a speaker of L_i talking to one of L_j);
+; learn-rows: the learning matrix Q as a list of rows (item j of row i is Q_ij, the chance a
+; child of an L_i speaker learns L_j; each row sums to 1). All sums run in list order (first
+; item first). Reports the list of derivatives dx_j/dt; phi is the average fitness, the
+; linguistic coherence. An infinite population with the grammar set fixed: no drift term.
+to-report language-dynamics-rates [ shares-now payoff-rows learn-rows ]
+  let lang-count length shares-now
+  let fitness-list []
+  foreach (range lang-count) [ lang-i ->
+    let fit-sum 0
+    foreach (range lang-count) [ lang-j ->
+      set fit-sum fit-sum + (item lang-j shares-now) * (item lang-j (item lang-i payoff-rows))
+    ]
+    set fitness-list lput fit-sum fitness-list
+  ]
+  let phi-mean 0
+  foreach (range lang-count) [ lang-i ->
+    set phi-mean phi-mean + (item lang-i fitness-list) * (item lang-i shares-now)
+  ]
+  let rate-list []
+  foreach (range lang-count) [ lang-j ->
+    let gain-sum 0
+    foreach (range lang-count) [ lang-i ->
+      set gain-sum gain-sum + (item lang-i fitness-list) * (item lang-j (item lang-i learn-rows)) * (item lang-i shares-now)
+    ]
+    set rate-list lput (gain-sum - phi-mean * (item lang-j shares-now)) rate-list
+  ]
+  report rate-list
+end
+; Fitness of each grammar, Komarova, Niyogi and Nowak 2001 (Eq 1, printed p. 46):
+;   f_i = f_0 + 1/2 sum_j (a_ij + a_ji) x_j
+; background-f0: f_0; overlap-rows: A as a list of rows (item j of row i is a_ij, a_ii = 1);
+; shares-now: the fractions x_j using each grammar (summing to 1). The sum runs first item
+; first. Reports the list of f_i. The overlap a_ij is not symmetric in general.
+to-report grammar-fitness-list [ background-f0 overlap-rows shares-now ]
+  let gram-count length shares-now
+  let fitness-list []
+  foreach (range gram-count) [ gram-i ->
+    let comm-sum 0
+    foreach (range gram-count) [ gram-j ->
+      set comm-sum comm-sum + ((item gram-j (item gram-i overlap-rows)) + (item gram-i (item gram-j overlap-rows))) * (item gram-j shares-now)
+    ]
+    set fitness-list lput (background-f0 + 0.5 * comm-sum) fitness-list
+  ]
+  report fitness-list
+end
+
+; Grammar dynamics, Komarova, Niyogi and Nowak 2001 (Eq 2, printed p. 46):
+;   dx_j/dt = sum_i f_i x_i Q_ij - phi x_j,   phi = sum_m f_m x_m
+; shares-now: the fractions x_i (summing to 1); fitness-now: f_i (grammar-fitness-list builds it
+; from Eq 1); learn-rows: Q as a list of rows (item j of row i is Q_ij; each row sums to 1).
+; phi, the average fitness, is the "grammatical coherence"; it keeps the total at 1. One parent
+; per child, constant population size. Sums run first item first. Reports the list of dx_j/dt.
+to-report grammar-dynamics-rates [ shares-now fitness-now learn-rows ]
+  let gram-count length shares-now
+  let phi-mean 0
+  foreach (range gram-count) [ gram-m ->
+    set phi-mean phi-mean + (item gram-m fitness-now) * (item gram-m shares-now)
+  ]
+  let rate-list []
+  foreach (range gram-count) [ gram-j ->
+    let gain-sum 0
+    foreach (range gram-count) [ gram-i ->
+      set gain-sum gain-sum + (item gram-i fitness-now) * (item gram-i shares-now) * (item gram-j (item gram-i learn-rows))
+    ]
+    set rate-list lput (gain-sum - phi-mean * (item gram-j shares-now)) rate-list
+  ]
+  report rate-list
+end
+
+; Language dynamics with the universal grammar evolving, Nowak et al. 2002 (Eq 2, printed p. 616):
+;   dx_Jj/dt = sum_I W_IJ sum_i f_Ii Q^I_ij x_Ii - phi x_Jj,   phi = sum_I sum_i f_Ii x_Ii
+; for M universal grammars, each admitting n grammars. shares-now: a list of M lists of n
+; abundances x_Ii; fitness-now: the fitnesses f_Ii in the same shape (the paper does not print
+; how f_Ii is built from the payoffs, so it is an input); learn-mats: a list of M learning
+; matrices Q^I (each a list of n rows; item j of row i is Q^I_ij); ug-mutation: the M by M
+; matrix W as a list of rows (item J of row I is W_IJ, the chance that U_I mutates to U_J;
+; W_II = 1 and the rest 0 is no mutation). phi is taken as the average fitness over all Ii: the
+; paper prints phi without its argument. Sums run in list order. Reports one flat list of the M n
+; derivatives dx_Jj/dt: universal grammar J = 0 first, its n languages in order, then J = 1. The paper says little is known about how this system behaves.
+to-report language-ug-dynamics-rates [ shares-now fitness-now learn-mats ug-mutation ]
+  let ug-count length shares-now
+  let lang-count length (item 0 shares-now)
+  let phi-mean 0
+  foreach (range ug-count) [ ug-i ->
+    foreach (range lang-count) [ lang-i ->
+      set phi-mean phi-mean + (item lang-i (item ug-i fitness-now)) * (item lang-i (item ug-i shares-now))
+    ]
+  ]
+  let rate-flat []
+  foreach (range ug-count) [ ug-j ->
+    foreach (range lang-count) [ lang-j ->
+      let inflow-sum 0
+      foreach (range ug-count) [ ug-i ->
+        let learn-sum 0
+        foreach (range lang-count) [ lang-i ->
+          set learn-sum learn-sum + (item lang-i (item ug-i fitness-now)) * (item lang-j (item lang-i (item ug-i learn-mats))) * (item lang-i (item ug-i shares-now))
+        ]
+        set inflow-sum inflow-sum + (item ug-j (item ug-i ug-mutation)) * learn-sum
+      ]
+      set rate-flat lput (inflow-sum - phi-mean * (item lang-j (item ug-j shares-now))) rate-flat
+    ]
+  ]
+  report rate-flat
+end
+
+; Communicative accuracy between two languages, Nowak et al. 2002 (Box 2, printed p. 613):
+;   a_IJ = sum_ij sigma_i p^I_ij q^J_ij
+; meaning-weights: sigma_i, the chance communication is about meaning i; speaker-rows: p^I as a
+; list of rows (item j of row i is the chance a speaker of L_I uses sound j for meaning i);
+; hearer-rows: q^J in the same shape (the chance a hearer using L_J decodes sound j as meaning
+; i). Summed meaning by meaning, sound by sound, in list order. With J = I this is F_II = a_II.
+to-report language-accuracy-a [ meaning-weights speaker-rows hearer-rows ]
+  let acc-sum 0
+  foreach (range length meaning-weights) [ meaning-i ->
+    foreach (range length (item meaning-i speaker-rows)) [ sound-j ->
+      set acc-sum acc-sum + (item meaning-i meaning-weights) * (item sound-j (item meaning-i speaker-rows)) * (item sound-j (item meaning-i hearer-rows))
+    ]
+  ]
+  report acc-sum
+end
+; Fitness with a fully symmetric overlap matrix, Komarova, Niyogi and Nowak 2001 (Eq 3, printed
+; p. 46):
+;   f_i = (1 - a) x_i + a + f_0
+; share-i: x_i; overlap-a: a, the overlap of every pair of different grammars (a_ij = a, a_ii = 1);
+; background-f0: f_0.
+to-report grammar-fitness-symmetric [ share-i overlap-a background-f0 ]
+  report (1 - overlap-a) * share-i + overlap-a + background-f0
+end
+
+; Learning error rate, Komarova, Niyogi and Nowak 2001 (Eq 4, printed p. 46):
+;   Q_ii = q,   Q_ij = u = (1 - q) / (n - 1)  (i not j)
+; accuracy-q: q (1/n to 1); grammars-n: n. Reports u. With n = 1 NetLogo raises division by zero.
+to-report grammar-error-rate [ accuracy-q grammars-n ]
+  report (1 - accuracy-q) / (grammars-n - 1)
+end
+
+; Grammar dynamics for the fully symmetric case, Komarova, Niyogi and Nowak 2001 (Eq 5, printed
+; p. 46), system (2) under (3) and (4):
+;   dx_j/dt = (1 - a) [ -x_j^3 + x_j^2 q + sum_{i not j} x_i^2 ((1 - q)/(n - 1) - x_j) ]
+;             - (a + f_0) (1 - q) (n x_j - 1) / (n - 1)
+; shares-now: the fractions x_j (n = their count); overlap-a: a; accuracy-q: q; background-f0: f_0.
+; The sum over i not j runs first item first. Reports the list of dx_j/dt. With n = 1 NetLogo
+; raises division by zero.
+to-report grammar-symmetric-rates [ shares-now overlap-a accuracy-q background-f0 ]
+  let gram-count length shares-now
+  let err-u (1 - accuracy-q) / (gram-count - 1)
+  let rate-list []
+  foreach (range gram-count) [ gram-j ->
+    let x-j item gram-j shares-now
+    let other-sum 0
+    foreach (range gram-count) [ gram-i ->
+      if gram-i != gram-j [
+        set other-sum other-sum + (item gram-i shares-now) * (item gram-i shares-now) * (err-u - x-j)
+      ]
+    ]
+    let own-part (0 - x-j * x-j * x-j) + x-j * x-j * accuracy-q + other-sum
+    let drift-part (overlap-a + background-f0) * (1 - accuracy-q) * (gram-count * x-j - 1) / (gram-count - 1)
+    set rate-list lput ((1 - overlap-a) * own-part - drift-part) rate-list
+  ]
+  report rate-list
+end
+
+; Fixed-point condition, Komarova, Niyogi and Nowak 2001 (Eq 6, printed p. 47): a fixed point
+; has x_1 = X and the other n - 1 grammars at (1 - X)/(n - 1), and then
+;   X^3 - X^2 q + (1 - X)^2/(n - 1) (X - (1 - q)/(n - 1)) + (1 - q)(a + f_0)(n X - 1) / ((1 - a)(n - 1)) = 0
+; Reports the left side for a trial X (zero at a fixed point). With a = 1 or n = 1 NetLogo raises
+; division by zero.
+to-report grammar-fixed-point-residual [ share-x grammars-n accuracy-q overlap-a background-f0 ]
+  let rest-term (1 - share-x) * (1 - share-x) / (grammars-n - 1) * (share-x - (1 - accuracy-q) / (grammars-n - 1))
+  let drift-term (1 - accuracy-q) * (overlap-a + background-f0) * (grammars-n * share-x - 1) / ((1 - overlap-a) * (grammars-n - 1))
+  report share-x * share-x * share-x - share-x * share-x * accuracy-q + rest-term + drift-term
+end
+
+; Uniform solution, Komarova, Niyogi and Nowak 2001 (Eq 7, printed p. 47):
+;   X_0 = 1 / n
+to-report grammar-uniform-share [ grammars-n ]
+  report 1 / grammars-n
+end
+
+; Discriminant, Komarova, Niyogi and Nowak 2001 (Eq 9, printed p. 47):
+;   D = 4 [-1 - a (n - 2) - f_0 (n - 1)] (1 - q) (n - 1) (1 - a) + (1 - a)^2 [1 + (n - 2) q]^2
+; The one-grammar solutions X_+ and X_- exist only if D >= 0.
+to-report grammar-discriminant [ grammars-n accuracy-q overlap-a background-f0 ]
+  report 4 * (-1 - overlap-a * (grammars-n - 2) - background-f0 * (grammars-n - 1)) * (1 - accuracy-q) * (grammars-n - 1) * (1 - overlap-a) + (1 - overlap-a) * (1 - overlap-a) * (1 + (grammars-n - 2) * accuracy-q) * (1 + (grammars-n - 2) * accuracy-q)
+end
+
+; One-grammar solution X_+, Komarova, Niyogi and Nowak 2001 (Eq 8 with Eq 9, printed p. 47):
+;   X_(+/-) = ( -(1 - a)(1 + (n - 2) q) -/+ sqrt(D) ) / ( 2 (a - 1)(n - 1) )
+; as printed (upper sign for X_+): this one uses a minus sign before sqrt(D). D is Eq 9 (grammar-discriminant);
+; when D < 0 there is no such solution and NetLogo raises an error from sqrt. With a = 1 or
+; n = 1 NetLogo raises division by zero.
+to-report grammar-one-grammar-share-plus [ grammars-n accuracy-q overlap-a background-f0 ]
+  let disc-d 4 * (-1 - overlap-a * (grammars-n - 2) - background-f0 * (grammars-n - 1)) * (1 - accuracy-q) * (grammars-n - 1) * (1 - overlap-a) + (1 - overlap-a) * (1 - overlap-a) * (1 + (grammars-n - 2) * accuracy-q) * (1 + (grammars-n - 2) * accuracy-q)
+  report (0 - (1 - overlap-a) * (1 + (grammars-n - 2) * accuracy-q) - sqrt disc-d) / (2 * (overlap-a - 1) * (grammars-n - 1))
+end
+
+; One-grammar solution X_-, Komarova, Niyogi and Nowak 2001 (Eq 8 with Eq 9, printed p. 47):
+;   X_(+/-) = ( -(1 - a)(1 + (n - 2) q) -/+ sqrt(D) ) / ( 2 (a - 1)(n - 1) )
+; as printed (upper sign for X_+): this one uses a plus sign before sqrt(D). D is Eq 9 (grammar-discriminant);
+; when D < 0 there is no such solution and NetLogo raises an error from sqrt. With a = 1 or
+; n = 1 NetLogo raises division by zero.
+to-report grammar-one-grammar-share-minus [ grammars-n accuracy-q overlap-a background-f0 ]
+  let disc-d 4 * (-1 - overlap-a * (grammars-n - 2) - background-f0 * (grammars-n - 1)) * (1 - accuracy-q) * (grammars-n - 1) * (1 - overlap-a) + (1 - overlap-a) * (1 - overlap-a) * (1 + (grammars-n - 2) * accuracy-q) * (1 + (grammars-n - 2) * accuracy-q)
+  report (0 - (1 - overlap-a) * (1 + (grammars-n - 2) * accuracy-q) + sqrt disc-d) / (2 * (overlap-a - 1) * (grammars-n - 1))
+end
+
+; Existence threshold q_1, Komarova, Niyogi and Nowak 2001 (Eq 10, boxed, printed p. 47): the
+; one-grammar solutions exist for q >= q_1,
+;   q_1 = [4 + 2 W (n - 1)^(3/2) - 2 f_0 (n - 1)^2 - 3n - a (2n^2 - 7n + 6)] / [(1 - a)(n - 2)^2],
+;   W = sqrt((1 + f_0)(1 + a (n - 2) + f_0 (n - 1)))
+; and for n = 2: q_1 = (3 + a + 4 f_0) / (4 (1 + f_0)), used here when n = 2. (n - 1)^(3/2) is
+; written (n - 1) sqrt(n - 1), the same number without a power function.
+to-report grammar-threshold-q1 [ grammars-n overlap-a background-f0 ]
+  ifelse grammars-n = 2 [
+    report (3 + overlap-a + 4 * background-f0) / (4 * (1 + background-f0))
+  ] [
+    let w-root sqrt ((1 + background-f0) * (1 + overlap-a * (grammars-n - 2) + background-f0 * (grammars-n - 1)))
+    report (4 + 2 * w-root * (grammars-n - 1) * sqrt (grammars-n - 1) - 2 * background-f0 * (grammars-n - 1) * (grammars-n - 1) - 3 * grammars-n - overlap-a * (2 * grammars-n * grammars-n - 7 * grammars-n + 6)) / ((1 - overlap-a) * (grammars-n - 2) * (grammars-n - 2))
+  ]
+end
+
+; Large-n limit of the threshold, Komarova, Niyogi and Nowak 2001 (Eqs 11 and 12, printed p. 47):
+;   q_1 = gamma + O(1/n),   gamma = 2/(1 - a) (sqrt((a + f_0)(1 + f_0)) - (a + f_0))
+; Valid for n >> 1/(a + f_0). Reports gamma (the value, not the O(1/n) correction).
+to-report grammar-gamma [ overlap-a background-f0 ]
+  report 2 / (1 - overlap-a) * (sqrt ((overlap-a + background-f0) * (1 + background-f0)) - (overlap-a + background-f0))
+end
+
+; Existence threshold for a = f_0 = 0, Komarova, Niyogi and Nowak 2001 (Eq 13, printed p. 47):
+;   q_1 = (4 + 2 (n - 1)^(3/2) - 3n) / (n - 2)^2
+; about 2 / sqrt(n) for large n. (n - 1)^(3/2) is written (n - 1) sqrt(n - 1). With n = 2 NetLogo
+; raises division by zero.
+to-report grammar-threshold-simple [ grammars-n ]
+  report (4 + 2 * (grammars-n - 1) * sqrt (grammars-n - 1) - 3 * grammars-n) / ((grammars-n - 2) * (grammars-n - 2))
+end
+
+; Degenerate solutions, Komarova, Niyogi and Nowak 2001 (Eq 14, printed p. 47):
+;   x_l = X,   x_j = (1 - X)/(n - 1)  (j not l)
+; X is one of X_0, X_+, X_-; there are n equivalent solutions, one per l. focal-index counts
+; from 0. Reports the list of the n fractions. With n = 1 NetLogo raises division by zero.
+to-report grammar-solution-shares [ grammars-n share-x focal-index ]
+  let share-list []
+  foreach (range grammars-n) [ gram-j ->
+    ifelse gram-j = focal-index
+      [ set share-list lput share-x share-list ]
+      [ set share-list lput ((1 - share-x) / (grammars-n - 1)) share-list ]
+  ]
+  report share-list
+end
+
+; Growth rate of perturbations about the uniform solution, Komarova, Niyogi and Nowak 2001
+; (Eq 19, printed p. 49), Gamma_1 = Gamma_2:
+;   Gamma = [ (n (2q - 1) - 1)(1 - a) - n^2 (1 - q)(f_0 + a) ] / (n (n - 1))
+; Positive Gamma: the uniform solution is unstable. With n = 1 NetLogo raises division by zero.
+to-report grammar-uniform-growth-rate [ grammars-n accuracy-q overlap-a background-f0 ]
+  report ((grammars-n * (2 * accuracy-q - 1) - 1) * (1 - overlap-a) - grammars-n * grammars-n * (1 - accuracy-q) * (background-f0 + overlap-a)) / (grammars-n * (grammars-n - 1))
+end
+
+; Stability threshold q_2, Komarova, Niyogi and Nowak 2001 (Eq 20, printed p. 49): the uniform
+; solution loses stability for q > q_2,
+;   q_2 = [ n^2 (f_0 + a) + (n + 1)(1 - a) ] / ( n [ n (f_0 + a) + 2 (1 - a) ] )
+; With a zero denominator NetLogo raises division by zero.
+to-report grammar-threshold-q2 [ grammars-n overlap-a background-f0 ]
+  report (grammars-n * grammars-n * (background-f0 + overlap-a) + (grammars-n + 1) * (1 - overlap-a)) / (grammars-n * (grammars-n * (background-f0 + overlap-a) + 2 * (1 - overlap-a)))
+end
+
+; Coherence of the one-grammar solution at q = q_1 (large n), Komarova, Niyogi and Nowak 2001
+; (Eq 22, printed p. 50):
+;   phi = ( sqrt((a + f_0)(1 + f_0)) - f_0 - a )^2 / (1 - a) + a + f_0
+; With a = 1 NetLogo raises division by zero.
+to-report grammar-coherence-asymmetric [ overlap-a background-f0 ]
+  let gap-root (sqrt ((overlap-a + background-f0) * (1 + background-f0))) - background-f0 - overlap-a
+  report gap-root * gap-root / (1 - overlap-a) + overlap-a + background-f0
+end
+
+; Coherence of the uniform solution, Komarova, Niyogi and Nowak 2001 (Eq 23, printed p. 50):
+;   phi = a + f_0
+; The jump in coherence between the two solutions is (1 - a)(gamma/2)^2 + O(1/n) (see
+; grammar-gamma).
+to-report grammar-coherence-uniform [ overlap-a background-f0 ]
+  report overlap-a + background-f0
+end
+
+; Error-rate limit u_1, Komarova, Niyogi and Nowak 2001 (Eq 24, printed p. 50): a one-grammar
+; solution exists if u <= u_1,
+;   u_1 = c_1 / n,   c_1 = 1 - gamma   (gamma: grammar-gamma)
+; Derived for large n and a + f_0 > 0 (the paper's condition).
+to-report grammar-error-limit-u1 [ grammars-n overlap-a background-f0 ]
+  let gamma-val 2 / (1 - overlap-a) * (sqrt ((overlap-a + background-f0) * (1 + background-f0)) - (overlap-a + background-f0))
+  report (1 - gamma-val) / grammars-n
+end
+
+; Error-rate limit u_2, Komarova, Niyogi and Nowak 2001 (Eq 25, printed p. 50): the uniform
+; solution loses stability if u <= u_2,
+;   u_2 = c_2 / n^2,   c_2 = (1 - a) / (a + f_0)
+; Derived for large n and a + f_0 > 0 (the paper's condition); with a + f_0 = 0 NetLogo raises
+; division by zero.
+to-report grammar-error-limit-u2 [ grammars-n overlap-a background-f0 ]
+  report ((1 - overlap-a) / (overlap-a + background-f0)) / (grammars-n * grammars-n)
+end
+
+; Memoryless learner, Komarova, Niyogi and Nowak 2001 (Eq 26, printed p. 51):
+;   Q_ij = [ (p0)^T T(i)^b ]_j,   p0 = (1/n, ..., 1/n)^T,
+;   T(k)_ij = (1 - a_ki)/(n - 1)  (i not j),   T(k)_ii = a_ki
+; The learner holds one grammar, starts at random, and after each of the b sample sentences
+; from the teacher k = teacher-index keeps its grammar i with chance a_ki and otherwise jumps to
+; one of the other n - 1 grammars equally. T(k) is as printed in the text of p. 51. The product
+; is done as b vector-by-matrix steps; each sum runs first item first. teacher-index counts from
+; 0; sample-b is a whole number. Reports the row Q_(teacher, j) over j. With n = 1 and b >= 1
+; the jump chance is never used, so no error arises.
+to-report grammar-memoryless-row [ overlap-rows teacher-index sample-b ]
+  let gram-count length overlap-rows
+  let learn-list []
+  foreach (range gram-count) [ gram-k ->
+    set learn-list lput (1 / gram-count) learn-list
+  ]
+  repeat sample-b [
+    let next-list []
+    foreach (range gram-count) [ gram-j ->
+      let mass-sum 0
+      foreach (range gram-count) [ gram-i ->
+        let a-ki item gram-i (item teacher-index overlap-rows)
+        ifelse gram-i = gram-j
+          [ set mass-sum mass-sum + (item gram-i learn-list) * a-ki ]
+          [ set mass-sum mass-sum + (item gram-i learn-list) * ((1 - a-ki) / (gram-count - 1)) ]
+      ]
+      set next-list lput mass-sum next-list
+    ]
+    set learn-list next-list
+  ]
+  report learn-list
+end
+
+; Memoryless learner, accuracy, Komarova, Niyogi and Nowak 2001 (Eq 27, printed p. 51), fully
+; symmetric A:
+;   q = 1 - (1 - (1 - a)/(n - 1))^b (n - 1)/n
+; q goes to 1 as b grows; a = 1 gives q = 1/n. sample-b is a whole number; the power is repeated
+; multiplication. With n = 1 NetLogo raises division by zero.
+to-report grammar-memoryless-accuracy [ grammars-n overlap-a sample-b ]
+  let stay-base 1 - (1 - overlap-a) / (grammars-n - 1)
+  let stay-power 1
+  repeat sample-b [ set stay-power stay-power * stay-base ]
+  report 1 - stay-power * (grammars-n - 1) / grammars-n
+end
+
+; Memoryless learner, error rate, Komarova, Niyogi and Nowak 2001 (Eq 28, printed p. 51), fully
+; symmetric A:
+;   u = (1/n) (1 - (1 - a)/(n - 1))^b
+; sample-b is a whole number; the power is repeated multiplication. With n = 1 NetLogo raises
+; division by zero.
+to-report grammar-memoryless-error [ grammars-n overlap-a sample-b ]
+  let stay-base 1 - (1 - overlap-a) / (grammars-n - 1)
+  let stay-power 1
+  repeat sample-b [ set stay-power stay-power * stay-base ]
+  report stay-power / grammars-n
+end
+
+; Sample size b_1, memoryless learner, Komarova, Niyogi and Nowak 2001 (Eq 29, printed p. 51):
+; X_+ exists if b >= b_1,
+;   b_1 = n/(1 - a) log(1/c_1),   c_1 = 1 - gamma   (gamma: grammar-gamma)
+; log is the natural logarithm. Large n (the paper's condition); b grows in proportion to n.
+; With c_1 <= 0 NetLogo raises an error from ln.
+to-report grammar-memoryless-b1 [ grammars-n overlap-a background-f0 ]
+  let gamma-val 2 / (1 - overlap-a) * (sqrt ((overlap-a + background-f0) * (1 + background-f0)) - (overlap-a + background-f0))
+  report grammars-n / (1 - overlap-a) * ln (1 / (1 - gamma-val))
+end
+
+; Sample size b_2, memoryless learner, Komarova, Niyogi and Nowak 2001 (Eq 30, printed p. 51):
+; the uniform solution loses stability if b >= b_2,
+;   b_2 = n/(1 - a) log(n/c_2),   c_2 = (1 - a)/(a + f_0)
+; log is the natural logarithm. Large n (the paper's condition). With a + f_0 = 0 or a = 1
+; NetLogo raises division by zero.
+to-report grammar-memoryless-b2 [ grammars-n overlap-a background-f0 ]
+  report grammars-n / (1 - overlap-a) * ln (grammars-n / ((1 - overlap-a) / (overlap-a + background-f0)))
+end
+
+; Batch learner, Komarova, Niyogi and Nowak 2001 (Eq 31, printed p. 53), all the sets D_i
+; coincide (D_i = G_1 and G_i, of size a):
+;   Q_11 = 1 - a^b (n - 1)/n
+; sample-b is a whole number; the power is repeated multiplication.
+to-report grammar-batch-accuracy-coinciding [ grammars-n overlap-a sample-b ]
+  let all-power 1
+  repeat sample-b [ set all-power all-power * overlap-a ]
+  report 1 - all-power * (grammars-n - 1) / grammars-n
+end
+
+; Batch learner, Komarova, Niyogi and Nowak 2001 (Eq 32, printed p. 53), the sets D_i disjoint
+; (this needs a (n - 1) <= 1):
+;   Q_11 = 1 - a^b (n - 1)/2
+; as printed; the condition a (n - 1) <= 1 is not checked. sample-b is a whole number; the power
+; is repeated multiplication.
+to-report grammar-batch-accuracy-disjoint [ grammars-n overlap-a sample-b ]
+  let all-power 1
+  repeat sample-b [ set all-power all-power * overlap-a ]
+  report 1 - all-power * (grammars-n - 1) / 2
+end
+
+; Batch learner, accuracy from p(j), Komarova, Niyogi and Nowak 2001 (Eq 33, printed p. 53):
+;   q = sum_{j = 1..n} p(j) / j
+; consistent-probs: the list p(1), p(2), ..., p(n), first item j = 1 (the learner picks one of the
+; j consistent grammars at random). The sum runs first item first.
+to-report grammar-batch-accuracy-from-counts [ consistent-probs ]
+  let acc-sum 0
+  foreach (range length consistent-probs) [ count-j ->
+    set acc-sum acc-sum + (item count-j consistent-probs) / (count-j + 1)
+  ]
+  report acc-sum
+end
+
+; Payoff between two different languages, Nowak et al. 2002 (Box 2, printed p. 613):
+;   F_IJ = (a_IJ + a_JI) / 2
+; a-ij: how well an L_I speaker is understood by an L_J hearer; a-ji: the reverse.
+to-report language-mutual-payoff [ a-ij a-ji ]
+  report 0.5 * (a-ij + a-ji)
+end
+
+; Payoff of a language with itself from its ambiguity and poverty, Nowak et al. 2002 (Box 2,
+; printed p. 613):
+;   F_II = (1 - alpha_I) (1 - beta_I)
+; ambiguity-alpha and poverty-beta are between 0 and 1, so the payoff is between 0 and 1.
+to-report language-self-payoff [ ambiguity-alpha poverty-beta ]
+  report (1 - ambiguity-alpha) * (1 - poverty-beta)
+end
+
+; Similarity of language L_J to L_I, Nowak et al. 2002 (Box 2, printed p. 613):
+;   s_IJ = sum_ij sigma_i p^I_ij q^J_ij / sum_ij sigma_i p^I_ij q^I_ij
+; the accuracy of an L_I speaker with an L_J hearer, over the same speaker with an L_I hearer.
+; Arguments as for language-accuracy-a (speaker-rows is p^I; hearer-i-rows is q^I and
+; hearer-j-rows is q^J). Reports an error when the denominator is 0.
+to-report language-similarity-s [ meaning-weights speaker-rows hearer-i-rows hearer-j-rows ]
+  report (language-accuracy-a meaning-weights speaker-rows hearer-j-rows) / (language-accuracy-a meaning-weights speaker-rows hearer-i-rows)
+end
+
+; Distance between two languages, Nowak et al. 2002 (Box 1, printed p. 612):
+;   d(L_1, L_2) = sum_s |1_L1(s) - 1_L2(s)| P(s)
+; indicators-one and indicators-two: for each sentence s, 1 if it belongs to the language and 0
+; if not; sentence-probs: P(s), the chance of meeting sentence s. Summed in list order.
+to-report language-distance [ indicators-one indicators-two sentence-probs ]
+  let dist-sum 0
+  foreach (range length sentence-probs) [ sentence-s ->
+    set dist-sum dist-sum + (abs ((item sentence-s indicators-one) - (item sentence-s indicators-two))) * (item sentence-s sentence-probs)
+  ]
+  report dist-sum
+end
+; Batch learner, random configuration, Komarova, Niyogi and Nowak 2001 (Eq 34, printed p. 53):
+;   q = sum_j C(n-1, j-1) (a^b)^(j-1) (1 - a^b)^(n-j) / j = (1 - (1 - a^b)^n) / (a^b n)
+; This reports the closed form on the right. a = 1 gives q = 1/n. The paper takes the limit
+; a -> 0 as q -> 1; at a^b = 0 exactly the closed form divides by zero and NetLogo raises
+; an error. sample-b and n are whole numbers; the powers are repeated multiplication.
+to-report grammar-batch-accuracy-random [ grammars-n overlap-a sample-b ]
+  let all-power 1
+  repeat sample-b [ set all-power all-power * overlap-a ]
+  let miss-power 1
+  repeat grammars-n [ set miss-power miss-power * (1 - all-power) ]
+  report (1 - miss-power) / (all-power * grammars-n)
+end
+
+; Batch learner, layered-tiling configuration, Komarova, Niyogi and Nowak 2001 (Eq 35, printed
+; p. 54):
+;   q = (1 - (1 - a^(b-1))^(N+1)) / (a^(b-1) (N + 1)),   N = a (n - 1) a whole number
+; tiling-n is N, taken as given. Slightly smaller q than Eq 34. Needs b >= 1 (NetLogo
+; raises an error otherwise) and a > 0 (else division by zero). sample-b and N are whole
+; numbers; the powers are repeated multiplication.
+to-report grammar-batch-accuracy-layered [ tiling-n overlap-a sample-b ]
+  if sample-b < 1 [ error "sample-b must be at least 1" ]
+  let all-power 1
+  repeat (sample-b - 1) [ set all-power all-power * overlap-a ]
+  let miss-power 1
+  repeat (tiling-n + 1) [ set miss-power miss-power * (1 - all-power) ]
+  report (1 - miss-power) / (all-power * (tiling-n + 1))
+end
+
+; Batch learner sample size, Komarova, Niyogi and Nowak 2001 (Eq 36, printed p. 54):
+;   b_1 = log(x/n) / log(a),   x solves 1 - x q_1 - e^(-x) = 0   (b_2: replace q_1 by q_2)
+; root-x is x, given by the caller: this reporter does not solve the equation. log is the natural
+; logarithm. b grows as log n, against in proportion to n for the memoryless learner. With a = 1
+; NetLogo raises division by zero; with x/n <= 0 or a <= 0 an error from ln.
+to-report grammar-batch-threshold-from-x [ grammars-n overlap-a root-x ]
+  report ln (root-x / grammars-n) / ln overlap-a
+end
+
+; Batch learner sample size, Komarova, Niyogi and Nowak 2001 (Eq 37, printed p. 54):
+;   b_1 = log n / log(1/a)
+; log is the natural logarithm. Large n (n >> 1/(a + f_0)); b grows as log n. With a = 1
+; NetLogo raises division by zero.
+to-report grammar-batch-threshold-simple [ grammars-n overlap-a ]
+  report ln grammars-n / ln (1 / overlap-a)
+end
+
+; m-grammar solutions, Komarova, Niyogi and Nowak 2001 (Eq A.1, printed p. 56):
+;   x_l = X^(m)  for l = 1..m,    x_j = (1 - m X^(m)) / (n - m)  for j > m
+; The first m grammars are the ones in use. For a fully symmetric A the paper finds these
+; unstable for m > 1. Reports the list of the n fractions. With m = n NetLogo raises division
+; by zero.
+to-report grammar-m-solution-shares [ grammars-n grammars-m share-x ]
+  let share-list []
+  foreach (range grammars-n) [ gram-j ->
+    ifelse gram-j < grammars-m
+      [ set share-list lput share-x share-list ]
+      [ set share-list lput ((1 - grammars-m * share-x) / (grammars-n - grammars-m)) share-list ]
+  ]
+  report share-list
+end
+
+; Large-n limit of q_1 for m-grammar solutions, Komarova, Niyogi and Nowak 2001 (Eq A.3,
+; printed p. 56), for m/n -> 0:
+;   gamma = 2/(1 - a) ( sqrt(m) sqrt((a + f_0)(1 + a (m - 1) + m f_0)) - m (a + f_0) )
+; With m = 1 it is grammar-gamma. The paper's text for the step before this one (A.2) prints
+; 4(a - f_0), likely a typo for a + f_0; that line is not used here.
+to-report grammar-gamma-m [ grammars-m overlap-a background-f0 ]
+  report 2 / (1 - overlap-a) * (sqrt grammars-m * sqrt ((overlap-a + background-f0) * (1 + overlap-a * (grammars-m - 1) + grammars-m * background-f0)) - grammars-m * (overlap-a + background-f0))
+end
+
+; Bi-diagonal overlap matrix entry, Komarova, Niyogi and Nowak 2001 (Eq A.6, printed p. 57):
+;   a_ii = 1,   a_ij = a,   a_(i, n+1-i) = a + c
+; counting grammars from 1 in the paper; here index-i and index-j count from 0, so the mirror of
+; i is n - 1 - i. If a grammar is its own mirror (odd n, the middle one) a_ii = 1 is used: the
+; paper does not say which line wins there. Two-grammar solutions can be stable for such A.
+to-report grammar-bidiagonal-overlap [ grammars-n index-i index-j overlap-a extra-c ]
+  if index-i = index-j [ report 1 ]
+  if index-j = grammars-n - 1 - index-i [ report overlap-a + extra-c ]
+  report overlap-a
+end
+
+; Binary-string grammars, Komarova, Niyogi and Nowak 2001 (Eqs B.1 to B.3, printed pp. 58-59):
+; n = 2^N grammars, each a string of N binary symbols; a_ij is the fraction of the N positions
+; where grammars i and j have the same symbol. Here a grammar is its index written in binary
+; (index-i and index-j count from 0 to 2^N - 1); the position order does not change the count.
+; A is not fully symmetric in the sense of Eq 3, but all grammars are equivalent. With N = 0
+; NetLogo raises division by zero.
+to-report grammar-binary-overlap [ string-bits index-i index-j ]
+  let rest-i index-i
+  let rest-j index-j
+  let same-count 0
+  repeat string-bits [
+    if (rest-i mod 2) = (rest-j mod 2) [ set same-count same-count + 1 ]
+    set rest-i floor (rest-i / 2)
+    set rest-j floor (rest-j / 2)
+  ]
+  report same-count / string-bits
+end

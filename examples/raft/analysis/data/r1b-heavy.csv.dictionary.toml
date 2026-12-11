@@ -1,0 +1,305 @@
+# Data dictionary for r1b-heavy.csv
+file = "r1b-heavy.csv"
+title = "Stress set R1b: the same, with random crashes at 0.2% per server per tick (crash-chance 0.002), 5000 ticks, seeds 1 to 20."
+source = "BehaviorSpace headless runs of raft.nlogox in NetLogo 7.0.4 (run 2026-11-15)."
+license = "GPL-3.0-or-later, same as the model (Copyright 2026 Thomas Tuoti). No outside data."
+made_by = "tests/check_claims.py; copied unchanged from the run records"
+error = "none: saved model output, not measured or digitized. The same seed gives the same numbers on every run."
+format = "NetLogo BehaviorSpace table, version 2.0: six header lines, then a quoted CSV table whose header row starts with [run number]."
+
+[[column]]
+name = "[run number]"
+description = "Run index within the experiment"
+
+[[column]]
+name = "num-servers"
+description = "Setting: number of servers (phones)"
+
+[[column]]
+name = "randomized-timeouts?"
+description = "Setting: whether election timeouts are drawn at random from the range"
+
+[[column]]
+name = "election-timeout-min"
+description = "Setting: shortest election timeout, in ticks"
+
+[[column]]
+name = "election-timeout-max"
+description = "Setting: longest election timeout, in ticks"
+
+[[column]]
+name = "heartbeat-every"
+description = "Setting: ticks between a leader's messages"
+
+[[column]]
+name = "new-plan-every"
+description = "Setting: ticks between new plans handed to the leader (0 for none)"
+
+[[column]]
+name = "drop-chance"
+description = "Setting: chance that a message is lost"
+
+[[column]]
+name = "delay-chance"
+description = "Setting: chance that a message is delayed"
+
+[[column]]
+name = "crash-chance"
+description = "Setting: chance per server per tick of a random crash"
+
+[[column]]
+name = "down-ticks"
+description = "Setting: ticks a crashed server stays down"
+
+[[column]]
+name = "leader-crash-chance"
+description = "Setting: chance that a leader crashes in the middle of sending a new plan"
+
+[[column]]
+name = "minority-size"
+description = "Setting: servers on the small side of a cut"
+
+[[column]]
+name = "scenario"
+description = "Setting: the scripted scenario (none, leader crash, minority leader, figure 8, figure 8 (e), stale candidate)"
+
+[[column]]
+name = "count-old-terms?"
+description = "Setting: broken-on-purpose switch for the commit rule (on = a leader counts copies of older-term plans)"
+
+[[column]]
+name = "vote-for-any-log?"
+description = "Setting: broken-on-purpose switch for the election restriction (on = vote for any candidate)"
+
+[[column]]
+name = "show-terms-on-dots?"
+description = "Setting: display only"
+
+[[column]]
+name = "link-delay"
+description = "Setting: ticks a message takes along a link"
+
+[[column]]
+name = "max-extra-delay"
+description = "Setting: most extra ticks a delayed message waits"
+
+[[column]]
+name = "max-batch"
+description = "Setting: most plans in one append message"
+
+[[column]]
+name = "crash-at"
+description = "Setting: tick of the scripted crash"
+
+[[column]]
+name = "cut-at"
+description = "Setting: tick of the scripted cut"
+
+[[column]]
+name = "heal-at"
+description = "Setting: tick the cut is healed"
+
+[[column]]
+name = "restart-at"
+description = "Setting: tick of the scripted restart"
+
+[[column]]
+name = "seed"
+description = "Random seed (1 to 20; 1 to 3 in the determinism files)"
+
+[[column]]
+name = "[step]"
+description = "Ticks run"
+
+[[column]]
+name = "max-leaders-in-term"
+description = "Most leaders seen in any one term (safety property: at most 1)"
+
+[[column]]
+name = "terms-with-leader"
+description = "Terms that had a leader"
+
+[[column]]
+name = "highest-term"
+description = "Highest term reached by any server"
+
+[[column]]
+name = "elections-held"
+description = "Terms in which some server stood for election"
+
+[[column]]
+name = "split-terms"
+description = "Terms someone stood in that ended with no leader (a later term had begun)"
+
+[[column]]
+name = "committed-count"
+description = "Plans committed by a leader"
+
+[[column]]
+name = "lm-violations"
+description = "Log matching violations (referee count; safety property: 0)"
+
+[[column]]
+name = "lao-violations"
+description = "Leader append-only violations (referee count; safety property: 0)"
+
+[[column]]
+name = "lc-violations"
+description = "Leader completeness violations (referee count; safety property: 0)"
+
+[[column]]
+name = "commit-conflicts"
+description = "Times a leader committed a plan different from one already committed at that index (safety property: 0)"
+
+[[column]]
+name = "applied-conflicts"
+description = "Times a server carried out a plan different from one already carried out at that index (safety property: 0)"
+
+[[column]]
+name = "refused-appends"
+description = "Append messages refused because the follower's list did not match"
+
+[[column]]
+name = "overwritten"
+description = "Entries removed from a follower's list and replaced by a leader's"
+
+[[column]]
+name = "leader-changes"
+description = "Leaders that took over after the first commit"
+
+[[column]]
+name = "first-commit-tick"
+description = "Tick of the first commit (-1 if none)"
+
+[[column]]
+name = "ticks-without-leader"
+description = "Ticks with no leader that could reach a majority"
+
+[[column]]
+name = "crash-tick"
+description = "Tick the leader was crashed in a leader crash scenario (-1 if none)"
+
+[[column]]
+name = "crash-term"
+description = "Term of the leader that crashed (-1 if none)"
+
+[[column]]
+name = "new-leader-tick"
+description = "Tick a new leader appeared after the crash (-1 if none)"
+
+[[column]]
+name = "downtime"
+description = "new-leader-tick minus crash-tick (-1 if there was no new leader)"
+
+[[column]]
+name = "leader-at-cut?"
+description = "Whether there was a leader when the cut came (minority leader scenario)"
+
+[[column]]
+name = "old-ci-cut"
+description = "The old leader's commit index at the cut (-1 outside the scenario)"
+
+[[column]]
+name = "old-ci-heal"
+description = "The old leader's commit index at the heal (-1 outside the scenario)"
+
+[[column]]
+name = "minority-committed?"
+description = "Whether any plan given to the old leader during the cut was ever committed"
+
+[[column]]
+name = "length minority-plans"
+description = "Plans handed to the old leader during the cut"
+
+[[column]]
+name = "cut-committed"
+description = "Plans committed (by any leader) at the cut (-1 outside the scenario)"
+
+[[column]]
+name = "heal-committed"
+description = "Plans committed at the heal (-1 outside the scenario)"
+
+[[column]]
+name = "new-side-leader-tick"
+description = "Tick the majority side had a new leader (-1 outside the scenario)"
+
+[[column]]
+name = "two-leaders?"
+description = "Whether two servers held the leader role at once, in different terms"
+
+[[column]]
+name = "converge-tick"
+description = "Tick after the heal when the old leader was a follower and every up server's list began with the current leader's committed plans (-1 outside the scenario)"
+
+[[column]]
+name = "old-leader-role"
+description = "The old leader's role at the end"
+
+[[column]]
+name = "x-plan"
+description = "Figure 8: the number of the term-2 plan at index 2 (0 outside the scenario)"
+
+[[column]]
+name = "x-majority-tick"
+description = "Figure 8: first tick the term-2 plan was on a majority of lists (-1 if never)"
+
+[[column]]
+name = "x-lost-tick"
+description = "Figure 8: tick it was lost from a majority again (-1 if never)"
+
+[[column]]
+name = "x-committed-everywhere?"
+description = "Figure 8 (e): whether the term-2 plan was committed and on every server at the end"
+
+[[column]]
+name = "late-s5-led?"
+description = "Figure 8: whether server 5 became leader after S1's crash"
+
+[[column]]
+name = "phase"
+description = "Scenario script phase at the end"
+
+[[column]]
+name = "stale-who"
+description = "Stale candidate: number of the server that was cut off alone (0 outside the scenario)"
+
+[[column]]
+name = "term-at-heal"
+description = "Stale candidate: the highest term among the other servers at the heal (-1 outside the scenario)"
+
+[[column]]
+name = "after-heal-leader?"
+description = "Stale candidate: whether a leader appeared after the heal"
+
+[[column]]
+name = "stale-led?"
+description = "Stale candidate: whether the stale server became leader while missing committed plans"
+
+[[column]]
+name = "leader-crashes"
+description = "Leader crashes in the middle of sending a plan"
+
+[[column]]
+name = "plans-offered"
+description = "Plans handed to a leader"
+
+[[column]]
+name = "msgs-sent"
+description = "Messages sent"
+
+[[column]]
+name = "messages-lost"
+description = "Messages sent that were neither delivered nor still in flight"
+
+[[column]]
+name = "server-states"
+description = "Every server's final state: name, term, vote, role, list, commit index, carried-out plans, up"
+
+[[column]]
+name = "rng-probe"
+description = "Two floats and one integer drawn from the random generator at the end, used to compare runs exactly"
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Saved output of the model's own runs: simulated servers and messages, nothing about people or places."

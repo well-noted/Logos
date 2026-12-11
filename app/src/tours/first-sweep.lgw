@@ -1,0 +1,122 @@
+---
+title: Your first sweep
+for: researcher, instructor
+summary: Run Wolf Sheep Predation many times over a range of values, and read the results.
+time: 10 minutes
+needs: NetLogo 7, for the Models Library
+format: 1
+---
+
+One run of a model tells you what happened once. One run of a model is the model going once, from start to stop. A **sweep** runs the model many times. It tries a few values of one slider and does several runs for each value. (A slider is a control you drag to set a number before the model starts, such as how many sheep there are.) Then it gives you the mean for each value.
+
+**What you will be able to do afterwards**
+
+- Set up a sweep of one slider, with several runs per value.
+- Say why each value needs more than one run.
+- Find a sweep's results and read the mean for each value.
+
+# Set up
+
+## Choose the version with grass
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: widget:model-version
+check: widget:model-version = 1 | The version with grass is chosen | Choose sheep-wolves-grass in the list.
+
+Logos has opened **Wolf Sheep Predation** from NetLogo's Models Library, the example models that come with NetLogo. This model has two versions. **sheep-wolves** has no grass, so the sheep either die out or multiply without limit. Open the **model-version** list and choose **sheep-wolves-grass**: now the sheep eat grass and the wolves eat sheep. Your sweep needs this version.
+
+## Open the Experiments panel
+open: mode experiment
+open: panel experiments
+point: panel.experiments or mode.experiment
+focus: panel.content
+
+In this model, sheep eat grass and wolves eat sheep. Logos has switched to **Experiment** mode and opened the **Experiments** panel. An experiment is a saved plan for running a model many times. NetLogo's own tool for this is called BehaviorSpace, and Logos saves experiments the same way. This panel lists the model's experiments and the runs going on now. Your results will appear in the **Results** panel, which you will see at the end.
+
+This walkthrough needs NetLogo 7 installed, because the model comes from its Models Library. If Logos can't open Wolf Sheep Predation, install NetLogo 7, then start the walkthrough again.
+
+## Start a new sweep
+open: mode experiment
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | The New sweep form is open | Press New sweep… in the Experiments panel.
+
+Press **New sweep…**: it opens a short form beside the model.
+
+# Your sweep
+
+## Choose the slider and its values
+point: sweep.form
+focus: sweep.vary
+check: sweep.vary = initial-number-sheep | Vary initial-number-sheep | You vary {value}; choose initial-number-sheep.
+check: sweep.values = 50, 100, 150 | Values 50, 100, 150 | The values are {value}; type 50, 100, 150.
+
+In **Slider to vary**, choose **initial-number-sheep**. This is the slider that sets how many sheep the model starts with. In **Values**, type `50, 100, 150`.
+
+## Runs per value, and when to stop
+point: sweep.form
+focus: sweep.runs
+check: sweep.runs >= 3 | 3 or more runs per value | Runs per value is {value}. The model uses chance, so each value needs several runs. Make it 3.
+check: sweep.stop-tick = 100 | Each run stops at tick 100 | Each run stops at tick {value}; make it 100.
+
+The model uses chance, so two runs with the same value come out different. Several runs of each value show what is typical. Set **Runs per value** to **3**.
+
+A tick is one step of the model's clock. Set the **at tick** box under **Each run stops** to **100**, so every run stops at tick 100.
+
+## Choose what to record
+point: sweep.record
+focus: sweep.metrics
+
+In **Record at the end of each run**, check the boxes for what to measure at the end of each run. **grass** is ticked already: untick it, and tick **sheep** and **wolves**. Each one becomes a column in your results.
+
+## Create the experiment
+point: sweep.create
+check: doc = experiment | The experiment's page is open | Press Create the experiment.
+
+Press **Create the experiment**.
+
+A dialog opens first: "This model is read-only". NetLogo installs its Models Library so that no program can change it, but Logos has to save the experiment inside the model. Press **Save a copy...**. In the Save window, pick a folder of yours, such as Documents, and press **Save**. Your copy opens in place of the original, and the walkthrough carries on with it.
+
+Logos saves your sweep in your copy of the model as an experiment. Then it opens the experiment's page. The **Run** button is on that page.
+
+NetLogo's BehaviorSpace tool can run the same experiment.
+
+## Now you try: run it
+point: experiments.run
+check: run.progress has 9 of 9 runs done | All nine runs have finished | Wait until the page says 9 of 9 runs done.
+
+Press **Run**. With 3 runs per value, the sweep is 9 short runs (3 values times 3 runs). If you chose more runs per value, there are more runs. It takes a few seconds on Logos's own engine, and longer if it runs on NetLogo. A progress page opens and counts the runs as they finish.
+
+Wait until the page says **9 of 9 runs done**, then press Next.
+
+# Results
+
+## Your results
+open: mode analyze
+open: panel results
+point: panel.results or mode.analyze
+focus: panel.content
+check: doc = dashboard | Your sweep's results are open | Click your sweep under Results.
+
+Logos has switched to **Analyze** mode and opened the **Results** panel. Your sweep is listed there once all its runs have finished. Click it to open a table with the mean for each value, and a chart.
+
+Find the row for 50 sheep. Its mean is the average sheep count at tick 100 over your runs of that value.
+
+To go further, you can open these results in a notebook. The notebook button on the experiment's page makes one beside the model, named after the experiment, and opens it.
+
+# Finish
+
+You set up and ran a sweep: one slider over three values, three runs of each, every run stopping at the same tick.
+
+question: Why does each value get three runs, not one?
+answer: The model is random, so one run of a value says little about it.
+wrong: NetLogo needs three runs to warm up.
+wrong: Three runs are faster than one.
+why: Each run has its own random seed, so runs of the same value differ. Their mean, and how far apart they are, tell you about the value.
+
+question: Why does every run stop at tick 100?
+answer: So the runs are compared at the same moment.
+wrong: Because the model can't run longer.
+wrong: So the sweep uses less memory.
+why: Results from different ticks can't be compared. A fixed stop also ends runs that would otherwise go on forever.

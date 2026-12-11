@@ -1,0 +1,13 @@
+[package]
+name = "logos-interface"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "What running a model's interface needs on any computer, a desktop or a web page: the engine's model built from a model file, and the commands buttons and widgets give"
+
+[dependencies]
+logos-engine-native = { path = "../logos-engine-native" }
+logos-nlogox = { path = "../logos-nlogox" }
+logos-protocol = { path = "../logos-protocol" }

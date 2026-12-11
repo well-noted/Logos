@@ -1,0 +1,21 @@
+description = "A BehaviorSpace table of AA4-Combined made by NetLogo 7.0.4 headless (experiment N3-limit1), the expected values of a conformance test."
+source = "Output of NetLogo 7.0.4 headless on corpus/own/aa4-combined/AA4-Combined.nlogox (Artificial Anasazi, Long House Valley), whose data are classed public with indigenous = true."
+format = "csv"
+license = "CC BY-NC-SA 3.0, the license of the model it was made by running (corpus/own/aa4-combined/LICENSE.md); the table is offered under the same license."
+sha256 = "b95bb0767a0e0088edd2293e1d65afeb553fb3cbc2e5cf4cb721185ece669e36"
+
+[derived_counts]
+rows = 66
+
+[[column]]
+name = "BehaviorSpace results (NetLogo 7.0.4)"
+
+[[column]]
+name = "Table version 2.0"
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one. The AA4 data are public; these are outputs of the model."

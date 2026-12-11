@@ -19,7 +19,7 @@ import org.nlogo.headless.HeadlessWorkspace;
 
 /**
  * {@code workspace.references}: what NetLogo's compiler front end resolves each procedure call
- * and variable reference in a model's code to (PROTOCOL.md, used for check S1).
+ * and variable reference in a model's code to (PROTOCOL.md).
  *
  * <p>The code is parsed again with NetLogo's front end ({@code org.nlogo.parse.FrontEnd}), in
  * the workspace's dialect, with its interface globals, extensions and include files, and the

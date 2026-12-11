@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-batch-threshold-simple
+# file: eq-memetics.nls
+# reporter: grammar-batch-threshold-simple
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+100 | 0.5 => 0x401a934f0979a372
+1000 | 0.1 => 0x4007ffffffffffff
+10 | 0.9 => 0x4035dab6601605cd
+100 | 1 => error: Division by zero.
+100 | 0 => error: Division by zero.
+1 | 0.5 => 0x0000000000000000
+2 | 0.5 => 0x3ff0000000000000
+1e300 | 0.5 => 0x408f24a09f1a8b89
+100 | 2 => 0xc01a934f0979a372

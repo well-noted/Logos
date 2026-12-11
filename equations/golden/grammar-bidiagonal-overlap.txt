@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-bidiagonal-overlap
+# file: eq-memetics.nls
+# reporter: grammar-bidiagonal-overlap
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+4 | 0 | 0 | 0.3 | 0.2 => 0x3ff0000000000000
+4 | 0 | 3 | 0.3 | 0.2 => 0x3fe0000000000000
+4 | 0 | 1 | 0.3 | 0.2 => 0x3fd3333333333333
+4 | 1 | 2 | 0.3 | 0.2 => 0x3fe0000000000000
+5 | 2 | 2 | 0.3 | 0.2 => 0x3ff0000000000000
+5 | 1 | 3 | 0.3 | 0.2 => 0x3fe0000000000000
+4 | 3 | 0 | 0.1 | 0 => 0x3fb999999999999a
+4 | 0 | 3 | 0 | 0 => 0x0000000000000000
+2 | 0 | 1 | 1e-310 | 0 => 0x000012688b70e62b

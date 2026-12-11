@@ -1,0 +1,8 @@
+# growth-rate-from-surplus: growth-c2 | surplus-now
+0.02 | 0.5
+0.02 | 0
+0.02 | -0.5
+1 | 1
+0.015 | 0.3333
+1e-300 | 1e-300
+0 | 5

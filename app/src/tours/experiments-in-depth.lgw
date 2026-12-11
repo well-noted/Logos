@@ -1,0 +1,252 @@
+---
+title: Experiments in depth
+for: researcher, instructor
+summary: From one sweep to a designed experiment: replicates, run records, Morris screening, a notebook that ranks the parameters, calibration, and the check against NetLogo.
+time: 40 minutes, with a minute or two of waiting
+needs: NetLogo 7 for the Models Library and the engine check, and Python for the notebook step. Do Your first sweep first.
+format: 1
+---
+
+You take one model, Rabbits Grass Weeds (rabbits eat grass, and the grass grows back), from a one-slider sweep to a screening design, a ranked list of parameters and a calibrated one.
+
+**What you will be able to do afterwards**
+
+- Say how many runs a setting needs, from your own results rather than a rule of thumb.
+- Choose between a sweep, a Morris screening, a Sobol design and a Latin hypercube, and say why.
+- Find the seed and the record of any one run, and say what makes a run repeatable.
+- Rank which parameters matter most in a notebook, calibrate the one that does against a value you observed, and check Logos's engine against NetLogo.
+
+# Set up
+
+## Make a copy you can edit
+open: library Sample Models/Biology/Rabbits Grass Weeds.nlogox
+open: tab interface
+point: menu.file
+
+The Models Library is read-only, so you need your own copy. Open the **File** menu at the top left and choose **Save As…**. A save window opens. Keep the name, pick a folder of your own (for example Documents), and press **Save**. From now on this window holds your copy.
+
+## Choose the engine
+open: command view.engine
+point: settings.engine
+
+The engine is the part of Logos that runs a model. Logos has its own, the *native engine*. It runs this model and its experiments without NetLogo and much faster. The screening later in this tour needs it.
+
+Look at the status bar at the bottom of the window. If it already says *Native engine*, you are set: press **Next**. If not, choose **Logos native engine** in the engine list. Logos asks whether to reopen the model; press **Reopen now**. Logos reopens your copy with the new engine. Leave Settings open and press **Next**. The next step closes it for you.
+
+## Start with a sweep
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | The New sweep form is open | Press New sweep… in the Experiments panel.
+
+A sweep runs the model many times while one setting takes a list of values. You start with a sweep you can read, then turn it into a designed experiment, where Logos picks which settings to try. Press **New sweep…** in the **Experiments** panel.
+
+# Replicates
+
+## Now you try: one slider, with replicates
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = number | Vary number | You vary {value}; choose number, the rabbits at the start.
+check: sweep.values = 50, 150, 300 | Values 50, 150, 300 | The values are {value}; type 50, 150, 300.
+check: sweep.runs = 5 | 5 runs per value | You have {value} runs per value; make it 5.
+check: sweep.stop-tick = 200 | Each run stops at tick 200 | Each run stops at tick {value}; make it 200.
+
+Fill in the form. *number* is the slider (the sliding control on the model's screen) that sets how many rabbits there are at the start. A tick is one step of the model. Each run stops after 200 ticks.
+
+Under **Record at the end of each run**, **count rabbits** is already ticked, so leave it. Logos then measures the number of rabbits at the end of every run. The form now says *15 runs*: 3 values times 5. The five runs of a value are **replicates**: the model is random, so one run of a setting tells you little about it.
+
+## Create it
+point: sweep.create
+check: doc = experiment | The experiment's page is open | Press Create the experiment.
+
+Press **Create the experiment** at the bottom of the form. Logos writes it into your model as a BehaviorSpace experiment. BehaviorSpace is NetLogo's own tool for running a model many times, so NetLogo can run this experiment too. Logos then opens the experiment's page. If Logos says *This model is read-only*, you are still in the Models Library model. Press **Save a copy…**, save in a folder of yours, and Logos creates the experiment.
+
+## Replicates, seeds and what is measured
+point: experiments.vary
+
+Look at the **Vary variables as follows** table. Logos made the replicates by adding a row named **random-seed** with the values 1 to 5. A seed is the number the model's random choices start from: the same seed gives the same run every time. So each replicate has its own seed and can be repeated exactly.
+
+...
+
+The experiment itself is saved in the model file. Its *Design* and *Logos settings* are saved in a second file beside it, ending `.experiments.toml`, so the model file stays as NetLogo wrote it. Keep the two files together when you copy or share the model. The fields below the table are BehaviorSpace's own: what is measured (here count rabbits), the setup and go commands, and the tick at which each run stops.
+
+## Workers
+point: experiments.settings
+
+Scroll to **Logos settings**. **Workers** is how many runs go at once, each on its own processor core; the default suits this computer. For these 15 short runs it makes no difference. For thousands of runs, more workers (up to your number of cores) finish sooner.
+
+# Running
+
+## Run it and watch it
+point: experiments.run
+check: run.progress shown | The batch's page is open | Press Run.
+
+Press **Run** on the experiment's page. Logos saves the model and opens a new page for this batch of 15 runs. It shows how many runs are done, how many had errors, and the time left, and for a long experiment which runs are going. These 15 finish in a few seconds.
+
+...
+
+The lines under the counts say which engine ran them and how, so a result always says how it was made. The *machine code* lines are about speed; ignore them.
+
+## One run's record
+point: run.runs
+
+Open the **Runs** tab on this page and click any row. The details of that run open on the right. Click **Provenance** there. Provenance means where a result came from. It shows the run's settings, its **random-seed**, the worker that ran it and when, and it names the model, the engine and the files used. That is what makes a run repeatable, and what to give a colleague who wants to check it.
+
+## Read the results
+point: run.results
+
+Open the **Results** tab at the top of this page, next to **Runs**. The first table and chart are **count rabbits**. For each starting number they show the mean, the standard deviation (SD), and the smallest and largest run. The means are about 227, 216 and 223. The seeds are fixed, so yours should match. If they don't, check step 4: vary number with 50, 150, 300, 5 runs per value, stop at tick 200. The means differ by less than the runs at one value differ among themselves. After 200 ticks the starting number has hardly mattered. So what does?
+
+...
+
+Every run's final value is drawn as a dot. At each starting number, the five runs lie within about 20 to 35 rabbits of each other. The second table, *final tick*, only says every run reached tick 200.
+
+## How many runs?
+point: run.next
+
+Under the charts Logos works out how many replicates a setting needs. That is the number after which more runs no longer change how spread out the results are. Here it says **about 4**, so your 5 replicates were enough.
+
+...
+
+About 4 is the point after which each reporter's coefficient of variation (spread relative to the mean) stops changing by more than 0.01. Logos also offers a **Sobol** experiment over the same ranges. Morris screens many parameters in few runs and says which matter at all. Sobol says how much of the variance each explains, in many more runs (the button shows 960).
+
+# Screening
+
+## Which design?
+
+Pick the design from the question. A **sweep** shows what one parameter does. **Morris** ranks many parameters cheaply. **Sobol** says how much of the variation in the result each explains, at many times the cost. A **Latin hypercube** spreads its runs evenly over all the combinations of settings between each parameter's minimum and maximum. Here, which of three parameters matter at all? That is a screening.
+
+...
+
+Morris also says which parameters can be left out. Sobol covers each pair of parameters too (an *interaction*). A Latin hypercube suits fitting a model to data or building a cheap stand-in for a slow model (an *emulator*). All four are in the **Method** list under Design.
+
+## Copy it for a screening
+point: run.next
+check: doc = experiment | The Morris copy is open | Press Set up a Morris experiment under the charts.
+
+A Morris screening runs many settings once each and tells you which parameters matter at all. Scroll down under the charts and press **Set up a Morris experiment**. Logos copies the experiment and opens the copy. It offers 200 runs; you will make it 40.
+
+## Remove the seed row
+point: experiments.vary
+
+A screening is a quick first pass that finds which parameters matter at all. A parameter is a setting you can change, like a slider. A Morris screening runs each combination of settings **once**, all from the same random numbers. So a difference between two runs comes from the parameter that changed, not from chance. (**Repetitions** is BehaviorSpace's word for replicates.)
+
+Remove the **random-seed** row: press the ✕ at its end. **Repetitions** below already says 1: one run per setting.
+
+...
+
+A sweep averages the randomness away with replicates. A screening's price: a single run's noise isn't averaged out (it shows in `sigma`, later). The *number* row stays; the design replaces its three values with a range.
+
+## Fix the seed
+point: experiments.basics
+
+Scroll down to **Setup commands**. Select everything in the box and type this over it: `random-seed 42 setup`. Every run now starts from seed 42.
+
+## Set the trajectories
+point: experiments.design
+
+Scroll to **Design**. The method is already **Morris trajectories**; leave *Grid levels* at 4. A trajectory is a path through the settings that changes one parameter at a time. Set **Trajectories (N)** to `10`.
+
+...
+
+Morris measures the effect of each change. The *Random seed* here only picks the sample points.
+
+## Add two parameters
+point: experiments.design
+
+Below the ranges is an empty row. Type `birth-threshold`, minimum 5, maximum 20, and press that row's **Add**. Do the same for `grass-grow-rate`, 5 to 20. *number* keeps 50 to 300.
+
+...
+
+Ten trajectories over three parameters make 10 × (3 + 1) = **40 runs**.
+
+## Say what to analyze
+point: experiments.analysis
+
+Scroll to **Analysis** and press **Add an analysis…**. A window opens. Pick **Sensitivity indices (Sobol or Morris)**: numbers that say how much the result moves when each parameter moves. As the metric (the value to analyze), choose **count rabbits**. Press **Add to the experiment** at the bottom of that window.
+
+The window also shows a code preview that says there is no design yet. That is normal: the preview is only a template. You can ignore it.
+
+...
+
+The analysis is saved with the experiment. A notebook is a page of code and its results that you can run again, like a lab notebook. In a later step a notebook will compute and chart this analysis.
+
+## Run the design
+point: experiments.run
+check: run.progress shown | The run's page is open | Press Run.
+
+Press **Run**. Forty runs take a few seconds. In the **Runs** tab *number* takes values like 133.33: the design samples a grid between the minimum and the maximum, which is fine for a screening.
+
+## Open the notebook
+point: run.notebook
+check: doc = notebook | The notebook is open | Press Open in new notebook.
+
+This step needs Python on your computer. If Logos says it can't find Python, skip this step; the numbers are given in the next one. Press **Open in new notebook** on the batch's page.
+
+## Run it
+
+Press **Run all** at the top of the notebook. The first time, Logos starts Python, which can take a minute. A notebook is made of cells, boxes of code each with its result under it. The last cell prints `mu_star` for each parameter: the average size of the change in the rabbit count when that parameter moves. Here `grass-grow-rate` stands far above the others: about 257, against 39 for `number` and 54 for `birth-threshold`. The seed is fixed, so your numbers should match exactly. If they don't, check the screening steps: no random-seed row, setup is `random-seed 42 setup`, 10 trajectories, and the three ranges.
+
+...
+
+The cell prints `mu`, `mu_star` and `sigma` for `number`, `birth-threshold` and `grass-grow-rate`, in that order (ignore `mu` here). The larger `mu_star`, the more a parameter matters. `sigma` is how much that change varies, which points to interactions, non-linear effects or single-run noise: for `number` and `birth-threshold` it is as large as their `mu_star`, so those two are small and noisy. The *Design check* cell says every run's seed comes from the setup command, so any run can be made again.
+
+# Beyond
+
+## Back to the sweep
+open: panel experiments
+point: experiments.list
+check: doc = experiment | The sweep's page is open | Click number sweep in the Experiments panel.
+
+In the **Experiments** panel, click the first experiment, **number sweep** (Logos named it after the slider you varied).
+
+## Set up the calibration
+point: experiments.calibration
+
+Calibration finds the value of a parameter that makes the model produce what you observed. Say you counted 260 rabbits in the field (260 is an invented number). Which grass-grow-rate gives that? Expected improvement is a method that fits a quick stand-in to the runs so far, so it needs far fewer runs.
+
+Scroll to **Calibration**. Choose **Expected improvement**. Press **+ Parameter** and name `grass-grow-rate`. Press **+ Observed value**, choose **count rabbits** and type `260`.
+
+...
+
+The sweep's runs serve here: the three starting numbers are three conditions the fit must satisfy at once. Leave *First runs*, *Runs per wave* and *Waves*. The parameter's range, 0 to 20, comes from the slider.
+
+## Calibrate
+point: experiments.calibration
+
+Press **Calibrate**. It takes about a minute; wait for the result.
+
+## Read the calibration
+point: experiments.calibration
+
+If there is no result yet, wait: calibration takes about a minute. The **best match** is about 17. Its *distance* is nearly 0. Distance is how far the model's count is from 260; 0 would be perfect. The best tenth of the settings tried span about 16.8 to 17.4: narrow, so the observed value fixes this parameter well. A good fit does not make the model correct: it says only that this parameter value can produce what you observed.
+
+...
+
+The conditions are the three starting numbers. The report may say *Several explanations fit about as well*. Here that only means the fit is about as good at each of the three starting numbers. It does not mean other values of grass-grow-rate fit too.
+
+## Compare engines
+point: experiments.compare
+focus: experiments.compare
+
+This step needs NetLogo 7 installed: Logos runs the same runs in NetLogo and compares the results. If NetLogo is not installed, skip this step. On the **number sweep** page, scroll down to **Compare engines** and press it. It runs 75 runs on each engine, which takes about a minute and a half. The report should say the engines agree: every run gave exactly the same numbers in Logos and in NetLogo, starting from the same seeds.
+
+...
+
+It tests every reporter for the same distribution (a Kolmogorov-Smirnov test); NetLogo's half is the slower. If the engines differed, the test columns (KS and p-value, empty here because nothing differs) would flag the reporters that differ.
+
+# Finish
+
+You took one experiment from a sweep to a screening design, a ranked list of parameters and a calibrated one, and saw what a run record holds. To go on: raise the trajectories, or set up the Sobol experiment the results page offered; press **Check how firmly the data fix each estimate** under the calibration result; and keep the notebook beside the model as the record of the analysis.
+
+question: Which design ranks many parameters cheaply, and says which can be left out?
+answer: Morris screening.
+wrong: A sweep with five replicates.
+wrong: A Sobol design.
+why: Morris needs few runs per parameter. Sobol says how much each explains, but costs many more runs. A sweep shows only what one parameter does.
+
+question: What makes one of these runs repeatable?
+answer: Its recorded random seed, and the same model and engine.
+wrong: The worker that ran it.
+wrong: The number of workers used.
+why: The seed fixes the model's randomness. The run's record names the seed, the model, the engine and the files used, so a colleague can run it again.

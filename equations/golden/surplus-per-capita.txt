@@ -1,0 +1,14 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: surplus-per-capita
+# file: eq-sociology.nls
+# reporter: surplus-per-capita
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+50 | 100 | 1 => 0x3fe0000000000000
+100 | 100 | 1 => 0x0000000000000000
+150 | 100 | 0.5 => 0xbfd0000000000000
+0 | 100 | 2 => 0x4000000000000000
+10 | 0 | 1 => error: Division by zero.
+33.3 | 41.9 | 0.25 => 0x3faa45a6cc111b80
+1e-300 | 1e300 | 1 => 0x3ff0000000000000
+50 | 100 | 0 => 0x0000000000000000

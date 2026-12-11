@@ -1,0 +1,20 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: kuramoto
+# file: eq-physics.nls
+# reporter: kuramoto-step
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[0 1 2] | [1 1 1] | 1 | 0.1 => [0x3fc4451b21505e07 0x3ff199999999999a 0x40005547e78493b9]
+[0.1 0.5 3.0 4.2] | [0.9 1.1 1.0 0.8] | 2 | 0.05 => [0x3fc1f4082dafdb48 0x3fe180dd207c75a7 0x40086b3aa3cac0cb 0x4011006957f9bb01]
+[0 0] | [0 0] | 5 | 1 => [0x0000000000000000 0x0000000000000000]
+[1] | [2] | 3 | 0.5 => [0x4000000000000000]
+[0 3.141592653589793] | [0 0] | 1 | 1 => [0x3c91a62633145c07 0x400921fb54442d18]
+[0.3 0.7 1.1 1.5 1.9 2.3 2.7] | [1 2 3 4 5 6 7] | 0.5 | 0.01 => [0x3fd40d24dfa31238 0x3fe71f0f99ccb7a4 0x3ff21a219ff248a6 0x3ff8a3d70a3d70a4 0x3fff2d8c748898a1 0x4002dc1323ca42ba 0x400622326e490e5d]
+[-1 -2 -3] | [0 0 0] | -1 | 0.1 => [0xbfee21ec6adf1bb2 0xc000000000000000 0xc0087784e5483914]
+[100 200 300] | [1 1 1] | 1 | 0.1 => [0x40590374eb8a673f 0x4069033333333333 0x4072c255f8509964]
+[1e10 2e10 3e10] | [1 1 1] | 1 | 0.1 => [0x4202a05f20007167 0x4212a05f20006666 0x421bf08eb0009419]
+[1e-300 2e-300] | [1 1] | 1 | 1 => [0x3ff0000000000000 0x3ff0000000000000]
+[4.9e-324 1e-323] | [1e-323 0] | 1e300 | 1e-300 => [0x0000000000000002 0x0000000000000001]
+[0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] | [1 1 1 1 1 1 1 1 1 1] | 1 | 0.1 => [0x3fcef0d0b7fed214 0x3fd54e1c5499fcd9 0x3fdb1e6dd6ee289e 0x3fe0756e63438652 0x3fe35a797b762297 0x3fe63f201e237702 0x3fe9242b36561347 0x3fec0a62ae22854b 0x3feef28b6f4c9b2d 0x3ff0eeb2b5ccf28a]
+[] | [] | 1 | 1 => []
+[0 1] | [1] | 1 | 1 => error: Can't find element 1 of the list [1], which is only of length 1.

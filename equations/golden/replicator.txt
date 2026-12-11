@@ -1,0 +1,20 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: replicator
+# file: eq-evolution.nls
+# reporter: replicator-step
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[0.5 0.5] | [1 2] | 0.1 => [0x3fde666666666666 0x3fe0cccccccccccd]
+[0.2 0.3 0.5] | [1 2 3] | 1 => [0xbfaeb851eb851eb0 0x3fcae147ae147ae3 0x3feb333333333334]
+[1] | [5] | 0.5 => [0x3ff0000000000000]
+[0.5 0.5] | [1 1] | 1 => [0x3fe0000000000000 0x3fe0000000000000]
+[0.5 0.5] | [0 0] | 0 => [0x3fe0000000000000 0x3fe0000000000000]
+[0.25 0.25 0.25 0.25] | [0.1 0.2 0.3 0.4] | 0.01 => [0x3fcff3b645a1cac1 0x3fcffbe76c8b4396 0x3fd0020c49ba5e35 0x3fd00624dd2f1aa0]
+[0.5 0.5] | [-1 -2] | 0.1 => [0x3fe0cccccccccccd 0x3fde666666666666]
+[0.6 0.4] | [1e300 1e300] | 1e-300 => [0x3fe3333333333333 0x3fd999999999999a]
+[0.6 0.4] | [1e200 -1e200] | 1 => [0x6964110d9c01f805 0xe964110d9c01f804]
+[0.5 0.5] | [4.9e-324 1e-320] | 1 => [0x3fe0000000000000 0x3fe0000000000000]
+[1e-300 0.5 0.5] | [1 2 3] | 1 => [0x81956e1fc2f8f35a 0x3fd0000000000000 0x3fe8000000000000]
+[0.7 0.3] | [0.1 0.7] | -0.5 => [0x3fe86a7ef9db22d0 0x3fce5604189374bc]
+[] | [] | 1 => []
+[0.5 0.5] | [1] | 1 => error: All the list arguments to FOREACH must be the same length.

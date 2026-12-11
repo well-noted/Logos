@@ -1,0 +1,14 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-error-limit-u1
+# file: eq-memetics.nls
+# reporter: grammar-error-limit-u1
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+100 | 0.3 | 0.1 => 0x3f6449731bda597d
+10 | 0.3 | 0 => 0x3f9dec67b54bba1a
+1000 | 0.5 | 0.2 => 0x3f218e431044f6d9
+50 | 0 | 0.5 => 0x3f75f34d45e9fc9a
+100 | 1 | 0 => error: Division by zero.
+100 | 0.9 | 0.5 => 0x3f269af7b95beb33
+0 | 0.3 | 0.1 => error: Division by zero.
+1e300 | 0.3 | 0.1 => 0x01853a667fa21911

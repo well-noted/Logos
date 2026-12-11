@@ -1,7 +1,7 @@
-//! Secrets for Logos projects (Phase 1, Part K): API keys and other environment variables a
+//! Secrets for Logos projects: API keys and other environment variables a
 //! model needs.
 //!
-//! Rules (docs/phase-1-spec.md, Part K):
+//! Rules:
 //!
 //! - Values live in the operating system's credential store ([`KeyringStore`]), or, where
 //!   there is none, in a file encrypted with a passphrase ([`FileStore`]). Never in project
@@ -149,10 +149,28 @@ pub fn check_name(name: &str) -> Result<(), SecretsError> {
 pub fn open_store(
     passphrase: &dyn Fn(bool) -> Result<String, SecretsError>,
 ) -> Result<Box<dyn SecretStore>, SecretsError> {
+    Ok(open(passphrase, true)?.expect("a store is opened when a new file is allowed"))
+}
+
+/// Like [`open_store`], for reading: when the operating system has no credential store and the
+/// secrets file does not exist, there is nothing to read, so this returns `None` without asking
+/// for a passphrase unless `ask_for_new_file` is set. A file that exists is opened as
+/// [`open_store`] does, and a passphrase is asked for or taken from the environment.
+pub fn open_existing_store(
+    passphrase: &dyn Fn(bool) -> Result<String, SecretsError>,
+    ask_for_new_file: bool,
+) -> Result<Option<Box<dyn SecretStore>>, SecretsError> {
+    open(passphrase, ask_for_new_file)
+}
+
+fn open(
+    passphrase: &dyn Fn(bool) -> Result<String, SecretsError>,
+    ask_for_new_file: bool,
+) -> Result<Option<Box<dyn SecretStore>>, SecretsError> {
     let forced = std::env::var("LOGOS_SECRETS_STORE").ok();
     if forced.as_deref() != Some("file") {
         match KeyringStore::open() {
-            Ok(s) => return Ok(Box::new(s)),
+            Ok(s) => return Ok(Some(Box::new(s))),
             Err(e) if forced.as_deref() == Some("os") => return Err(e),
             Err(_) => {}
         }
@@ -161,11 +179,42 @@ pub fn open_store(
         .map(PathBuf::from)
         .or_else(FileStore::default_path)
         .ok_or_else(|| SecretsError::File("no configuration folder for the secrets file".into()))?;
-    let pass = match std::env::var("LOGOS_SECRETS_PASSPHRASE") {
-        Ok(p) if !p.is_empty() => p,
-        _ => passphrase(!FileStore::exists(&path))?,
+    let from_environment = std::env::var("LOGOS_SECRETS_PASSPHRASE")
+        .ok()
+        .filter(|p| !p.is_empty());
+    let exists = FileStore::exists(&path);
+    if !exists && !ask_for_new_file && from_environment.is_none() {
+        return Ok(None);
+    }
+    let pass = match from_environment {
+        Some(p) => p,
+        None => passphrase(!exists)?,
     };
-    Ok(Box::new(FileStore::open(path, &pass)?))
+    Ok(Some(Box::new(FileStore::open(path, &pass)?)))
+}
+
+/// A store with nothing in it, for resolving names from the environment alone.
+#[derive(Debug, Default)]
+pub struct EmptyStore;
+
+impl SecretStore for EmptyStore {
+    fn describe(&self) -> String {
+        "no secrets store".into()
+    }
+    fn get(&self, _: &Scope, _: &str) -> Result<Option<SecretValue>, SecretsError> {
+        Ok(None)
+    }
+    fn set(&mut self, _: &Scope, _: &str, _: &SecretValue) -> Result<(), SecretsError> {
+        Err(SecretsError::File(
+            "there is no secrets store to write to".into(),
+        ))
+    }
+    fn delete(&mut self, _: &Scope, _: &str) -> Result<bool, SecretsError> {
+        Ok(false)
+    }
+    fn names(&self, _: &Scope) -> Result<Vec<String>, SecretsError> {
+        Ok(Vec::new())
+    }
 }
 
 /// Where a resolved secret came from.
@@ -319,6 +368,16 @@ mod tests {
         for bad in ["", "1X", "MY-KEY", "A B", "É"] {
             assert!(check_name(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn an_empty_store_still_resolves_from_the_environment() {
+        // PATH is set wherever tests run.
+        let names = vec!["PATH".to_owned(), "LOGOS_NO_SUCH_SECRET_NAME".to_owned()];
+        let found = resolve(&EmptyStore, Some("abc"), &names).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found["PATH"].1, Source::Environment);
+        assert!(EmptyStore.names(&Scope::User).unwrap().is_empty());
     }
 
     #[test]

@@ -1,0 +1,27 @@
+description = "Adjusted Palmer Drought Severity Index by year for four zone groups, as 4 blocks of 1,300 yearly values (5,200 numbers, years 200 to 1499) in one line: the model reads General at index (year - 200), North and Kinbiko at 1100 + year, Mid at 2400 + year, and Natural and Uplands at 3700 + year. 'Adjusted' is the original model's design: where rising or high groundwater carried the crops, the authors assigned class values (4.0 favorable, 2.0 favorable-to-normal, 0 normal) instead of the straight Tsegi PDSI, so some stretches are constants (for example the General series is 4.0 from 994 to 1127, 2.0 for 1128 to 1169, 4.0 for 1170 to 1264). That is documented in Dean et al. 2000 (reprint p. 97), not a manipulation."
+source = "NetLogo Models Library, Artificial Anasazi (Stonedahl, F. and Wilensky, U. (2010). NetLogo Artificial Anasazi model. http://ccl.northwestern.edu/netlogo/models/ArtificialAnasazi. Center for Connected Learning and Computer-Based Modeling, Northwestern University), a light adaptation of Marco Janssen's NetLogo replication (Janssen, M. A. (2009). Understanding Artificial Anasazi. Journal of Artificial Societies and Social Simulation 12(4) 13; codebase https://www.comses.net/codebases/2222/releases/1.1.0/) of the Artificial Anasazi model of Dean, Gumerman, Epstein, Axtell, Swedlund, Parker and McCarroll (Dean et al. 2000; see also Axtell et al. 2002). Copied into this repository unchanged."
+format = "whitespace-separated numbers in one line, 5,200 values"
+license = "Creative Commons Attribution-NonCommercial-ShareAlike 3.0 (corpus/own/aa4-combined/LICENSE.md: the files in data/ were copied from the NetLogo 7.0.4 Models Library copy of Artificial Anasazi, Copyright 2010 Uri Wilensky; the model's Info tab carries the BSD notice of the original Ascape code and the full statement)."
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+sha256 = "d97c0ba5e28be3394296e3fab0dde1b351dc3cccc2ae84ceb3b8eb23dab3c25c"
+
+[era]
+from = 200
+to = 1499
+basis = "reconstructed"
+
+[[column]]
+name = "apdsi"
+type = "number"
+unit = "PDSI units (class values for adjusted stretches)"
+description = "Adjusted PDSI, -5.852 to 8.033. Four blocks of 1,300 values in the order General, North (Kinbiko), Mid, Natural (Uplands)."
+
+[known_gaps_and_cautions]
+source_gap = "The Info tab and LICENSE.md name the model and its authors but not the primary sources of this file (survey, tree-ring or hydrology publications); the full titles and venues of Dean et al. 2000 and Axtell et al. 2002 are not in this tree. UNKNOWN: primary source and any rights beyond the CC BY-NC-SA statement. Bergin (relayed 2026-11-16): the NetLogo version used the original model's data without adjustment; the data is old and its source history unclear."
+indigenous = "A paleoenvironmental series for the valley; no human data. Marked indigenous = false as a default, for review, since it describes the land the Indigenous people farmed. Long House Valley is in Arizona and was lived in by the people the model calls Anasazi; no source read here names the nations descended from them or the present-day authority over the land, so none is named. No permission or authority is recorded in this tree."
+precision = "Class values (4.0, 2.0) are arbitrary by design; see the description."
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Classed public on review of the data."

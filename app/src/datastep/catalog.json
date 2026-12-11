@@ -1,0 +1,582 @@
+{
+  "asOf": "2026-11-24",
+  "line": "Catalog as of 2026-11-24; not checked live",
+  "sources": [
+    {
+      "id": "glo30",
+      "title": "Copernicus DEM GLO-30",
+      "by": "ESA, Copernicus programme",
+      "makes": "Height of the land",
+      "variable": "elevation",
+      "group": "land",
+      "resolution": "30 m",
+      "shape": "edition",
+      "from": 2011,
+      "to": 2015,
+      "stopYear": 2013,
+      "stopLabel": "elevation 2011–15",
+      "cadence": null,
+      "size": {
+        "mb": [
+          32.7,
+          32.7
+        ],
+        "estimate": false,
+        "mbPerTile": 32.7,
+        "note": "each 1-degree tile is about 33 to 44 MB"
+      },
+      "license": "Free, with credit",
+      "licenseFull": "Copernicus DEM licence: free of charge worldwide, with the producers credited.",
+      "credit": "Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+      "endNote": null,
+      "status": "ready",
+      "reason": null,
+      "what": "Height of the land from the Copernicus DEM, one 1-degree tile at a time",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": null,
+      "exclusiveGroup": null,
+      "preselected": true
+    },
+    {
+      "id": "chirps3",
+      "title": "CHIRPS v3",
+      "by": "Climate Hazards Center, UC Santa Barbara",
+      "makes": "Rain, year by year",
+      "variable": "rain",
+      "variableProposed": true,
+      "group": "weather",
+      "resolution": "0.05° (about 5 km)",
+      "shape": "series",
+      "from": 1981,
+      "to": 2025,
+      "cadence": "yearly",
+      "size": {
+        "mb": null,
+        "estimate": true,
+        "mbPerYear": [
+          1.0,
+          1.75
+        ],
+        "note": "estimate; read in part, for a 1-degree window"
+      },
+      "license": "Public domain and CC BY 4.0",
+      "licenseFull": "CHIRPS3 is in the public domain, as registered with Creative Commons, and is licensed under a Creative Commons Attribution 4.0 International License.",
+      "credit": "Climate Hazards Center InfraRed Precipitation with Stations version 3 (CHIRPS3) Data Repository: https://doi.org/10.15780/G2JQ0P (2025). Paper: Funk et al. (2026), Scientific Data 13, 718.",
+      "endNote": null,
+      "status": "ready",
+      "reason": null,
+      "what": "Rain for each year of the run, on every patch",
+      "coverage": {
+        "kind": "lat",
+        "north": 60,
+        "south": -60
+      },
+      "verified": "2026-11-23",
+      "exclusiveGroup": "rain",
+      "preselected": true,
+      "shortTitle": "v3"
+    },
+    {
+      "id": "chirps2",
+      "title": "CHIRPS v2.0",
+      "by": "Climate Hazards Center, UC Santa Barbara",
+      "makes": "Rain, year by year",
+      "variable": "rain",
+      "variableProposed": true,
+      "group": "weather",
+      "resolution": "0.05° (about 5 km)",
+      "shape": "series",
+      "from": 1981,
+      "to": 2024,
+      "cadence": "yearly",
+      "size": {
+        "mb": null,
+        "estimate": true,
+        "mbPerYear": null,
+        "note": "size unknown until the server answers; v2 files cannot be read in part"
+      },
+      "license": "Public domain, citation requested",
+      "licenseFull": "CHIRPS data is in the public domain as registered with Creative Commons. The README asks for a citation.",
+      "credit": "Funk, C.C., Peterson, P.J., Landsfeld, M.F., and others (2014). A quasi-global precipitation time series for drought monitoring. U.S. Geological Survey Data Series 832.",
+      "endNote": "Production of CHIRPS v2 ends after December 2026. v2 and v3 differ (v3 is wetter); Logos never mixes them in one series. v2 covers 50°N to 50°S only.",
+      "status": "ready",
+      "reason": null,
+      "what": "Rain for each year of the run, on every patch (the older version)",
+      "coverage": {
+        "kind": "lat",
+        "north": 50,
+        "south": -50
+      },
+      "verified": "2026-11-23",
+      "exclusiveGroup": "rain",
+      "preselected": false,
+      "shortTitle": "v2"
+    },
+    {
+      "id": "gpcc",
+      "title": "GPCC monthly rain, version 2025",
+      "by": "Global Precipitation Climatology Centre, Deutscher Wetterdienst",
+      "makes": "Rain, year by year",
+      "variable": "rain",
+      "variableProposed": true,
+      "group": "weather",
+      "resolution": "1.0° (about 100 km)",
+      "shape": "series",
+      "from": 1891,
+      "to": 2025,
+      "cadence": "yearly",
+      "size": {
+        "mb": null,
+        "estimate": true,
+        "mbPerYear": [
+          3.05,
+          3.05
+        ],
+        "note": "estimate; whole files of five years, about 15 MB each, the area read from them"
+      },
+      "license": "CC BY 4.0 for DWD open data, if it applies to GPCC (to verify)",
+      "licenseFull": "DWD's legal notice, linked from the GPCC page and read 2026-11-24, says DWD's open spatial data may be re-used under CC BY 4.0 if the source is acknowledged. The GPCC page itself states no license, only to quote the citation, so that this dataset falls under that wording is to verify.",
+      "credit": "Ziese, Markus (2025): GPCC Precipitation Analysis Monthly Version 2025 at DOI: 10.5676/DWD_GPCC/MONTHLY_V2025_100. Global Precipitation Climatology Centre (GPCC, http://gpcc.dwd.de/) at Deutscher Wetterdienst.",
+      "endNote": "A rain-gauge analysis on a 1.0 degree grid: a small place is one cell about 100 km wide, so the model gets one value of rain for the whole place (nothing is interpolated). Choose a box of 3 by 2 degrees or more for rain that varies. Few stations reported before about 1900. It reaches back to 1891; CHIRPS starts in 1981.",
+      "status": "ready",
+      "reason": null,
+      "what": "Rain for each year of the run, on every patch (rain-gauge analysis; reaches back to 1891)",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": "2026-11-24",
+      "exclusiveGroup": "rain",
+      "preselected": false,
+      "shortTitle": "GPCC"
+    },
+    {
+      "id": "worldcover",
+      "title": "ESA WorldCover",
+      "by": "ESA",
+      "makes": "Land cover",
+      "variable": "land-cover",
+      "group": "cover",
+      "resolution": "10 m",
+      "shape": "edition",
+      "from": 2020,
+      "to": 2021,
+      "stopYear": null,
+      "stopLabel": null,
+      "cadence": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "CC BY 4.0",
+      "licenseFull": "Creative Commons Attribution 4.0 International.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Land cover from the 2020 and 2021 editions; never fetched live yet",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": null
+    },
+    {
+      "id": "osm-roads",
+      "title": "OpenStreetMap roads",
+      "by": "OpenStreetMap contributors",
+      "makes": "Distance to the nearest road",
+      "variable": "road-distance",
+      "group": "built",
+      "resolution": "as mapped now",
+      "shape": "static",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true,
+        "mbPerKm2": [0.002, 0.04],
+        "minMb": 0.05,
+        "bufferDeg": 0.05,
+        "seconds": [5, 90],
+        "note": "estimate; the roads are asked for in one request, from a little beyond your area's edge"
+      },
+      "license": "ODbL, share-alike",
+      "licenseFull": "Open Database License: free to use with credit; a database made from it is shared on the same terms.",
+      "credit": "© OpenStreetMap contributors. The data is available under the Open Database License (https://www.openstreetmap.org/copyright). A database derived from it that is distributed must be offered under the same license.",
+      "endNote": "Roads up to about 5 km beyond the area count, so a patch near the edge still knows its nearest road. Footpaths and cycleways are not roads here.",
+      "status": "ready",
+      "reason": null,
+      "what": "Roads a vehicle can use, down to tracks, as the distance in meters from each patch to the nearest road, and a road flag",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": "2026-12-03",
+      "preselected": false,
+      "optional": true
+    },
+    {
+      "id": "osm-lakes",
+      "title": "OpenStreetMap lakes",
+      "by": "OpenStreetMap contributors",
+      "makes": "Lakes and ponds",
+      "variable": "lakes",
+      "group": "water",
+      "resolution": "as mapped now",
+      "shape": "static",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true,
+        "mbPerKm2": [0.001, 0.02],
+        "minMb": 0.05,
+        "bufferDeg": 0,
+        "seconds": [5, 90],
+        "note": "estimate; the lakes are asked for in one request"
+      },
+      "license": "ODbL, share-alike",
+      "licenseFull": "Open Database License: free to use with credit; a database made from it is shared on the same terms.",
+      "credit": "© OpenStreetMap contributors. The data is available under the Open Database License (https://www.openstreetmap.org/copyright). A database derived from it that is distributed must be offered under the same license.",
+      "endNote": "A patch is lake when its center is inside the mapped water. Rivers are not lakes here.",
+      "status": "ready",
+      "reason": null,
+      "what": "Lakes, ponds and reservoirs as a flag on each patch whose center is in the water (islands are land)",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": "2026-12-03",
+      "preselected": false,
+      "optional": true
+    },
+    {
+      "id": "osm-waterways",
+      "title": "OpenStreetMap waterways",
+      "by": "OpenStreetMap contributors",
+      "makes": "Rivers and streams",
+      "variable": null,
+      "group": "water",
+      "resolution": "as mapped now",
+      "shape": "static",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "ODbL, share-alike",
+      "licenseFull": "Open Database License: free to use with credit; a database made from it is shared on the same terms.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Mapped waterways as a patch flag and a line layer",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": null
+    },
+    {
+      "id": "soilgrids",
+      "title": "SoilGrids 2.0",
+      "by": "ISRIC",
+      "makes": "Soils",
+      "variable": null,
+      "group": "soils",
+      "resolution": "250 m",
+      "shape": "static",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "CC BY 4.0",
+      "licenseFull": "Creative Commons Attribution 4.0 International.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Soil texture, organic carbon and bulk density",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": null
+    },
+    {
+      "id": "chirps-fine",
+      "title": "CHIRPS monthly and daily",
+      "by": "Climate Hazards Center, UC Santa Barbara",
+      "makes": "Rain by month or day",
+      "variable": "rain",
+      "group": "weather",
+      "resolution": "0.05°",
+      "shape": "series",
+      "from": 1981,
+      "to": 2025,
+      "cadence": "monthly",
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "as CHIRPS v3",
+      "licenseFull": "As CHIRPS v3.",
+      "credit": "As CHIRPS v3.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Rain by month or day instead of by year",
+      "coverage": {
+        "kind": "lat",
+        "north": 60,
+        "south": -60
+      },
+      "verified": null
+    },
+    {
+      "id": "hyde",
+      "title": "HYDE 3.x",
+      "by": "PBL Netherlands Environmental Assessment Agency",
+      "makes": "People and cropland",
+      "variable": "cropland",
+      "group": "built",
+      "resolution": "about 10 km",
+      "shape": "series",
+      "from": -10000,
+      "to": 2020,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "CC BY (version to verify)",
+      "licenseFull": "A Creative Commons Attribution license; the version is to be verified.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Population and cropland from 10,000 BC to today, as a check layer",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": null,
+      "historical": true
+    },
+    {
+      "id": "gwa",
+      "title": "Global Wind Atlas 3",
+      "by": "DTU and the World Bank Group",
+      "makes": "Wind",
+      "variable": "wind",
+      "group": "weather",
+      "resolution": "250 m",
+      "shape": "static",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "terms not read",
+      "licenseFull": "The terms have not been read on the source's own site.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "not-checked",
+      "reason": "Not checked by the Logos project",
+      "what": "Mean wind; its terms have not been read on its own site",
+      "coverage": {
+        "kind": "global"
+      },
+      "verified": null
+    },
+    {
+      "id": "htmc",
+      "title": "USGS historical topographic maps (HTMC)",
+      "by": "USGS",
+      "makes": "Old maps of the land",
+      "variable": null,
+      "group": "land",
+      "resolution": "as printed",
+      "shape": "edition",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "no citation recorded",
+      "licenseFull": "No license line recorded in this snapshot.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Topographic map editions as era stops",
+      "coverage": {
+        "kind": "us"
+      },
+      "verified": null,
+      "historical": true
+    },
+    {
+      "id": "glo-plats",
+      "title": "General Land Office survey plats",
+      "by": "Bureau of Land Management",
+      "makes": "1800s survey lines",
+      "variable": null,
+      "group": "land",
+      "resolution": "as drawn",
+      "shape": "edition",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "no citation recorded",
+      "licenseFull": "No license line recorded in this snapshot.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Survey plats and their dates",
+      "coverage": {
+        "kind": "us"
+      },
+      "verified": null,
+      "historical": true
+    },
+    {
+      "id": "nlcd",
+      "title": "NLCD and LCMAP land cover",
+      "by": "USGS",
+      "makes": "Land cover by year",
+      "variable": null,
+      "group": "cover",
+      "resolution": "30 m",
+      "shape": "edition",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "no citation recorded",
+      "licenseFull": "No license line recorded in this snapshot.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "US land cover editions",
+      "coverage": {
+        "kind": "us"
+      },
+      "verified": null,
+      "historical": true
+    },
+    {
+      "id": "landfire",
+      "title": "LANDFIRE",
+      "by": "USGS and USDA Forest Service",
+      "makes": "Potential vegetation",
+      "variable": null,
+      "group": "cover",
+      "resolution": "30 m",
+      "shape": "static",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "no citation recorded",
+      "licenseFull": "No license line recorded in this snapshot.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Vegetation before settlement, modeled",
+      "coverage": {
+        "kind": "us"
+      },
+      "verified": null,
+      "historical": true
+    },
+    {
+      "id": "ssurgo",
+      "title": "SSURGO survey dates",
+      "by": "USDA NRCS",
+      "makes": "When the soils were mapped",
+      "variable": null,
+      "group": "soils",
+      "resolution": "map units",
+      "shape": "edition",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "no citation recorded",
+      "licenseFull": "No license line recorded in this snapshot.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "The dates of the soil survey's pieces",
+      "coverage": {
+        "kind": "us"
+      },
+      "verified": null,
+      "historical": true
+    },
+    {
+      "id": "account-only",
+      "title": "Account-only sources: tDAR, NHGIS, EarthExplorer",
+      "by": "various",
+      "makes": "Archaeology, census maps, imagery",
+      "variable": null,
+      "group": "records",
+      "resolution": "various",
+      "shape": "static",
+      "from": null,
+      "to": null,
+      "size": {
+        "mb": null,
+        "estimate": true
+      },
+      "license": "no citation recorded",
+      "licenseFull": "Each needs an account; no license line recorded in this snapshot.",
+      "credit": "No citation recorded in this snapshot.",
+      "endNote": null,
+      "status": "later",
+      "reason": "Coming soon",
+      "what": "Sources that need an account",
+      "coverage": {
+        "kind": "us"
+      },
+      "verified": null,
+      "historical": true
+    }
+  ],
+  "excluded": [
+    {
+      "title": "E-OBS",
+      "why": "non-commercial terms"
+    },
+    {
+      "title": "WorldClim",
+      "why": "non-commercial terms"
+    },
+    {
+      "title": "HWSD",
+      "why": "CC BY-NC-SA: non-commercial"
+    },
+    {
+      "title": "ERA5 (Copernicus Climate Data Store)",
+      "why": "needs an account"
+    },
+    {
+      "title": "IMERG",
+      "why": "needs registration"
+    }
+  ]
+}

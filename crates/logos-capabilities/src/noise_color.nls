@@ -1,0 +1,254 @@
+;; noise-color.nls: detrended fluctuation analysis (DFA) and a shuffle null, in plain NetLogo (Logos noise-color library).
+;;
+;; A self-contained include: it reads no globals, turtles or patches of the model that includes
+;; it, and every reporter takes the series as an argument. All reporter and argument names start
+;; with `dfa-`, so they cannot clash with the including model's globals (locals are short names
+;; such as `n`, `b`, `total`, `out`: a model global of the same name would clash; rename it there).
+;;
+;; WHAT IT MEASURES
+;;   The scaling exponent alpha of a series: about 0.5 for white noise, about 1.0 for pink (1/f)
+;;   noise, about 1.5 for red (Brownian) noise.
+;;
+;; THE METHOD (DFA1), FIXED
+;;   1. mean m of the series x(1..N), by an in-order running total;
+;;   2. profile Y(i) = running total of (x(i) - m), i = 1..N, in order;
+;;   3. box sizes: quarter-octave integers b, 5b/4, 6b/4, 7b/4 for b = 4, 8, 16, ...,
+;;      kept while at most N / 4 (for N = 512: 4 5 6 7 8 10 12 14 ... 112 128, 21 sizes);
+;;   4. for each size n: floor(N / n) boxes from the start (start index 0, n, 2n, ...), then the
+;;      same number from the end (start index N - n, N - 2n, ...), in that order;
+;;   5. in each box a least-squares line on the local index i = 1..n
+;;        Sx = n(n+1)/2, Sxx = n(n+1)(2n+1)/6, Sy and Sxy by in-order loops,
+;;        slope b = (n Sxy - Sx Sy) / (n Sxx - Sx^2), intercept a = (Sy - b Sx) / n,
+;;      and the box variance = (in-order sum of (Y - (a + b i))^2) / n;
+;;   6. F(n) = sqrt (in-order sum of the box variances / number of boxes);
+;;   7. alpha = ordinary least-squares slope of ln F(n) on ln n, equal weight per box size,
+;;      by in-order sums.
+;;   Every sum is one running total in a stated order (never `sum`, `mean` or `variance`), so
+;;   the order of floating-point additions is part of the method. The only functions are
+;;   `sqrt` and `ln`.
+;;
+;; FIT RANGES (dfa-summary)
+;;   alpha        every box size, 4 to N / 4;
+;;   alpha-short  box sizes 4 to 16;
+;;   alpha-long   box sizes 16 to N / 4.
+;;
+;; RANDOM NUMBERS
+;;   DFA itself draws none.
+;;   dfa-shuffle-alphas and dfa-shuffle-score run inside `with-local-randomness`, after
+;;   `random-seed seed`: the caller's generator is left exactly as it was, and the shuffles are
+;;   fixed by `seed` alone. Each copy is one `shuffle` of the series, copies made one after another.
+;;   dfa-white-noise, dfa-random-walk and dfa-fgn (test series of known color) DO draw from the
+;;   caller's generator: one `random-normal 0 1` per value, in order.
+;;
+;; REPORTERS
+;;   dfa-box-sizes n-len                 -> list of box sizes for a series of length n-len
+;;   dfa-fluctuations series             -> list of [n F(n)] pairs, one per box size
+;;   dfa-fit pairs lo hi                 -> slope of ln F on ln n over pairs with lo <= n <= hi
+;;   dfa-alpha series                    -> alpha over every box size
+;;   dfa-summary series                  -> (list alpha alpha-short alpha-long)
+;;   dfa-shuffle-alphas series k seed    -> list of k alphas of shuffled copies
+;;   dfa-shuffle-score series k seed     -> (alpha - mean of shuffled alphas) / their SD (k - 1)
+;;   dfa-in-order-mean xs, dfa-in-order-sd xs
+;;   dfa-white-noise n-len, dfa-random-walk n-len, dfa-fgn n-len h
+;;
+;; LIMITS
+;;   A series needs at least 16 values (so that N / 4 >= 4). A series with F(n) = 0 at some size
+;;   (a constant series) has no exponent: dfa-fit then reports 0.
+
+to-report dfa-box-sizes [dfa-n]
+  let out []
+  let b 4
+  while [b <= dfa-n / 4] [
+    foreach (list b (b * 5 / 4) (b * 6 / 4) (b * 7 / 4)) [ s ->
+      if s <= dfa-n / 4 [ set out lput s out ]
+    ]
+    set b b * 2
+  ]
+  report out
+end
+
+to-report dfa-profile [dfa-xs]
+  let total 0
+  foreach dfa-xs [ v -> set total total + v ]
+  let m total / length dfa-xs
+  let y 0
+  let out []
+  foreach dfa-xs [ v ->
+    set y y + (v - m)
+    set out lput y out
+  ]
+  report out
+end
+
+;; the variance of one dfa-box (a list of n profile values) around its least-squares line
+to-report dfa-box-variance [dfa-box]
+  let n length dfa-box
+  let sx n * (n + 1) / 2
+  let sxx n * (n + 1) * (2 * n + 1) / 6
+  let sy 0
+  let sxy 0
+  let i 1
+  foreach dfa-box [ y ->
+    set sy sy + y
+    set sxy sxy + i * y
+    set i i + 1
+  ]
+  let slope (n * sxy - sx * sy) / (n * sxx - sx * sx)
+  let icpt (sy - slope * sx) / n
+  let ss 0
+  set i 1
+  foreach dfa-box [ y ->
+    let r y - (icpt + slope * i)
+    set ss ss + r * r
+    set i i + 1
+  ]
+  report ss / n
+end
+
+to-report dfa-fluctuations [dfa-xs]
+  let dfa-n length dfa-xs
+  let ys dfa-profile dfa-xs
+  let out []
+  foreach dfa-box-sizes dfa-n [ n ->
+    let boxes floor (dfa-n / n)
+    let total 0
+    let k 0
+    repeat boxes [
+      set total total + dfa-box-variance sublist ys (k * n) (k * n + n)
+      set k k + 1
+    ]
+    set k 1
+    repeat boxes [
+      set total total + dfa-box-variance sublist ys (dfa-n - k * n) (dfa-n - k * n + n)
+      set k k + 1
+    ]
+    set out lput (list n sqrt (total / (2 * boxes))) out
+  ]
+  report out
+end
+
+to-report dfa-fit [dfa-pairs dfa-lo dfa-hi]
+  let m 0
+  let sx 0
+  let sy 0
+  let sxx 0
+  let sxy 0
+  let ok? true
+  foreach dfa-pairs [ p ->
+    let n item 0 p
+    if n >= dfa-lo and n <= dfa-hi [
+      ifelse item 1 p > 0 [
+        let x ln n
+        let y ln item 1 p
+        set m m + 1
+        set sx sx + x
+        set sy sy + y
+        set sxx sxx + x * x
+        set sxy sxy + x * y
+      ] [ set ok? false ]
+    ]
+  ]
+  if not ok? or m < 2 [ report 0 ]
+  report (m * sxy - sx * sy) / (m * sxx - sx * sx)
+end
+
+to-report dfa-alpha [dfa-xs]
+  report dfa-fit (dfa-fluctuations dfa-xs) 4 (length dfa-xs / 4)
+end
+
+to-report dfa-summary [dfa-xs]
+  let dfa-pairs dfa-fluctuations dfa-xs
+  let top length dfa-xs / 4
+  report (list (dfa-fit dfa-pairs 4 top) (dfa-fit dfa-pairs 4 16) (dfa-fit dfa-pairs 16 top))
+end
+
+to-report dfa-in-order-mean [dfa-xs]
+  let total 0
+  foreach dfa-xs [ v -> set total total + v ]
+  report total / length dfa-xs
+end
+
+to-report dfa-in-order-sd [dfa-xs]
+  let m dfa-in-order-mean dfa-xs
+  let ss 0
+  foreach dfa-xs [ v -> set ss ss + (v - m) * (v - m) ]
+  report sqrt (ss / (length dfa-xs - 1))
+end
+
+to-report dfa-shuffle-alphas [dfa-xs dfa-k dfa-seed]
+  let out []
+  with-local-randomness [
+    random-seed dfa-seed
+    repeat dfa-k [ set out lput (dfa-alpha shuffle dfa-xs) out ]
+  ]
+  report out
+end
+
+to-report dfa-shuffle-score [dfa-xs dfa-k dfa-seed]
+  let nulls dfa-shuffle-alphas dfa-xs dfa-k dfa-seed
+  let sd dfa-in-order-sd nulls
+  if sd = 0 [ report 0 ]
+  report (dfa-alpha dfa-xs - dfa-in-order-mean nulls) / sd
+end
+
+;; ---- test dfa-xs of known color (these draw from the caller's generator) ----
+
+to-report dfa-white-noise [dfa-n]
+  let out []
+  repeat dfa-n [ set out lput (random-normal 0 1) out ]
+  report out
+end
+
+to-report dfa-random-walk [dfa-n]
+  let y 0
+  let out []
+  repeat dfa-n [
+    set y y + random-normal 0 1
+    set out lput y out
+  ]
+  report out
+end
+
+;; fractional Gaussian noise with Hurst exponent h (0 < h < 1), exactly, by Hosking's method
+;; (the Durbin-Levinson recursion). DFA of this noise gives alpha = h.
+to-report dfa-fgn-cov [dfa-k dfa-h]
+  if dfa-k = 0 [ report 1 ]
+  report 0.5 * ((dfa-k + 1) ^ (2 * dfa-h) - 2 * dfa-k ^ (2 * dfa-h) + (dfa-k - 1) ^ (2 * dfa-h))
+end
+
+to-report dfa-fgn [dfa-n dfa-h]
+  let gam n-values dfa-n [ k -> dfa-fgn-cov k dfa-h ]
+  let x (list random-normal 0 1)        ;; x(0), variance 1
+  let phi []                            ;; phi(t-1, 1..t-1)
+  let v 1
+  let t 1
+  while [t < dfa-n] [
+    ;; phi(t,t) = (gamma(t) - sum_j phi(t-1,j) gamma(t-j)) / v(t-1)
+    let acc 0
+    let j 1
+    foreach phi [ p ->
+      set acc acc + p * item (t - j) gam
+      set j j + 1
+    ]
+    let ptt (item t gam - acc) / v
+    ;; phi(t,j) = phi(t-1,j) - phi(t,t) phi(t-1,t-j), j = 1..t-1, then phi(t,t)
+    let new []
+    set j 1
+    foreach phi [ p ->
+      set new lput (p - ptt * item (t - j - 1) phi) new
+      set j j + 1
+    ]
+    set phi lput ptt new
+    set v v * (1 - ptt * ptt)
+    ;; x(t) = sum_j phi(t,j) x(t-j) + sqrt(v(t)) e
+    let mu 0
+    set j 1
+    foreach phi [ p ->
+      set mu mu + p * item (t - j) x
+      set j j + 1
+    ]
+    set x lput (mu + sqrt v * random-normal 0 1) x
+    set t t + 1
+  ]
+  report x
+end

@@ -1,0 +1,140 @@
+/* The Module Library. Every rule is under .modlib or a ml- name so nothing here touches
+   the rest of the app. Colors come from the app's own tokens; the few tints are mixed from them, so the
+   page follows light, dark and high contrast. */
+.modlib {
+  --ml-warn-bg: color-mix(in srgb, var(--warning) 14%, var(--bg-panel));
+  --ml-ok-bg: color-mix(in srgb, var(--ok) 14%, var(--bg-panel));
+  --ml-pick-bg: color-mix(in srgb, var(--focus) 12%, var(--bg-panel));
+  --ml-s1: var(--focus); --ml-s2: var(--warning); --ml-s3: var(--ok);
+  display: grid; grid-template-columns: 220px minmax(0, 1fr); flex: 1; min-height: 0; overflow: auto;
+  background: var(--bg); color: var(--text); line-height: 1.45; align-items: start;
+}
+.modlib a { color: var(--focus); text-decoration: none; cursor: pointer; }
+.modlib a:hover { text-decoration: underline; }
+.modlib code, .modlib pre { font-family: var(--font-mono, "IBM Plex Mono", Consolas, monospace); font-size: 12px; }
+.modlib .small { font-size: 12px; }
+.modlib-solo { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.modlib-solo-bar { display: flex; gap: 12px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg-side); }
+
+.ml-side { border-inline-end: 1px solid var(--border); background: var(--bg-side); padding: 14px 10px; align-self: stretch; }
+.ml-side h4 { margin: 14px 8px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+.ml-side a { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 4px; color: var(--text); }
+.ml-side a[aria-current="page"] { background: var(--bg-selected); font-weight: 600; }
+.ml-side a:hover { background: var(--bg-hover); text-decoration: none; }
+.ml-side a .n { color: var(--text-muted); font-size: 11.5px; }
+.ml-main { padding: 18px 26px 40px; min-width: 0; }
+.ml-crumbs { color: var(--text-muted); font-size: 12px; margin-bottom: 6px; }
+.ml-main h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+.ml-main h2 { font-size: 15.5px; margin: 26px 0 8px; font-weight: 600; }
+.ml-main h3 { font-size: 13.5px; margin: 18px 0 6px; font-weight: 600; }
+.ml-main h4 { font-size: 13px; margin: 0 0 6px; }
+.ml-lede { font-size: 14px; color: var(--text-muted); max-width: 820px; margin: 0 0 14px; }
+.ml-search { display: flex; gap: 8px; max-width: 720px; margin: 10px 0 4px; }
+.ml-search input { flex: 1; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--bg-input); color: var(--text); }
+.ml-btn { display: inline-block; font: inherit; padding: 6px 12px; border-radius: 5px; border: 1px solid var(--control-border); background: var(--button-bg, var(--bg-panel)); color: var(--text); cursor: pointer; }
+.modlib a.ml-btn { color: var(--text); }
+.modlib a.ml-btn:hover { text-decoration: none; background: var(--bg-hover); }
+.ml-btn.primary, .modlib a.ml-btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.ml-btn[aria-disabled="true"], .ml-btn:disabled { opacity: .55; cursor: not-allowed; }
+.ml-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ml-tile { display: block; border: 1px solid var(--border); background: var(--bg-panel); border-radius: 8px; padding: 12px 14px; color: var(--text); }
+.modlib a.ml-tile { color: var(--text); }
+.ml-tile:hover { border-color: var(--focus); text-decoration: none; }
+.ml-tile .ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--bg-selected); font-weight: 700; margin-bottom: 6px; }
+.ml-tile b { display: block; font-size: 14px; }
+.ml-tile .n { color: var(--text-muted); font-size: 12px; }
+.ml-tile p { margin: 4px 0 0; color: var(--text-muted); font-size: 12.5px; }
+.ml-questions { display: flex; flex-wrap: wrap; gap: 8px; }
+.modlib .ml-questions a { border: 1px solid var(--border); background: var(--bg-panel); padding: 6px 12px; border-radius: 16px; color: var(--text); }
+.ml-questions a:hover { border-color: var(--focus); text-decoration: none; }
+.ml-strip { border: 1px solid var(--border); background: var(--bg-panel); border-radius: 8px; padding: 10px 14px; }
+.ml-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+.ml-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; padding: 1px 8px; border-radius: 10px; background: var(--bg-hover); color: var(--text); border: 1px solid transparent; white-space: nowrap; }
+.ml-chip.cite { background: var(--bg-selected); }
+.ml-chip.warn { background: var(--ml-warn-bg); color: var(--warning); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+.ml-chip.ok, .ml-chip.inmodel { background: var(--ml-ok-bg); color: var(--ok); }
+.ml-chip.inmodel { font-weight: 600; }
+.modlib a.ml-chip { color: var(--ok); }
+
+.ml-catlayout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
+.ml-filters { border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel); padding: 10px 12px; position: sticky; top: 8px; }
+.ml-filters fieldset { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; }
+.ml-filters legend { font-weight: 600; font-size: 12px; margin-bottom: 4px; padding: 0; }
+.ml-filters label { display: flex; gap: 6px; align-items: flex-start; padding: 2px 0; font-size: 12.5px; }
+.ml-filters label.dis { color: var(--text-muted); }
+.ml-filters .note { font-size: 11.5px; color: var(--text-muted); margin: 2px 0 0 20px; }
+.ml-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.ml-card { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border); background: var(--bg-panel); border-radius: 8px; padding: 12px 14px; color: var(--text); text-align: start; font: inherit; cursor: pointer; }
+.ml-card:hover { border-color: var(--focus); }
+.ml-card b { font-size: 13.5px; }
+.ml-card .u { color: var(--text-muted); font-size: 12.5px; }
+.ml-card .u em { font-style: normal; font-weight: 600; color: var(--text); }
+.ml-card .foot { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 4px; }
+.ml-group-note { color: var(--text-muted); font-size: 12.5px; margin: -2px 0 8px; max-width: 820px; }
+.ml-count { color: var(--text-muted); font-size: 12px; font-weight: 400; }
+
+.ml-mod { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 26px; align-items: start; }
+.ml-aside { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 10px; }
+.ml-box { border: 1px solid var(--border); background: var(--bg-panel); border-radius: 8px; padding: 12px 14px; }
+.ml-box.add { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus) inset; }
+.ml-box ol { margin: 4px 0 0 18px; padding: 0; }
+.ml-box ol li { margin: 3px 0; }
+.ml-toc button { display: block; padding: 2px 0; font-size: 12.5px; border: 0; background: transparent; color: var(--focus); cursor: pointer; text-align: start; font-family: inherit; }
+.ml-toc button:hover { text-decoration: underline; }
+.ml-oneline { font-size: 15px; margin: 6px 0 4px; }
+.ml-usewhen { font-size: 13.5px; margin: 0 0 6px; }
+.ml-reviewed { font-size: 11.5px; color: var(--text-muted); }
+.ml-catalog { border-inline-start: 3px solid var(--control-border); padding: 4px 0 4px 12px; margin: 6px 0; }
+.ml-catalog .from { font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 2px; }
+.modlib table.ml-t { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 4px 0 8px; }
+.modlib table.ml-t th, .modlib table.ml-t td { border-bottom: 1px solid var(--border); padding: 5px 8px; text-align: start; vertical-align: top; }
+.modlib table.ml-t th { color: var(--text-muted); font-weight: 600; background: var(--bg-side); }
+.modlib table.ml-t tr.me td { background: var(--ml-pick-bg); font-weight: 600; }
+.modlib table.ml-t td.num { text-align: end; font-variant-numeric: tabular-nums; }
+.ml-example { border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel); padding: 12px 14px; margin: 6px 0 10px; }
+.ml-example .ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-bottom: 8px; }
+.ml-example .ctl label { display: flex; gap: 8px; align-items: center; }
+.ml-example input[type=range] { width: 180px; }
+.ml-bar { display: grid; grid-template-columns: 90px 1fr 60px; gap: 8px; align-items: center; margin: 4px 0; }
+.ml-bar .fill { height: 16px; background: var(--ml-s1); border-radius: 3px; }
+.ml-bar .fill.b { background: var(--ml-s2); }
+.ml-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin-top: 4px; }
+.ml-legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-inline-end: 5px; border-radius: 2px; }
+.ml-example svg text { fill: var(--text-muted); font-size: 11px; font-family: inherit; }
+ul.ml-assume { margin: 4px 0 0; padding-inline-start: 18px; }
+ul.ml-assume li { margin: 4px 0; }
+.ml-refbox { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; background: var(--bg-panel); }
+.ml-refbox .status { margin-top: 6px; font-size: 12px; }
+.ml-srcline { font-size: 11px; color: var(--text-muted); margin-top: 22px; border-top: 1px solid var(--border); padding-top: 8px; }
+.ml-empty { border: 1px dashed var(--control-border); border-radius: 8px; padding: 22px 24px; background: var(--bg-panel); max-width: 760px; }
+.ml-empty h2 { margin-top: 0; }
+.ml-empty ul { margin: 6px 0 0 18px; padding: 0; }
+.ml-empty ul li { margin: 5px 0; }
+.ml-banner { background: var(--ml-pick-bg); border: 1px solid color-mix(in srgb, var(--focus) 40%, transparent); border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; }
+.ml-note { font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; background: var(--bg-panel); margin: 0 0 12px; }
+.ml-note.snap { border-inline-start: 3px solid var(--warning); }
+.ml-code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; overflow: auto; margin: 6px 0; }
+
+.ml-formulas { margin: 4px 0 10px; }
+.ml-formulas .fx { border: 1px solid var(--border); background: var(--code-bg); color: var(--text); border-radius: 6px; padding: 2px 14px 6px; margin: 6px 0; overflow-x: auto; }
+.ml-formulas .fx .katex-display { margin: 0.55em 0 0.3em; text-align: start; }
+.ml-formulas .fx .katex-display > .katex { text-align: start; }
+.ml-formulas .cap { font-size: 12px; color: var(--text-muted); }
+.modlib .katex { font-size: 1.12em; color: inherit; }
+.modlib td .katex, .modlib .cap .katex, .modlib .small .katex { font-size: 1.05em; }
+.modlib code.texfb { background: var(--ml-warn-bg); color: var(--text); padding: 1px 4px; border-radius: 3px; }
+
+/* the panels' side of handing over a picked module (pick.tsx) */
+.ml-pick { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; background: color-mix(in srgb, var(--focus) 12%, var(--bg-panel)); border: 1px solid color-mix(in srgb, var(--focus) 40%, transparent); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; font-size: 12.5px; }
+.ml-pick .grow { flex: 1; min-width: 200px; }
+.ml-learn { font-size: 12px; margin-inline-start: 8px; }
+
+@media (max-width: 900px) {
+  .modlib { grid-template-columns: 1fr; }
+  .ml-side { border-inline-end: 0; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; align-self: auto; }
+  .ml-side h4 { width: 100%; margin: 4px; }
+  .ml-catlayout, .ml-mod { grid-template-columns: 1fr; }
+  .ml-filters, .ml-aside { position: static; }
+  .ml-main { padding: 14px 16px 30px; }
+}

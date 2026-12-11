@@ -231,10 +231,11 @@ final class Experiments {
     /**
      * Runs one run of a loaded experiment in {@code ws}. {@code onStart} receives a function
      * that stops the run after its current step, the way stopping a BehaviorSpace run does.
-     * {@code onStep} is told the number of steps taken after each step.
+     * {@code onStep} is told the number of steps taken after each step. A non-null {@code seed}
+     * seeds the main random number generator first.
      */
     Map<String, Object> run(HeadlessWorkspace ws, long id, long runNumber, boolean updatePlots,
-            Consumer<Runnable> onStart, java.util.function.LongConsumer onStep)
+            Long seed, Consumer<Runnable> onStart, java.util.function.LongConsumer onStep)
             throws RpcException {
         Loaded l = experiment(id);
         if (runNumber < 1 || runNumber > l.runs.size()) {
@@ -251,6 +252,11 @@ final class Experiments {
         ws.setShouldUpdatePlots(updatePlots);
         l.collector.active.put(ws, state);
         long started = System.nanoTime();
+        if (seed != null) {
+            // Before Runner.call sets the run's variables and runs setup, so a random-seed
+            // setting of the experiment, and random-seed in the model's own code, still win.
+            ws.world().mainRNG().setSeed(seed);
+        }
         try {
             // Runner.call reports any failure to the listeners rather than throwing.
             runner.call();

@@ -1,0 +1,352 @@
+[
+  {
+    "run": 1,
+    "seq": 1,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.554+00:00",
+    "elapsedMs": 1.672312,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "grass for turtle 0",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.6172134,0.15430335,0.0,0.0,0.0,0.0,0.15430335,0.3086067,0.15430335,0.15430335,0.15430335,0.0,0.46291005,0.3086067,0.3086067,0.0],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":5,\"total_tokens\":5}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 5
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "0",
+    "step": "0"
+  },
+  {
+    "run": 1,
+    "seq": 2,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.557+00:00",
+    "elapsedMs": 44.284792,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "grass for turtle 1",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.48666426,0.16222142,0.0,0.16222142,0.0,0.0,0.16222142,0.16222142,0.16222142,0.16222142,0.16222142,0.0,0.48666426,0.32444284,0.48666426,0.0],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":5,\"total_tokens\":5}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 5
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "1",
+    "step": "0"
+  },
+  {
+    "run": 1,
+    "seq": 3,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.604+00:00",
+    "elapsedMs": 46.436054,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "dry grass",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.0,0.2773501,0.0,0.0,0.0,0.0,0.0,0.2773501,0.0,0.5547002,0.2773501,0.0,0.2773501,0.2773501,0.5547002,0.0],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":3,\"total_tokens\":3}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 3
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "observer",
+    "step": "0"
+  },
+  {
+    "run": 1,
+    "seq": 4,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.652+00:00",
+    "elapsedMs": 40.849156,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "wet grass",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.0,0.0,0.0,0.0,0.24253563,0.0,0.0,0.72760688,0.0,0.24253563,0.48507125,0.0,0.0,0.24253563,0.24253563,0.0],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":3,\"total_tokens\":3}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 3
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "observer",
+    "step": "0"
+  },
+  {
+    "run": 1,
+    "seq": 5,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.695+00:00",
+    "elapsedMs": 41.001292,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "stone wall",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.25,0.0,0.0,0.0,0.5,0.25,0.0,0.25,0.0,0.0,0.0,0.5,0.0,0.0,0.25,0.5],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":3,\"total_tokens\":3}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 3
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "observer",
+    "step": "0"
+  },
+  {
+    "run": 1,
+    "seq": 6,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.738+00:00",
+    "elapsedMs": 41.23371,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "grass for turtle 0",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.6172134,0.15430335,0.0,0.0,0.0,0.0,0.15430335,0.3086067,0.15430335,0.15430335,0.15430335,0.0,0.46291005,0.3086067,0.3086067,0.0],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":5,\"total_tokens\":5}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 5
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "0",
+    "step": "1"
+  },
+  {
+    "run": 1,
+    "seq": 7,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.780+00:00",
+    "elapsedMs": 41.514619,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "grass for turtle 1",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.48666426,0.16222142,0.0,0.16222142,0.0,0.0,0.16222142,0.16222142,0.16222142,0.16222142,0.16222142,0.0,0.48666426,0.32444284,0.48666426,0.0],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":5,\"total_tokens\":5}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 5
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "1",
+    "step": "1"
+  },
+  {
+    "run": 1,
+    "seq": 8,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.824+00:00",
+    "elapsedMs": 41.390184,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "dry grass",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.0,0.2773501,0.0,0.0,0.0,0.0,0.0,0.2773501,0.0,0.5547002,0.2773501,0.0,0.2773501,0.2773501,0.5547002,0.0],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":3,\"total_tokens\":3}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 3
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "observer",
+    "step": "1"
+  },
+  {
+    "run": 1,
+    "seq": 9,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.867+00:00",
+    "elapsedMs": 41.686201,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "wet grass",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.0,0.0,0.0,0.0,0.24253563,0.0,0.0,0.72760688,0.0,0.24253563,0.48507125,0.0,0.0,0.24253563,0.24253563,0.0],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":3,\"total_tokens\":3}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 3
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "observer",
+    "step": "1"
+  },
+  {
+    "run": 1,
+    "seq": 10,
+    "provider": "openai",
+    "started": "2026-12-04T01:22:41.914+00:00",
+    "elapsedMs": 41.409263,
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "upstream": "http://127.0.0.1:37659",
+    "request": {
+      "encoding_format": "float",
+      "input": "stone wall",
+      "model": "text-embedding-3-small"
+    },
+    "requestHeaders": {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "user-agent": "ureq/3.4.2"
+    },
+    "status": 200,
+    "contentType": "application/json",
+    "response": "{\"data\":[{\"embedding\":[0.25,0.0,0.0,0.0,0.5,0.25,0.0,0.25,0.0,0.0,0.0,0.5,0.0,0.0,0.25,0.5],\"index\":0,\"object\":\"embedding\"}],\"model\":\"text-embedding-3-small\",\"object\":\"list\",\"usage\":{\"prompt_tokens\":3,\"total_tokens\":3}}",
+    "model": "text-embedding-3-small",
+    "settings": {
+      "encoding_format": "float"
+    },
+    "tokens": {
+      "input": 3
+    },
+    "reasoning": {
+      "status": "not-provided"
+    },
+    "agent": "observer",
+    "step": "1"
+  }
+]

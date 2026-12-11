@@ -1,0 +1,33 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: herd-growth
+# file: eq-ecology.nls
+# reporter: herd-growth-step
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+12 | 1 | 1 | 1 | 5 => 0x402d199999999999
+12 | 2.5 | 1 | 1 | 5 => 0x402ffae147ae147b
+30 | 1 | 1 | 1 | 5 => 0x404029999999999a
+40 | 1 | 1 | 1 | 5 => 0x404439999999999a
+55 | 1 | 1 | 1 | 5 => 0x404925999999999a
+200 | 1 | 1 | 1 | 5 => 0x3fdccccccccccc66
+12 | 1.7 | 0.6 | 1.2 | 8 => 0x402c8be3f456a477
+12 | 1.7 | 1.1 | 0.9 | 8 => 0x402e6e6dead869d3
+12 | 1.7 | 0.95 | 1 | 3.5 => 0x402e6c0fe6f12e9f
+15.3 | 0.35 | 1 | 1 | 0 => 0x402e4f44c118de5b
+0 | 1 | 1 | 1 | 0 => 0x3fe3333333333333
+0 | 1 | 1 | 1 | 5 => 0x3fdccccccccccccc
+0.5 | 0.1 | 1 | 1 | 40 => 0x0000000000000000
+10 | 1 | 0 | 1 | 5 => 0x4023b33333333333
+10 | 1 | 1 | 0 | 5 => 0x4023b33333333333
+10 | 1 | -1 | 1 | 5 => 0x401d800000000000
+-4 | 1 | 1 | 1 | 5 => 0x0000000000000000
+10 | -1 | 1 | 1 | 5 => 0x4028c00000000000
+10 | 0 | 1 | 1 | 5 => error: Division by zero.
+1e300 | 1 | 1 | 1 | 5 => error: math operation produced a number too large for NetLogo
+1e150 | 1e150 | 1 | 1 | 1e300 => 0x0000000000000000
+1e300 | 1e300 | 1e300 | 1e300 | 0 => error: math operation produced a number too large for NetLogo
+4.9e-324 | 1 | 1 | 1 | 0 => 0x3fe3333333333333
+1 | 4.9e-324 | 1 | 1 | 0 => error: math operation produced a number too large for NetLogo
+1 | 2.2250738585072014e-308 | 1 | 1 | 0 => 0x0000000000000000
+4.9e-324 | 4.9e-324 | 4.9e-324 | 4.9e-324 | 4.9e-324 => 0x0000000000000001
+123456.789 | 3141.5926 | 0.987654321 | 1.000001 | 271.828 => 0x40feb95ab20bbaa8

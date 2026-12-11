@@ -1,0 +1,266 @@
+; logos-time.nls 1: events at any time and state interrupts, for NetLogo 7.
+;
+; Include it with  __includes [ "logos-time.nls" ]  and start the clock with reset-ticks.
+; The clock is ticks: an event's time is in ticks, and firing an event moves ticks to its time
+; as tick-advance does. Times are kept to the microsecond (0.000001 tick).
+;
+;   schedule-at time [ [] -> commands ]       the agent running it runs the commands at time
+;   schedule-in delay [ [] -> commands ]      ... at ticks + delay
+;   schedule-at-priority time priority [ [] -> commands ]
+;   schedule-in-priority delay priority [ [] -> commands ]
+;   when-state [ [] -> condition ] [ [] -> commands ]
+;                                             the agent runs the commands once, the first time
+;                                             the condition is true when conditions are checked
+;   run-until time                            fires every event up to time, then moves ticks
+;                                             to time (observer only)
+;   run-next-event                            fires the next event (observer only)
+;   any-events?                               true while an event is waiting
+;   next-event-time                           the time of the next event
+;   cancel-events                             removes the running agent's events and interrupts
+;   clear-events                              removes every event and interrupt
+;
+; Events fire in order of time, then priority (lower numbers first), then agent (the
+; observer, then turtles by who number, then patches in NetLogo's order), then the order they
+; were scheduled in. The observer, turtles and patches can schedule events; links can't. An
+; event or interrupt of a turtle that has died is dropped. Conditions are checked when
+; run-until or run-next-event starts and after each event, in the order the interrupts were
+; made; one whose condition is true is removed, then runs its commands. clear-all and
+; clear-globals remove every event and interrupt.
+;
+; The native engine runs its own queue in place of this file's procedures and gives the same
+; results; it does so only for this file as Logos writes it. The names that start with
+; logos-time- are this file's own. Inputs and local variables start with _ so that they
+; can't have the name of one of the model's variables.
+
+globals [
+  logos-time-queue    ; the events, in the order they fire: [time priority kind id number agent commands]
+  logos-time-states   ; the interrupts, in the order they were made: [number kind agent condition commands]
+  logos-time-pass     ; the interrupts the current check has still to look at
+  logos-time-kept     ; the interrupts the current check looked at and keeps
+  logos-time-next     ; the number the next event or interrupt gets
+  logos-time-running  ; 1 while run-until or run-next-event runs
+]
+
+to schedule-at [_time _commands]
+  logos-time-add _time 0 _commands "SCHEDULE-AT"
+end
+
+to schedule-in [_delay _commands]
+  if not is-number? _delay [ error "SCHEDULE-IN expects a number for the delay." ]
+  logos-time-add (ticks + _delay) 0 _commands "SCHEDULE-IN"
+end
+
+to schedule-at-priority [_time _priority _commands]
+  logos-time-add _time _priority _commands "SCHEDULE-AT-PRIORITY"
+end
+
+to schedule-in-priority [_delay _priority _commands]
+  if not is-number? _delay [ error "SCHEDULE-IN-PRIORITY expects a number for the delay." ]
+  logos-time-add (ticks + _delay) _priority _commands "SCHEDULE-IN-PRIORITY"
+end
+
+to when-state [_condition _commands]
+  logos-time-ready
+  if not is-anonymous-reporter? _condition [
+    error "WHEN-STATE expects an anonymous reporter for the condition, such as [ [] -> energy < 0 ]."
+  ]
+  if not is-anonymous-command? _commands [
+    error "WHEN-STATE expects an anonymous command, such as [ [] -> die ]."
+  ]
+  let _me logos-time-caller
+  let _owner logos-time-owner _me
+  set logos-time-states lput (list logos-time-next (item 0 _owner) _me _condition _commands) logos-time-states
+  set logos-time-next logos-time-next + 1
+end
+
+to run-until [_time]
+  logos-time-begin "RUN-UNTIL"
+  if not is-number? _time [ error "RUN-UNTIL expects a number for the time." ]
+  let _limit logos-time-key _time
+  if _limit < logos-time-key ticks [ error "RUN-UNTIL can't go back to an earlier time." ]
+  set logos-time-running 1
+  carefully [
+    logos-time-check-states
+    logos-time-drop-dead
+    while [ (not empty? logos-time-queue) and ((item 0 first logos-time-queue) <= _limit) ] [
+      logos-time-fire
+      logos-time-drop-dead
+    ]
+    if _time > ticks [ tick-advance _time - ticks ]
+  ] [
+    logos-time-recover
+    error error-message
+  ]
+  set logos-time-running 0
+end
+
+to run-next-event
+  logos-time-begin "RUN-NEXT-EVENT"
+  set logos-time-running 1
+  carefully [
+    logos-time-check-states
+    logos-time-drop-dead
+    if not empty? logos-time-queue [ logos-time-fire ]
+  ] [
+    logos-time-recover
+    error error-message
+  ]
+  set logos-time-running 0
+end
+
+to-report any-events?
+  logos-time-ready
+  logos-time-drop-dead
+  report not empty? logos-time-queue
+end
+
+to-report next-event-time
+  logos-time-ready
+  logos-time-drop-dead
+  if empty? logos-time-queue [ error "There are no events scheduled." ]
+  report (item 0 first logos-time-queue) / 1000000
+end
+
+to cancel-events
+  logos-time-ready
+  let _me logos-time-caller
+  set logos-time-queue filter [ _e -> (item 5 _e) != _me ] logos-time-queue
+  set logos-time-states filter [ _s -> (item 2 _s) != _me ] logos-time-states
+  set logos-time-pass filter [ _s -> (item 2 _s) != _me ] logos-time-pass
+  set logos-time-kept filter [ _s -> (item 2 _s) != _me ] logos-time-kept
+end
+
+to clear-events
+  set logos-time-queue []
+  set logos-time-states []
+  set logos-time-pass []
+  set logos-time-kept []
+end
+
+; The lists start as 0, and clear-all and clear-globals set them back to 0.
+to logos-time-ready
+  if not is-list? logos-time-queue [ set logos-time-queue [] ]
+  if not is-list? logos-time-states [ set logos-time-states [] ]
+  if not is-list? logos-time-pass [ set logos-time-pass [] ]
+  if not is-list? logos-time-kept [ set logos-time-kept [] ]
+end
+
+; A time in whole microseconds.
+to-report logos-time-key [_time]
+  report floor (_time * 1000000 + 0.5)
+end
+
+; The agent running the code, or "observer". Using self directly would make every procedure
+; that calls this one usable only by turtles, patches and links.
+to-report logos-time-caller
+  let _me "observer"
+  carefully [ set _me runresult [ [] -> self ] ] [ ]
+  report _me
+end
+
+; [kind id] for an agent that can schedule: 0 and -1 for the observer, 1 and the who number
+; for a turtle, 2 and the patch's place in NetLogo's order for a patch.
+to-report logos-time-owner [_me]
+  if _me = "observer" [ report [0 -1] ]
+  if is-turtle? _me [ report list 1 [who] of _me ]
+  if is-patch? _me [ report list 2 [(max-pycor - pycor) * world-width + (pxcor - min-pxcor)] of _me ]
+  error "Only the observer, turtles and patches can schedule events and state interrupts."
+end
+
+to logos-time-add [_time _priority _commands _name]
+  logos-time-ready
+  if not is-number? _time [ error (word _name " expects a number for the time.") ]
+  if not is-number? _priority [ error (word _name " expects a number for the priority.") ]
+  if not is-anonymous-command? _commands [
+    error (word _name " expects an anonymous command, such as [ [] -> fd 1 ].")
+  ]
+  let _key logos-time-key _time
+  if _key < logos-time-key ticks [ error (word _name " can't schedule an event before the current time.") ]
+  let _me logos-time-caller
+  let _owner logos-time-owner _me
+  ; Adding 0 turns a priority of -0 into 0.
+  let _event (list _key (_priority + 0) (item 0 _owner) (item 1 _owner) logos-time-next _me _commands)
+  set logos-time-next logos-time-next + 1
+  ; The first place whose event fires after this one.
+  let _low 0
+  let _high length logos-time-queue
+  while [ _low < _high ] [
+    let _middle floor ((_low + _high) / 2)
+    ifelse logos-time-before? _event (item _middle logos-time-queue)
+      [ set _high _middle ]
+      [ set _low _middle + 1 ]
+  ]
+  set logos-time-queue insert-item _low logos-time-queue _event
+end
+
+to-report logos-time-before? [_a _b]
+  if (item 0 _a) != (item 0 _b) [ report (item 0 _a) < (item 0 _b) ]
+  if (item 1 _a) != (item 1 _b) [ report (item 1 _a) < (item 1 _b) ]
+  if (item 2 _a) != (item 2 _b) [ report (item 2 _a) < (item 2 _b) ]
+  if (item 3 _a) != (item 3 _b) [ report (item 3 _a) < (item 3 _b) ]
+  report (item 4 _a) < (item 4 _b)
+end
+
+to logos-time-begin [_name]
+  logos-time-ready
+  if logos-time-running = 1 [ error (word _name " can't run inside an event or a state interrupt.") ]
+  ; Reading ticks fails with NetLogo's own message before reset-ticks.
+  let _now ticks
+end
+
+; Drops the events at the front whose turtle has died.
+to logos-time-drop-dead
+  while [ (not empty? logos-time-queue) and ((item 5 first logos-time-queue) = nobody) ] [
+    set logos-time-queue but-first logos-time-queue
+  ]
+end
+
+to logos-time-fire
+  let _event first logos-time-queue
+  set logos-time-queue but-first logos-time-queue
+  let _time (item 0 _event) / 1000000
+  if _time > ticks [ tick-advance _time - ticks ]
+  logos-time-run (item 2 _event) (item 5 _event) (item 6 _event)
+  logos-time-check-states
+end
+
+to logos-time-run [_kind _me _commands]
+  ifelse _kind = 0 [ run _commands ] [ ask _me [ run _commands ] ]
+end
+
+to logos-time-check-states
+  logos-time-ready
+  set logos-time-pass logos-time-states
+  set logos-time-states []
+  set logos-time-kept []
+  while [ not empty? logos-time-pass ] [
+    let _state first logos-time-pass
+    set logos-time-pass but-first logos-time-pass
+    if (item 2 _state) != nobody [
+      ifelse logos-time-holds? _state
+        [ logos-time-run (item 1 _state) (item 2 _state) (item 4 _state) ]
+        [ set logos-time-kept lput _state logos-time-kept ]
+    ]
+    logos-time-ready
+  ]
+  set logos-time-states sentence logos-time-kept logos-time-states
+  set logos-time-kept []
+end
+
+to-report logos-time-holds? [_state]
+  let _holds false
+  ifelse (item 1 _state) = 0
+    [ set _holds runresult (item 3 _state) ]
+    [ set _holds [runresult (item 3 _state)] of (item 2 _state) ]
+  if not is-boolean? _holds [ error "WHEN-STATE's condition must report true or false." ]
+  report _holds
+end
+
+; After an error, the interrupts the check had not finished with stay.
+to logos-time-recover
+  logos-time-ready
+  set logos-time-states (sentence logos-time-kept logos-time-pass logos-time-states)
+  set logos-time-pass []
+  set logos-time-kept []
+  set logos-time-running 0
+end

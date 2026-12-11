@@ -1,0 +1,8 @@
+# disintegration-probability: delta-zero | delta-size | delta-complex | polity-size | ubar-now
+0.01 | 0.005 | 0.01 | 10 | 3
+0.01 | 0.005 | 0.01 | 0 | 5
+0.5 | 0.1 | 0 | 100 | 0
+0 | 0 | 0.5 | 1 | 4
+0.2 | 0.2 | 0.2 | 3 | 3
+0.01 | 0.001 | 0.5 | 2 | 0
+1e-300 | 1e-300 | 1e-300 | 1 | 1

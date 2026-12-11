@@ -1,0 +1,252 @@
+---
+title: Unidade 2. Segregação de Schelling
+for: student
+summary: Execute um modelo de vizinhos que querem ter por perto alguns da sua própria espécie, encontre o valor em que a cidade deixa de se estabilizar, depois leia o código e mude uma regra.
+time: cerca de 4 horas
+needs: A Unidade 1 ajuda, mas você pode começar aqui
+format: 1
+---
+
+Uma cidade tem dois tipos de moradias, laranja e azul. Cada moradia olha os oito patches ao redor e quer que uma parte das moradias ali seja do seu próprio tipo. Se tiver menos do que quer, ela fica **unhappy** (quer se mudar) e vai para outro lugar; senão, fica onde está.
+
+Ninguém no modelo quer uma cidade dividida em duas metades. O desejo é modesto. A pergunta é: como fica a cidade depois que todos que queriam se mudar se mudaram?
+
+Esta unidade tem duas partes. Primeiro você **experimenta**: executa o modelo, muda um valor e procura o momento em que a cidade muda. Depois você **lê o código** que outra pessoa escreveu e muda uma regra nele.
+
+**O que você será capaz de fazer depois**
+
+- Executar um modelo várias vezes com o mesmo valor e explicar por que uma execução não basta.
+- Encontrar um ponto de inflexão movendo um controle deslizante enquanto o modelo executa.
+- Ler um modelo que você não escreveu: achar seus procedimentos e dizer o que cada um faz.
+- Mudar uma regra, escrever um reporter e deixar comentários que digam o que você mudou.
+
+# Primeiro, observe
+
+## Abra o modelo inicial
+open: starter neighbors
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+O Logos salvou uma cópia pessoal do modelo, chamado **Neighbors**, na sua pasta Documentos, em *Learn ABM / Unit 2*, e a abriu. Se a sua pasta Documentos está no OneDrive, a cópia também está no OneDrive. A cópia é sua; o Logos nunca vai sobrescrever suas mudanças.
+
+Se você clicar fora da aba que um passo indica, o cartão se recolhe em uma pequena etiqueta com o texto *Pausado*. Pressione **Voltar ao passo** na etiqueta para continuar. **Esc** pausa o tour guiado do mesmo jeito, e **Continuar** na etiqueta o retoma.
+
+O quadrado preto é a cidade. Cada patch é um terreno, e um quadrado sobre um patch é uma moradia. Um patch sem quadrado é um terreno livre.
+
+## Leia a aba Informações
+open: tab info
+point: tab.info
+focus: page.content
+
+Todo modelo vem com uma aba **Informações**, que traz a descrição feita pelo próprio autor. Leia esta primeiro. Ela diz o que é o modelo, como funciona e o que fazem seus dois controles deslizantes.
+
+Enquanto lê, procure duas coisas: o que deixa uma moradia **feliz** e o que ela faz quando não está feliz.
+
+## Prepare o modelo
+open: tab interface
+point: widget:setup
+check: ticks >= 0 | A cidade está preparada | Pressione setup.
+
+Volte para a aba **Interface** e pressione **setup**. A cidade se enche de moradias laranja e azuis, misturadas ao acaso.
+
+Olhe os monitores abaixo da visualização. **percent-similar** é a parte dos vizinhos de todas as moradias que são do mesmo tipo da moradia. **percent-unhappy** é a parte das moradias que querem se mudar.
+
+No início, percent-similar fica perto de 50. Com dois tipos misturados ao acaso, cerca de metade dos vizinhos de qualquer moradia é igual a ela.
+
+# Experimento
+
+## Uma execução com valor fixo
+open: tab interface
+point: widget:go
+also: widget:density, widget:similar-wanted
+check: widget:density = 80 | density é 80 | density é {value}; arraste o controle deslizante até 80.
+check: widget:similar-wanted = 30 | similar-wanted é 30 | similar-wanted é {value}; arraste o controle deslizante até 30.
+check: ticks > 0 | Uma execução começou | Pressione setup e depois go.
+write: Execute o modelo três vezes, pressionando setup antes de cada execução. Anote percent-similar e os ticks no fim de cada execução. O que você nota?
+model: Cada execução termina com percent-similar perto de 73 por cento, um pouco mais alto ou mais baixo a cada vez (em 20 execuções a média foi 73,4, e nenhuma ficou abaixo de 71 ou acima de 76), depois de cerca de 12 ticks (de 9 a 17). A cidade começa perto de 52 por cento e termina perto de 73. Assim, um desejo que exige só um vizinho em três parecido produz uma cidade onde três vizinhos em quatro são parecidos. As execuções diferem um pouco porque cada uma começa de uma cidade aleatória diferente.
+
+Ajuste **density** para 80 e **similar-wanted** para 30. Agora cada moradia quer que pelo menos 30 por cento dos vizinhos sejam do seu próprio tipo.
+
+1. Pressione **setup** e depois **go**. O modelo para sozinho quando ninguém está infeliz.
+2. Anote percent-similar e o contador de ticks quando ele parar.
+3. Faça isso três vezes, pressionando **setup** antes de cada execução.
+
+...
+
+Uma execução diz pouco sobre um modelo que usa o acaso. Cada setup sorteia uma nova cidade, então duas execuções com o mesmo valor terminam de forma diferente. Por isso você executa o modelo três vezes, e por isso a Unidade 4 pergunta quantas execuções bastam.
+
+## Um desejo maior
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:similar-wanted = 50 | similar-wanted é 50 | similar-wanted é {value}; arraste o controle deslizante até 50.
+check: widget:percent-similar > 80 | percent-similar passou de 80 | Pressione setup e depois go, e espere o modelo parar. Agora percent-similar é {value}.
+write: Com 50, quanto deu percent-similar e quantos ticks a cidade levou para se estabilizar? Compare com seus resultados em 30.
+model: Com 50, a cidade termina perto de 88 por cento parecida (de 87 a 90 em 20 execuções) e precisa de cerca de 17 ticks, contra 73 por cento e cerca de 12 ticks com 30. Um desejo maior dá mais vizinhos parecidos e demora mais para estabilizar, porque mais moradias ficam infelizes a cada passo, e mover uma moradia pode deixar seus novos vizinhos infelizes.
+
+Ajuste **similar-wanted** para 50 e execute o modelo de novo. Agora as moradias querem que metade dos vizinhos seja parecida com elas. Pressione **setup** primeiro, depois **go**.
+
+## Deslize durante a execução
+open: tab interface
+point: widget:similar-wanted
+also: widget:percent-unhappy, widget:go
+check: widget:similar-wanted >= 76 | similar-wanted é 76 ou mais | similar-wanted é {value}; aumente para 76 ou mais.
+check: widget:percent-unhappy > 20 | Uma boa parte das moradias está infeliz | percent-unhappy é {value}. Aumente similar-wanted e pressione go de novo; se o modelo parou, go o inicia.
+
+Você pode mudar um controle deslizante enquanto o modelo executa, e o próximo tick usa o novo valor. Use isso para achar onde a cidade muda.
+
+1. Ajuste **similar-wanted** para 60. Pressione **setup** e depois **go**, e espere a cidade se estabilizar. **go** se desliga sozinho quando isso acontece.
+2. Aumente o controle aos poucos (para 65, 70, 72) e pressione **go** de novo após cada mudança. Cada vez, **go** verifica a cidade com o novo número e executa de novo se alguém estiver infeliz.
+3. Continue até 76 e acima. Observe **percent-unhappy** e os ticks. Uma cidade que não se estabilizou até o tick 500 para ali, e esse é o sinal de que nunca vai se estabilizar.
+
+...
+
+Até cerca de 70, a cidade se estabiliza cada vez que você aumenta o controle, embora demore mais a cada vez. Perto de 75 demora muito. A partir de 76, **percent-unhappy** continua alto e a cidade não se estabiliza: o modelo executa até o tick 500 e para ali com a maioria das moradias ainda infeliz.
+
+## Onde ela vira?
+open: tab interface
+point: widget:percent-unhappy
+write: Em que valor de similar-wanted a cidade deixou de se estabilizar? Explique em termos de vizinhos: uma moradia tem no máximo oito.
+model: Entre 75 e 76. Com 75, uma moradia com oito vizinhos precisa de seis do seu tipo (75 por cento de oito é seis), e a cidade se estabiliza, embora devagar (cerca de 170 ticks em média em 10 execuções com density 80, contra 12 com 30). Com 76 ou mais, uma moradia com oito vizinhos precisa de sete parecidos, e um terreno livre escolhido ao acaso quase nunca tem sete parecidos entre seus vizinhos. Assim as moradias continuam se mudando e a cidade nunca se estabiliza (executa até o limite do tick 500). Cerca de 88 por cento continuam infelizes (com density 80, em 10 execuções).
+
+O ponto de inflexão é um número de vizinhos, não uma porcentagem. Uma moradia tem no máximo oito vizinhos, então seu desejo conta vizinhos inteiros: 75 por cento de oito é seis, e 76 por cento exige sete. Nada no modelo muda em 75,5, mas a cidade muda.
+
+...
+
+Muitos sistemas reais viram assim. Um pouco mais de algo que até então fazia pouca diferença de repente faz muita diferença, porque uma regra que conta coisas inteiras cruza uma linha.
+
+# Leia o código
+
+## Descubra o que uma moradia infeliz faz
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | A aba Código está aberta | Abra a aba Código.
+write: Com suas palavras, o que uma moradia infeliz faz em relocate?
+model: Ela escolhe ao acaso um patch livre de toda a cidade e se muda para lá. Não olha quem seriam os vizinhos, então uma moradia pode sair de um lugar de que não gosta para um de que gosta ainda menos, e depois se muda de novo.
+
+Abra a aba **Código** e ache três procedimentos: **go**, **update-households** e **relocate**. Leia **go** primeiro. Ele é o relógio do modelo e chama os outros dois.
+
+Depois leia **relocate**, a regra de uma moradia infeliz. Este é o procedimento que você vai mudar.
+
+## Planeje a mudança
+open: tab code
+point: tab.code
+focus: page.content
+write: As moradias se mudam sem olhar para onde vão. Suponha que elas se mudassem só para um patch livre onde ficariam felizes. O que deve acontecer quando não existe esse patch? O que pode dar errado?
+model: Uma moradia infeliz que não acha patch onde seria feliz deve ficar onde está. O que pode dar errado: se o desejo é alto, pode não haver patch feliz para ninguém, e então ninguém se muda e ninguém fica feliz, e o modelo executa até o limite do tick 500. Olhar todos os patches livres também leva tempo, então é mais barato olhar alguns escolhidos ao acaso.
+
+Planeje a mudança antes de escrevê-la. Pense em três coisas:
+
+- o que a moradia precisa saber sobre um patch livre antes de se mudar para ele;
+- o que ela faz se a resposta for não em todos;
+- quantos patches ela deve olhar.
+
+# Tarefa
+
+## Dois limiares
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:density = 80 | density é 80 | density é {value}; arraste o controle deslizante até 80.
+write: Execute o modelo original com similar-wanted 30 e com 60, e observe a visualização. Descreva as formas que as duas cores fazem e como são suas bordas.
+model: Com 30, as cores formam manchas com bordas irregulares e muita mistura nas fronteiras: 73 por cento dos vizinhos são parecidos. Com 60, as cores formam blocos grandes e sólidos, com bordas lisas e pouquíssimas moradias do lado errado da fronteira: 97 por cento dos vizinhos são parecidos. Um desejo duas vezes maior dá blocos muito maiores, não apenas um pouco mais de agrupamento.
+
+Antes de mudar o código, veja o que o código atual produz. Execute o modelo com **similar-wanted** 30 e com 60, com **density** em 80. Cada vez, olhe a imagem na visualização e também os monitores.
+
+## Escreva a mudança
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to-report happy-at? | Você escreveu um reporter que diz se um patch deixaria uma moradia feliz | Na aba Código, escreva um procedimento to-report chamado happy-at?.
+check: code has up-to-n-of | relocate olha alguns patches livres | Em relocate, escolha alguns patches livres com up-to-n-of, em vez de one-of da cidade toda.
+check: changed >= 2 | Duas mudanças estão marcadas | Coloque um comentário começando com CHANGED acima de cada um dos dois procedimentos que você escrever ou mudar. Você marcou {value}.
+
+Agora mude a regra: uma moradia infeliz só se muda para um patch livre onde seria feliz, e fica parada se não achar nenhum.
+
+Você precisa de duas coisas:
+
+1. Um **reporter** (um procedimento que calcula e devolve um valor) que responda "eu seria feliz neste patch?".
+2. Um novo **relocate** que o use.
+
+Escreva os dois e ponha acima de cada um um comentário que comece com a palavra CHANGED. Quando terminar, pressione **Aplicar** no canto superior esquerdo do editor. O próximo passo testa o seu código.
+
+...
+
+Se você travar, aqui está um jeito de fazer. Tente escrever você mesmo primeiro e use isto para comparar. O reporter conta as moradias nos patches ao redor de um patch livre e deixa você de fora, porque você teria saído do seu patch antigo:
+
+```
+; CHANGED: would I be happy on this patch? My own patch doesn't count: I would have left it.
+to-report happy-at? [ spot ]
+  let me self
+  let near (turtles-on [ neighbors ] of spot) with [ self != me ]
+  let same count near with [ color = [ color ] of me ]
+  report same >= similar-wanted * count near / 100
+end
+```
+
+O novo **relocate** escolhe até 30 patches livres ao acaso, mantém aqueles onde você seria feliz e se muda para um deles, se houver algum:
+
+```
+; CHANGED: an unhappy household only moves where it would be happy.
+to relocate
+  let free-spots up-to-n-of 30 patches with [ not any? turtles-here ]
+  let good-spots filter [ spot -> happy-at? spot ] sort free-spots
+  if not empty? good-spots [
+    move-to one-of good-spots
+  ]
+end
+```
+
+Troque o **relocate** antigo pelo novo, acrescente o reporter e pressione **Aplicar**. Aplicar não funciona enquanto o modelo executa; se ele estiver executando, pressione **go** antes para pausá-lo.
+
+## Funciona?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: applied = yes | Seu código foi aplicado | Pressione Aplicar no canto superior esquerdo da aba Código e depois volte aqui.
+check: widget:similar-wanted = 30 | similar-wanted é 30 | similar-wanted é {value}; clique no controle deslizante e pressione as setas do teclado para movê-lo até 30.
+check: widget:percent-unhappy <= 1 | A cidade se estabilizou | Pressione setup e depois go, e espere o modelo parar. Agora percent-unhappy é {value}.
+
+Teste a nova regra.
+
+1. Ajuste **similar-wanted** para 30.
+2. Pressione **setup** (o botão na Interface do modelo, não o menu superior).
+3. Pressione **go**.
+
+A cidade deve se estabilizar, e **percent-unhappy** deve chegar a 0.
+
+Se a aba Código mostrar um problema depois de Aplicar, leia a mensagem: ela indica a linha. Os erros mais comuns são um colchete faltando ou um espaço faltando dentro dele. O NetLogo quer `[ spot -> ... ]` com espaços.
+
+## Compare os dois modelos
+open: tab interface
+point: widget:similar-wanted
+write: Compare a nova regra com a antiga: onde fica o ponto de inflexão, como a cidade se parece, quanto tempo leva para se estabilizar e o que mudar density causa. Diga o que cada diferença revela sobre como as moradias se mudam.
+model: Com a nova regra, a cidade se estabiliza mais de duas vezes mais rápido com um desejo moderado (cerca de 7 ticks com 50 e density 80, contra cerca de 17), e os padrões são bem parecidos: cerca de 87 por cento parecida, contra 88. O ponto de inflexão desce: com 70, algumas cidades ainda não se estabilizaram no tick 300, com algumas moradias infelizes, porque uma moradia infeliz fica parada sempre que não acha patch feliz entre os 30 que olha, e então ninguém se move. Assim, olhar antes de se mudar faz a cidade se estabilizar mais rápido, mas também pode deixá-la travada. A densidade importa pouco para os padrões (88 a 90 por cento parecida de density 50 a 90 no modelo antigo), mas atrasa um pouco a estabilização (cerca de 14 ticks com density 50, até 20 com density 90): mais moradias significam mais vizinhos para errar. A regra antiga desperdiça esforço, mas não pode travar, pois uma mudança ao acaso sempre pode alterar algo.
+
+Execute o novo modelo com vários valores de **similar-wanted** (30, 50, 70) e com duas densidades (60 e 90), e compare os resultados com o que você viu antes. Faça uma pequena tabela do que encontrar: uma linha para cada configuração, com percent-similar e os ticks que levou.
+
+# Finish
+
+Você leu o modelo de outra pessoa, o testou e mudou uma de suas regras. Sua cópia do modelo está na pasta Documentos, em *Learn ABM / Unit 2*; se Documentos está no OneDrive, a cópia está no OneDrive.
+
+Leve duas ideias com você. Primeiro, um ponto de inflexão pode vir de uma regra que conta coisas inteiras. Segundo, uma regra que parece sensata (mudar só para onde você será feliz) pode deixar um sistema travado de um jeito que a regra desajeitada nunca deixou.
+
+question: Por que a cidade deixa de se estabilizar entre similar-wanted 75 e 76, se nada na regra parece mudar?
+answer: Uma moradia tem no máximo oito vizinhos, então seu desejo conta vizinhos inteiros, e 76 por cento de oito é mais que seis, então ela precisa de sete.
+wrong: O modelo tem um erro que aparece acima de 75.
+wrong: Com 76, as moradias ficam mais propensas a se mudar ao acaso.
+why: 75 por cento de oito vizinhos é exatamente seis; qualquer valor acima disso exige sete. A regra não mudou em 75,5; mudou o número de vizinhos parecidos que a moradia precisa ter.
+
+question: Você executou o modelo três vezes com o mesmo valor e obteve três resultados um pouco diferentes. O que isso mostra?
+answer: O modelo usa o acaso, então cada execução começa de uma cidade aleatória diferente; uma execução não basta para dizer o que um valor faz.
+wrong: Uma das três execuções deve conter um erro.
+wrong: Os controles deslizantes não controlam o modelo com exatidão.
+why: Cada setup coloca as moradias ao acaso. As diferenças aqui são pequenas porque a cidade é grande, mas são o motivo de você executar um modelo várias vezes.
+
+question: Uma moradia que só se muda para onde seria feliz fica parada quando não acha tal lugar. O que isso pode causar que a regra antiga nunca causou?
+answer: Uma cidade onde ninguém se move, mas algumas moradias ainda estão infelizes.
+wrong: Moradias se movendo para sempre entre os mesmos dois patches.
+wrong: Moradias desaparecendo da grade.
+why: Pela regra antiga, uma moradia infeliz sempre se muda para algum lugar, o que pode mudar o que seus novos vizinhos veem. Pela nova regra, ela pode não achar nada e ficar, e se isso vale para toda moradia infeliz, nada mais muda.

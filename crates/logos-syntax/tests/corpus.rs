@@ -1,4 +1,4 @@
-//! Spike B lexer and parser tests over the corpus (docs/phase-0-spec.md, B4, B5, B7).
+//! Lexer and parser tests over the corpus.
 //!
 //! The corpus is the same as `logos-nlogox`'s: AA4-Combined, the NetLogo 7.0.4 Models Library
 //! when NetLogo is installed, and every `.nlogox` under the folders in `LOGOS_CORPUS_DIRS`.
@@ -7,7 +7,7 @@
 //! ```text
 //! cargo test -p logos-syntax --test corpus -- --nocapture
 //! cargo test -p logos-syntax --test corpus --release -- --nocapture b7   # timing
-//! cargo test -p logos-syntax --test corpus -- --ignored --nocapture     # B5, needs the bridge
+//! cargo test -p logos-syntax --test corpus -- --ignored --nocapture     # needs the bridge
 //! ```
 
 use std::collections::BTreeSet;
@@ -85,7 +85,7 @@ fn sources() -> (Vec<Source>, Vec<Source>) {
     (models, includes)
 }
 
-/// B4: joining the tokens reproduces the code exactly; the parse tree's text is the code.
+/// Joining the tokens reproduces the code exactly; the parse tree's text is the code.
 #[test]
 fn b4_lexer_and_tree_are_lossless() {
     let (models, includes) = sources();
@@ -120,7 +120,7 @@ fn b4_lexer_and_tree_are_lossless() {
     }
 }
 
-/// B7: lexing and parsing the largest model's code. The 10 ms target applies to a release
+/// Lexing and parsing the largest model's code. The 10 ms target applies to a release
 /// build; a debug build only prints the time.
 #[test]
 fn b7_largest_model_parses_quickly() {
@@ -172,7 +172,7 @@ fn structure(path: &Path, code: &str) -> Structure {
     s
 }
 
-/// B5: the parser's declarations and procedures match NetLogo's for every corpus model that
+/// The parser's declarations and procedures match NetLogo's for every corpus model that
 /// compiles.
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]

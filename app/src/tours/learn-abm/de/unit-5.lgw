@@ -1,0 +1,240 @@
+---
+title: Einheit 5. Menschen und Landschaft
+for: student
+summary: Führen Sie ein Modell von Bauern aus, die ihre Felder auslaugen und ruhen lassen. Finden Sie heraus, welche wenigen Einstellungen entscheiden, wer überlebt. Lassen Sie dann Haushalte sich unterscheiden und sehen Sie, welche Strategie gewinnt.
+time: etwa 5 Stunden
+needs: Einheiten 1 und 4 helfen
+format: 1
+---
+
+Jeder Bauer, der je gelebt hat, stand vor derselben Wahl: ein Feld wieder bestellen oder es ruhen lassen. Ein bestelltes Feld gibt jetzt Nahrung und laugt den Boden aus. Ein Feld, das man in Ruhe lässt, wächst wieder zu -- erst Gras, dann Sträucher, dann Wald -- und Waldboden ist der beste von allen. Ein Haushalt, der stark anbaut, isst gut und laugt sein Land aus. Ein Haushalt, der wenig anbaut, isst weniger, aber sein Land hält lange.
+
+Diese Einheit nutzt ein Modell dieser Wahl: **Shifting Fields**. Haushalte bewirtschaften das Land rund um ihr Haus, teilen sich, wenn sie mehr haben als sie brauchen, und ziehen um, wenn ihr Land schlecht ist.
+
+Zuerst führen Sie es aus und finden heraus, welche Einstellungen entscheiden, ob Haushalte überdauern. Dann ändern Sie, wie ein neuer Haushalt entsteht, sodass Kinder sich von ihren Eltern unterscheiden können, und sehen, welche Art zu wirtschaften gewinnt.
+
+**Was Sie danach können**
+
+- Läufe mit einem niedrigen, einem mittleren und einem hohen Wert einer Einstellung vergleichen, in der Ansicht und im Diagramm.
+- Sagen, was die Diagramme eines Modells mit Booms und Einbrüchen zeigen und was sie verbergen.
+- Die Codezeile finden, in der ein neuer Agent entsteht, und ändern, was er erbt.
+- Variation mit einem Schalter und einem Schieberegler hinzufügen und mit colors verfolgen, wer von wem abstammt.
+- Mit Zahlen sagen, welche Strategien gewinnen und warum.
+
+# Die Felder kennenlernen
+
+## Die Vorlage öffnen
+open: starter shifting-fields
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos hat eine persönliche Kopie von **Shifting Fields** in Ihrem Ordner Documents unter *Learn ABM / Unit 5* gespeichert und geöffnet. Liegt Ihr Ordner Documents in OneDrive, ist die Kopie auch in OneDrive.
+
+In der Ansicht zeigt die Farbe des Bodens, wie lange er geruht hat. Die roten Häuser sind Haushalte.
+
+Wenn Sie von dem Reiter wegklicken, auf den ein Schritt zeigt, klappt die Karte zu einem kleinen Chip mit dem Text *Pausiert* zusammen. Drücken Sie darauf **Zurückbringen**. **Esc** pausiert den Rundgang auf die gleiche Weise, und **Weiter** auf dem Chip setzt ihn fort.
+
+Alles, was Sie brauchen, ist schon auf der Oberfläche. Zwei weitere Elemente stehen unten bei den Schiebereglern: **variation?** und **variation-chance**. Sie sind für später. Im Code liest sie noch nichts.
+
+## Den Info-Reiter lesen
+open: tab info
+point: tab.info
+focus: page.content
+
+Lesen Sie den Reiter Info. Er listet auf, was in jedem tick passiert (ein tick ist ein Jahr), und enthält eine Tabelle, was jede Farbe in der Ansicht bedeutet.
+
+Achten Sie auf zwei Dinge: die zwei Eigenschaften jedes Haushalts und die Regel, nach der sich ein Haushalt in zwei teilt.
+
+## Ausführen
+open: tab interface
+point: widget:go
+also: widget:setup, widget:households
+check: ticks-since-setup >= 500 | Das Modell ist 500 ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den tick-Zähler über 500 laufen.
+write: Führen Sie es bis 500 ticks aus. Beschreiben Sie Diagramm und Ansicht: Was passiert mit der Zahl der Haushalte, mit der Fruchtbarkeit und mit den Farben des Landes?
+model: In den ersten 30 bis 50 Jahren passiert wenig: Die 15 Haushalte bewirtschaften je 2 Felder, und keiner hat genug, um sich zu teilen. Dann wächst die Zahl (etwa 60 bis Jahr 100 in allen vier Läufen, die ich probiert habe), und zwischen Jahr 150 und 300 steigt sie in manchen Läufen auf über 200, während sich die Ansicht mit Beige und Hellgrün füllt, weil das Land bewirtschaftet wird. Danach fällt die Zahl oft schnell -- von 278 in Jahr 300 auf 42 in Jahr 500 in einem Lauf, von 121 in Jahr 200 auf 13 in Jahr 300 in einem anderen -- und steigt dann wieder. Die mittlere Fruchtbarkeit bleibt den ganzen Lauf über über 0,8, weil immer nur wenige patches bewirtschaftet werden. Ihr Lauf wird anders sein. Achten Sie auf die Booms und Einbrüche.
+
+Drücken Sie **setup** (die Schaltfläche auf der Oberfläche des Modells, nicht im oberen Menü), dann **go**. Das Modell hält von selbst bei **500 ticks** an, damit jeder Lauf gleich lang ist. Wenn es langsam läuft, ziehen Sie den Schieberegler **Tempo** nach rechts.
+
+Beobachten Sie die Ansicht, den Monitor **households** und das Diagramm.
+
+# Eine Einstellung nach der anderen
+
+## Felder pro Haushalt
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 5 | fields-per-household ist 5 | fields-per-household ist {value}. Ziehen Sie ihn auf 5.
+check: ticks-since-setup >= 500 | Das Modell ist 500 ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den tick-Zähler über 500 laufen.
+write: Sagen Sie voraus und führen Sie es dann mit 5 Feldern pro Haushalt aus (statt 2). Was erwarten Sie für die Haushalte, und was sehen Sie?
+model: Mit 5 Feldern pro Haushalt starben 6 von 8 Läufen, die ich probiert habe, vor tick 500 aus, und das zurückgelassene Land war ausgelaugt: mittlere Fruchtbarkeit 0,43 und nur 6 Prozent Wald. Beim Standardwert 2 starben 2 von 8 aus, die Fruchtbarkeit blieb nahe 0,97, und ein Drittel des Landes war Wald. Mehr Felder bedeuten kurzfristig mehr Nahrung und mehr Verschleiß: Haushalte, die stark anbauen, teilen sich früher, haben früher kein gutes Land mehr und haben dann zu wenig zu essen.
+
+Setzen Sie **fields-per-household** auf 5. Schreiben Sie auf, was Sie erwarten, und führen Sie es dann aus.
+
+## Und 3
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 3 | fields-per-household ist 3 | fields-per-household ist {value}. Ziehen Sie ihn auf 3.
+check: ticks-since-setup >= 500 | Das Modell ist 500 ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den tick-Zähler über 500 laufen.
+write: Probieren Sie jetzt 3 und dann 1. Steigt oder fällt der Effekt gleichmäßig?
+model: Nein. Bei 1 Feld starben alle 8 Läufe aus, weil ein Feld nach Abzug der Kosten höchstens 8 Einheiten bringt und ein Haushalt 14 isst. Bei 2 überlebten 6 von 8. Bei 3 überlebten 3 von 8. Bei 5 waren es 2 von 8. Haushalte leben also nur in einem engen Bereich, bei 2 oder 3 Feldern: Zu wenig anbauen heißt zu wenig essen, und zu viel anbauen heißt das Land auslaugen.
+
+Führen Sie es mit 3 aus, dann mit 1, und vergleichen Sie die Ergebnisse mit 5 und 2.
+
+## Schlechte Jahre
+open: tab interface
+point: widget:bad-year-chance
+also: widget:fields-per-household, widget:setup, widget:go
+check: widget:fields-per-household = 2 | fields-per-household ist wieder 2 | fields-per-household ist {value}. Setzen Sie ihn zurück auf 2.
+check: widget:bad-year-chance = 30 | bad-year-chance ist 30 | bad-year-chance ist {value}. Ziehen Sie ihn auf 30.
+check: ticks-since-setup >= 500 | Das Modell ist 500 ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den tick-Zähler über 500 laufen.
+write: Setzen Sie fields-per-household zurück auf 2. Führen Sie dann bad-year-chance mit 0, 10 und 30 aus. Was bewirkt ein schlechtes Jahr bei den Haushalten und beim Land?
+model: Ohne schlechte Jahre starb keiner von 8 Läufen aus, und die Bevölkerung endete im Mittel bei etwa 158 Haushalten, mit viel kahlem Land (57 Prozent) und nur 9 Prozent Wald. Mit einem schlechten Jahr in 1 von 10 Jahren starben 2 von 8 Läufen aus, und der Mittelwert war 104. Bei schlechten Jahren in 3 von 10 Jahren starben alle 8 aus. Ein schlechtes Jahr halbiert jede Ernte, und Haushalte, die 14 Einheiten im Jahr essen, haben wenig Vorrat, auf den sie zurückgreifen können. Eine Reihe schlechter Jahre beendet also einen Haushalt. Schlechte Jahre halten auch die Zahlen niedrig: Ohne sie gibt es weit mehr Haushalte und weit mehr kahlen Boden.
+
+Setzen Sie **fields-per-household** zurück auf **2**. Führen Sie dann **bad-year-chance** mit **0** aus, dann **10**, dann **30**.
+
+Schauen Sie sich jedes Mal die Ansicht, das Diagramm und die Monitore **% bare** und **% forest** an.
+
+# Woher die Kinder kommen
+
+## Finden, wo sich ein Haushalt teilt
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Der Reiter Code ist offen | Öffnen Sie den Reiter Code.
+write: Finden Sie die Prozedur split. Was macht hatch, und was erbt der neue Haushalt von seinem Elternteil?
+model: hatch 1 [ ... ] macht eine Kopie des Haushalts, der es ausführt, mit demselben Wert in jeder Variable: dieselben Felder, dasselbe move-below, dieselbe Farbe. Die Befehle in den Klammern ändern dann die Kopie. Hier setzen sie sie auf einen patch im Umkreis von 6 um das Elternteil. Das Elternteil gibt auch die Hälfte seines Vorrats ab (set store store / 2 steht vor hatch, also beginnt das Kind mit dieser Hälfte). Jedes Kind wirtschaftet also genau wie sein Elternteil, und von einer Generation zur nächsten ändert sich nichts, egal wie viele es gibt.
+
+Öffnen Sie den Reiter **Code** und finden Sie **split**. Die Prozedur ist kurz.
+
+Lesen Sie, was in den eckigen Klammern nach `hatch 1` steht, und den Kommentar darüber.
+
+## Die Variation planen
+open: tab code
+point: tab.code
+focus: page.content
+write: Ein Kind könnte sich in den zwei Eigenschaften von seinem Elternteil unterscheiden, fields und move-below. Wie? Sagen Sie, wie groß eine Änderung sein darf, wie oft sie vorkommt und wie Sie erkennen könnten, welche Haushalte von einem geänderten abstammen.
+model: Zum Beispiel: Jede Eigenschaft ändert sich mit einer Wahrscheinlichkeit, die ein Schieberegler festlegt, um einen kleinen Schritt nach oben oder unten -- fields um 1 (nie unter 1), move-below um 0,05 (zwischen 0 und 1 gehalten). Ein Kind, das sich geändert hat, bekommt eine neue zufällige Farbe, die seine eigenen Kinder dann erben. So markiert jede Farbe eine Abstammungslinie. Das ist der Plan dieser Einheit, und Sie können ihn zu Ihrem eigenen machen: größere Schritte, seltenere Änderungen oder eine Eigenschaft, die sich nur in eine Richtung ändern kann.
+
+Planen Sie, bevor Sie Code schreiben. Entscheiden Sie drei Dinge: wie groß eine Änderung ist, wie oft sie vorkommt und wie Sie sie in der Ansicht sehen.
+
+# Aufgabe
+
+## Die Variation schreiben
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to mutate | Sie haben eine Prozedur mutate geschrieben | Fügen Sie eine Prozedur namens mutate hinzu, die die Eigenschaften eines Kindes ändert.
+check: code has if variation? | split ruft sie nur auf, wenn der Schalter an ist | Führen Sie in split, im hatch-Block, mutate nur aus, wenn variation? an ist.
+check: code has variation-chance | Die Wahrscheinlichkeit kommt vom Schieberegler | Nutzen Sie variation-chance als Prozentwahrscheinlichkeit, dass sich jede Eigenschaft ändert.
+check: changed >= 2 | Ihre Änderungen sind markiert | Setzen Sie einen Kommentar, der mit CHANGED beginnt, über alles, was Sie hinzufügen oder ändern (mutate und den Aufruf in split). Sie haben {value} markiert.
+
+Schreiben Sie eine Prozedur **mutate** und rufen Sie sie im **hatch**-Block in **split** auf, aber nur, wenn der Schalter **variation?** an ist.
+
+In **mutate**:
+
+- Jede der zwei Eigenschaften ändert sich mit einer Wahrscheinlichkeit von **variation-chance** Prozent um einen kleinen Schritt nach oben oder unten.
+- Wenn sich eine der beiden Eigenschaften geändert hat, bekommt das Kind eine neue Farbe.
+
+...
+
+Versuchen Sie zuerst, es selbst zu schreiben. Wenn Sie nicht weiterkommen, ist hier ein Weg, den Sie mit Ihrem vergleichen können.
+
+```
+; CHANGED: each trait has a chance, variation-chance percent, to change by a small step, up or
+; down. A child that changed anything takes a new color, which its own children then inherit.
+to mutate
+  let changed? false
+  if random-float 100 < variation-chance [
+    set fields max list 1 (fields + one-of [ -1 1 ])
+    set changed? true
+  ]
+  if random-float 100 < variation-chance [
+    set move-below min list 1 (max list 0 (move-below + one-of [ -0.05 0.05 ]))
+    set changed? true
+  ]
+  if changed? [ set color 15 + 10 * random 12 ]
+end
+```
+
+Und setzen Sie in **split** dies anstelle des Kommentars in den Klammern ein:
+
+```
+    if variation? [
+      mutate
+    ]
+```
+
+Drücken Sie **Anwenden** oben links im Editor. Wenn das Modell läuft, pausieren Sie es zuerst. Anwenden geht nicht, solange es läuft.
+
+## Schalter aus: eine Farbe
+open: tab interface
+point: widget:variation?
+also: widget:colors, widget:setup, widget:go
+check: applied = yes | Ihr Code ist angewendet | Drücken Sie Anwenden oben links im Reiter Code und kommen Sie dann hierher zurück.
+check: widget:variation? = off | variation? ist aus | Schalten Sie den Schalter variation? aus.
+check: ticks-since-setup >= 100 | Das Modell ist 100 ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den tick-Zähler über 100 laufen.
+check: widget:colors < 2 | Es gibt eine Farbe | colors zeigt {value}. Bei ausgeschaltetem Schalter ist jeder Haushalt rot, und jedes Kind ist eine Kopie.
+
+Schalten Sie **variation?** aus und führen Sie 100 ticks aus.
+
+Der Monitor **colors** sollte 1 zeigen, und jeder Haushalt sollte rot sein: Jedes Kind ist eine Kopie seines Elternteils.
+
+## Schalter an: mehrere Farben
+open: tab interface
+point: widget:variation?
+also: widget:variation-chance, widget:colors, widget:setup, widget:go
+check: widget:variation? = on | variation? ist an | Schalten Sie den Schalter variation? an.
+check: widget:variation-chance = 20 | variation-chance ist 20 | variation-chance ist {value}. Ziehen Sie ihn auf 20.
+check: ticks-since-setup >= 200 | Das Modell ist 200 ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den tick-Zähler über 200 laufen.
+check: widget:colors > 1 | Es gibt mehrere Farben | colors zeigt {value}. Warten Sie, bis sich einige Haushalte teilen, oder erhöhen Sie variation-chance.
+
+Schalten Sie **variation?** an, setzen Sie **variation-chance** auf **20** und führen Sie **200 ticks** aus.
+
+Neue Farben erscheinen in der Ansicht, wenn sich Haushalte teilen. **colors** zählt sie. **mean fields** und **mean move-below** zeigen den Durchschnitt jeder der zwei Eigenschaften.
+
+Wenn Sie keine neuen Farben sehen, warten Sie etwas länger. Ein Haushalt kann sich nur ändern, wenn er sich teilt.
+
+## Welche Strategien gewinnen
+open: tab interface
+point: widget:mean fields
+also: widget:mean move-below, widget:fields-per-household
+check: widget:variation? = on | variation? ist an | Schalten Sie den Schalter variation? an.
+check: ticks-since-setup >= 500 | Das Modell ist 500 ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den tick-Zähler über 500 laufen.
+write: Führen Sie es mehrmals bis 500 ticks aus, mit Variation an bei 20 und fields-per-household bei 2, dann bei 4. Was passiert mit mean fields und mit mean move-below, und was sagt das darüber, welche Strategien gewinnen? Antworten Sie in etwa 100 Wörtern.
+model: Über 16 Läufe je Start bewirtschafteten die Haushalte, die bis tick 500 überlebten, am Ende weit mehr Felder als zu Beginn: Bei einem Start mit 2 Feldern lagen die 14 überlebenden Läufe im Mittel zwischen 10,8 und 18,6 Feldern, bei einem Start mit 4 die 7 überlebenden Läufe zwischen 12,7 und 15,4. Die Schwelle move-below fiel in jedem Lauf auf etwa 0,3 (von 0,4) (0,26 bis 0,38). Mit Variation bewirtschaften die siegreichen Strategien also weit mehr als jeder feste Wert, der gut abschnitt, und warten länger, bevor sie umziehen. Der Grund ist Konkurrenz: Ein Haushalt, der mehr Felder bewirtschaftet, teilt sich früher und hat mehr Nachkommen, egal was es das Land kostet, und das Land wird geteilt. Das ist nicht die beste Strategie für alle. Ohne Variation schnitten feste Werte nahe 2 am besten ab. Die Gewinner sind die Strategien, die einander schlagen. Das Überleben bei einem Start mit 4 Feldern war mit Variation etwas besser (7 von 16 Läufen, gegenüber 2 von 10 ohne), aber das sind zu wenige Läufe, um sicher zu sein.
+
+Diese Frage hat keine einzige Antwort. Sagen Sie, was Sie gesehen haben und warum es Ihrer Meinung nach geschah.
+
+## Die Farben ansehen
+open: tab interface
+point: widget:view
+write: Sehen Sie sich die Ansicht mit mehreren Farben an. Übernimmt eine Farbe, oder bestehen mehrere fort? Was sagt das über die Abstammungslinien der überlebenden Haushalte?
+model: Mehrere Abstammungslinien bestehen fort, keine übernimmt. In 14 überlebenden Läufen (Variation an bei 20 Prozent, Start mit 2 Feldern) blieben bei tick 500 6 bis 12 Farben übrig, und die größte Linie umfasste 16 bis 47 Prozent der Haushalte, meist ein Viertel bis ein Drittel. Linien, die ihr Land auslaugten, starben mit ihm, aber bei so vielen Änderungen unterwegs gibt es viele Linien, die jeweils etwas anders wirtschaften. Ihr Lauf wird anders sein, also sagen Sie, was Sie gesehen haben.
+
+Sehen Sie sich die Farben in der Ansicht bei tick 500 an. Jede Farbe ist eine **Abstammungslinie**: alle Haushalte, die von einem Haushalt stammen, der sich einmal geändert hat.
+
+# Finish
+
+Ihre Kopie des Modells liegt in Ihrem Ordner Documents unter *Learn ABM / Unit 5*. Liegt Documents in OneDrive, ist die Kopie in OneDrive.
+
+Haushalte, die härter anbauen, gewinnen gegen Haushalte, die wenig anbauen, selbst wenn hartes Anbauen für alle schlecht ist. Ein Modell mit nur einer Art zu wirtschaften könnte das nie zeigen. Haushalte sich unterscheiden zu lassen und den Unterschied an ihre Kinder weiterzugeben, macht Anpassung erst möglich.
+
+question: Warum wirtschaften alle Haushalte im Startmodell gleich, egal wie lange es läuft?
+answer: Ein neuer Haushalt ist eine Kopie seines Elternteils, also kann sich von einer Generation zur nächsten nichts ändern.
+wrong: Jeder Haushalt wählt die beste Strategie für sich selbst.
+wrong: Die Schieberegler setzen die Haushalte jedes Jahr zurück.
+why: hatch kopiert jede Variable des Elternteils, auch die zwei Eigenschaften. Ohne einen Schritt, der sie ändert, hat die Selektion nichts, woran sie ansetzen kann.
+
+question: Mit Variation an bewirtschaften Haushalte, die bis tick 500 überleben, weit mehr Felder als jede feste Einstellung, die gut abschnitt. Was sagt Ihnen das?
+answer: Ein Haushalt, der mehr bewirtschaftet, teilt sich früher und hat mehr Nachkommen. Eine Strategie kann also durch Konkurrenz gewinnen, selbst wenn sie für die ganze Bevölkerung schlechter ist.
+wrong: Mehr Felder zu bewirtschaften ist für alle die beste Strategie.
+wrong: Das Modell verhindert, dass Variation über 10 Feldern funktioniert.
+why: Die Selektion wirkt auf die Haushalte, nicht auf das Land. Härter anzubauen hilft einem Haushalt und seinen Nachkommen kurzfristig und schadet dem Land, das sie alle teilen.
+
+question: Ein Lauf dieses Modells ergibt 278 Haushalte in Jahr 300 und 42 in Jahr 500. Was sollten Sie aus einem Lauf schließen?
+answer: Dass dieses Modell Booms und Einbrüche hat. Um zu sagen, was eine Einstellung im Durchschnitt bewirkt, brauchen Sie viele Läufe.
+wrong: Dass Haushalte verhungern, wenn es mehr als 250 von ihnen gibt.
+wrong: Dass die Fruchtbarkeit in Jahr 500 unter 0,5 fiel.
+why: In den vier Läufen, die ich mir angesehen habe, waren die Zahlen der Haushalte in Jahr 500 249, 42, 62 und 186, und die Fruchtbarkeit blieb über 0,9. Ein Lauf ist ein Beispiel für einen Boom und einen Einbruch.

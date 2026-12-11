@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** engine.primitives (A8) and model.convertLegacy (A9). */
+/** engine.primitives and model.convertLegacy. */
 class LegacyAndPrimitivesTest {
     private static final String SEP = "@#$#@#$#@\n";
 

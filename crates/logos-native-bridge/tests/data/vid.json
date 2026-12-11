@@ -1,0 +1,153 @@
+{
+  "camera-open": {
+    "error": "bridge returned an error: Extension exception: vid: no cameras found (code 1002)"
+  },
+  "camera-open-named": {
+    "error": "bridge returned an error: Extension exception: vid: camera \"Some Camera\" not found (code 1002)"
+  },
+  "camera-select": {
+    "error": "bridge returned an error: Extension exception: vid: no cameras found (code 1002)"
+  },
+  "capture-none": {
+    "error": "bridge returned an error: Extension exception: vid: no selected source (code 1002)"
+  },
+  "capture-sized-none": {
+    "error": "bridge returned an error: Extension exception: vid: no selected source (code 1002)"
+  },
+  "lists": [
+    {
+      "ok": []
+    },
+    {
+      "ok": "inactive"
+    },
+    {
+      "ok": "inactive"
+    }
+  ],
+  "movie-open-missing": {
+    "error": "bridge returned an error: Extension exception: vid: no movie found (code 1002)"
+  },
+  "movie-open-remote": {
+    "error": "bridge returned an error: Extension exception: vid: no movie found (code 1002)"
+  },
+  "movie-select": [
+    {
+      "ok": "inactive"
+    }
+  ],
+  "no-directory": {
+    "error": "bridge returned an error: Extension exception: vid: no such directory (code 1002)"
+  },
+  "no-directory-status": [
+    {
+      "ok": "recording"
+    }
+  ],
+  "no-frames": {
+    "error": "bridge returned an error: Extension exception: vid: no frames recorded (code 1002)"
+  },
+  "no-frames-status": [
+    {
+      "ok": "inactive"
+    },
+    {
+      "ok": false
+    }
+  ],
+  "player": [
+    {
+      "ok": "inactive"
+    }
+  ],
+  "player-bad-size": {
+    "error": "bridge returned an error: Extension exception: vid: invalid dimensions (code 1002)"
+  },
+  "player-one-input": {
+    "error": "bridge returned an error: Extension exception: show-player expected 2 arguments (code 1002)"
+  },
+  "record-and-save": [
+    {
+      "ok": "inactive"
+    },
+    {
+      "ok": true
+    },
+    {
+      "frames": 3,
+      "height": 232,
+      "width": 232
+    }
+  ],
+  "record-interface": {
+    "error": "bridge returned an error: Extension exception: vid: export interface not supported (code 1002)"
+  },
+  "record-interface-not-started": {
+    "error": "bridge returned an error: Extension exception: vid: recorder not started (code 1002)"
+  },
+  "record-source-none": {
+    "error": "bridge returned an error: Extension exception: vid: no selected source (code 1002)"
+  },
+  "record-source-not-started": {
+    "error": "bridge returned an error: Extension exception: vid: recorder not started (code 1002)"
+  },
+  "record-view-not-started": {
+    "error": "bridge returned an error: Extension exception: vid: recorder not started (code 1002)"
+  },
+  "reset": [
+    {
+      "ok": "inactive"
+    }
+  ],
+  "reset-then-save": {
+    "error": "bridge returned an error: Extension exception: vid: recorder not started (code 1002)"
+  },
+  "save-not-started": {
+    "error": "bridge returned an error: Extension exception: vid: recorder not started (code 1002)"
+  },
+  "save-with-suffix": [
+    {
+      "ok": true
+    },
+    {
+      "ok": false
+    },
+    {
+      "frames": 1,
+      "height": 232,
+      "width": 232
+    }
+  ],
+  "set-time-none": {
+    "error": "bridge returned an error: Extension exception: vid: no selected source (code 1002)"
+  },
+  "size-kept": {
+    "error": "bridge returned an error: Extension exception: vid: recorder already started (code 1002)"
+  },
+  "sized": [
+    {
+      "frames": 2,
+      "height": 52,
+      "width": 102
+    }
+  ],
+  "start-bad-size": {
+    "error": "bridge returned an error: Extension exception: vid: invalid dimensions (code 1002)"
+  },
+  "start-bad-size-status": [
+    {
+      "ok": "recording"
+    }
+  ],
+  "start-none": {
+    "error": "bridge returned an error: Extension exception: vid: no selected source (code 1002)"
+  },
+  "start-twice": {
+    "error": "bridge returned an error: Extension exception: vid: recorder already started (code 1002)"
+  },
+  "stop-and-close-none": [
+    {
+      "ok": "inactive"
+    }
+  ]
+}

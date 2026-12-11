@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Logos companion: set up</title>
+<style>
+  :root { --bg: #f6f6f4; --panel: #ffffff; --text: #1d1d1f; --muted: #5f5f66; --border: #d9d9dc;
+          --accent: #2a5bd7; --accent-text: #ffffff; --err: #b42318; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #18181b; --panel: #232327; --text: #ececf0; --muted: #a0a0a8; --border: #3a3a40;
+            --accent: #7aa2ff; --accent-text: #10121a; --err: #ff8a80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { padding: 16px; display: grid; gap: 14px; max-width: 560px; margin: 0 auto; }
+  h1 { margin: 4px 0 0; font-size: 20px; }
+  h2 { margin: 0 0 6px; font-size: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  ol { margin: 6px 0 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+  a.button, button { display: block; width: 100%; text-align: center; font: inherit; font-weight: 600; border-radius: 8px;
+    padding: 12px 14px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); text-decoration: none; }
+  button.plain { background: var(--panel); color: var(--text); border-color: var(--border); font-weight: 400; }
+  code { font-size: 12px; word-break: break-all; }
+  .err { color: var(--err); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Logos companion</h1>
+  <p class="muted" id="status" role="status">Checking the secure connection…</p>
+  <section class="card" id="install" hidden>
+    <h2>Install Logos's certificate on this phone</h2>
+    <p class="muted">Logos talks to this phone over HTTPS, with a certificate of its own. The phone needs it once.
+      It can only vouch for addresses on your local network.</p>
+    <p><a class="button" href="/logos-companion-ca.crt" download="logos-companion-ca.crt">Download the certificate</a></p>
+    <details open>
+      <summary>iPhone or iPad</summary>
+      <ol>
+        <li>Download the certificate and allow it.</li>
+        <li>Open Settings, then <b>Profile Downloaded</b>, and tap <b>Install</b>.</li>
+        <li>Open Settings, General, About, <b>Certificate Trust Settings</b>, and turn on
+          <b>Logos companion on this computer</b>.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Android</summary>
+      <ol>
+        <li>Download the certificate.</li>
+        <li>Open Settings and search for <b>CA certificate</b> (often under Security, Encryption and credentials,
+          Install a certificate).</li>
+        <li>Choose <b>CA certificate</b>, accept the warning, and pick the downloaded file.</li>
+      </ol>
+    </details>
+    <p class="muted">Before you trust it, compare its SHA-256 fingerprint, shown in the certificate's details, with
+      the one in Logos: Settings, Mobile companion.</p>
+    <p><button id="again">I've installed it: continue</button></p>
+  </section>
+  <section class="card" id="old" hidden>
+    <h2>Pair this phone again</h2>
+    <p class="muted">This phone was paired while Logos used plain HTTP. Remove it in Logos: Settings, Mobile
+      companion, and scan a new QR code.</p>
+  </section>
+</main>
+<script>
+"use strict";
+const status = document.getElementById("status");
+const secure = "https://" + location.host + "/";
+// A token from before HTTPS can't be used any more; it isn't kept.
+try {
+  if (localStorage.getItem("logos-companion-token")) {
+    localStorage.removeItem("logos-companion-token");
+    if (!location.hash) document.getElementById("old").hidden = false;
+  }
+} catch (e) {}
+
+/** Whether this phone already trusts Logos's certificate. */
+async function trusted() {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 5000);
+  try {
+    await fetch(secure + "api/ping", { mode: "no-cors", cache: "no-store", signal: stop.signal });
+    return true;
+  } catch (e) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function check() {
+  status.textContent = "Checking the secure connection…";
+  status.className = "muted";
+  if (await trusted()) {
+    // The pairing code stays in the fragment, which the browser never sends.
+    status.textContent = "Opening the secure page…";
+    location.replace(secure + location.hash);
+    return;
+  }
+  document.getElementById("install").hidden = false;
+  status.textContent = "This phone doesn't trust Logos's certificate yet.";
+}
+
+document.getElementById("again").addEventListener("click", async () => {
+  await check();
+  if (!document.getElementById("install").hidden) {
+    status.textContent = "Still not trusted. Check that the certificate is installed and, on an iPhone, turned on under Certificate Trust Settings.";
+    status.className = "err";
+  }
+});
+check();
+</script>
+</body>
+</html>

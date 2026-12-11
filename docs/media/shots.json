@@ -1,0 +1,831 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "settings": { "walkthrough": 3 },
+  "shots": [
+    {
+      "name": "main-window",
+      "model": {
+        "folder": "corpus/own/aa4-combined",
+        "file": "AA4-Combined.nlogox",
+        "withFolder": true
+      },
+      "folderName": "AA4-Combined",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "env": {
+        "LOGOS_NO_NETLOGO": "1"
+      },
+      "steps": [
+        {
+          "waitFor": "button.w-button[aria-label='setup']",
+          "timeout": 120000
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "key": "Control+J"
+        },
+        {
+          "click": "button.w-button[aria-label='setup']"
+        },
+        {
+          "waitFor": ".runstrip .ticks",
+          "text": "year: 0",
+          "timeout": 60000
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "click": "button.w-button[aria-label^='go']"
+        },
+        {
+          "waitFor": ".runstrip .ticks",
+          "text": "year: [2-9][0-9]{2}",
+          "timeout": 120000
+        },
+        {
+          "click": "button.w-button[aria-label^='go']"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "still": "main-window.png"
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "model": {
+        "folder": "corpus/conformance-models/Sample Models/Biology",
+        "file": "Wolf Sheep Predation.nlogox"
+      },
+      "folderName": "Wolf Sheep Predation",
+      "env": {
+        "LOGOS_NO_NETLOGO": "1"
+      },
+      "steps": [
+        {
+          "waitFor": "button.w-button[aria-label='setup']",
+          "timeout": 120000
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "key": "Control+J"
+        },
+        {
+          "click": "button[aria-label='Model']"
+        },
+        {
+          "set": ".w-chooser select",
+          "value": "1"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "button.w-button[aria-label='setup']"
+        },
+        {
+          "waitFor": ".runstrip .ticks",
+          "text": "ticks: 0",
+          "timeout": 60000
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "record": "run.gif",
+          "crop": [
+            ".w-chooser",
+            ".w-view",
+            ".w-plot"
+          ],
+          "width": 680,
+          "fps": 6,
+          "seconds": 8,
+          "during": [
+            {
+              "click": "button.w-button[aria-label^='go']"
+            }
+          ],
+          "colors": 80
+        },
+        {
+          "click": "button.w-button[aria-label^='go']"
+        }
+      ]
+    },
+    {
+      "name": "experiment-results",
+      "model": {
+        "folder": "corpus/conformance-models/Sample Models/Networks",
+        "file": "Small Worlds.nlogox"
+      },
+      "folderName": "Small Worlds",
+      "viewport": {
+        "width": 1440,
+        "height": 1150
+      },
+      "env": {
+        "LOGOS_NO_NETLOGO": "1"
+      },
+      "steps": [
+        {
+          "waitFor": "button.w-button",
+          "timeout": 120000
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "button[aria-label='Experiments']"
+        },
+        {
+          "click": "ul[aria-label='Experiments'] button"
+        },
+        {
+          "click": ".run-bar button.primary"
+        },
+        {
+          "waitFor": ".doc-page h2",
+          "text": "finished",
+          "timeout": 600000
+        },
+        {
+          "click": "button[aria-label='Experiments']"
+        },
+        {
+          "click": "button[role=tab]|Results"
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "set": ".doc-page .actions select",
+          "value": "clustering-coefficient"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "still": "experiment-results.png",
+          "crop": {
+            "x": 64,
+            "y": 34,
+            "width": 1376,
+            "height": 1060
+          },
+          "width": 1100
+        }
+      ]
+    },
+    {
+      "name": "assistant-edit",
+      "model": {
+        "folder": "corpus/own/aa4-combined",
+        "file": "AA4-Combined.nlogox",
+        "withFolder": true
+      },
+      "folderName": "AA4-Combined",
+      "env": {
+        "LOGOS_NO_NETLOGO": "1"
+      },
+      "assistant": [
+        {
+          "text": "Yes: `not any? households` says the same thing, and stops at the first household it finds instead of counting them all. Here is the change.",
+          "toolCalls": [
+            {
+              "name": "model_replace_in_code",
+              "arguments": {
+                "find": "report count households = 0",
+                "replace": "report not any? households"
+              }
+            }
+          ]
+        },
+        {
+          "text": "It's in the card above: approve it to apply."
+        }
+      ],
+      "steps": [
+        {
+          "waitFor": "button.w-button[aria-label='setup']",
+          "timeout": 120000
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "button.activity-assistant"
+        },
+        {
+          "waitFor": "textarea[placeholder='Ask about or change this model']"
+        },
+        {
+          "click": "button|Not now",
+          "optional": true
+        },
+        {
+          "click": "textarea[placeholder='Ask about or change this model']"
+        },
+        {
+          "type": "Is there a simpler way to write extinct?"
+        },
+        {
+          "key": "Enter"
+        },
+        {
+          "waitFor": "button|Show change",
+          "timeout": 60000
+        },
+        {
+          "click": "button|Show change"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "still": "assistant-edit.png",
+          "crop": "aside.chatpanel"
+        }
+      ]
+    },
+    {
+      "name": "flowchart",
+      "model": {
+        "folder": "corpus/conformance-models/Sample Models/Biology",
+        "file": "Wolf Sheep Predation.nlogox"
+      },
+      "folderName": "Wolf Sheep Predation",
+      "settings": {
+        "engine": "netlogo"
+      },
+      "steps": [
+        {
+          "waitFor": "button.w-button[aria-label='setup']",
+          "timeout": 240000
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "key": "Control+J"
+        },
+        {
+          "click": "button[aria-label='Model']"
+        },
+        {
+          "click": "button[role=tab]|Flowchart"
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "click": "button[aria-haspopup]|Code ▾"
+        },
+        {
+          "click": "button.fq-item|Watch the flow"
+        },
+        {
+          "waitFor": ".fc-run input.speed",
+          "timeout": 60000
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "set": ".fc-run input.speed",
+          "value": "10"
+        },
+        {
+          "click": ".fc-run button|setup"
+        },
+        {
+          "waitFor": ".fc-run",
+          "text": "ticks: 0",
+          "timeout": 120000
+        },
+        {
+          "wait": 8000
+        },
+        {
+          "record": "flowchart.gif",
+          "crop": {
+            "x": 64,
+            "y": 68,
+            "width": 940,
+            "height": 560
+          },
+          "width": 940,
+          "fps": 6,
+          "seconds": 14,
+          "during": [
+            {
+              "press": ".fc-run button|go"
+            }
+          ],
+          "colors": 96,
+          "poll": true
+        },
+        {
+          "click": ".fc-run button|go"
+        },
+        {
+          "click": ".fc-run button|Stop watching"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "name": "classroom-sweep",
+      "model": {
+        "folder": "corpus/conformance-models/Sample Models/Earth Science",
+        "file": "Fire.nlogox"
+      },
+      "folderName": "Fire",
+      "viewport": {
+        "width": 1440,
+        "height": 1150
+      },
+      "env": {
+        "LOGOS_NO_NETLOGO": "1"
+      },
+      "steps": [
+        {
+          "waitFor": "button.w-button",
+          "timeout": 120000
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "key": "Control+J"
+        },
+        {
+          "click": "button[aria-label='Experiments']"
+        },
+        {
+          "click": "button|New sweep…"
+        },
+        {
+          "waitFor": "#sw-values"
+        },
+        {
+          "set": "#sw-values",
+          "value": "45, 55, 59, 63, 70"
+        },
+        {
+          "press": "label|when the model stops itself"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "button|Create the experiment"
+        },
+        {
+          "waitFor": ".run-bar button.primary|Run",
+          "timeout": 30000
+        },
+        {
+          "click": ".run-bar button.primary|Run"
+        },
+        {
+          "waitFor": ".doc-page h2",
+          "text": "finished",
+          "timeout": 600000
+        },
+        {
+          "click": "button[aria-label='Experiments']"
+        },
+        {
+          "click": "button[role=tab]|Results"
+        },
+        {
+          "waitFor": "section[aria-label='Summary by value']",
+          "timeout": 30000
+        },
+        {
+          "eval": "document.querySelector(\"section[aria-label='Summary by value']\").scrollIntoView({ block: 'start' })"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "still": "classroom-sweep.png",
+          "crop": "section[aria-label='Summary by value']"
+        }
+      ]
+    },
+    {
+      "name": "classroom-preset",
+      "model": {
+        "folder": "corpus/conformance-models/Sample Models/Social Science",
+        "file": "Segregation.nlogox"
+      },
+      "folderName": "Segregation",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "env": {
+        "LOGOS_NO_NETLOGO": "1"
+      },
+      "steps": [
+        {
+          "waitFor": "button.w-button",
+          "timeout": 120000
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "key": "Control+J"
+        },
+        {
+          "click": "button[aria-label='Experiments']"
+        },
+        {
+          "click": "button|New preset…"
+        },
+        {
+          "waitFor": "#pr-name"
+        },
+        {
+          "set": "#pr-name",
+          "value": "Tolerance"
+        },
+        {
+          "set": "#pr-instr",
+          "value": "Vary how many similar neighbors each agent wants. Keep the density at 80%."
+        },
+        {
+          "set": "#pr-param",
+          "value": "%-similar-wanted"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "set": "#pr-values",
+          "value": "25, 40, 55, 70"
+        },
+        {
+          "press": "label|density"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "set": "input[aria-label='Locked value of density']",
+          "value": "80"
+        },
+        {
+          "set": "#pr-stop",
+          "value": "100"
+        },
+        {
+          "set": "#pr-q",
+          "value": "How similar do the neighborhoods end up at each value?\nWhere does a small change make a big difference?"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "button|Save the preset"
+        },
+        {
+          "waitFor": "button|Start an experiment from this preset",
+          "timeout": 30000
+        },
+        {
+          "click": "button|Start an experiment from this preset"
+        },
+        {
+          "waitFor": "tr.locked-row",
+          "timeout": 30000
+        },
+        {
+          "click": "button[aria-label='Experiments']"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "still": "classroom-preset.png",
+          "crop": {
+            "x": 64,
+            "y": 68,
+            "width": 1376,
+            "height": 480
+          },
+          "width": 1100
+        }
+      ]
+    },
+    {
+      "name": "classroom-assignment",
+      "model": {
+        "folder": "examples/classroom/Wolf Sheep Predation",
+        "file": "Wolf Sheep Predation.lga"
+      },
+      "folderName": "Assignment",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "env": {
+        "LOGOS_NO_NETLOGO": "1"
+      },
+      "steps": [
+        {
+          "waitFor": "button.w-button",
+          "timeout": 120000
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "key": "Control+J"
+        },
+        {
+          "click": "button[aria-label=Experiments]"
+        },
+        {
+          "waitFor": "section.assignment-panel",
+          "timeout": 30000
+        },
+        {
+          "wait": 800
+        },
+        {
+          "click": ".assignment-parts button|Start"
+        },
+        {
+          "waitFor": ".run-bar button.primary|Run",
+          "timeout": 30000
+        },
+        {
+          "wait": 800
+        },
+        {
+          "click": ".run-bar button.primary|Run"
+        },
+        {
+          "waitFor": ".doc-page h2",
+          "text": "finished",
+          "timeout": 600000
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "eval": "document.querySelector(\".doc-tab\").click()"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": ".subtabs button[role=tab]|Interface"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "still": "classroom-assignment.png",
+          "crop": {
+            "x": 64,
+            "y": 34,
+            "width": 692,
+            "height": 448
+          },
+          "width": 900
+        }
+      ]
+    },
+    {
+      "name": "welcome",
+      "harness": "?style=modern&theme=light&welcome",
+      "viewport": { "width": 1280, "height": 800 },
+      "steps": [
+        { "waitFor": "text=Walkthroughs", "timeout": 30000 },
+        { "wait": 1200 },
+        { "still": "welcome.png", "width": 1100 }
+      ]
+    },
+    {
+      "name": "walkthrough-step",
+      "harness": "?style=modern&theme=light&tour=first-sweep&step=3",
+      "viewport": { "width": 1280, "height": 800 },
+      "steps": [
+        { "waitFor": ".tour-layer", "timeout": 30000 },
+        { "wait": 800 },
+        { "press": "[data-tour='experiments.new-sweep']", "optional": true },
+        { "press": "button[aria-label='Experiments']", "optional": true },
+        { "press": "[data-tour='experiments.new-sweep']" },
+        { "waitFor": "[data-tour='sweep.values']" },
+        { "set": "[data-tour='sweep.vary'] select", "value": "initial-number-sheep", "optional": true },
+        { "set": "#sw-values", "value": "50, 100, 150" },
+        { "wait": 1500 },
+        { "eval": "window.dispatchEvent(new Event('resize'))" },
+        { "wait": 800 },
+        { "still": "walkthrough-step.png", "width": 1100 }
+      ]
+    },
+    {
+      "name": "welcome-dark",
+      "harness": "?style=classic&theme=dark&welcome",
+      "viewport": { "width": 1280, "height": 800 },
+      "steps": [
+        { "waitFor": "text=Walkthroughs", "timeout": 30000 },
+        { "wait": 1200 },
+        { "still": "welcome-dark.png", "width": 1100 }
+      ]
+    },
+    {
+      "name": "style-picker",
+      "harness": "?style=classic&theme=light&welcome",
+      "viewport": { "width": 1280, "height": 900 },
+      "steps": [
+        { "waitFor": "text=Walkthroughs", "timeout": 30000 },
+        { "press": "button|Classic or Modern, theme and text size…" },
+        { "waitFor": ".style-picker", "timeout": 10000 },
+        { "wait": 1000 },
+        { "still": "style-picker.png", "crop": [".style-picker", ".style-picker + p"] }
+      ]
+    },
+    {
+      "name": "look-classic-light",
+      "model": { "folder": "corpus/conformance-models/Sample Models/Biology", "file": "Wolf Sheep Predation.nlogox" },
+      "folderName": "Wolf Sheep Predation",
+      "viewport": { "width": 1280, "height": 860 },
+      "settings": { "interfaceStyle": "classic", "theme": "light" },
+      "env": { "LOGOS_NO_NETLOGO": "1" },
+      "steps": [
+        { "waitFor": "button.w-button[aria-label='setup']", "timeout": 120000 },
+        { "wait": 1500 },
+        { "set": ".w-chooser select", "value": "1" },
+        { "wait": 500 },
+        { "click": "button.w-button[aria-label='setup']" },
+        { "waitFor": ".runstrip .ticks", "text": "ticks: 0", "timeout": 60000 },
+        { "click": "button.w-button[aria-label^='go']" },
+        { "wait": 12000 },
+        { "click": "button.w-button[aria-label^='go']" },
+        { "wait": 1200 },
+        { "still": "look-classic-light.png", "width": 1000 }
+      ]
+    },
+    {
+      "name": "look-classic-dark",
+      "model": { "folder": "corpus/conformance-models/Sample Models/Biology", "file": "Wolf Sheep Predation.nlogox" },
+      "folderName": "Wolf Sheep Predation",
+      "viewport": { "width": 1280, "height": 860 },
+      "settings": { "interfaceStyle": "classic", "theme": "dark" },
+      "env": { "LOGOS_NO_NETLOGO": "1" },
+      "steps": [
+        { "waitFor": "button.w-button[aria-label='setup']", "timeout": 120000 },
+        { "wait": 1500 },
+        { "set": ".w-chooser select", "value": "1" },
+        { "wait": 500 },
+        { "click": "button.w-button[aria-label='setup']" },
+        { "waitFor": ".runstrip .ticks", "text": "ticks: 0", "timeout": 60000 },
+        { "click": "button.w-button[aria-label^='go']" },
+        { "wait": 12000 },
+        { "click": "button.w-button[aria-label^='go']" },
+        { "wait": 1200 },
+        { "still": "look-classic-dark.png", "width": 1000 }
+      ]
+    },
+    {
+      "name": "look-modern-light",
+      "model": { "folder": "corpus/conformance-models/Sample Models/Biology", "file": "Wolf Sheep Predation.nlogox" },
+      "folderName": "Wolf Sheep Predation",
+      "viewport": { "width": 1280, "height": 860 },
+      "settings": { "interfaceStyle": "modern", "theme": "light" },
+      "env": { "LOGOS_NO_NETLOGO": "1" },
+      "steps": [
+        { "waitFor": "button.w-button[aria-label='setup']", "timeout": 120000 },
+        { "wait": 1500 },
+        { "set": ".w-chooser select", "value": "1" },
+        { "wait": 500 },
+        { "click": "button.w-button[aria-label='setup']" },
+        { "waitFor": ".runstrip .ticks", "text": "ticks: 0", "timeout": 60000 },
+        { "click": "button.w-button[aria-label^='go']" },
+        { "wait": 12000 },
+        { "click": "button.w-button[aria-label^='go']" },
+        { "wait": 1200 },
+        { "still": "look-modern-light.png", "width": 1000 }
+      ]
+    },
+    {
+      "name": "look-modern-dark",
+      "model": { "folder": "corpus/conformance-models/Sample Models/Biology", "file": "Wolf Sheep Predation.nlogox" },
+      "folderName": "Wolf Sheep Predation",
+      "viewport": { "width": 1280, "height": 860 },
+      "settings": { "interfaceStyle": "modern", "theme": "dark" },
+      "env": { "LOGOS_NO_NETLOGO": "1" },
+      "steps": [
+        { "waitFor": "button.w-button[aria-label='setup']", "timeout": 120000 },
+        { "wait": 1500 },
+        { "set": ".w-chooser select", "value": "1" },
+        { "wait": 500 },
+        { "click": "button.w-button[aria-label='setup']" },
+        { "waitFor": ".runstrip .ticks", "text": "ticks: 0", "timeout": 60000 },
+        { "click": "button.w-button[aria-label^='go']" },
+        { "wait": 12000 },
+        { "click": "button.w-button[aria-label^='go']" },
+        { "wait": 1200 },
+        { "still": "look-modern-dark.png", "width": 1000 }
+      ]
+    },
+    {
+      "name": "notebook",
+      "model": { "folder": "corpus/conformance-models/Sample Models/Networks", "file": "Small Worlds.nlogox" },
+      "folderName": "Small Worlds",
+      "viewport": { "width": 1440, "height": 1000 },
+      "env": { "LOGOS_NO_NETLOGO": "1" },
+      "steps": [
+        { "waitFor": "button.w-button", "timeout": 120000 },
+        { "wait": 1500 },
+        { "click": "button[aria-label='Experiments']" },
+        { "click": "ul[aria-label='Experiments'] button" },
+        { "click": ".run-bar button.primary" },
+        { "waitFor": ".doc-page h2", "text": "finished", "timeout": 600000 },
+        { "press": "[data-tour='run.notebook']" },
+        { "waitFor": "button|Run all", "timeout": 60000 },
+        { "wait": 1500 },
+        { "press": "button|Run all" },
+        { "waitFor": "text=Starting Python", "timeout": 10000, "optional": true },
+        { "wait": 150000 },
+        { "still": "notebook.png", "width": 1100 }
+      ]
+    },
+    {
+      "name": "find-place",
+      "model": { "folder": "corpus/conformance-models/Sample Models/Biology", "file": "Wolf Sheep Predation.nlogox" },
+      "folderName": "Wolf Sheep Predation",
+      "mapPacks": true,
+      "settings": { "interfaceStyle": "modern", "theme": "dark" },
+      "env": { "LOGOS_NO_NETLOGO": "1" },
+      "viewport": { "width": 1280, "height": 800 },
+      "steps": [
+        { "waitFor": "button.w-button[aria-label='setup']", "timeout": 120000 },
+        { "wait": 1500 },
+        { "palette": "New model from a place", "after": 3000 },
+        { "waitFor": "input[data-tour='newplace.search']", "timeout": 30000 },
+        { "wait": 4000 },
+        { "set": "select[aria-label='Basemap under the box']", "value": "pkg:osm" },
+        { "wait": 3000 },
+        { "eval": "document.head.append(Object.assign(document.createElement('style'), { textContent: '.pp-map-note { display: none !important }' }))" },
+        { "click": "input[data-tour='newplace.search']" },
+        { "record": "find-place.gif", "crop": { "x": 0, "y": 68, "width": 512, "height": 677 }, "width": 480, "fps": 8, "seconds": 9, "poll": true, "colors": 96, "holdLast": 1.5,
+          "during": [
+            { "wait": 1200 },
+            { "type": "Lisbon", "typeMs": 220 },
+            { "wait": 1000 },
+            { "key": "Enter" },
+            { "wait": 3500 },
+            { "wait": 3000 }
+          ] }
+      ]
+    },
+    {
+      "name": "notebook-42",
+      "model": { "folder": "corpus/conformance-models/Sample Models/Biology", "file": "Wolf Sheep Predation.nlogox" },
+      "folderName": "Wolf Sheep Predation",
+      "files": [{ "from": "docs/media/sources/converging-on-42.ipynb", "to": "analysis/converging-on-42.ipynb" }],
+      "settings": { "interfaceStyle": "modern", "theme": "dark" },
+      "env": { "LOGOS_NO_NETLOGO": "1" },
+      "viewport": { "width": 1280, "height": 1750 },
+      "steps": [
+        { "waitFor": "button.w-button[aria-label='setup']", "timeout": 120000 },
+        { "wait": 1500 },
+        { "key": "Control+J" },
+        { "click": "button[aria-label='Model']" },
+        { "click": "button[role=tab]|Notebooks" },
+        { "wait": 2000 },
+        { "click": "button.nb-row" },
+        { "waitFor": "button|Run all", "timeout": 60000 },
+        { "wait": 1500 },
+        { "press": "button|Run all" },
+        { "wait": 90000 },
+        { "still": "notebook.png", "width": 1100 }
+      ]
+    }
+  ]
+}

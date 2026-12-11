@@ -1,0 +1,4627 @@
+{
+  "generate-not-a-breed": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Expected input to be a turtle breed (code 1002)"
+    },
+    "files": {}
+  },
+  "load-bad-gdf": {
+    "answer": {
+      "error": "bridge returned an error: java.lang.RuntimeException: java.lang.RuntimeException: The file must start with the \"nodedef> name\" line. (code 1099)"
+    },
+    "files": {}
+  },
+  "load-bad-pajek": {
+    "answer": {
+      "error": "bridge returned an error: java.lang.RuntimeException: java.lang.RuntimeException: java.lang.RuntimeException: The file must start with the \"*vertices\" line. (code 1099)"
+    },
+    "files": {}
+  },
+  "load-bad-tgf": {
+    "answer": {
+      "error": "bridge returned an error: java.lang.RuntimeException: java.lang.RuntimeException: No nodes found (code 1099)"
+    },
+    "files": {}
+  },
+  "load-by-name": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Unable to find exporter for OUT\\n.gml (code 1002)"
+    },
+    "files": {}
+  },
+  "load-csv": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Importing CSV files is not supported. (code 1002)"
+    },
+    "files": {}
+  },
+  "load-directed": {
+    "answer": [
+      {
+        "ok": 10.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              89.0,
+              176.0,
+              60.0
+            ],
+            87.0,
+            1.0,
+            "",
+            "0.0",
+            "t",
+            "0.0"
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              45.0,
+              141.0,
+              190.0
+            ],
+            266.0,
+            1.0,
+            "",
+            "1.0",
+            "t",
+            "0.0"
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            268.0,
+            1.0,
+            "",
+            "2.0",
+            "t",
+            "0.0"
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              124.0,
+              80.0,
+              164.0
+            ],
+            308.0,
+            1.0,
+            "",
+            "3.0",
+            "t",
+            "0.0"
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              224.0,
+              127.0,
+              150.0
+            ],
+            220.0,
+            1.0,
+            "",
+            "4.0",
+            "t",
+            "0.0"
+          ],
+          [
+            5.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              89.0,
+              176.0,
+              60.0
+            ],
+            87.0,
+            1.0,
+            "",
+            0.0,
+            "t",
+            0.0
+          ],
+          [
+            6.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              45.0,
+              141.0,
+              190.0
+            ],
+            266.0,
+            1.0,
+            "",
+            1.0,
+            "t",
+            0.0
+          ],
+          [
+            7.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            268.0,
+            1.0,
+            "",
+            2.0,
+            "t",
+            0.0
+          ],
+          [
+            8.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              124.0,
+              80.0,
+              164.0
+            ],
+            308.0,
+            1.0,
+            "",
+            3.0,
+            "t",
+            0.0
+          ],
+          [
+            9.0,
+            {
+              "agentset": "turtles",
+              "count": 10
+            },
+            [
+              224.0,
+              127.0,
+              150.0
+            ],
+            220.0,
+            1.0,
+            "",
+            4.0,
+            "t",
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            3.0,
+            "0"
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            3.0,
+            "0"
+          ],
+          [
+            0.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "back"
+          ],
+          [
+            1.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            3.0,
+            "0"
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            3.0,
+            "0"
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "0"
+          ],
+          [
+            4.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "back"
+          ],
+          [
+            4.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "0"
+          ],
+          [
+            5.0,
+            6.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            3.0,
+            "0"
+          ],
+          [
+            5.0,
+            7.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            3.0,
+            "0"
+          ],
+          [
+            5.0,
+            9.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "back"
+          ],
+          [
+            6.0,
+            5.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            3.0,
+            "0"
+          ],
+          [
+            7.0,
+            5.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            3.0,
+            "0"
+          ],
+          [
+            8.0,
+            9.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "0"
+          ],
+          [
+            9.0,
+            5.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "back"
+          ],
+          [
+            9.0,
+            8.0,
+            {
+              "agentset": "links",
+              "count": 16
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "0"
+          ]
+        ]
+      },
+      {
+        "ok": 1869974719.0
+      }
+    ],
+    "files": {}
+  },
+  "load-directedness-error": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: The following edges had a directedness different than their assigned breed. They have been given the directedness of their breed. If you wish to ignore this error, wrap this command in a CAREFULLY: a->b (code 1002)"
+    },
+    "files": {}
+  },
+  "load-dl": {
+    "answer": {
+      "error": "bridge returned an error: java.lang.RuntimeException: java.lang.RuntimeException: First line of DL file must begin with 'DL' (code 1099)"
+    },
+    "files": {}
+  },
+  "load-empty-id-gml": {
+    "answer": {
+      "error": "bridge returned an error: java.lang.RuntimeException: java.lang.IllegalArgumentException: The id can't be empty (code 1099)"
+    },
+    "files": {}
+  },
+  "load-external-dl": {
+    "answer": [
+      {
+        "ok": 4.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            75.0,
+            87.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            45.0,
+            356.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            2.5,
+            0.0
+          ],
+          [
+            2.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            3.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 1201261708.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-dot": {
+    "answer": [
+      {
+        "ok": 4.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              255.0,
+              0.0,
+              0.0
+            ],
+            87.0,
+            1.0,
+            "Node A",
+            0.0,
+            "first",
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              0.0,
+              255.0,
+              255.0
+            ],
+            262.0,
+            1.0,
+            "B",
+            0.0,
+            "",
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            0.0,
+            "",
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            45.0,
+            356.0,
+            1.0,
+            "",
+            0.0,
+            "",
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            2.5,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            2.5,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            2.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            3.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "ok": 1201261708.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-gdf": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            75.0,
+            87.0,
+            1.0,
+            "Alpha",
+            1.5,
+            0.0,
+            true
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            1.0,
+            "Beta",
+            2.0,
+            0.0,
+            false
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            35.0,
+            35.0,
+            1.0,
+            "Gamma, the third",
+            "",
+            0.0,
+            true
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            3.0,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-gexf": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            75.0,
+            87.0,
+            2.0,
+            "Alpha",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            2.0,
+            "Beta",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            35.0,
+            35.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            2.5,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-gml": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 1
+            },
+            75.0,
+            87.0,
+            2.0,
+            "first",
+            2.5,
+            "",
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            2.0,
+            "second",
+            "",
+            "two",
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            35.0,
+            35.0,
+            2.0,
+            "",
+            "",
+            "",
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            3.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-graphml": {
+    "answer": [
+      {
+        "ok": 4.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 1
+            },
+            15.0,
+            87.0,
+            2.0,
+            "",
+            1.5,
+            "none",
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 1
+            },
+            115.0,
+            90.0,
+            2.0,
+            "",
+            0.0,
+            "bee",
+            true
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            35.0,
+            35.0,
+            2.0,
+            "",
+            "oops",
+            "none",
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            45.0,
+            356.0,
+            2.0,
+            "",
+            0.0,
+            "none",
+            "maybe"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          7.0
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            2.0,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            0.5,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          9.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "ok": 1201261708.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-matrix": {
+    "answer": [
+      {
+        "ok": 4.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            75.0,
+            87.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            115.0,
+            262.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            35.0,
+            35.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            45.0,
+            356.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 1201261708.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-matrix-undirected": {
+    "answer": [
+      {
+        "ok": 4.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            75.0,
+            87.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            45.0,
+            356.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 1201261708.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-pajek": {
+    "answer": [
+      {
+        "ok": 4.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              255.0,
+              0.0,
+              0.0
+            ],
+            87.0,
+            1.0,
+            "Alpha",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            115.0,
+            262.0,
+            1.0,
+            "Beta",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            35.0,
+            35.0,
+            1.0,
+            "Gamma",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            45.0,
+            356.0,
+            1.0,
+            "4",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            2.5,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            2.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.1,
+            0.0
+          ],
+          [
+            3.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 1201261708.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-props-vna": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            [
+              255.0,
+              0.0,
+              0.0
+            ],
+            87.0,
+            1.0,
+            "A label",
+            "1.5",
+            "Alpha",
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            "Infinity",
+            "Beta",
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            35.0,
+            1.0,
+            "C",
+            "",
+            "",
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            2.5,
+            "x"
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            ""
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            ""
+          ]
+        ]
+      },
+      {
+        "ok": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-quoted-gdf": {
+    "answer": [
+      {
+        "ok": 4.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              255.0,
+              0.0,
+              0.0
+            ],
+            87.0,
+            3.0,
+            "Alpha, first",
+            0.0,
+            "InfinityO",
+            true
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              0.0,
+              128.0,
+              255.0
+            ],
+            262.0,
+            1.0,
+            "Beta",
+            0.0,
+            "plain",
+            false
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              255.0,
+              0.0,
+              0.0
+            ],
+            35.0,
+            4.0,
+            "Ga\\\"mma",
+            0.0,
+            "",
+            true
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            45.0,
+            356.0,
+            1.0,
+            "",
+            0.0,
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            0.10000000149011612,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            2.0,
+            0.0
+          ],
+          [
+            2.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "ok": 1201261708.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-tgf": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            75.0,
+            87.0,
+            1.0,
+            " First node",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            1.0,
+            "2",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            35.0,
+            35.0,
+            1.0,
+            " Third",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-tlp": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            75.0,
+            87.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-types-gexf": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            [
+              10.0,
+              20.0,
+              30.0
+            ],
+            87.0,
+            1.0,
+            "A",
+            0.0,
+            "InfinityO",
+            true
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            0.0,
+            "",
+            false
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            0.0,
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            0.10000000149011612,
+            0.0
+          ],
+          [
+            1.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            0.10000000149011612,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          true,
+          true
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-types-gml": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            [
+              255.0,
+              128.0,
+              0.0
+            ],
+            87.0,
+            1.0,
+            "one",
+            2.0,
+            "x",
+            ""
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            "",
+            "",
+            "yes"
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            "",
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            4.0,
+            ""
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            1.0,
+            "n"
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            4.0,
+            ""
+          ],
+          [
+            2.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            1.0,
+            "n"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-external-vna": {
+    "answer": [
+      {
+        "ok": 3.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            75.0,
+            87.0,
+            1.0,
+            "",
+            "1.5",
+            "Alpha",
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            "2",
+            "Beta",
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 3
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            "3",
+            "Gamma",
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            2.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 143115643.0
+      }
+    ],
+    "files": {}
+  },
+  "load-gdf": {
+    "answer": [
+      {
+        "ok": 6.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              45.0,
+              141.0,
+              190.0
+            ],
+            254.0,
+            2.0,
+            "",
+            "0",
+            "n0",
+            true
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              224.0,
+              127.0,
+              150.0
+            ],
+            218.0,
+            2.0,
+            "",
+            "1.5",
+            "n1",
+            false
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              45.0,
+              141.0,
+              190.0
+            ],
+            124.0,
+            2.0,
+            "",
+            "3",
+            "n2",
+            true
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            179.0,
+            2.0,
+            "",
+            "4.5",
+            "n3",
+            false
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 2
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            205.0,
+            2.0,
+            "a hub",
+            "lots",
+            "hub \\\"quoted\\\" <&>",
+            true
+          ],
+          [
+            5.0,
+            {
+              "agentset": "turtles",
+              "count": 2
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            53.0,
+            2.0,
+            "a hub",
+            "lots",
+            "hub \\\"quoted\\\" <&>",
+            true
+          ]
+        ]
+      },
+      {
+        "ok": [
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            2.0,
+            "x"
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            2.0,
+            "x"
+          ],
+          [
+            1.0,
+            5.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "0"
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              52.0,
+              93.0,
+              169.0
+            ],
+            1.5,
+            "0"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          5.0,
+          5.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "ok": 363704469.0
+      }
+    ],
+    "files": {}
+  },
+  "load-gexf": {
+    "answer": [
+      {
+        "ok": 6.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              45.0,
+              141.0,
+              190.0
+            ],
+            254.0,
+            2.0,
+            "",
+            "0",
+            "n0",
+            true
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              224.0,
+              127.0,
+              150.0
+            ],
+            218.0,
+            2.0,
+            "",
+            "1.5",
+            "n1",
+            false
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              45.0,
+              141.0,
+              190.0
+            ],
+            124.0,
+            2.0,
+            "",
+            "3",
+            "n2",
+            true
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            179.0,
+            2.0,
+            "",
+            "4.5",
+            "n3",
+            false
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 2
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            205.0,
+            2.0,
+            "a hub",
+            "lots",
+            "hub \\\"quoted\\\" <&>",
+            true
+          ],
+          [
+            5.0,
+            {
+              "agentset": "turtles",
+              "count": 2
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            53.0,
+            2.0,
+            "a hub",
+            "lots",
+            "hub \\\"quoted\\\" <&>",
+            true
+          ]
+        ]
+      },
+      {
+        "ok": [
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            2.0,
+            "x"
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            2.0,
+            "x"
+          ],
+          [
+            1.0,
+            5.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "0"
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              52.0,
+              93.0,
+              169.0
+            ],
+            1.5,
+            "0"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          5.0,
+          5.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "ok": 363704469.0
+      }
+    ],
+    "files": {}
+  },
+  "load-gml": {
+    "answer": [
+      {
+        "ok": 6.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              45.0,
+              141.0,
+              190.0
+            ],
+            254.0,
+            2.0,
+            "",
+            "0",
+            "n0",
+            "true"
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              224.0,
+              127.0,
+              150.0
+            ],
+            218.0,
+            2.0,
+            "",
+            "1.5",
+            "n1",
+            "false"
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              45.0,
+              141.0,
+              190.0
+            ],
+            124.0,
+            2.0,
+            "",
+            "3",
+            "n2",
+            "true"
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            179.0,
+            2.0,
+            "",
+            "4.5",
+            "n3",
+            "false"
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 2
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            205.0,
+            2.0,
+            "a hub",
+            "lots",
+            "hub \\ quoted\\  <&>",
+            "true"
+          ],
+          [
+            5.0,
+            {
+              "agentset": "turtles",
+              "count": 2
+            },
+            [
+              215.0,
+              50.0,
+              41.0
+            ],
+            53.0,
+            2.0,
+            "a hub",
+            "lots",
+            "hub \\ quoted\\  <&>",
+            "true"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          "10.0",
+          "11.0",
+          "12.0",
+          "13.0"
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            2.0,
+            "x"
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            2.0,
+            "x"
+          ],
+          [
+            1.0,
+            5.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            "0"
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            [
+              52.0,
+              93.0,
+              169.0
+            ],
+            1.5,
+            "0"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          "5.0",
+          "5.0",
+          "0.0",
+          "0.0"
+        ]
+      },
+      {
+        "ok": 363704469.0
+      }
+    ],
+    "files": {}
+  },
+  "load-graphml": {
+    "answer": [
+      {
+        "ok": 5.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            75.0,
+            87.0,
+            2.0,
+            "",
+            "lots",
+            "hub \"quoted\" ",
+            true
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            95.0,
+            254.0,
+            2.0,
+            "",
+            0.0,
+            "n0",
+            true
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            135.0,
+            218.0,
+            2.0,
+            "",
+            1.5,
+            "n1",
+            false
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            95.0,
+            124.0,
+            2.0,
+            "",
+            3.0,
+            "n2",
+            true
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            15.0,
+            179.0,
+            2.0,
+            "",
+            4.5,
+            "n3",
+            false
+          ]
+        ]
+      },
+      {
+        "ok": [
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ]
+      },
+      {
+        "ok": []
+      },
+      {
+        "ok": []
+      },
+      {
+        "ok": 1124151815.0
+      }
+    ],
+    "files": {}
+  },
+  "load-graphml-by-name": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: You must use nw:load-graphml to load graphml files. (code 1002)"
+    },
+    "files": {}
+  },
+  "load-graphml-directed": {
+    "answer": [
+      {
+        "ok": 5.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            55.0,
+            87.0,
+            1.0,
+            "",
+            0.0,
+            "t",
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            95.0,
+            266.0,
+            1.0,
+            "",
+            1.0,
+            "t",
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            5.0,
+            268.0,
+            1.0,
+            "",
+            2.0,
+            "t",
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            115.0,
+            308.0,
+            1.0,
+            "",
+            3.0,
+            "t",
+            0.0
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            135.0,
+            220.0,
+            1.0,
+            "",
+            4.0,
+            "t",
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            3.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            3.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            "back"
+          ]
+        ]
+      },
+      {
+        "ok": 1124151815.0
+      }
+    ],
+    "files": {}
+  },
+  "load-labeled-dl": {
+    "answer": [
+      {
+        "ok": 5.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            75.0,
+            87.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            45.0,
+            356.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            65.0,
+            122.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 5
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 5
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 5
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 5
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 5
+            },
+            5.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 1124151815.0
+      }
+    ],
+    "files": {}
+  },
+  "load-labeled-gdf": {
+    "answer": [
+      {
+        "ok": 5.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              167.0,
+              27.0,
+              106.0
+            ],
+            79.0,
+            2.0,
+            "n 0",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            53.0,
+            2.0,
+            "n 1",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              84.0,
+              196.0,
+              196.0
+            ],
+            283.0,
+            2.0,
+            "n 2",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 1
+            },
+            [
+              255.0,
+              0.0,
+              0.0
+            ],
+            83.0,
+            1.0,
+            "a \\\"q\\\" <&> é",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            300.0,
+            1.0,
+            "7",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 1
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            [
+              0.0,
+              0.0,
+              255.0
+            ],
+            1.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 1124151815.0
+      }
+    ],
+    "files": {}
+  },
+  "load-labeled-gexf": {
+    "answer": [
+      {
+        "ok": 5.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              167.0,
+              27.0,
+              106.0
+            ],
+            79.0,
+            2.0,
+            "n 0",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            53.0,
+            2.0,
+            "n 1",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              84.0,
+              196.0,
+              196.0
+            ],
+            283.0,
+            2.0,
+            "n 2",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 1
+            },
+            [
+              255.0,
+              0.0,
+              0.0
+            ],
+            83.0,
+            1.0,
+            "a \\\"q\\\" <&> é",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            65.0,
+            300.0,
+            1.0,
+            "7",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 1
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            [
+              0.0,
+              0.0,
+              255.0
+            ],
+            1.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            [
+              141.0,
+              141.0,
+              141.0
+            ],
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 1124151815.0
+      }
+    ],
+    "files": {}
+  },
+  "load-labeled-gml": {
+    "answer": {
+      "error": "bridge returned an error: java.lang.RuntimeException: java.lang.ClassCastException: class java.util.ArrayList cannot be cast to class java.lang.String (java.util.ArrayList and java.lang.String are in module java.base of loader 'bootstrap') (code 1099)"
+    },
+    "files": {}
+  },
+  "load-labeled-pajek": {
+    "answer": [
+      {
+        "ok": 5.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            75.0,
+            87.0,
+            1.0,
+            "n 0",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            115.0,
+            262.0,
+            1.0,
+            "n 1",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            35.0,
+            35.0,
+            1.0,
+            "n 2",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            45.0,
+            356.0,
+            1.0,
+            "a \\",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            65.0,
+            122.0,
+            1.0,
+            "7",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            1.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 3
+            },
+            5.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 1124151815.0
+      }
+    ],
+    "files": {}
+  },
+  "load-labeled-vna": {
+    "answer": [
+      {
+        "ok": 5.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              0.0,
+              0.0,
+              167.0
+            ],
+            79.0,
+            2.0,
+            "n 0",
+            "0.0",
+            "0.0",
+            "0.0"
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              0.0,
+              0.0,
+              141.0
+            ],
+            53.0,
+            2.0,
+            "n 1",
+            "0.0",
+            "0.0",
+            "0.0"
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              0.0,
+              0.0,
+              84.0
+            ],
+            283.0,
+            2.0,
+            "n 2",
+            "0.0",
+            "0.0",
+            "0.0"
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 1
+            },
+            [
+              0.0,
+              0.0,
+              255.0
+            ],
+            83.0,
+            1.0,
+            "a \\ q\\  <&> é",
+            "0.0",
+            "0.0",
+            "0.0"
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            300.0,
+            1.0,
+            "7",
+            "0.0",
+            "0.0",
+            "0.0"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            0.0,
+            "0.0"
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            "0.0"
+          ],
+          [
+            1.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 2
+            },
+            5.0,
+            0.0,
+            "0.0"
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            "0.0"
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            "0.0"
+          ],
+          [
+            4.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            "0.0"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          true,
+          false,
+          true,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "ok": 1124151815.0
+      }
+    ],
+    "files": {}
+  },
+  "load-matrix": {
+    "answer": [
+      {
+        "ok": 6.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 6
+            },
+            75.0,
+            87.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 6
+            },
+            115.0,
+            262.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 6
+            },
+            35.0,
+            35.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 6
+            },
+            45.0,
+            356.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 6
+            },
+            65.0,
+            122.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            5.0,
+            {
+              "agentset": "turtles",
+              "count": 6
+            },
+            35.0,
+            15.0,
+            2.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            5.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 363704469.0
+      }
+    ],
+    "files": {}
+  },
+  "load-matrix-directed": {
+    "answer": [
+      {
+        "ok": 5.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            75.0,
+            87.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            115.0,
+            262.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            35.0,
+            35.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            45.0,
+            356.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 5
+            },
+            65.0,
+            122.0,
+            1.0,
+            "",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            4.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 4
+            },
+            5.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "ok": 1124151815.0
+      }
+    ],
+    "files": {}
+  },
+  "load-missing": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: The file OUT\\missing.gml cannot be found. (code 1002)"
+    },
+    "files": {}
+  },
+  "load-not-a-breed": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Expected input to be a turtle breed (code 1002)"
+    },
+    "files": {}
+  },
+  "load-not-a-link-breed": {
+    "answer": {
+      "error": "bridge returned an error: NW:LOAD-GML expected this input to be a link agentset, but got a turtle agentset instead (code 1001)"
+    },
+    "files": {}
+  },
+  "load-unknown": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Unable to find importer for DATA\\external.xyz (code 1002)"
+    },
+    "files": {}
+  },
+  "load-vna": {
+    "answer": [
+      {
+        "ok": 6.0
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            95.0,
+            254.0,
+            2.0,
+            "",
+            "0",
+            "n0",
+            "true"
+          ],
+          [
+            1.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            135.0,
+            218.0,
+            2.0,
+            "",
+            "1.5",
+            "n1",
+            "false"
+          ],
+          [
+            2.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            95.0,
+            124.0,
+            2.0,
+            "",
+            "3",
+            "n2",
+            "true"
+          ],
+          [
+            3.0,
+            {
+              "agentset": "turtles",
+              "count": 4
+            },
+            15.0,
+            179.0,
+            2.0,
+            "",
+            "4.5",
+            "n3",
+            "false"
+          ],
+          [
+            4.0,
+            {
+              "agentset": "turtles",
+              "count": 2
+            },
+            [
+              0.0,
+              0.0,
+              215.0
+            ],
+            205.0,
+            2.0,
+            "a hub",
+            "lots",
+            "hub \\ quoted\\  <&>",
+            "true"
+          ],
+          [
+            5.0,
+            {
+              "agentset": "turtles",
+              "count": 2
+            },
+            [
+              0.0,
+              0.0,
+              215.0
+            ],
+            53.0,
+            2.0,
+            "a hub",
+            "lots",
+            "hub \\ quoted\\  <&>",
+            "true"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          "10.0",
+          "11.0",
+          "12.0",
+          "13.0"
+        ]
+      },
+      {
+        "ok": [
+          [
+            0.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            5.0,
+            "x"
+          ],
+          [
+            0.0,
+            2.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            5.0,
+            "x"
+          ],
+          [
+            1.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            5.0,
+            "x"
+          ],
+          [
+            1.0,
+            5.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            0.0,
+            "0"
+          ],
+          [
+            2.0,
+            0.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            5.0,
+            "x"
+          ],
+          [
+            3.0,
+            4.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            105.0,
+            0.0,
+            "0"
+          ],
+          [
+            4.0,
+            3.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            105.0,
+            0.0,
+            "0"
+          ],
+          [
+            5.0,
+            1.0,
+            {
+              "agentset": "links",
+              "count": 8
+            },
+            5.0,
+            0.0,
+            "0"
+          ]
+        ]
+      },
+      {
+        "ok": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "ok": 363704469.0
+      }
+    ],
+    "files": {}
+  },
+  "save-by-name": {
+    "answer": [],
+    "files": {
+      "byname.dl": "",
+      "byname.gdf": "nodedef> name VARCHAR,label VARCHAR,width DOUBLE,height DOUBLE,x DOUBLE,y DOUBLE,color VARCHAR,WHO DOUBLE,HEADING DOUBLE,XCOR DOUBLE,YCOR DOUBLE,SHAPE VARCHAR,LABEL-COLOR DOUBLE,BREED VARCHAR,HIDDEN? BOOLEAN,SIZE DOUBLE,PEN-SIZE DOUBLE,PEN-MODE VARCHAR,ENERGY VARCHAR,NAME VARCHAR,FLAG BOOLEAN,RANK DOUBLE\nnode-0,\"\",0.0,0.0,0.0,0.0,'45,141,190',0.0,254.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"0\",\"n0\",true,10.0\nnode-1,\"\",0.0,0.0,0.0,0.0,'224,127,150',1.0,218.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"1.5\",\"n1\",false,11.0\nnode-2,\"\",0.0,0.0,0.0,0.0,'45,141,190',2.0,124.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"3\",\"n2\",true,12.0\nnode-3,\"\",0.0,0.0,0.0,0.0,'215,50,41',3.0,179.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"4.5\",\"n3\",false,13.0\nhub-4,\"a hub\",0.0,0.0,0.0,0.0,'215,50,41',4.0,205.0,0.0,0.0,\"default\",9.9,\"hubs\",false,1.0,1.0,\"up\",\"lots\",\"hub \\\"quoted\\\" <&>\",true,\nhub-5,\"a hub\",0.0,0.0,0.0,0.0,'215,50,41',5.0,53.0,0.0,0.0,\"default\",9.9,\"hubs\",false,1.0,1.0,\"up\",\"lots\",\"hub \\\"quoted\\\" <&>\",true,\nedgedef> node1,node2,weight DOUBLE,directed BOOLEAN,color VARCHAR,END1 VARCHAR,END2 VARCHAR,LABEL-COLOR DOUBLE,HIDDEN? BOOLEAN,BREED VARCHAR,THICKNESS DOUBLE,SHAPE VARCHAR,TIE-MODE VARCHAR,NOTE VARCHAR,STRENGTH DOUBLE\nnode-0,node-1,2.0,false,'141,141,141',\"(node 0)\",\"(node 1)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"x\",5.0\nnode-0,node-2,2.0,false,'141,141,141',\"(node 0)\",\"(node 2)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"x\",5.0\nnode-1,hub-5,0.0,false,'141,141,141',\"(node 1)\",\"(hub 5)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"0\",0.0\nnode-3,hub-4,1.5,false,'52,93,169',\"(node 3)\",\"(hub 4)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"0\",0.0\n",
+      "byname.gexf": "<?xml version='1.0' encoding='UTF-8'?>\n<gexf xmlns=\"http://gexf.net/1.3\" version=\"1.3\" xmlns:viz=\"http://gexf.net/1.3/viz\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://gexf.net/1.3 http://gexf.net/1.3/gexf.xsd\">\n  <meta lastmodifieddate=\"DATE\">\n    <creator>Gephi 0.9.3</creator>\n    <description></description>\n  </meta>\n  <graph defaultedgetype=\"undirected\" mode=\"static\">\n    <attributes class=\"node\" mode=\"static\">\n      <attribute id=\"who\" title=\"WHO\" type=\"double\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"heading\" title=\"HEADING\" type=\"double\" />\n      <attribute id=\"xcor\" title=\"XCOR\" type=\"double\" />\n      <attribute id=\"ycor\" title=\"YCOR\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"size\" title=\"SIZE\" type=\"double\" />\n      <attribute id=\"pen-size\" title=\"PEN-SIZE\" type=\"double\" />\n      <attribute id=\"pen-mode\" title=\"PEN-MODE\" type=\"string\" />\n      <attribute id=\"energy\" title=\"ENERGY\" type=\"string\" />\n      <attribute id=\"name\" title=\"NAME\" type=\"string\" />\n      <attribute id=\"flag\" title=\"FLAG\" type=\"boolean\" />\n      <attribute id=\"rank\" title=\"RANK\" type=\"double\" />\n    </attributes>\n    <attributes class=\"edge\" mode=\"static\">\n      <attribute id=\"end1\" title=\"END1\" type=\"string\" />\n      <attribute id=\"end2\" title=\"END2\" type=\"string\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"thickness\" title=\"THICKNESS\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"tie-mode\" title=\"TIE-MODE\" type=\"string\" />\n      <attribute id=\"note\" title=\"NOTE\" type=\"string\" />\n      <attribute id=\"strength\" title=\"STRENGTH\" type=\"double\" />\n    </attributes>\n    <nodes>\n      <node id=\"node-0\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"0.0\" />\n          <attvalue for=\"color\" value=\"95.0\" />\n          <attvalue for=\"heading\" value=\"254.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0\" />\n          <attvalue for=\"name\" value=\"n0\" />\n          <attvalue for=\"flag\" value=\"true\" />\n          <attvalue for=\"rank\" value=\"10.0\" />\n        </attvalues>\n        <viz:color r=\"45\" g=\"141\" b=\"190\" />\n      </node>\n      <node id=\"node-1\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"1.0\" />\n          <attvalue for=\"color\" value=\"135.0\" />\n          <attvalue for=\"heading\" value=\"218.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"1.5\" />\n          <attvalue for=\"name\" value=\"n1\" />\n          <attvalue for=\"flag\" value=\"false\" />\n          <attvalue for=\"rank\" value=\"11.0\" />\n        </attvalues>\n        <viz:color r=\"224\" g=\"127\" b=\"150\" />\n      </node>\n      <node id=\"node-2\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"2.0\" />\n          <attvalue for=\"color\" value=\"95.0\" />\n          <attvalue for=\"heading\" value=\"124.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"3\" />\n          <attvalue for=\"name\" value=\"n2\" />\n          <attvalue for=\"flag\" value=\"true\" />\n          <attvalue for=\"rank\" value=\"12.0\" />\n        </attvalues>\n        <viz:color r=\"45\" g=\"141\" b=\"190\" />\n      </node>\n      <node id=\"node-3\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"3.0\" />\n          <attvalue for=\"color\" value=\"15.0\" />\n          <attvalue for=\"heading\" value=\"179.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"4.5\" />\n          <attvalue for=\"name\" value=\"n3\" />\n          <attvalue for=\"flag\" value=\"false\" />\n          <attvalue for=\"rank\" value=\"13.0\" />\n        </attvalues>\n        <viz:color r=\"215\" g=\"50\" b=\"41\" />\n      </node>\n      <node id=\"hub-4\" label=\"a hub\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"4.0\" />\n          <attvalue for=\"color\" value=\"15.0\" />\n          <attvalue for=\"heading\" value=\"205.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"hubs\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"lots\" />\n          <attvalue for=\"name\" value=\"hub \\&quot;quoted\\&quot; &lt;&amp;>\" />\n          <attvalue for=\"flag\" value=\"true\" />\n        </attvalues>\n        <viz:color r=\"215\" g=\"50\" b=\"41\" />\n      </node>\n      <node id=\"hub-5\" label=\"a hub\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"5.0\" />\n          <attvalue for=\"color\" value=\"15.0\" />\n          <attvalue for=\"heading\" value=\"53.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"hubs\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"lots\" />\n          <attvalue for=\"name\" value=\"hub \\&quot;quoted\\&quot; &lt;&amp;>\" />\n          <attvalue for=\"flag\" value=\"true\" />\n        </attvalues>\n        <viz:color r=\"215\" g=\"50\" b=\"41\" />\n      </node>\n    </nodes>\n    <edges>\n      <edge id=\"0\" source=\"node-0\" target=\"node-1\" kind=\"1\" weight=\"2.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 0)\" />\n          <attvalue for=\"end2\" value=\"(node 1)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"x\" />\n          <attvalue for=\"strength\" value=\"5.0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"1\" source=\"node-0\" target=\"node-2\" kind=\"1\" weight=\"2.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 0)\" />\n          <attvalue for=\"end2\" value=\"(node 2)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"x\" />\n          <attvalue for=\"strength\" value=\"5.0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"2\" source=\"node-1\" target=\"hub-5\" kind=\"1\" weight=\"0.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 1)\" />\n          <attvalue for=\"end2\" value=\"(hub 5)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0\" />\n          <attvalue for=\"strength\" value=\"0.0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"3\" source=\"node-3\" target=\"hub-4\" kind=\"1\" weight=\"1.5\">\n        <viz:color r=\"52\" g=\"93\" b=\"169\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 3)\" />\n          <attvalue for=\"end2\" value=\"(hub 4)\" />\n          <attvalue for=\"color\" value=\"105.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0\" />\n          <attvalue for=\"strength\" value=\"0.0\" />\n        </attvalues>\n      </edge>\n    </edges>\n  </graph>\n</gexf>",
+      "byname.gml": "graph\n[\n  Creator \"Gephi\"\n  directed 0\n  node\n  [\n    id node-0\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#2d8dbe\"\n    ]\n    WHO \"0.0\"\n    COLOR \"95.0\"\n    HEADING \"254.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0\"\n    NAME \"n0\"\n    FLAG \"true\"\n    RANK \"10.0\"\n  ]\n  node\n  [\n    id node-1\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#e07f96\"\n    ]\n    WHO \"1.0\"\n    COLOR \"135.0\"\n    HEADING \"218.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"1.5\"\n    NAME \"n1\"\n    FLAG \"false\"\n    RANK \"11.0\"\n  ]\n  node\n  [\n    id node-2\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#2d8dbe\"\n    ]\n    WHO \"2.0\"\n    COLOR \"95.0\"\n    HEADING \"124.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"3\"\n    NAME \"n2\"\n    FLAG \"true\"\n    RANK \"12.0\"\n  ]\n  node\n  [\n    id node-3\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#d73229\"\n    ]\n    WHO \"3.0\"\n    COLOR \"15.0\"\n    HEADING \"179.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"4.5\"\n    NAME \"n3\"\n    FLAG \"false\"\n    RANK \"13.0\"\n  ]\n  node\n  [\n    id hub-4\n    label \"a hub\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#d73229\"\n    ]\n    WHO \"4.0\"\n    COLOR \"15.0\"\n    HEADING \"205.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"hubs\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"lots\"\n    NAME \"hub \\ quoted\\  <&>\"\n    FLAG \"true\"\n  ]\n  node\n  [\n    id hub-5\n    label \"a hub\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#d73229\"\n    ]\n    WHO \"5.0\"\n    COLOR \"15.0\"\n    HEADING \"53.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"hubs\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"lots\"\n    NAME \"hub \\ quoted\\  <&>\"\n    FLAG \"true\"\n  ]\n  edge\n  [\n    id 0\n    source node-0\n    target node-1\n    label \"\"\n    value 2.0\n    fill \"#8d8d8d\"\n    END1 \"(node 0)\"\n    END2 \"(node 1)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"x\"\n    STRENGTH \"5.0\"\n  ]\n  edge\n  [\n    id 1\n    source node-0\n    target node-2\n    label \"\"\n    value 2.0\n    fill \"#8d8d8d\"\n    END1 \"(node 0)\"\n    END2 \"(node 2)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"x\"\n    STRENGTH \"5.0\"\n  ]\n  edge\n  [\n    id 2\n    source node-1\n    target hub-5\n    label \"\"\n    value 0.0\n    fill \"#8d8d8d\"\n    END1 \"(node 1)\"\n    END2 \"(hub 5)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0\"\n    STRENGTH \"0.0\"\n  ]\n  edge\n  [\n    id 3\n    source node-3\n    target hub-4\n    label \"\"\n    value 1.5\n    fill \"#345da9\"\n    END1 \"(node 3)\"\n    END2 \"(hub 4)\"\n    COLOR \"105.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0\"\n    STRENGTH \"0.0\"\n  ]\n]\n",
+      "byname.net": "*Vertices 6\n1 \"\" 0.0 0.0 0.0\n2 \"\" 0.0 0.0 0.0\n3 \"\" 0.0 0.0 0.0\n4 \"\" 0.0 0.0 0.0\n5 \"a hub\" 0.0 0.0 0.0\n6 \"a hub\" 0.0 0.0 0.0\n*Edges\n1 2 2.0\n1 3 2.0\n2 6 0.0\n4 5 1.5\n",
+      "byname.vna": "*Node data\nID WHO COLOR HEADING XCOR YCOR SHAPE LABEL-COLOR BREED HIDDEN? SIZE PEN-SIZE PEN-MODE ENERGY NAME FLAG RANK\nnode-0 0.0 95.0 254.0 0.0 0.0 default 9.9 nodes false 1.0 1.0 up 0 n0 true 10.0\nnode-1 1.0 135.0 218.0 0.0 0.0 default 9.9 nodes false 1.0 1.0 up 1.5 n1 false 11.0\nnode-2 2.0 95.0 124.0 0.0 0.0 default 9.9 nodes false 1.0 1.0 up 3 n2 true 12.0\nnode-3 3.0 15.0 179.0 0.0 0.0 default 9.9 nodes false 1.0 1.0 up 4.5 n3 false 13.0\nhub-4 4.0 15.0 205.0 0.0 0.0 default 9.9 hubs false 1.0 1.0 up lots \"hub \\ quoted\\  <&>\" true \"\"\nhub-5 5.0 15.0 53.0 0.0 0.0 default 9.9 hubs false 1.0 1.0 up lots \"hub \\ quoted\\  <&>\" true \"\"\n*Node properties\nID x y size color shortlabel\nnode-0 0.0 0.0 0.0 45 \nnode-1 0.0 0.0 0.0 224 \nnode-2 0.0 0.0 0.0 45 \nnode-3 0.0 0.0 0.0 215 \nhub-4 0.0 0.0 0.0 215 \"a hub\"\nhub-5 0.0 0.0 0.0 215 \"a hub\"\n*Tie data\nfrom to strength END1 END2 COLOR LABEL-COLOR HIDDEN? BREED THICKNESS SHAPE TIE-MODE NOTE STRENGTH\nnode-0 node-1 2.0 \"(node 0)\" \"(node 1)\" 5.0 9.9 false bonds 0.0 default none x 5.0\nnode-1 node-0 2.0 \"(node 0)\" \"(node 1)\" 5.0 9.9 false bonds 0.0 default none x 5.0\nnode-0 node-2 2.0 \"(node 0)\" \"(node 2)\" 5.0 9.9 false bonds 0.0 default none x 5.0\nnode-2 node-0 2.0 \"(node 0)\" \"(node 2)\" 5.0 9.9 false bonds 0.0 default none x 5.0\nnode-1 hub-5 0.0 \"(node 1)\" \"(hub 5)\" 5.0 9.9 false bonds 0.0 default none 0 0.0\nhub-5 node-1 0.0 \"(node 1)\" \"(hub 5)\" 5.0 9.9 false bonds 0.0 default none 0 0.0\nnode-3 hub-4 1.5 \"(node 3)\" \"(hub 4)\" 105.0 9.9 false bonds 0.0 default none 0 0.0\nhub-4 node-3 1.5 \"(node 3)\" \"(hub 4)\" 105.0 9.9 false bonds 0.0 default none 0 0.0\n"
+    }
+  },
+  "save-context": {
+    "answer": [],
+    "files": {
+      "context.gdf": "nodedef> name VARCHAR,label VARCHAR,width DOUBLE,height DOUBLE,x DOUBLE,y DOUBLE,color VARCHAR,WHO DOUBLE,HEADING DOUBLE,XCOR DOUBLE,YCOR DOUBLE,SHAPE VARCHAR,LABEL-COLOR DOUBLE,BREED VARCHAR,HIDDEN? BOOLEAN,SIZE DOUBLE,PEN-SIZE DOUBLE,PEN-MODE VARCHAR,ENERGY VARCHAR,NAME VARCHAR,FLAG BOOLEAN,RANK DOUBLE\nnode-0,\"\",0.0,0.0,0.0,0.0,'45,141,190',0.0,254.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"0\",\"n0\",true,10.0\nnode-1,\"\",0.0,0.0,0.0,0.0,'224,127,150',1.0,218.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"1.5\",\"n1\",false,11.0\nnode-2,\"\",0.0,0.0,0.0,0.0,'45,141,190',2.0,124.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"3\",\"n2\",true,12.0\nnode-3,\"\",0.0,0.0,0.0,0.0,'215,50,41',3.0,179.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"4.5\",\"n3\",false,13.0\nedgedef> node1,node2,weight DOUBLE,directed BOOLEAN,color VARCHAR,END1 VARCHAR,END2 VARCHAR,LABEL-COLOR DOUBLE,HIDDEN? BOOLEAN,BREED VARCHAR,THICKNESS DOUBLE,SHAPE VARCHAR,TIE-MODE VARCHAR,NOTE VARCHAR,STRENGTH DOUBLE\nnode-0,node-1,2.0,false,'141,141,141',\"(node 0)\",\"(node 1)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"x\",5.0\nnode-0,node-2,2.0,false,'141,141,141',\"(node 0)\",\"(node 2)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"x\",5.0\n",
+      "context.gml": "graph\n[\n  Creator \"Gephi\"\n  directed 0\n  node\n  [\n    id node-0\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#2d8dbe\"\n    ]\n    WHO \"0.0\"\n    COLOR \"95.0\"\n    HEADING \"254.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0\"\n    NAME \"n0\"\n    FLAG \"true\"\n    RANK \"10.0\"\n  ]\n  node\n  [\n    id node-1\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#e07f96\"\n    ]\n    WHO \"1.0\"\n    COLOR \"135.0\"\n    HEADING \"218.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"1.5\"\n    NAME \"n1\"\n    FLAG \"false\"\n    RANK \"11.0\"\n  ]\n  node\n  [\n    id node-2\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#2d8dbe\"\n    ]\n    WHO \"2.0\"\n    COLOR \"95.0\"\n    HEADING \"124.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"3\"\n    NAME \"n2\"\n    FLAG \"true\"\n    RANK \"12.0\"\n  ]\n  node\n  [\n    id node-3\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#d73229\"\n    ]\n    WHO \"3.0\"\n    COLOR \"15.0\"\n    HEADING \"179.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"4.5\"\n    NAME \"n3\"\n    FLAG \"false\"\n    RANK \"13.0\"\n  ]\n  edge\n  [\n    id 0\n    source node-0\n    target node-1\n    label \"\"\n    value 2.0\n    fill \"#8d8d8d\"\n    END1 \"(node 0)\"\n    END2 \"(node 1)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"x\"\n    STRENGTH \"5.0\"\n  ]\n  edge\n  [\n    id 1\n    source node-0\n    target node-2\n    label \"\"\n    value 2.0\n    fill \"#8d8d8d\"\n    END1 \"(node 0)\"\n    END2 \"(node 2)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"x\"\n    STRENGTH \"5.0\"\n  ]\n]\n"
+    }
+  },
+  "save-csv": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Exporting CSV files is not supported. (code 1002)"
+    },
+    "files": {}
+  },
+  "save-dl": {
+    "answer": [],
+    "files": {
+      "net.dl": ""
+    }
+  },
+  "save-dl-directed": {
+    "answer": [],
+    "files": {
+      "directed.dl": ""
+    }
+  },
+  "save-dl-one-twin": {
+    "answer": [],
+    "files": {
+      "one-twin.dl": "dl\nformat = edgelist1\nn = 4\nlabels embedded:\ndata:\na b 0.0\nb a 0.0\na a_0 0.0\na_0 a 0.0\na c 0.0\nc a 0.0\n"
+    }
+  },
+  "save-dl-two-twins": {
+    "answer": [],
+    "files": {
+      "two-twins.dl": ""
+    }
+  },
+  "save-dl-unique": {
+    "answer": [],
+    "files": {
+      "unique.dl": "dl\nformat = edgelist1\nn = 4\nlabels embedded:\ndata:\na b 0.0\nb a 0.0\na c 0.0\nc a 0.0\na d 0.0\nd a 0.0\n"
+    }
+  },
+  "save-edges": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Exporting CSV files is not supported. (code 1002)"
+    },
+    "files": {}
+  },
+  "save-gdf": {
+    "answer": [],
+    "files": {
+      "net.gdf": "nodedef> name VARCHAR,label VARCHAR,width DOUBLE,height DOUBLE,x DOUBLE,y DOUBLE,color VARCHAR,WHO DOUBLE,HEADING DOUBLE,XCOR DOUBLE,YCOR DOUBLE,SHAPE VARCHAR,LABEL-COLOR DOUBLE,BREED VARCHAR,HIDDEN? BOOLEAN,SIZE DOUBLE,PEN-SIZE DOUBLE,PEN-MODE VARCHAR,ENERGY VARCHAR,NAME VARCHAR,FLAG BOOLEAN,RANK DOUBLE\nnode-0,\"\",0.0,0.0,0.0,0.0,'45,141,190',0.0,254.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"0\",\"n0\",true,10.0\nnode-1,\"\",0.0,0.0,0.0,0.0,'224,127,150',1.0,218.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"1.5\",\"n1\",false,11.0\nnode-2,\"\",0.0,0.0,0.0,0.0,'45,141,190',2.0,124.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"3\",\"n2\",true,12.0\nnode-3,\"\",0.0,0.0,0.0,0.0,'215,50,41',3.0,179.0,0.0,0.0,\"default\",9.9,\"nodes\",false,1.0,1.0,\"up\",\"4.5\",\"n3\",false,13.0\nhub-4,\"a hub\",0.0,0.0,0.0,0.0,'215,50,41',4.0,205.0,0.0,0.0,\"default\",9.9,\"hubs\",false,1.0,1.0,\"up\",\"lots\",\"hub \\\"quoted\\\" <&>\",true,\nhub-5,\"a hub\",0.0,0.0,0.0,0.0,'215,50,41',5.0,53.0,0.0,0.0,\"default\",9.9,\"hubs\",false,1.0,1.0,\"up\",\"lots\",\"hub \\\"quoted\\\" <&>\",true,\nedgedef> node1,node2,weight DOUBLE,directed BOOLEAN,color VARCHAR,END1 VARCHAR,END2 VARCHAR,LABEL-COLOR DOUBLE,HIDDEN? BOOLEAN,BREED VARCHAR,THICKNESS DOUBLE,SHAPE VARCHAR,TIE-MODE VARCHAR,NOTE VARCHAR,STRENGTH DOUBLE\nnode-0,node-1,2.0,false,'141,141,141',\"(node 0)\",\"(node 1)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"x\",5.0\nnode-0,node-2,2.0,false,'141,141,141',\"(node 0)\",\"(node 2)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"x\",5.0\nnode-1,hub-5,0.0,false,'141,141,141',\"(node 1)\",\"(hub 5)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"0\",0.0\nnode-3,hub-4,1.5,false,'52,93,169',\"(node 3)\",\"(hub 4)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",\"0\",0.0\n"
+    }
+  },
+  "save-gdf-directed": {
+    "answer": [],
+    "files": {
+      "directed.gdf": "nodedef> name VARCHAR,label VARCHAR,width DOUBLE,height DOUBLE,x DOUBLE,y DOUBLE,color VARCHAR,WHO DOUBLE,HEADING DOUBLE,XCOR DOUBLE,YCOR DOUBLE,SHAPE VARCHAR,LABEL-COLOR DOUBLE,BREED VARCHAR,HIDDEN? BOOLEAN,SIZE DOUBLE,PEN-SIZE DOUBLE,PEN-MODE VARCHAR,ENERGY DOUBLE,NAME VARCHAR,FLAG DOUBLE,RANK DOUBLE\nturtle-0,\"\",0.0,0.0,0.0,0.0,'89,176,60',0.0,87.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",0.0,\"t\",0.0,\nturtle-1,\"\",0.0,0.0,0.0,0.0,'45,141,190',1.0,266.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",1.0,\"t\",0.0,\nturtle-2,\"\",0.0,0.0,0.0,0.0,'141,141,141',2.0,268.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",2.0,\"t\",0.0,\nturtle-3,\"\",0.0,0.0,0.0,0.0,'124,80,164',3.0,308.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",3.0,\"t\",0.0,\nturtle-4,\"\",0.0,0.0,0.0,0.0,'224,127,150',4.0,220.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",4.0,\"t\",0.0,\nedgedef> node1,node2,weight DOUBLE,directed BOOLEAN,color VARCHAR,END1 VARCHAR,END2 VARCHAR,LABEL-COLOR DOUBLE,HIDDEN? BOOLEAN,BREED VARCHAR,THICKNESS DOUBLE,SHAPE VARCHAR,TIE-MODE VARCHAR,NOTE VARCHAR,STRENGTH DOUBLE\nturtle-0,turtle-1,3.0,true,'141,141,141',\"(turtle 0)\",\"(turtle 1)\",9.9,false,\"arrows\",0.0,\"default\",\"none\",\"0\",\nturtle-0,turtle-2,3.0,true,'141,141,141',\"(turtle 0)\",\"(turtle 2)\",9.9,false,\"arrows\",0.0,\"default\",\"none\",\"0\",\nturtle-3,turtle-4,0.0,true,'141,141,141',\"(turtle 3)\",\"(turtle 4)\",9.9,false,\"arrows\",0.0,\"default\",\"none\",\"0\",\nturtle-4,turtle-0,0.0,true,'141,141,141',\"(turtle 4)\",\"(turtle 0)\",9.9,false,\"arrows\",0.0,\"default\",\"none\",\"back\",\n"
+    }
+  },
+  "save-gexf": {
+    "answer": [],
+    "files": {
+      "net.gexf": "<?xml version='1.0' encoding='UTF-8'?>\n<gexf xmlns=\"http://gexf.net/1.3\" version=\"1.3\" xmlns:viz=\"http://gexf.net/1.3/viz\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://gexf.net/1.3 http://gexf.net/1.3/gexf.xsd\">\n  <meta lastmodifieddate=\"DATE\">\n    <creator>Gephi 0.9.3</creator>\n    <description></description>\n  </meta>\n  <graph defaultedgetype=\"undirected\" mode=\"static\">\n    <attributes class=\"node\" mode=\"static\">\n      <attribute id=\"who\" title=\"WHO\" type=\"double\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"heading\" title=\"HEADING\" type=\"double\" />\n      <attribute id=\"xcor\" title=\"XCOR\" type=\"double\" />\n      <attribute id=\"ycor\" title=\"YCOR\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"size\" title=\"SIZE\" type=\"double\" />\n      <attribute id=\"pen-size\" title=\"PEN-SIZE\" type=\"double\" />\n      <attribute id=\"pen-mode\" title=\"PEN-MODE\" type=\"string\" />\n      <attribute id=\"energy\" title=\"ENERGY\" type=\"string\" />\n      <attribute id=\"name\" title=\"NAME\" type=\"string\" />\n      <attribute id=\"flag\" title=\"FLAG\" type=\"boolean\" />\n      <attribute id=\"rank\" title=\"RANK\" type=\"double\" />\n    </attributes>\n    <attributes class=\"edge\" mode=\"static\">\n      <attribute id=\"end1\" title=\"END1\" type=\"string\" />\n      <attribute id=\"end2\" title=\"END2\" type=\"string\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"thickness\" title=\"THICKNESS\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"tie-mode\" title=\"TIE-MODE\" type=\"string\" />\n      <attribute id=\"note\" title=\"NOTE\" type=\"string\" />\n      <attribute id=\"strength\" title=\"STRENGTH\" type=\"double\" />\n    </attributes>\n    <nodes>\n      <node id=\"node-0\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"0.0\" />\n          <attvalue for=\"color\" value=\"95.0\" />\n          <attvalue for=\"heading\" value=\"254.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0\" />\n          <attvalue for=\"name\" value=\"n0\" />\n          <attvalue for=\"flag\" value=\"true\" />\n          <attvalue for=\"rank\" value=\"10.0\" />\n        </attvalues>\n        <viz:color r=\"45\" g=\"141\" b=\"190\" />\n      </node>\n      <node id=\"node-1\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"1.0\" />\n          <attvalue for=\"color\" value=\"135.0\" />\n          <attvalue for=\"heading\" value=\"218.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"1.5\" />\n          <attvalue for=\"name\" value=\"n1\" />\n          <attvalue for=\"flag\" value=\"false\" />\n          <attvalue for=\"rank\" value=\"11.0\" />\n        </attvalues>\n        <viz:color r=\"224\" g=\"127\" b=\"150\" />\n      </node>\n      <node id=\"node-2\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"2.0\" />\n          <attvalue for=\"color\" value=\"95.0\" />\n          <attvalue for=\"heading\" value=\"124.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"3\" />\n          <attvalue for=\"name\" value=\"n2\" />\n          <attvalue for=\"flag\" value=\"true\" />\n          <attvalue for=\"rank\" value=\"12.0\" />\n        </attvalues>\n        <viz:color r=\"45\" g=\"141\" b=\"190\" />\n      </node>\n      <node id=\"node-3\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"3.0\" />\n          <attvalue for=\"color\" value=\"15.0\" />\n          <attvalue for=\"heading\" value=\"179.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"4.5\" />\n          <attvalue for=\"name\" value=\"n3\" />\n          <attvalue for=\"flag\" value=\"false\" />\n          <attvalue for=\"rank\" value=\"13.0\" />\n        </attvalues>\n        <viz:color r=\"215\" g=\"50\" b=\"41\" />\n      </node>\n      <node id=\"hub-4\" label=\"a hub\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"4.0\" />\n          <attvalue for=\"color\" value=\"15.0\" />\n          <attvalue for=\"heading\" value=\"205.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"hubs\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"lots\" />\n          <attvalue for=\"name\" value=\"hub \\&quot;quoted\\&quot; &lt;&amp;>\" />\n          <attvalue for=\"flag\" value=\"true\" />\n        </attvalues>\n        <viz:color r=\"215\" g=\"50\" b=\"41\" />\n      </node>\n      <node id=\"hub-5\" label=\"a hub\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"5.0\" />\n          <attvalue for=\"color\" value=\"15.0\" />\n          <attvalue for=\"heading\" value=\"53.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"hubs\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"lots\" />\n          <attvalue for=\"name\" value=\"hub \\&quot;quoted\\&quot; &lt;&amp;>\" />\n          <attvalue for=\"flag\" value=\"true\" />\n        </attvalues>\n        <viz:color r=\"215\" g=\"50\" b=\"41\" />\n      </node>\n    </nodes>\n    <edges>\n      <edge id=\"0\" source=\"node-0\" target=\"node-1\" kind=\"1\" weight=\"2.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 0)\" />\n          <attvalue for=\"end2\" value=\"(node 1)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"x\" />\n          <attvalue for=\"strength\" value=\"5.0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"1\" source=\"node-0\" target=\"node-2\" kind=\"1\" weight=\"2.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 0)\" />\n          <attvalue for=\"end2\" value=\"(node 2)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"x\" />\n          <attvalue for=\"strength\" value=\"5.0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"2\" source=\"node-1\" target=\"hub-5\" kind=\"1\" weight=\"0.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 1)\" />\n          <attvalue for=\"end2\" value=\"(hub 5)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0\" />\n          <attvalue for=\"strength\" value=\"0.0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"3\" source=\"node-3\" target=\"hub-4\" kind=\"1\" weight=\"1.5\">\n        <viz:color r=\"52\" g=\"93\" b=\"169\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 3)\" />\n          <attvalue for=\"end2\" value=\"(hub 4)\" />\n          <attvalue for=\"color\" value=\"105.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0\" />\n          <attvalue for=\"strength\" value=\"0.0\" />\n        </attvalues>\n      </edge>\n    </edges>\n  </graph>\n</gexf>"
+    }
+  },
+  "save-gexf-directed": {
+    "answer": [],
+    "files": {
+      "directed.gexf": "<?xml version='1.0' encoding='UTF-8'?>\n<gexf xmlns=\"http://gexf.net/1.3\" version=\"1.3\" xmlns:viz=\"http://gexf.net/1.3/viz\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://gexf.net/1.3 http://gexf.net/1.3/gexf.xsd\">\n  <meta lastmodifieddate=\"DATE\">\n    <creator>Gephi 0.9.3</creator>\n    <description></description>\n  </meta>\n  <graph defaultedgetype=\"directed\" mode=\"static\">\n    <attributes class=\"node\" mode=\"static\">\n      <attribute id=\"who\" title=\"WHO\" type=\"double\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"heading\" title=\"HEADING\" type=\"double\" />\n      <attribute id=\"xcor\" title=\"XCOR\" type=\"double\" />\n      <attribute id=\"ycor\" title=\"YCOR\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"size\" title=\"SIZE\" type=\"double\" />\n      <attribute id=\"pen-size\" title=\"PEN-SIZE\" type=\"double\" />\n      <attribute id=\"pen-mode\" title=\"PEN-MODE\" type=\"string\" />\n      <attribute id=\"energy\" title=\"ENERGY\" type=\"double\" />\n      <attribute id=\"name\" title=\"NAME\" type=\"string\" />\n      <attribute id=\"flag\" title=\"FLAG\" type=\"double\" />\n      <attribute id=\"rank\" title=\"RANK\" type=\"double\" />\n    </attributes>\n    <attributes class=\"edge\" mode=\"static\">\n      <attribute id=\"end1\" title=\"END1\" type=\"string\" />\n      <attribute id=\"end2\" title=\"END2\" type=\"string\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"thickness\" title=\"THICKNESS\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"tie-mode\" title=\"TIE-MODE\" type=\"string\" />\n      <attribute id=\"note\" title=\"NOTE\" type=\"string\" />\n      <attribute id=\"strength\" title=\"STRENGTH\" type=\"double\" />\n    </attributes>\n    <nodes>\n      <node id=\"turtle-0\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"0.0\" />\n          <attvalue for=\"color\" value=\"55.0\" />\n          <attvalue for=\"heading\" value=\"87.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"t\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"89\" g=\"176\" b=\"60\" />\n      </node>\n      <node id=\"turtle-1\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"1.0\" />\n          <attvalue for=\"color\" value=\"95.0\" />\n          <attvalue for=\"heading\" value=\"266.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"1.0\" />\n          <attvalue for=\"name\" value=\"t\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"45\" g=\"141\" b=\"190\" />\n      </node>\n      <node id=\"turtle-2\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"2.0\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"heading\" value=\"268.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"2.0\" />\n          <attvalue for=\"name\" value=\"t\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n      </node>\n      <node id=\"turtle-3\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"3.0\" />\n          <attvalue for=\"color\" value=\"115.0\" />\n          <attvalue for=\"heading\" value=\"308.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"3.0\" />\n          <attvalue for=\"name\" value=\"t\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"124\" g=\"80\" b=\"164\" />\n      </node>\n      <node id=\"turtle-4\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"4.0\" />\n          <attvalue for=\"color\" value=\"135.0\" />\n          <attvalue for=\"heading\" value=\"220.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"4.0\" />\n          <attvalue for=\"name\" value=\"t\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"224\" g=\"127\" b=\"150\" />\n      </node>\n    </nodes>\n    <edges>\n      <edge id=\"0\" source=\"turtle-0\" target=\"turtle-1\" kind=\"1\" weight=\"3.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(turtle 0)\" />\n          <attvalue for=\"end2\" value=\"(turtle 1)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"arrows\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"1\" source=\"turtle-0\" target=\"turtle-2\" kind=\"1\" weight=\"3.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(turtle 0)\" />\n          <attvalue for=\"end2\" value=\"(turtle 2)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"arrows\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"2\" source=\"turtle-3\" target=\"turtle-4\" kind=\"1\" weight=\"0.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(turtle 3)\" />\n          <attvalue for=\"end2\" value=\"(turtle 4)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"arrows\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"3\" source=\"turtle-4\" target=\"turtle-0\" kind=\"1\" weight=\"0.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(turtle 4)\" />\n          <attvalue for=\"end2\" value=\"(turtle 0)\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"arrows\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"back\" />\n        </attvalues>\n      </edge>\n    </edges>\n  </graph>\n</gexf>"
+    }
+  },
+  "save-gml": {
+    "answer": [],
+    "files": {
+      "net.gml": "graph\n[\n  Creator \"Gephi\"\n  directed 0\n  node\n  [\n    id node-0\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#2d8dbe\"\n    ]\n    WHO \"0.0\"\n    COLOR \"95.0\"\n    HEADING \"254.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0\"\n    NAME \"n0\"\n    FLAG \"true\"\n    RANK \"10.0\"\n  ]\n  node\n  [\n    id node-1\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#e07f96\"\n    ]\n    WHO \"1.0\"\n    COLOR \"135.0\"\n    HEADING \"218.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"1.5\"\n    NAME \"n1\"\n    FLAG \"false\"\n    RANK \"11.0\"\n  ]\n  node\n  [\n    id node-2\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#2d8dbe\"\n    ]\n    WHO \"2.0\"\n    COLOR \"95.0\"\n    HEADING \"124.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"3\"\n    NAME \"n2\"\n    FLAG \"true\"\n    RANK \"12.0\"\n  ]\n  node\n  [\n    id node-3\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#d73229\"\n    ]\n    WHO \"3.0\"\n    COLOR \"15.0\"\n    HEADING \"179.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"4.5\"\n    NAME \"n3\"\n    FLAG \"false\"\n    RANK \"13.0\"\n  ]\n  node\n  [\n    id hub-4\n    label \"a hub\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#d73229\"\n    ]\n    WHO \"4.0\"\n    COLOR \"15.0\"\n    HEADING \"205.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"hubs\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"lots\"\n    NAME \"hub \\ quoted\\  <&>\"\n    FLAG \"true\"\n  ]\n  node\n  [\n    id hub-5\n    label \"a hub\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#d73229\"\n    ]\n    WHO \"5.0\"\n    COLOR \"15.0\"\n    HEADING \"53.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"hubs\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"lots\"\n    NAME \"hub \\ quoted\\  <&>\"\n    FLAG \"true\"\n  ]\n  edge\n  [\n    id 0\n    source node-0\n    target node-1\n    label \"\"\n    value 2.0\n    fill \"#8d8d8d\"\n    END1 \"(node 0)\"\n    END2 \"(node 1)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"x\"\n    STRENGTH \"5.0\"\n  ]\n  edge\n  [\n    id 1\n    source node-0\n    target node-2\n    label \"\"\n    value 2.0\n    fill \"#8d8d8d\"\n    END1 \"(node 0)\"\n    END2 \"(node 2)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"x\"\n    STRENGTH \"5.0\"\n  ]\n  edge\n  [\n    id 2\n    source node-1\n    target hub-5\n    label \"\"\n    value 0.0\n    fill \"#8d8d8d\"\n    END1 \"(node 1)\"\n    END2 \"(hub 5)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0\"\n    STRENGTH \"0.0\"\n  ]\n  edge\n  [\n    id 3\n    source node-3\n    target hub-4\n    label \"\"\n    value 1.5\n    fill \"#345da9\"\n    END1 \"(node 3)\"\n    END2 \"(hub 4)\"\n    COLOR \"105.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0\"\n    STRENGTH \"0.0\"\n  ]\n]\n"
+    }
+  },
+  "save-gml-directed": {
+    "answer": [],
+    "files": {
+      "directed.gml": "graph\n[\n  Creator \"Gephi\"\n  directed 1\n  node\n  [\n    id turtle-0\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#59b03c\"\n    ]\n    WHO \"0.0\"\n    COLOR \"55.0\"\n    HEADING \"87.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"t\"\n    FLAG \"0.0\"\n  ]\n  node\n  [\n    id turtle-1\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#2d8dbe\"\n    ]\n    WHO \"1.0\"\n    COLOR \"95.0\"\n    HEADING \"266.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"1.0\"\n    NAME \"t\"\n    FLAG \"0.0\"\n  ]\n  node\n  [\n    id turtle-2\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#8d8d8d\"\n    ]\n    WHO \"2.0\"\n    COLOR \"5.0\"\n    HEADING \"268.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"2.0\"\n    NAME \"t\"\n    FLAG \"0.0\"\n  ]\n  node\n  [\n    id turtle-3\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#7c50a4\"\n    ]\n    WHO \"3.0\"\n    COLOR \"115.0\"\n    HEADING \"308.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"3.0\"\n    NAME \"t\"\n    FLAG \"0.0\"\n  ]\n  node\n  [\n    id turtle-4\n    label \"\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#e07f96\"\n    ]\n    WHO \"4.0\"\n    COLOR \"135.0\"\n    HEADING \"220.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"4.0\"\n    NAME \"t\"\n    FLAG \"0.0\"\n  ]\n  edge\n  [\n    id 0\n    source turtle-0\n    target turtle-1\n    label \"\"\n    value 3.0\n    fill \"#8d8d8d\"\n    END1 \"(turtle 0)\"\n    END2 \"(turtle 1)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"arrows\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0\"\n  ]\n  edge\n  [\n    id 1\n    source turtle-0\n    target turtle-2\n    label \"\"\n    value 3.0\n    fill \"#8d8d8d\"\n    END1 \"(turtle 0)\"\n    END2 \"(turtle 2)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"arrows\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0\"\n  ]\n  edge\n  [\n    id 2\n    source turtle-3\n    target turtle-4\n    label \"\"\n    value 0.0\n    fill \"#8d8d8d\"\n    END1 \"(turtle 3)\"\n    END2 \"(turtle 4)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"arrows\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0\"\n  ]\n  edge\n  [\n    id 3\n    source turtle-4\n    target turtle-0\n    label \"\"\n    value 0.0\n    fill \"#8d8d8d\"\n    END1 \"(turtle 4)\"\n    END2 \"(turtle 0)\"\n    COLOR \"5.0\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"arrows\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"back\"\n  ]\n]\n"
+    }
+  },
+  "save-graphml": {
+    "answer": [],
+    "files": {
+      "net.graphml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<graphml xmlns=\"http://graphml.graphdrawing.org/xmlns/graphml\"\nxmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"  \nxsi:schemaLocation=\"http://graphml.graphdrawing.org/xmlns/graphml\">\n<key id=\"ENERGY\" for=\"node\" attr.name=\"ENERGY\" attr.type=\"double\"/>\n<key id=\"YCOR\" for=\"node\" attr.name=\"YCOR\" attr.type=\"double\"/>\n<key id=\"HIDDEN?\" for=\"node\" attr.name=\"HIDDEN?\" attr.type=\"boolean\"/>\n<key id=\"XCOR\" for=\"node\" attr.name=\"XCOR\" attr.type=\"double\"/>\n<key id=\"SIZE\" for=\"node\" attr.name=\"SIZE\" attr.type=\"double\"/>\n<key id=\"RANK\" for=\"node\" attr.name=\"RANK\" attr.type=\"double\"/>\n<key id=\"FLAG\" for=\"node\" attr.name=\"FLAG\" attr.type=\"boolean\"/>\n<key id=\"NAME\" for=\"node\" attr.name=\"NAME\" attr.type=\"string\"/>\n<key id=\"HEADING\" for=\"node\" attr.name=\"HEADING\" attr.type=\"double\"/>\n<key id=\"SHAPE\" for=\"node\" attr.name=\"SHAPE\" attr.type=\"string\"/>\n<key id=\"LABEL-COLOR\" for=\"node\" attr.name=\"LABEL-COLOR\" attr.type=\"double\"/>\n<key id=\"PEN-SIZE\" for=\"node\" attr.name=\"PEN-SIZE\" attr.type=\"double\"/>\n<key id=\"PEN-MODE\" for=\"node\" attr.name=\"PEN-MODE\" attr.type=\"string\"/>\n<key id=\"COLOR\" for=\"node\" attr.name=\"COLOR\" attr.type=\"double\"/>\n<key id=\"LABEL\" for=\"node\" attr.name=\"LABEL\" attr.type=\"string\"/>\n<key id=\"BREED\" for=\"node\" attr.name=\"BREED\" attr.type=\"string\"/>\n<key id=\"WHO\" for=\"node\" attr.name=\"WHO\" attr.type=\"double\"/>\n<key id=\"HIDDEN?\" for=\"edge\" attr.name=\"HIDDEN?\" attr.type=\"boolean\"/>\n<key id=\"TIE-MODE\" for=\"edge\" attr.name=\"TIE-MODE\" attr.type=\"string\"/>\n<key id=\"STRENGTH\" for=\"edge\" attr.name=\"STRENGTH\" attr.type=\"double\"/>\n<key id=\"SHAPE\" for=\"edge\" attr.name=\"SHAPE\" attr.type=\"string\"/>\n<key id=\"LABEL-COLOR\" for=\"edge\" attr.name=\"LABEL-COLOR\" attr.type=\"double\"/>\n<key id=\"END1\" for=\"edge\" attr.name=\"END1\" attr.type=\"string\"/>\n<key id=\"COLOR\" for=\"edge\" attr.name=\"COLOR\" attr.type=\"double\"/>\n<key id=\"NOTE\" for=\"edge\" attr.name=\"NOTE\" attr.type=\"string\"/>\n<key id=\"END2\" for=\"edge\" attr.name=\"END2\" attr.type=\"string\"/>\n<key id=\"LABEL\" for=\"edge\" attr.name=\"LABEL\" attr.type=\"string\"/>\n<key id=\"BREED\" for=\"edge\" attr.name=\"BREED\" attr.type=\"string\"/>\n<key id=\"WEIGHT\" for=\"edge\" attr.name=\"WEIGHT\" attr.type=\"double\"/>\n<key id=\"THICKNESS\" for=\"edge\" attr.name=\"THICKNESS\" attr.type=\"double\"/>\n<graph edgedefault=\"undirected\">\n<node id=\"node 0\">\n<data key=\"ENERGY\">0</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"RANK\">10</data>\n<data key=\"FLAG\">true</data>\n<data key=\"NAME\">n0</data>\n<data key=\"HEADING\">254</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">95</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">nodes</data>\n<data key=\"WHO\">0</data>\n</node>\n<node id=\"node 1\">\n<data key=\"ENERGY\">1.5</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"RANK\">11</data>\n<data key=\"FLAG\">false</data>\n<data key=\"NAME\">n1</data>\n<data key=\"HEADING\">218</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">135</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">nodes</data>\n<data key=\"WHO\">1</data>\n</node>\n<node id=\"node 2\">\n<data key=\"ENERGY\">3</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"RANK\">12</data>\n<data key=\"FLAG\">true</data>\n<data key=\"NAME\">n2</data>\n<data key=\"HEADING\">124</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">95</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">nodes</data>\n<data key=\"WHO\">2</data>\n</node>\n<node id=\"node 3\">\n<data key=\"ENERGY\">4.5</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"RANK\">13</data>\n<data key=\"FLAG\">false</data>\n<data key=\"NAME\">n3</data>\n<data key=\"HEADING\">179</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">15</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">nodes</data>\n<data key=\"WHO\">3</data>\n</node>\n<node id=\"hub 4\">\n<data key=\"ENERGY\">lots</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"FLAG\">true</data>\n<data key=\"NAME\">hub \"quoted\" <&></data>\n<data key=\"HEADING\">205</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">15</data>\n<data key=\"LABEL\">a hub</data>\n<data key=\"BREED\">hubs</data>\n<data key=\"WHO\">4</data>\n</node>\n<node id=\"hub 5\">\n<data key=\"ENERGY\">lots</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"FLAG\">true</data>\n<data key=\"NAME\">hub \"quoted\" <&></data>\n<data key=\"HEADING\">53</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">15</data>\n<data key=\"LABEL\">a hub</data>\n<data key=\"BREED\">hubs</data>\n<data key=\"WHO\">5</data>\n</node>\n<edge source=\"node 0\" target=\"node 1\">\n<data key=\"HIDDEN?\">false</data>\n<data key=\"TIE-MODE\">none</data>\n<data key=\"STRENGTH\">5</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"END1\">(node 0)</data>\n<data key=\"COLOR\">5</data>\n<data key=\"NOTE\">x</data>\n<data key=\"END2\">(node 1)</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">bonds</data>\n<data key=\"WEIGHT\">2</data>\n<data key=\"THICKNESS\">0</data>\n</edge>\n<edge source=\"node 0\" target=\"node 2\">\n<data key=\"HIDDEN?\">false</data>\n<data key=\"TIE-MODE\">none</data>\n<data key=\"STRENGTH\">5</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"END1\">(node 0)</data>\n<data key=\"COLOR\">5</data>\n<data key=\"NOTE\">x</data>\n<data key=\"END2\">(node 2)</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">bonds</data>\n<data key=\"WEIGHT\">2</data>\n<data key=\"THICKNESS\">0</data>\n</edge>\n<edge source=\"node 1\" target=\"hub 5\">\n<data key=\"HIDDEN?\">false</data>\n<data key=\"TIE-MODE\">none</data>\n<data key=\"STRENGTH\">0</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"END1\">(node 1)</data>\n<data key=\"COLOR\">5</data>\n<data key=\"NOTE\">0</data>\n<data key=\"END2\">(hub 5)</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">bonds</data>\n<data key=\"WEIGHT\">0</data>\n<data key=\"THICKNESS\">0</data>\n</edge>\n<edge source=\"node 3\" target=\"hub 4\">\n<data key=\"HIDDEN?\">false</data>\n<data key=\"TIE-MODE\">none</data>\n<data key=\"STRENGTH\">0</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"END1\">(node 3)</data>\n<data key=\"COLOR\">105</data>\n<data key=\"NOTE\">0</data>\n<data key=\"END2\">(hub 4)</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">bonds</data>\n<data key=\"WEIGHT\">1.5</data>\n<data key=\"THICKNESS\">0</data>\n</edge>\n</graph>\n</graphml>\n"
+    }
+  },
+  "save-graphml-by-name": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: You must use nw:save-graphml to save graphml files. (code 1002)"
+    },
+    "files": {}
+  },
+  "save-graphml-directed": {
+    "answer": [],
+    "files": {
+      "directed.graphml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<graphml xmlns=\"http://graphml.graphdrawing.org/xmlns/graphml\"\nxmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"  \nxsi:schemaLocation=\"http://graphml.graphdrawing.org/xmlns/graphml\">\n<key id=\"ENERGY\" for=\"node\" attr.name=\"ENERGY\" attr.type=\"double\"/>\n<key id=\"YCOR\" for=\"node\" attr.name=\"YCOR\" attr.type=\"double\"/>\n<key id=\"HIDDEN?\" for=\"node\" attr.name=\"HIDDEN?\" attr.type=\"boolean\"/>\n<key id=\"XCOR\" for=\"node\" attr.name=\"XCOR\" attr.type=\"double\"/>\n<key id=\"SIZE\" for=\"node\" attr.name=\"SIZE\" attr.type=\"double\"/>\n<key id=\"RANK\" for=\"node\"/>\n<key id=\"FLAG\" for=\"node\" attr.name=\"FLAG\" attr.type=\"double\"/>\n<key id=\"NAME\" for=\"node\" attr.name=\"NAME\" attr.type=\"string\"/>\n<key id=\"HEADING\" for=\"node\" attr.name=\"HEADING\" attr.type=\"double\"/>\n<key id=\"SHAPE\" for=\"node\" attr.name=\"SHAPE\" attr.type=\"string\"/>\n<key id=\"LABEL-COLOR\" for=\"node\" attr.name=\"LABEL-COLOR\" attr.type=\"double\"/>\n<key id=\"PEN-SIZE\" for=\"node\" attr.name=\"PEN-SIZE\" attr.type=\"double\"/>\n<key id=\"PEN-MODE\" for=\"node\" attr.name=\"PEN-MODE\" attr.type=\"string\"/>\n<key id=\"COLOR\" for=\"node\" attr.name=\"COLOR\" attr.type=\"double\"/>\n<key id=\"LABEL\" for=\"node\" attr.name=\"LABEL\" attr.type=\"string\"/>\n<key id=\"BREED\" for=\"node\" attr.name=\"BREED\" attr.type=\"string\"/>\n<key id=\"WHO\" for=\"node\" attr.name=\"WHO\" attr.type=\"double\"/>\n<key id=\"HIDDEN?\" for=\"edge\" attr.name=\"HIDDEN?\" attr.type=\"boolean\"/>\n<key id=\"TIE-MODE\" for=\"edge\" attr.name=\"TIE-MODE\" attr.type=\"string\"/>\n<key id=\"STRENGTH\" for=\"edge\"/>\n<key id=\"SHAPE\" for=\"edge\" attr.name=\"SHAPE\" attr.type=\"string\"/>\n<key id=\"LABEL-COLOR\" for=\"edge\" attr.name=\"LABEL-COLOR\" attr.type=\"double\"/>\n<key id=\"END1\" for=\"edge\" attr.name=\"END1\" attr.type=\"string\"/>\n<key id=\"COLOR\" for=\"edge\" attr.name=\"COLOR\" attr.type=\"double\"/>\n<key id=\"NOTE\" for=\"edge\" attr.name=\"NOTE\" attr.type=\"double\"/>\n<key id=\"END2\" for=\"edge\" attr.name=\"END2\" attr.type=\"string\"/>\n<key id=\"LABEL\" for=\"edge\" attr.name=\"LABEL\" attr.type=\"string\"/>\n<key id=\"BREED\" for=\"edge\" attr.name=\"BREED\" attr.type=\"string\"/>\n<key id=\"WEIGHT\" for=\"edge\" attr.name=\"WEIGHT\" attr.type=\"double\"/>\n<key id=\"THICKNESS\" for=\"edge\" attr.name=\"THICKNESS\" attr.type=\"double\"/>\n<graph edgedefault=\"directed\">\n<node id=\"turtle 0\">\n<data key=\"ENERGY\">0</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"FLAG\">0</data>\n<data key=\"NAME\">t</data>\n<data key=\"HEADING\">87</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">55</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">turtles</data>\n<data key=\"WHO\">0</data>\n</node>\n<node id=\"turtle 1\">\n<data key=\"ENERGY\">1</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"FLAG\">0</data>\n<data key=\"NAME\">t</data>\n<data key=\"HEADING\">266</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">95</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">turtles</data>\n<data key=\"WHO\">1</data>\n</node>\n<node id=\"turtle 2\">\n<data key=\"ENERGY\">2</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"FLAG\">0</data>\n<data key=\"NAME\">t</data>\n<data key=\"HEADING\">268</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">5</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">turtles</data>\n<data key=\"WHO\">2</data>\n</node>\n<node id=\"turtle 3\">\n<data key=\"ENERGY\">3</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"FLAG\">0</data>\n<data key=\"NAME\">t</data>\n<data key=\"HEADING\">308</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">115</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">turtles</data>\n<data key=\"WHO\">3</data>\n</node>\n<node id=\"turtle 4\">\n<data key=\"ENERGY\">4</data>\n<data key=\"YCOR\">0</data>\n<data key=\"HIDDEN?\">false</data>\n<data key=\"XCOR\">0</data>\n<data key=\"SIZE\">1</data>\n<data key=\"FLAG\">0</data>\n<data key=\"NAME\">t</data>\n<data key=\"HEADING\">220</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"PEN-SIZE\">1</data>\n<data key=\"PEN-MODE\">up</data>\n<data key=\"COLOR\">135</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">turtles</data>\n<data key=\"WHO\">4</data>\n</node>\n<edge source=\"turtle 0\" target=\"turtle 1\">\n<data key=\"HIDDEN?\">false</data>\n<data key=\"TIE-MODE\">none</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"END1\">(turtle 0)</data>\n<data key=\"COLOR\">5</data>\n<data key=\"NOTE\">0</data>\n<data key=\"END2\">(turtle 1)</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">arrows</data>\n<data key=\"WEIGHT\">3</data>\n<data key=\"THICKNESS\">0</data>\n</edge>\n<edge source=\"turtle 0\" target=\"turtle 2\">\n<data key=\"HIDDEN?\">false</data>\n<data key=\"TIE-MODE\">none</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"END1\">(turtle 0)</data>\n<data key=\"COLOR\">5</data>\n<data key=\"NOTE\">0</data>\n<data key=\"END2\">(turtle 2)</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">arrows</data>\n<data key=\"WEIGHT\">3</data>\n<data key=\"THICKNESS\">0</data>\n</edge>\n<edge source=\"turtle 3\" target=\"turtle 4\">\n<data key=\"HIDDEN?\">false</data>\n<data key=\"TIE-MODE\">none</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"END1\">(turtle 3)</data>\n<data key=\"COLOR\">5</data>\n<data key=\"NOTE\">0</data>\n<data key=\"END2\">(turtle 4)</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">arrows</data>\n<data key=\"WEIGHT\">0</data>\n<data key=\"THICKNESS\">0</data>\n</edge>\n<edge source=\"turtle 4\" target=\"turtle 0\">\n<data key=\"HIDDEN?\">false</data>\n<data key=\"TIE-MODE\">none</data>\n<data key=\"SHAPE\">default</data>\n<data key=\"LABEL-COLOR\">9.9</data>\n<data key=\"END1\">(turtle 4)</data>\n<data key=\"COLOR\">5</data>\n<data key=\"NOTE\">back</data>\n<data key=\"END2\">(turtle 0)</data>\n<data key=\"LABEL\"></data>\n<data key=\"BREED\">arrows</data>\n<data key=\"WEIGHT\">0</data>\n<data key=\"THICKNESS\">0</data>\n</edge>\n</graph>\n</graphml>\n"
+    }
+  },
+  "save-labeled": {
+    "answer": [],
+    "files": {
+      "labeled.dl": "dl\nformat = edgelist1\nn = 5\nlabels embedded:\ndata:\nn_0 n_1 0.0\nn_0 n_2 1.0\nn_2 n_0 1.0\na_\\\"q\\\"_<&>_é 7 0.0\n7 a_\\\"q\\\"_<&>_é 0.0\n",
+      "labeled.gdf": "nodedef> name VARCHAR,label VARCHAR,width DOUBLE,height DOUBLE,x DOUBLE,y DOUBLE,color VARCHAR,WHO DOUBLE,HEADING DOUBLE,XCOR DOUBLE,YCOR DOUBLE,SHAPE VARCHAR,LABEL-COLOR DOUBLE,BREED VARCHAR,HIDDEN? BOOLEAN,SIZE DOUBLE,PEN-SIZE DOUBLE,PEN-MODE VARCHAR,ENERGY DOUBLE,NAME DOUBLE,FLAG DOUBLE,RANK DOUBLE\nnode-0,\"n 0\",0.0,0.0,0.0,0.0,'167,27,106',0.0,79.0,0.0,2.0,\"default\",9.9,\"nodes\",false,2.0,1.0,\"up\",0.0,0.0,0.0,0.0\nnode-1,\"n 1\",0.0,0.0,0.0,0.0,'141,141,141',1.0,53.0,1.0,2.0,\"default\",9.9,\"nodes\",false,2.0,1.0,\"up\",0.0,0.0,0.0,0.0\nnode-2,\"n 2\",0.0,0.0,0.0,0.0,'84,196,196',2.0,283.0,2.0,2.0,\"default\",9.9,\"nodes\",false,2.0,1.0,\"up\",0.0,0.0,0.0,0.0\nhub-3,\"a \\\"q\\\" <&> é\",0.0,0.0,0.0,0.0,'255,0,0',3.0,83.0,0.0,0.0,\"default\",9.9,\"hubs\",false,1.0,1.0,\"up\",0.0,0.0,0.0,\nturtle-4,\"7\",0.0,0.0,0.0,0.0,'0,0,0',4.0,300.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",0.0,0.0,0.0,\nedgedef> node1,node2,label VARCHAR,weight DOUBLE,directed BOOLEAN,color VARCHAR,END1 VARCHAR,END2 VARCHAR,LABEL-COLOR DOUBLE,HIDDEN? BOOLEAN,BREED VARCHAR,THICKNESS DOUBLE,SHAPE VARCHAR,TIE-MODE VARCHAR,NOTE DOUBLE,STRENGTH DOUBLE\nnode-0,node-1,\"x\",0.0,true,,\"(node 0)\",\"(node 1)\",9.9,false,\"arrows\",0.0,\"default\",\"none\",0.0,\nnode-0,node-2,\"\",1.0,false,'0,0,255',\"(node 0)\",\"(node 2)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",0.0,0.0\nhub-3,turtle-4,\"y z\",0.0,false,'141,141,141',\"(hub 3)\",\"(turtle 4)\",9.9,false,\"bonds\",0.0,\"default\",\"none\",0.0,0.0\n",
+      "labeled.gexf": "<?xml version='1.0' encoding='UTF-8'?>\n<gexf xmlns=\"http://gexf.net/1.3\" version=\"1.3\" xmlns:viz=\"http://gexf.net/1.3/viz\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://gexf.net/1.3 http://gexf.net/1.3/gexf.xsd\">\n  <meta lastmodifieddate=\"DATE\">\n    <creator>Gephi 0.9.3</creator>\n    <description></description>\n  </meta>\n  <graph mode=\"static\">\n    <attributes class=\"node\" mode=\"static\">\n      <attribute id=\"who\" title=\"WHO\" type=\"double\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"string\" />\n      <attribute id=\"heading\" title=\"HEADING\" type=\"double\" />\n      <attribute id=\"xcor\" title=\"XCOR\" type=\"double\" />\n      <attribute id=\"ycor\" title=\"YCOR\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"size\" title=\"SIZE\" type=\"double\" />\n      <attribute id=\"pen-size\" title=\"PEN-SIZE\" type=\"double\" />\n      <attribute id=\"pen-mode\" title=\"PEN-MODE\" type=\"string\" />\n      <attribute id=\"energy\" title=\"ENERGY\" type=\"double\" />\n      <attribute id=\"name\" title=\"NAME\" type=\"double\" />\n      <attribute id=\"flag\" title=\"FLAG\" type=\"double\" />\n      <attribute id=\"rank\" title=\"RANK\" type=\"double\" />\n    </attributes>\n    <attributes class=\"edge\" mode=\"static\">\n      <attribute id=\"end1\" title=\"END1\" type=\"string\" />\n      <attribute id=\"end2\" title=\"END2\" type=\"string\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"string\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"thickness\" title=\"THICKNESS\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"tie-mode\" title=\"TIE-MODE\" type=\"string\" />\n      <attribute id=\"note\" title=\"NOTE\" type=\"double\" />\n      <attribute id=\"strength\" title=\"STRENGTH\" type=\"double\" />\n    </attributes>\n    <nodes>\n      <node id=\"node-0\" label=\"n 0\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"0.0\" />\n          <attvalue for=\"color\" value=\"125\" />\n          <attvalue for=\"heading\" value=\"79.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"2.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"2.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"0.0\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n          <attvalue for=\"rank\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"167\" g=\"27\" b=\"106\" />\n      </node>\n      <node id=\"node-1\" label=\"n 1\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"1.0\" />\n          <attvalue for=\"color\" value=\"5\" />\n          <attvalue for=\"heading\" value=\"53.0\" />\n          <attvalue for=\"xcor\" value=\"1.0\" />\n          <attvalue for=\"ycor\" value=\"2.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"2.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"0.0\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n          <attvalue for=\"rank\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n      </node>\n      <node id=\"node-2\" label=\"n 2\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"2.0\" />\n          <attvalue for=\"color\" value=\"85\" />\n          <attvalue for=\"heading\" value=\"283.0\" />\n          <attvalue for=\"xcor\" value=\"2.0\" />\n          <attvalue for=\"ycor\" value=\"2.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"nodes\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"2.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"0.0\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n          <attvalue for=\"rank\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"84\" g=\"196\" b=\"196\" />\n      </node>\n      <node id=\"hub-3\" label=\"a \\&quot;q\\&quot; &lt;&amp;> é\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"3.0\" />\n          <attvalue for=\"color\" value=\"[255 0 0 128]\" />\n          <attvalue for=\"heading\" value=\"83.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"hubs\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"0.0\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"255\" g=\"0\" b=\"0\" a=\"0.5019608\" />\n      </node>\n      <node id=\"turtle-4\" label=\"7\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"4.0\" />\n          <attvalue for=\"color\" value=\"[0 0 0]\" />\n          <attvalue for=\"heading\" value=\"300.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"0.0\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n      </node>\n    </nodes>\n    <edges>\n      <edge id=\"0\" source=\"node-0\" target=\"node-1\" type=\"directed\" label=\"x\" kind=\"1\" weight=\"0.0\">\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 0)\" />\n          <attvalue for=\"end2\" value=\"(node 1)\" />\n          <attvalue for=\"color\" value=\"[0 255 0 0]\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"arrows\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0.0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"1\" source=\"node-0\" target=\"node-2\" type=\"undirected\" kind=\"1\">\n        <viz:color r=\"0\" g=\"0\" b=\"255\" a=\"0.39215687\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(node 0)\" />\n          <attvalue for=\"end2\" value=\"(node 2)\" />\n          <attvalue for=\"color\" value=\"[0 0 255 100]\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0.0\" />\n          <attvalue for=\"strength\" value=\"0.0\" />\n        </attvalues>\n      </edge>\n      <edge id=\"2\" source=\"hub-3\" target=\"turtle-4\" type=\"undirected\" label=\"y z\" kind=\"1\" weight=\"0.0\">\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n        <attvalues>\n          <attvalue for=\"end1\" value=\"(hub 3)\" />\n          <attvalue for=\"end2\" value=\"(turtle 4)\" />\n          <attvalue for=\"color\" value=\"5\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"breed\" value=\"bonds\" />\n          <attvalue for=\"thickness\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"tie-mode\" value=\"none\" />\n          <attvalue for=\"note\" value=\"0.0\" />\n          <attvalue for=\"strength\" value=\"0.0\" />\n        </attvalues>\n      </edge>\n    </edges>\n  </graph>\n</gexf>",
+      "labeled.gml": "graph\n[\n  Creator \"Gephi\"\n  directed 1\n  node\n  [\n    id node-0\n    label \"n 0\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#a71b6a\"\n    ]\n    WHO \"0.0\"\n    COLOR \"125\"\n    HEADING \"79.0\"\n    XCOR \"0.0\"\n    YCOR \"2.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"2.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"0.0\"\n    FLAG \"0.0\"\n    RANK \"0.0\"\n  ]\n  node\n  [\n    id node-1\n    label \"n 1\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#8d8d8d\"\n    ]\n    WHO \"1.0\"\n    COLOR \"5\"\n    HEADING \"53.0\"\n    XCOR \"1.0\"\n    YCOR \"2.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"2.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"0.0\"\n    FLAG \"0.0\"\n    RANK \"0.0\"\n  ]\n  node\n  [\n    id node-2\n    label \"n 2\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#54c4c4\"\n    ]\n    WHO \"2.0\"\n    COLOR \"85\"\n    HEADING \"283.0\"\n    XCOR \"2.0\"\n    YCOR \"2.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"nodes\"\n    HIDDEN? \"false\"\n    SIZE \"2.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"0.0\"\n    FLAG \"0.0\"\n    RANK \"0.0\"\n  ]\n  node\n  [\n    id hub-3\n    label \"a \\\"q\\\" <&> é\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#ff0000\"\n    ]\n    WHO \"3.0\"\n    COLOR \"[255 0 0 128]\"\n    HEADING \"83.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"hubs\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"0.0\"\n    FLAG \"0.0\"\n  ]\n  node\n  [\n    id turtle-4\n    label \"7\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#000000\"\n    ]\n    WHO \"4.0\"\n    COLOR \"[0 0 0]\"\n    HEADING \"300.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"0.0\"\n    FLAG \"0.0\"\n  ]\n  edge\n  [\n    id 0\n    source node-0\n    target node-1\n    label \"x\"\n    value 0.0\n    directed 1\n    END1 \"(node 0)\"\n    END2 \"(node 1)\"\n    COLOR \"[0 255 0 0]\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"arrows\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0.0\"\n  ]\n  edge\n  [\n    id 1\n    source node-0\n    target node-2\n    label \"\"\n    value 1.0\n    directed 0\n    fill \"#0000ff\"\n    END1 \"(node 0)\"\n    END2 \"(node 2)\"\n    COLOR \"[0 0 255 100]\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0.0\"\n    STRENGTH \"0.0\"\n  ]\n  edge\n  [\n    id 2\n    source hub-3\n    target turtle-4\n    label \"y z\"\n    value 0.0\n    directed 0\n    fill \"#8d8d8d\"\n    END1 \"(hub 3)\"\n    END2 \"(turtle 4)\"\n    COLOR \"5\"\n    LABEL-COLOR \"9.9\"\n    HIDDEN? \"false\"\n    BREED \"bonds\"\n    THICKNESS \"0.0\"\n    SHAPE \"default\"\n    TIE-MODE \"none\"\n    NOTE \"0.0\"\n    STRENGTH \"0.0\"\n  ]\n]\n",
+      "labeled.net": "*Vertices 5\n1 \"n 0\" 0.0 0.0 0.0\n2 \"n 1\" 0.0 0.0 0.0\n3 \"n 2\" 0.0 0.0 0.0\n4 \"a \\\"q\\\" <&> é\" 0.0 0.0 0.0\n5 \"7\" 0.0 0.0 0.0\n*Arcs\n1 2 0.0\n1 3 1.0\n4 5 0.0\n",
+      "labeled.vna": "*Node data\nID WHO COLOR HEADING XCOR YCOR SHAPE LABEL-COLOR BREED HIDDEN? SIZE PEN-SIZE PEN-MODE ENERGY NAME FLAG RANK\nnode-0 0.0 125 79.0 0.0 2.0 default 9.9 nodes false 2.0 1.0 up 0.0 0.0 0.0 0.0\nnode-1 1.0 5 53.0 1.0 2.0 default 9.9 nodes false 2.0 1.0 up 0.0 0.0 0.0 0.0\nnode-2 2.0 85 283.0 2.0 2.0 default 9.9 nodes false 2.0 1.0 up 0.0 0.0 0.0 0.0\nhub-3 3.0 \"[255 0 0 128]\" 83.0 0.0 0.0 default 9.9 hubs false 1.0 1.0 up 0.0 0.0 0.0 \"\"\nturtle-4 4.0 \"[0 0 0]\" 300.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 0.0 0.0 0.0 \"\"\n*Node properties\nID x y size color shortlabel\nnode-0 0.0 0.0 0.0 167 \"n 0\"\nnode-1 0.0 0.0 0.0 141 \"n 1\"\nnode-2 0.0 0.0 0.0 84 \"n 2\"\nhub-3 0.0 0.0 0.0 255 \"a \\ q\\  <&> é\"\nturtle-4 0.0 0.0 0.0 0 7\n*Tie data\nfrom to strength END1 END2 COLOR LABEL-COLOR HIDDEN? BREED THICKNESS SHAPE TIE-MODE NOTE STRENGTH\nnode-0 node-1 0.0 \"(node 0)\" \"(node 1)\" \"[0 255 0 0]\" 9.9 false arrows 0.0 default none 0.0 \"\"\nnode-0 node-2 1.0 \"(node 0)\" \"(node 2)\" \"[0 0 255 100]\" 9.9 false bonds 0.0 default none 0.0 0.0\nnode-2 node-0 1.0 \"(node 0)\" \"(node 2)\" \"[0 0 255 100]\" 9.9 false bonds 0.0 default none 0.0 0.0\nhub-3 turtle-4 0.0 \"(hub 3)\" \"(turtle 4)\" 5 9.9 false bonds 0.0 default none 0.0 0.0\nturtle-4 hub-3 0.0 \"(hub 3)\" \"(turtle 4)\" 5 9.9 false bonds 0.0 default none 0.0 0.0\n"
+    }
+  },
+  "save-matrix": {
+    "answer": [],
+    "files": {
+      "net.txt": "0.00 1.00 1.00 0.00 0.00 0.00\n1.00 0.00 0.00 0.00 0.00 1.00\n1.00 0.00 0.00 0.00 0.00 0.00\n0.00 0.00 0.00 0.00 1.00 0.00\n0.00 0.00 0.00 1.00 0.00 0.00\n0.00 1.00 0.00 0.00 0.00 0.00\n"
+    }
+  },
+  "save-matrix-directed": {
+    "answer": [],
+    "files": {
+      "directed.txt": "0.00 1.00 1.00 0.00 0.00\n0.00 0.00 0.00 0.00 0.00\n0.00 0.00 0.00 0.00 0.00\n0.00 0.00 0.00 0.00 1.00\n1.00 0.00 0.00 0.00 0.00\n"
+    }
+  },
+  "save-no-links": {
+    "answer": [],
+    "files": {
+      "nolinks.dl": "dl\nformat = edgelist1\nn = 3\nlabels embedded:\ndata:\n",
+      "nolinks.gdf": "nodedef> name VARCHAR,label VARCHAR,width DOUBLE,height DOUBLE,x DOUBLE,y DOUBLE,color VARCHAR,WHO DOUBLE,HEADING DOUBLE,XCOR DOUBLE,YCOR DOUBLE,SHAPE VARCHAR,LABEL-COLOR DOUBLE,BREED VARCHAR,HIDDEN? BOOLEAN,SIZE DOUBLE,PEN-SIZE DOUBLE,PEN-MODE VARCHAR,ENERGY DOUBLE,NAME DOUBLE,FLAG DOUBLE,RANK DOUBLE\nturtle-0,\"a\",0.0,0.0,0.0,0.0,'224,127,150',0.0,124.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",0.0,0.0,0.0,\nturtle-1,\"b\",0.0,0.0,0.0,0.0,'84,196,196',1.0,73.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",0.0,0.0,0.0,\nturtle-2,\"c\",0.0,0.0,0.0,0.0,'141,141,141',2.0,60.0,0.0,0.0,\"default\",9.9,\"turtles\",false,1.0,1.0,\"up\",0.0,0.0,0.0,\nedgedef> node1,node2,weight DOUBLE,directed BOOLEAN,END1 DOUBLE,END2 DOUBLE,LABEL-COLOR DOUBLE,HIDDEN? DOUBLE,BREED DOUBLE,THICKNESS DOUBLE,SHAPE DOUBLE,TIE-MODE DOUBLE,NOTE DOUBLE,STRENGTH DOUBLE\n",
+      "nolinks.gexf": "<?xml version='1.0' encoding='UTF-8'?>\n<gexf xmlns=\"http://gexf.net/1.3\" version=\"1.3\" xmlns:viz=\"http://gexf.net/1.3/viz\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://gexf.net/1.3 http://gexf.net/1.3/gexf.xsd\">\n  <meta lastmodifieddate=\"DATE\">\n    <creator>Gephi 0.9.3</creator>\n    <description></description>\n  </meta>\n  <graph defaultedgetype=\"directed\" mode=\"static\">\n    <attributes class=\"node\" mode=\"static\">\n      <attribute id=\"who\" title=\"WHO\" type=\"double\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"heading\" title=\"HEADING\" type=\"double\" />\n      <attribute id=\"xcor\" title=\"XCOR\" type=\"double\" />\n      <attribute id=\"ycor\" title=\"YCOR\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"string\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"string\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"boolean\" />\n      <attribute id=\"size\" title=\"SIZE\" type=\"double\" />\n      <attribute id=\"pen-size\" title=\"PEN-SIZE\" type=\"double\" />\n      <attribute id=\"pen-mode\" title=\"PEN-MODE\" type=\"string\" />\n      <attribute id=\"energy\" title=\"ENERGY\" type=\"double\" />\n      <attribute id=\"name\" title=\"NAME\" type=\"double\" />\n      <attribute id=\"flag\" title=\"FLAG\" type=\"double\" />\n      <attribute id=\"rank\" title=\"RANK\" type=\"double\" />\n    </attributes>\n    <attributes class=\"edge\" mode=\"static\">\n      <attribute id=\"end1\" title=\"END1\" type=\"double\" />\n      <attribute id=\"end2\" title=\"END2\" type=\"double\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"double\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"double\" />\n      <attribute id=\"thickness\" title=\"THICKNESS\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"double\" />\n      <attribute id=\"tie-mode\" title=\"TIE-MODE\" type=\"double\" />\n      <attribute id=\"note\" title=\"NOTE\" type=\"double\" />\n      <attribute id=\"strength\" title=\"STRENGTH\" type=\"double\" />\n    </attributes>\n    <nodes>\n      <node id=\"turtle-0\" label=\"a\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"0.0\" />\n          <attvalue for=\"color\" value=\"135.0\" />\n          <attvalue for=\"heading\" value=\"124.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"0.0\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"224\" g=\"127\" b=\"150\" />\n      </node>\n      <node id=\"turtle-1\" label=\"b\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"1.0\" />\n          <attvalue for=\"color\" value=\"85.0\" />\n          <attvalue for=\"heading\" value=\"73.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"0.0\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"84\" g=\"196\" b=\"196\" />\n      </node>\n      <node id=\"turtle-2\" label=\"c\">\n        <attvalues>\n          <attvalue for=\"who\" value=\"2.0\" />\n          <attvalue for=\"color\" value=\"5.0\" />\n          <attvalue for=\"heading\" value=\"60.0\" />\n          <attvalue for=\"xcor\" value=\"0.0\" />\n          <attvalue for=\"ycor\" value=\"0.0\" />\n          <attvalue for=\"shape\" value=\"default\" />\n          <attvalue for=\"label-color\" value=\"9.9\" />\n          <attvalue for=\"breed\" value=\"turtles\" />\n          <attvalue for=\"hidden?\" value=\"false\" />\n          <attvalue for=\"size\" value=\"1.0\" />\n          <attvalue for=\"pen-size\" value=\"1.0\" />\n          <attvalue for=\"pen-mode\" value=\"up\" />\n          <attvalue for=\"energy\" value=\"0.0\" />\n          <attvalue for=\"name\" value=\"0.0\" />\n          <attvalue for=\"flag\" value=\"0.0\" />\n        </attvalues>\n        <viz:color r=\"141\" g=\"141\" b=\"141\" />\n      </node>\n    </nodes>\n    <edges />\n  </graph>\n</gexf>",
+      "nolinks.gml": "graph\n[\n  Creator \"Gephi\"\n  directed 1\n  node\n  [\n    id turtle-0\n    label \"a\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#e07f96\"\n    ]\n    WHO \"0.0\"\n    COLOR \"135.0\"\n    HEADING \"124.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"0.0\"\n    FLAG \"0.0\"\n  ]\n  node\n  [\n    id turtle-1\n    label \"b\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#54c4c4\"\n    ]\n    WHO \"1.0\"\n    COLOR \"85.0\"\n    HEADING \"73.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"0.0\"\n    FLAG \"0.0\"\n  ]\n  node\n  [\n    id turtle-2\n    label \"c\"\n    graphics\n    [\n      x 0.0\n      y 0.0\n      z 0.0\n      w 0.0\n      h 0.0\n      d 0.0\n      fill \"#8d8d8d\"\n    ]\n    WHO \"2.0\"\n    COLOR \"5.0\"\n    HEADING \"60.0\"\n    XCOR \"0.0\"\n    YCOR \"0.0\"\n    SHAPE \"default\"\n    LABEL-COLOR \"9.9\"\n    BREED \"turtles\"\n    HIDDEN? \"false\"\n    SIZE \"1.0\"\n    PEN-SIZE \"1.0\"\n    PEN-MODE \"up\"\n    ENERGY \"0.0\"\n    NAME \"0.0\"\n    FLAG \"0.0\"\n  ]\n]\n",
+      "nolinks.net": "*Vertices 3\n1 \"a\" 0.0 0.0 0.0\n2 \"b\" 0.0 0.0 0.0\n3 \"c\" 0.0 0.0 0.0\n*Arcs\n",
+      "nolinks.vna": "*Node data\nID WHO COLOR HEADING XCOR YCOR SHAPE LABEL-COLOR BREED HIDDEN? SIZE PEN-SIZE PEN-MODE ENERGY NAME FLAG RANK\nturtle-0 0.0 135.0 124.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 0.0 0.0 0.0 \"\"\nturtle-1 1.0 85.0 73.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 0.0 0.0 0.0 \"\"\nturtle-2 2.0 5.0 60.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 0.0 0.0 0.0 \"\"\n*Node properties\nID x y size color shortlabel\nturtle-0 0.0 0.0 0.0 224 a\nturtle-1 0.0 0.0 0.0 84 b\nturtle-2 0.0 0.0 0.0 141 c\n*Tie data\nfrom to strength END1 END2 COLOR LABEL-COLOR HIDDEN? BREED THICKNESS SHAPE TIE-MODE NOTE STRENGTH\n"
+    }
+  },
+  "save-nothing": {
+    "answer": [],
+    "files": {
+      "nothing.dl": "dl\nformat = edgelist1\nn = 0\nlabels embedded:\ndata:\n",
+      "nothing.gdf": "nodedef> name VARCHAR,label VARCHAR,width DOUBLE,height DOUBLE,x DOUBLE,y DOUBLE,color VARCHAR,WHO DOUBLE,HEADING DOUBLE,XCOR DOUBLE,YCOR DOUBLE,SHAPE DOUBLE,LABEL-COLOR DOUBLE,BREED DOUBLE,HIDDEN? DOUBLE,SIZE DOUBLE,PEN-SIZE DOUBLE,PEN-MODE DOUBLE,ENERGY DOUBLE,NAME DOUBLE,FLAG DOUBLE,RANK DOUBLE\nedgedef> node1,node2,weight DOUBLE,directed BOOLEAN,END1 DOUBLE,END2 DOUBLE,LABEL-COLOR DOUBLE,HIDDEN? DOUBLE,BREED DOUBLE,THICKNESS DOUBLE,SHAPE DOUBLE,TIE-MODE DOUBLE,NOTE DOUBLE,STRENGTH DOUBLE\n",
+      "nothing.gexf": "<?xml version='1.0' encoding='UTF-8'?>\n<gexf xmlns=\"http://gexf.net/1.3\" version=\"1.3\" xmlns:viz=\"http://gexf.net/1.3/viz\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://gexf.net/1.3 http://gexf.net/1.3/gexf.xsd\">\n  <meta lastmodifieddate=\"DATE\">\n    <creator>Gephi 0.9.3</creator>\n    <description></description>\n  </meta>\n  <graph defaultedgetype=\"directed\" mode=\"static\">\n    <attributes class=\"node\" mode=\"static\">\n      <attribute id=\"who\" title=\"WHO\" type=\"double\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"heading\" title=\"HEADING\" type=\"double\" />\n      <attribute id=\"xcor\" title=\"XCOR\" type=\"double\" />\n      <attribute id=\"ycor\" title=\"YCOR\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"double\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"double\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"double\" />\n      <attribute id=\"size\" title=\"SIZE\" type=\"double\" />\n      <attribute id=\"pen-size\" title=\"PEN-SIZE\" type=\"double\" />\n      <attribute id=\"pen-mode\" title=\"PEN-MODE\" type=\"double\" />\n      <attribute id=\"energy\" title=\"ENERGY\" type=\"double\" />\n      <attribute id=\"name\" title=\"NAME\" type=\"double\" />\n      <attribute id=\"flag\" title=\"FLAG\" type=\"double\" />\n      <attribute id=\"rank\" title=\"RANK\" type=\"double\" />\n    </attributes>\n    <attributes class=\"edge\" mode=\"static\">\n      <attribute id=\"end1\" title=\"END1\" type=\"double\" />\n      <attribute id=\"end2\" title=\"END2\" type=\"double\" />\n      <attribute id=\"color\" title=\"COLOR\" type=\"double\" />\n      <attribute id=\"label-color\" title=\"LABEL-COLOR\" type=\"double\" />\n      <attribute id=\"hidden?\" title=\"HIDDEN?\" type=\"double\" />\n      <attribute id=\"breed\" title=\"BREED\" type=\"double\" />\n      <attribute id=\"thickness\" title=\"THICKNESS\" type=\"double\" />\n      <attribute id=\"shape\" title=\"SHAPE\" type=\"double\" />\n      <attribute id=\"tie-mode\" title=\"TIE-MODE\" type=\"double\" />\n      <attribute id=\"note\" title=\"NOTE\" type=\"double\" />\n      <attribute id=\"strength\" title=\"STRENGTH\" type=\"double\" />\n    </attributes>\n    <nodes />\n    <edges />\n  </graph>\n</gexf>",
+      "nothing.gml": "graph\n[\n  Creator \"Gephi\"\n  directed 1\n]\n",
+      "nothing.net": "*Vertices 0\n*Arcs\n",
+      "nothing.vna": "*Node data\nID WHO COLOR HEADING XCOR YCOR SHAPE LABEL-COLOR BREED HIDDEN? SIZE PEN-SIZE PEN-MODE ENERGY NAME FLAG RANK\n*Node properties\nID x y size color shortlabel\n*Tie data\nfrom to strength END1 END2 COLOR LABEL-COLOR HIDDEN? BREED THICKNESS SHAPE TIE-MODE NOTE STRENGTH\n"
+    }
+  },
+  "save-tsv": {
+    "answer": [],
+    "files": {
+      "byname.tsv": "Source,Target,Type,Kind,Id,Label,timeset,Weight,END1,END2,COLOR,LABEL-COLOR,HIDDEN?,BREED,THICKNESS,SHAPE,TIE-MODE,NOTE,STRENGTH\r\nnode-0,node-1,Undirected,1,0,,,2,(node 0),(node 1),5,9.9,false,bonds,0,default,none,x,5\r\nnode-0,node-2,Undirected,1,1,,,2,(node 0),(node 2),5,9.9,false,bonds,0,default,none,x,5\r\nnode-1,hub-5,Undirected,1,2,,,0,(node 1),(hub 5),5,9.9,false,bonds,0,default,none,0,0\r\nnode-3,hub-4,Undirected,1,3,,,1.5,(node 3),(hub 4),105,9.9,false,bonds,0,default,none,0,0\r\n"
+    }
+  },
+  "save-unknown": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Unable to find exporter for OUT\\byname.xyz (code 1002)"
+    },
+    "files": {}
+  },
+  "save-upper-case": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Unable to find exporter for OUT\\byname.GML (code 1002)"
+    },
+    "files": {}
+  },
+  "save-vna": {
+    "answer": [],
+    "files": {
+      "net.vna": "*Node data\nID WHO COLOR HEADING XCOR YCOR SHAPE LABEL-COLOR BREED HIDDEN? SIZE PEN-SIZE PEN-MODE ENERGY NAME FLAG RANK\nnode-0 0.0 95.0 254.0 0.0 0.0 default 9.9 nodes false 1.0 1.0 up 0 n0 true 10.0\nnode-1 1.0 135.0 218.0 0.0 0.0 default 9.9 nodes false 1.0 1.0 up 1.5 n1 false 11.0\nnode-2 2.0 95.0 124.0 0.0 0.0 default 9.9 nodes false 1.0 1.0 up 3 n2 true 12.0\nnode-3 3.0 15.0 179.0 0.0 0.0 default 9.9 nodes false 1.0 1.0 up 4.5 n3 false 13.0\nhub-4 4.0 15.0 205.0 0.0 0.0 default 9.9 hubs false 1.0 1.0 up lots \"hub \\ quoted\\  <&>\" true \"\"\nhub-5 5.0 15.0 53.0 0.0 0.0 default 9.9 hubs false 1.0 1.0 up lots \"hub \\ quoted\\  <&>\" true \"\"\n*Node properties\nID x y size color shortlabel\nnode-0 0.0 0.0 0.0 45 \nnode-1 0.0 0.0 0.0 224 \nnode-2 0.0 0.0 0.0 45 \nnode-3 0.0 0.0 0.0 215 \nhub-4 0.0 0.0 0.0 215 \"a hub\"\nhub-5 0.0 0.0 0.0 215 \"a hub\"\n*Tie data\nfrom to strength END1 END2 COLOR LABEL-COLOR HIDDEN? BREED THICKNESS SHAPE TIE-MODE NOTE STRENGTH\nnode-0 node-1 2.0 \"(node 0)\" \"(node 1)\" 5.0 9.9 false bonds 0.0 default none x 5.0\nnode-1 node-0 2.0 \"(node 0)\" \"(node 1)\" 5.0 9.9 false bonds 0.0 default none x 5.0\nnode-0 node-2 2.0 \"(node 0)\" \"(node 2)\" 5.0 9.9 false bonds 0.0 default none x 5.0\nnode-2 node-0 2.0 \"(node 0)\" \"(node 2)\" 5.0 9.9 false bonds 0.0 default none x 5.0\nnode-1 hub-5 0.0 \"(node 1)\" \"(hub 5)\" 5.0 9.9 false bonds 0.0 default none 0 0.0\nhub-5 node-1 0.0 \"(node 1)\" \"(hub 5)\" 5.0 9.9 false bonds 0.0 default none 0 0.0\nnode-3 hub-4 1.5 \"(node 3)\" \"(hub 4)\" 105.0 9.9 false bonds 0.0 default none 0 0.0\nhub-4 node-3 1.5 \"(node 3)\" \"(hub 4)\" 105.0 9.9 false bonds 0.0 default none 0 0.0\n"
+    }
+  },
+  "save-vna-directed": {
+    "answer": [],
+    "files": {
+      "directed.vna": "*Node data\nID WHO COLOR HEADING XCOR YCOR SHAPE LABEL-COLOR BREED HIDDEN? SIZE PEN-SIZE PEN-MODE ENERGY NAME FLAG RANK\nturtle-0 0.0 55.0 87.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 0.0 t 0.0 \"\"\nturtle-1 1.0 95.0 266.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 1.0 t 0.0 \"\"\nturtle-2 2.0 5.0 268.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 2.0 t 0.0 \"\"\nturtle-3 3.0 115.0 308.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 3.0 t 0.0 \"\"\nturtle-4 4.0 135.0 220.0 0.0 0.0 default 9.9 turtles false 1.0 1.0 up 4.0 t 0.0 \"\"\n*Node properties\nID x y size color shortlabel\nturtle-0 0.0 0.0 0.0 89 \nturtle-1 0.0 0.0 0.0 45 \nturtle-2 0.0 0.0 0.0 141 \nturtle-3 0.0 0.0 0.0 124 \nturtle-4 0.0 0.0 0.0 224 \n*Tie data\nfrom to strength END1 END2 COLOR LABEL-COLOR HIDDEN? BREED THICKNESS SHAPE TIE-MODE NOTE STRENGTH\nturtle-0 turtle-1 3.0 \"(turtle 0)\" \"(turtle 1)\" 5.0 9.9 false arrows 0.0 default none 0 \"\"\nturtle-0 turtle-2 3.0 \"(turtle 0)\" \"(turtle 2)\" 5.0 9.9 false arrows 0.0 default none 0 \"\"\nturtle-3 turtle-4 0.0 \"(turtle 3)\" \"(turtle 4)\" 5.0 9.9 false arrows 0.0 default none 0 \"\"\nturtle-4 turtle-0 0.0 \"(turtle 4)\" \"(turtle 0)\" 5.0 9.9 false arrows 0.0 default none back \"\"\n"
+    }
+  },
+  "save-weight-not-a-number": {
+    "answer": {
+      "error": "bridge returned an error: Extension exception: Could not coerce \"heavy\" to class java.lang.Double (code 1002)"
+    },
+    "files": {
+      "heavy.gml": null
+    }
+  }
+}

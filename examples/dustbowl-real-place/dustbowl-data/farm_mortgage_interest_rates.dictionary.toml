@@ -1,0 +1,31 @@
+description = "Farm mortgage interest rates by year, percent, for a homestead's debt and for Federal Land Bank loans. 1920-1932: the United States average charged by all lenders, from three documented points (6.0% in 1910 and a peak of 6.4% in 1923, Kansas State College; 6.1% in 1928, Wickens), interpolated between them and held at 6.1% from 1928 to 1933, when the lenders' own averages begin at 6.1%; no yearly series for these years was found. 1933-1942: average rates on outstanding loans by lender group, United States (Federal Reserve FEDS 2013-33, figure 4): rate is the mean of the private lenders (life insurance companies, commercial banks, individuals), weighted equally because their shares of Kansas's debt weren't found; land_bank_rate is the Federal Land Banks' and Land Bank Commissioner's. 2013-2022: Kansas's average fixed rate on new farm real estate loans, the mean of the year's four quarters (Federal Reserve Bank of Kansas City, Agricultural Credit Survey). Cross-check: Kansas's full owners' first mortgages averaged about 6.1% in 1920 and 5.1% in 1940 (1940 Census of Agriculture, Farm Mortgages and Farm Taxes, table 27, computed from its rate bands at their middles), close to the national figures. The 1920s and 1930s rates are on debt outstanding; the 2013-22 rates are on new loans. All rates are nominal."
+source = "Federal Reserve Board, Finance and Economics Discussion Series 2013-33, A Primer on Farm Mortgage Debt Relief Programs during the 1930s, figure 4 data; Federal Reserve Bank of Kansas City, Agricultural Credit Survey, fixed interest rates (real estate loans) workbook Q226; Kansas State College Agricultural Experiment Station Circular 246 (1948); Wickens (1932), p. 63, as cited in FEDS 2013-33; U.S. Bureau of the Census, Census of Agriculture 1940, Farm Mortgages and Farm Taxes, table 27."
+url = "https://www.federalreserve.gov/pubs/feds/2013/201333/table_data.html https://www.kansascityfed.org/documents/7621/Q226-fixedinterestrates.xlsx https://extension.k-state.edu/historicpublications/pubs/SC246.pdf https://www.nass.usda.gov/AgCensus/archive/files/1940-Farm_Mortgages_and_Farm_Taxes-TABLES_FOR_THE_GEOGRAPHIC_DIVISIONS_AND_STATES-1288-Table-27.pdf"
+retrieved = "2026-10-29"
+format = "csv"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Calendar year."
+
+[[column]]
+name = "rate"
+type = "number"
+unit = "percent"
+description = "Average interest rate on a farm's mortgage debt in the year (see the description for each period's basis)."
+
+[[column]]
+name = "land_bank_rate"
+type = "number"
+unit = "percent"
+description = "Average rate on the Federal Land Banks' and Land Bank Commissioner's outstanding loans, 1933-1942; empty in other years."
+
+[[column]]
+name = "basis"
+type = "string"
+description = "Where the year's rate comes from: a documented figure, a mean of lenders' figures, or an interpolation."
+
+[sensitivity]
+class = "public"
+indigenous = false

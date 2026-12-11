@@ -1,0 +1,45 @@
+# A worked example on SYNTHETIC data: invented points on an invented local grid (metres from
+# an arbitrary origin) and invented surveyors. Nothing here describes a real place or person.
+description = "Invented survey points on an invented local grid"
+source = "made up for the logos-protect example"
+license = "CC0-1.0"
+
+[sensitivity]
+class = "site-location"
+indigenous = false
+cluster = "transformed-only"
+
+[[column]]
+name = "site_id"
+description = "the point's label"
+transform = "pseudonymize"
+
+[[column]]
+name = "x"
+unit = "m"
+description = "east of the grid origin"
+transform = "coarsen"
+grid_km = 10
+
+[[column]]
+name = "y"
+unit = "m"
+description = "north of the grid origin"
+transform = "coarsen"
+grid_km = 10
+
+[[column]]
+name = "finder"
+sensitivity = "personal"
+transform = "drop"
+
+[[column]]
+name = "kind"
+sensitivity = "public"
+description = "what was recorded at the point"
+
+[[column]]
+name = "sherds"
+type = "integer"
+sensitivity = "public"
+description = "pieces counted"

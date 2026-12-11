@@ -1,0 +1,32 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: social-value-utility
+# file: eq-economics.nls
+# reporter: social-value-utility
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+10 | 10 | 0.98 | 0.79 => 0x4024000000000000
+14 | 10 | 0.98 | 0.79 => 0x402428f5c28f5c29
+6 | 10 | 0.98 | 0.79 => 0x402251eb851eb852
+14 | 10 | 0.97 | 0.54 => 0x40243d70a3d70a3e
+6 | 10 | 0.97 | 0.54 => 0x402051eb851eb852
+12.75 | 9.125 | 0.72 | 0.31 => 0x402447ae147ae148
+3.3 | 9.9 | 1.5 | 2.5 => 0x4033cccccccccccd
+0 | 0 | 0.98 | 0.79 => 0x0000000000000000
+0 | 10 | 0.98 | 0.79 => 0x401f99999999999a
+10 | 0 | 0.98 | 0.79 => 0x3fc9999999999980
+10 | 5 | 0 | 0.79 => 0x4024000000000000
+5 | 10 | 0.98 | 0 => 0x4014000000000000
+10 | 5 | -0.5 | 0.79 => 0x4029000000000000
+5 | 10 | 0.98 | -0.5 => 0x4004000000000000
+-4 | 6 | 0.98 | 0.79 => 0x400f333333333334
+-4 | -9 | 0.98 | 0.79 => 0xc021cccccccccccd
+-9 | -4 | 0.98 | 0.79 => 0xc014333333333333
+1e300 | 1 | 0.98 | 0.79 => 0x7dde94c85c298c40
+1 | 1e300 | 0.98 | 0.79 => 0x7e32dfd3a8e1a498
+1e300 | -1e300 | 1 | 1 => 0xfe37e43c8800759c
+1e300 | 1e-300 | 1e300 | 1e300 => error: math operation produced a number too large for NetLogo
+1e308 | -1e308 | 2 | 2 => error: math operation produced a number too large for NetLogo
+4.9e-324 | 0 | 0.98 | 0.79 => 0x0000000000000000
+0 | 4.9e-324 | 0.98 | 0.79 => 0x0000000000000001
+2.2250738585072014e-308 | 1e-320 | 0.5 | 0.5 => 0x00080000000003f4
+5 | 2 | 4.9e-324 | 4.9e-324 => 0x4014000000000000

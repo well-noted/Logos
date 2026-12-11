@@ -7,5 +7,16 @@
 *.ps1 text eol=crlf
 
 # Corpus files are test fixtures. Git must never change their bytes,
-# because the round-trip tests compare them byte for byte (phase-0-spec B1).
+# because the round-trip tests compare them byte for byte.
 /corpus/** -text
+
+# The place-import test fixture is a binary GeoTIFF.
+crates/logos-geo/tests/fixtures/*.tif binary
+
+# The equation library's catalog has one entry per line: sessions adding equations in parallel
+# merge without conflicts. The library files (equations/nls) merge normally: a union merge
+# dropped their shared end lines once.
+equations/catalog.jsonl merge=union
+
+# A source tarball made by `git archive` names its commit here (crates/logos-cli/build_commit.rs).
+crates/logos-cli/build-sha.txt export-subst

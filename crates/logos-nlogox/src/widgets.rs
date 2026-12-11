@@ -1,16 +1,17 @@
-//! A typed view of the `<widgets>` section (Phase 2, Part M), read from the element tree.
+//! A typed view of the `<widgets>` section, read from the element tree.
 //!
 //! Reading is tolerant: a missing or unreadable attribute takes the value NetLogo 7.0.4 would
 //! show for a new widget and is listed in [`Widget::problems`], and an element Logos doesn't
 //! know becomes [`WidgetData::Unknown`], so every widget in a file is listed and none is lost.
 //! Writes go through [`Nlogox::set_attribute`] and [`Nlogox::set_text`], which replace only the
-//! bytes they change (D-19).
+//! bytes they change.
 
 use crate::{EditError, Element, Nlogox};
 
 /// One widget, with its index in the `<widgets>` section.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 pub struct Widget {
     pub index: usize,
@@ -21,10 +22,17 @@ pub struct Widget {
     pub width: i32,
     pub height: i32,
     /// `sizeVersion="0"`: a widget converted from a model saved before NetLogo 6.4 that keeps
-    /// its old size (D-18).
+    /// its old size.
     pub old_size: bool,
     /// The label NetLogo shows, when the file sets one.
     pub display: Option<String>,
+    /// The label of a slider or chooser that only Logos shows (a `; @widget-label` line in the
+    /// code); NetLogo shows the variable's name.
+    pub label: Option<String>,
+    /// The color of a slider, switch, chooser or input box (a `; @widget-color` line in the
+    /// code), as [`crate::colors::normalize`] writes it: a NetLogo color name, a NetLogo color
+    /// number, or `#rrggbb`.
+    pub color: Option<String>,
     pub data: WidgetData,
     /// Attributes that were missing or unreadable, with the value used instead.
     pub problems: Vec<String>,
@@ -32,6 +40,7 @@ pub struct Widget {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum AgentKind {
     Observer,
     Turtle,
@@ -41,6 +50,7 @@ pub enum AgentKind {
 
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 pub struct Pen {
     pub display: String,
@@ -56,6 +66,7 @@ pub struct Pen {
 
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 pub struct Choice {
     /// `string`, `double`, `boolean` or `list`.
@@ -68,6 +79,7 @@ pub struct Choice {
 
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(
     feature = "serde",
     serde(
@@ -288,7 +300,13 @@ pub fn netlogo_string(s: &str) -> String {
     out
 }
 
-fn read_widget(file: &Nlogox, index: usize, e: &Element) -> Widget {
+fn read_widget(
+    file: &Nlogox,
+    index: usize,
+    e: &Element,
+    labels: &[(String, String)],
+    colors: &[(String, String)],
+) -> Widget {
     let mut r = Reader {
         file,
         element: e,
@@ -450,6 +468,25 @@ fn read_widget(file: &Nlogox, index: usize, e: &Element) -> Widget {
         },
         _ => WidgetData::Unknown,
     };
+    if crate::labels::NAMED_BY_LABEL.contains(&e.name.as_str())
+        && let (Some(label), Some(variable)) = (&display, data.variable())
+        && !crate::labels::same_name(label, variable)
+    {
+        r.problems.push(format!(
+            "label \"{label}\" differs from variable \"{variable}\"; NetLogo 7.0.4 names the {} by its label",
+            e.name
+        ));
+    }
+    let logos_label = data
+        .variable()
+        .filter(|_| crate::labels::NAMED_BY_LABEL.contains(&e.name.as_str()))
+        .and_then(|v| labels.iter().find(|(o, _)| crate::labels::same_name(o, v)))
+        .map(|(_, l)| l.clone());
+    let logos_color = data
+        .variable()
+        .filter(|_| crate::colors::COLORED.contains(&e.name.as_str()))
+        .and_then(|v| colors.iter().find(|(o, _)| crate::labels::same_name(o, v)))
+        .map(|(_, c)| c.clone());
     Widget {
         index,
         element: e.name.clone(),
@@ -459,6 +496,8 @@ fn read_widget(file: &Nlogox, index: usize, e: &Element) -> Widget {
         height,
         old_size,
         display,
+        label: logos_label,
+        color: logos_color,
         data,
         problems: r.problems,
     }
@@ -487,27 +526,59 @@ pub enum WidgetEditError {
     NoSuchChoice { index: usize, choice: usize },
     #[error("widget {index} has no part {part}")]
     NoSuchPart { index: usize, part: String },
+    #[error(
+        "NetLogo 7.0.4 names a {element} by its label, so widget {index}'s `display` in the file must be \"{variable}\" (it was given \"{label}\"); add the widget with its variable as `display`, then set its Logos label"
+    )]
+    LabelIsVariable {
+        index: usize,
+        element: String,
+        variable: String,
+        label: String,
+    },
+    #[error(transparent)]
+    BadColor(#[from] crate::colors::BadColor),
+    #[error("pen {name}: {why}")]
+    BadPenValue { name: String, why: String },
     #[error("the world must contain the origin and patches must have a positive size")]
     InvalidWorld,
     #[error(transparent)]
     Edit(#[from] EditError),
+    #[error(transparent)]
+    Decode(#[from] crate::text::DecodeError),
 }
 
 impl Nlogox {
     /// Every widget in the `<widgets>` section, in file order.
     pub fn typed_widgets(&self) -> Vec<Widget> {
+        let labels = self.widget_labels();
+        let colors = self.widget_colors();
         self.widgets()
             .into_iter()
             .enumerate()
-            .map(|(i, e)| read_widget(self, i, e))
+            .map(|(i, e)| read_widget(self, i, e, &labels, &colors))
             .collect()
+    }
+
+    /// The widgets of the HubNet client's interface (the `<hubNetClient>` section), in file
+    /// order; none when the model has no client interface.
+    pub fn hubnet_client_widgets(&self) -> Vec<Widget> {
+        self.section("hubNetClient")
+            .map(|s| {
+                s.elements()
+                    .enumerate()
+                    .map(|(i, e)| read_widget(self, i, e, &[], &[]))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// One widget.
     pub fn typed_widget(&self, index: usize) -> Option<Widget> {
+        let labels = self.widget_labels();
+        let colors = self.widget_colors();
         self.widgets()
             .get(index)
-            .map(|e| read_widget(self, index, e))
+            .map(|e| read_widget(self, index, e, &labels, &colors))
     }
 
     fn widget_element_path(&self, index: usize) -> Result<Vec<usize>, WidgetEditError> {
@@ -628,23 +699,44 @@ pub fn new_widget_xml(kind: &str, x: i32, y: i32, name: &str) -> Option<String> 
 }
 
 impl Nlogox {
-    /// Adds a widget at the end of the `<widgets>` section and returns its index.
+    /// Adds a widget at the end of the `<widgets>` section and returns its index. A slider or
+    /// chooser whose label differs from its variable is refused (see [`crate::labels`]).
     pub fn add_widget(&mut self, xml: &str) -> Result<usize, WidgetEditError> {
         let path = self
             .section_path("widgets")
             .ok_or(EditError::NoSection("widgets".into()))?;
-        self.insert_element(&path, None, xml)?;
-        Ok(self.widgets().len() - 1)
+        let mut trial = self.clone();
+        trial.insert_element(&path, None, xml)?;
+        let index = trial.widgets().len() - 1;
+        if let Some(m) = trial.label_mismatch_at(index) {
+            return Err(WidgetEditError::LabelIsVariable {
+                index,
+                element: m.element,
+                variable: m.variable,
+                label: m.label,
+            });
+        }
+        *self = trial;
+        Ok(index)
     }
 
     /// Removes a widget.
     pub fn delete_widget(&mut self, index: usize) -> Result<(), WidgetEditError> {
         let path = self.widget_element_path(index)?;
+        // A slider's or chooser's Logos label goes with it.
+        self.move_label(index, None)?;
+        // And any widget's color line.
+        self.move_color(index, None)?;
         self.remove_element(&path)?;
         Ok(())
     }
 
     /// Sets one attribute of a widget, as written in the file (`display`, `min`, `forever`).
+    ///
+    /// For a slider or chooser the file's `display` is its variable ([`crate::labels`]): setting
+    /// `variable` sets `display` with it (unless it already differed, which is left for the user's
+    /// repair) and moves the widget's Logos label to the new name, and setting `display` sets the
+    /// Logos-only label (a comment line in the code) and leaves the file's `display` as it is.
     pub fn set_widget_attribute(
         &mut self,
         index: usize,
@@ -652,6 +744,46 @@ impl Nlogox {
         value: &str,
     ) -> Result<(), WidgetEditError> {
         let path = self.widget_element_path(index)?;
+        // A widget's color is a line in the code, not an attribute (crate::colors).
+        if name == crate::colors::LOGOS_COLOR_ATTRIBUTE {
+            return self.set_widget_color(index, Some(value));
+        }
+        if name == "variable" {
+            self.move_color(index, Some(value))?;
+        }
+        let named = self.widgets().get(index).and_then(|e| {
+            crate::labels::NAMED_BY_LABEL
+                .contains(&e.name.as_str())
+                .then(|| {
+                    (
+                        self.attribute_value(e, "variable"),
+                        self.attribute_value(e, "display"),
+                    )
+                })
+        });
+        if let Some((Some(variable), display)) = named {
+            match name {
+                "display" => {
+                    self.set_widget_label(index, Some(value))?;
+                    return Ok(());
+                }
+                "variable" => {
+                    self.move_label(index, Some(value))?;
+                    self.set_attribute(&path, "variable", value)?;
+                    // The file's display follows the variable, unless it already differed: that
+                    // is the user's to repair (the old text kept as the Logos label), not
+                    // rewritten here.
+                    if display
+                        .as_deref()
+                        .is_none_or(|d| crate::labels::same_name(d, &variable))
+                    {
+                        self.set_attribute(&path, "display", value)?;
+                    }
+                    return Ok(());
+                }
+                _ => {}
+            }
+        }
         self.set_attribute(&path, name, value)?;
         Ok(())
     }
@@ -693,6 +825,131 @@ impl Nlogox {
             path.push(i);
         }
         self.set_text(&path, text)?;
+        Ok(())
+    }
+
+    /// The path of the `n`-th `<pen>` of the plot widget at `index`.
+    fn pen_element_path(&self, index: usize, pen: usize) -> Result<Vec<usize>, WidgetEditError> {
+        let mut path = self.widget_element_path(index)?;
+        let e = self
+            .root
+            .at(&path)
+            .ok_or(WidgetEditError::NoSuchWidget(index))?;
+        if e.name != "plot" {
+            return Err(WidgetEditError::WrongKind {
+                index,
+                element: e.name.clone(),
+                what: "pen",
+            });
+        }
+        let i = e
+            .elements()
+            .enumerate()
+            .filter(|(_, c)| c.name == "pen")
+            .nth(pen)
+            .map(|(i, _)| i)
+            .ok_or_else(|| WidgetEditError::NoSuchPart {
+                index,
+                part: format!("pen.{pen}"),
+            })?;
+        path.push(i);
+        Ok(path)
+    }
+
+    /// The display names of the pens of the plot at `index`, other than pen `except`.
+    fn other_pen_names(&self, index: usize, except: Option<usize>) -> Vec<String> {
+        let Some(e) = self.widgets().get(index).copied() else {
+            return Vec::new();
+        };
+        e.elements()
+            .filter(|c| c.name == "pen")
+            .enumerate()
+            .filter(|(i, _)| Some(*i) != except)
+            .filter_map(|(_, c)| self.attribute_value(c, "display"))
+            .collect()
+    }
+
+    /// Adds a pen to the plot at `index`, as NetLogo's plot dialog does: a line pen of interval
+    /// 1.0 that shows in the legend, with empty setup and update commands, after the plot's
+    /// other pens. `display` must be a name no other pen of the plot has (NetLogo looks pens up
+    /// by name, ignoring case). Returns the new pen's index.
+    pub fn add_pen(
+        &mut self,
+        index: usize,
+        display: &str,
+        color: i32,
+    ) -> Result<usize, WidgetEditError> {
+        let path = self.widget_element_path(index)?;
+        if self.root.at(&path).is_some_and(|e| e.name != "plot") {
+            return Err(WidgetEditError::WrongKind {
+                index,
+                element: self
+                    .root
+                    .at(&path)
+                    .map(|e| e.name.clone())
+                    .unwrap_or_default(),
+                what: "pen",
+            });
+        }
+        check_pen_name(display, &self.other_pen_names(index, None))?;
+        let xml = format!(
+            "<pen interval=\"1.0\" mode=\"0\" display=\"{}\" color=\"{color}\" legend=\"true\">\n  <setup></setup>\n  <update></update>\n</pen>",
+            crate::text::encode_attribute(display, b'"')
+        );
+        self.insert_element(&path, None, &xml)?;
+        Ok(self.other_pen_names(index, None).len() - 1)
+    }
+
+    /// Removes pen `pen` of the plot at `index`.
+    pub fn delete_pen(&mut self, index: usize, pen: usize) -> Result<(), WidgetEditError> {
+        let path = self.pen_element_path(index, pen)?;
+        self.remove_element(&path)?;
+        Ok(())
+    }
+
+    /// Sets one attribute of a pen: `display` (a name no other pen of the plot has), `interval`
+    /// (a number above 0), `mode` (0 line, 1 bar, 2 point), `color` (a NetLogo ARGB integer) or
+    /// `legend` (`true` or `false`). Values are written the way NetLogo writes them.
+    pub fn set_pen_attribute(
+        &mut self,
+        index: usize,
+        pen: usize,
+        name: &str,
+        value: &str,
+    ) -> Result<(), WidgetEditError> {
+        let path = self.pen_element_path(index, pen)?;
+        let bad = |why: &str| WidgetEditError::BadPenValue {
+            name: name.to_string(),
+            why: why.to_string(),
+        };
+        let value = match name {
+            "display" => {
+                check_pen_name(value, &self.other_pen_names(index, Some(pen)))?;
+                value.to_string()
+            }
+            "interval" => {
+                let v: f64 = value.trim().parse().map_err(|_| bad("not a number"))?;
+                if !v.is_finite() || v <= 0.0 {
+                    return Err(bad("must be more than 0"));
+                }
+                format!("{v:?}")
+            }
+            "mode" => match value.trim() {
+                m @ ("0" | "1" | "2") => m.to_string(),
+                _ => return Err(bad("must be 0 (line), 1 (bar) or 2 (point)")),
+            },
+            "color" => value
+                .trim()
+                .parse::<i32>()
+                .map_err(|_| bad("not a NetLogo color number"))?
+                .to_string(),
+            "legend" => match value.trim() {
+                b @ ("true" | "false") => b.to_string(),
+                _ => return Err(bad("must be true or false")),
+            },
+            _ => return Err(bad("not a pen attribute")),
+        };
+        self.set_attribute(&path, name, &value)?;
         Ok(())
     }
 
@@ -753,6 +1010,24 @@ impl Nlogox {
     }
 }
 
+/// A pen name NetLogo accepts: not empty, and not the name of another pen of the plot (pens
+/// are looked up by name, ignoring case).
+fn check_pen_name(name: &str, others: &[String]) -> Result<(), WidgetEditError> {
+    if name.trim().is_empty() {
+        return Err(WidgetEditError::BadPenValue {
+            name: "display".into(),
+            why: "a pen needs a name".into(),
+        });
+    }
+    if others.iter().any(|o| o.eq_ignore_ascii_case(name)) {
+        return Err(WidgetEditError::BadPenValue {
+            name: "display".into(),
+            why: format!("the plot already has a pen named \"{name}\""),
+        });
+    }
+    Ok(())
+}
+
 /// The world's size and patch size, as in NetLogo's Model Settings.
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
@@ -780,290 +1055,4 @@ pub enum WidgetValue {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const FILE: &str = r#"<?xml version="1.0" encoding="utf-8"?>
-<model version="NetLogo 7.0.4" snapToGrid="false">
-  <code><![CDATA[to setup end]]></code>
-  <widgets>
-    <view x="480" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="0" height="484" showTickCounter="true" patchSize="4.0" fontSize="10" wrappingAllowedY="true" width="324" tickCounterLabel="year" maxPycor="119" updateMode="1" maxPxcor="79" minPxcor="0"></view>
-    <slider x="15" step="0.001" y="65" max="0.2" width="181" display="fertility" height="50" min="0" direction="Horizontal" default="0.155" variable="fertility"></slider>
-    <button x="210" y="70" height="35" disableUntilTicks="true" forever="true" kind="Observer" width="90">go</button>
-    <switch x="305" y="75" height="40" on="true" variable="historic-view?" width="147" display="historic-view?"></switch>
-    <chooser x="310" y="120" height="60" variable="map-view" current="1" width="147" display="map-view">
-      <choice type="string" value="zones"></choice>
-      <choice type="double" value="2.5"></choice>
-      <choice type="list">[1 2]</choice>
-    </chooser>
-    <monitor x="210" precision="3" y="180" height="60" fontSize="11" width="100" display="sites available">farm-sites-available</monitor>
-    <plot x="20" autoPlotX="true" yMax="10.0" autoPlotY="true" y="465" xMin="0.0" height="260" legend="true" xMax="10.0" yMin="0.0" width="455" display="Population">
-      <setup></setup>
-      <update></update>
-      <pen interval="1.0" mode="0" display="sim" color="-2674135" legend="true">
-        <setup></setup>
-        <update><![CDATA[ifelse x > 1 [ plot 1 ] [ plot 0 ]]]></update>
-      </pen>
-    </plot>
-    <input x="8" y="996" width="208" height="80" variable="prompt" multiline="true" type="string">Hello &amp; welcome</input>
-    <note x="1" y="2" width="3" height="4" fontSize="12" markdown="true">**bold**</note>
-    <output x="1" y="2" width="3" height="4" fontSize="12"></output>
-    <view3d x="0" y="0" width="1" height="1"></view3d>
-  </widgets>
-  <info></info>
-</model>
-"#;
-
-    #[test]
-    fn reads_every_kind() {
-        let f = Nlogox::parse(FILE).unwrap();
-        let w = f.typed_widgets();
-        assert_eq!(w.len(), 11);
-        assert!(w.iter().all(|w| w.problems.is_empty()), "{w:#?}");
-        assert!(matches!(
-            w[0].data,
-            WidgetData::View {
-                max_pxcor: 79,
-                max_pycor: 119,
-                ..
-            }
-        ));
-        assert_eq!(
-            w[1].data,
-            WidgetData::Slider {
-                variable: "fertility".into(),
-                min: "0".into(),
-                max: "0.2".into(),
-                step: "0.001".into(),
-                value: 0.155,
-                units: None,
-                vertical: false,
-            }
-        );
-        assert!(
-            matches!(&w[2].data, WidgetData::Button { source, forever: true, .. } if source == "go")
-        );
-        let WidgetData::Chooser {
-            choices, current, ..
-        } = &w[4].data
-        else {
-            panic!()
-        };
-        assert_eq!(*current, 1);
-        assert_eq!(choices[0].code, "\"zones\"");
-        assert_eq!(choices[1].code, "2.5");
-        assert_eq!(choices[2].code, "[1 2]");
-        assert!(
-            matches!(&w[5].data, WidgetData::Monitor { source, precision: 3, .. } if source == "farm-sites-available")
-        );
-        assert_eq!(w[5].display.as_deref(), Some("sites available"));
-        let WidgetData::Plot { pens, .. } = &w[6].data else {
-            panic!()
-        };
-        assert_eq!(pens[0].update, "ifelse x > 1 [ plot 1 ] [ plot 0 ]");
-        assert_eq!(pens[0].color, -2674135);
-        assert!(
-            matches!(&w[7].data, WidgetData::Input { value, multiline: true, .. } if value == "Hello & welcome")
-        );
-        assert!(matches!(
-            &w[8].data,
-            WidgetData::Note { markdown: true, .. }
-        ));
-        assert!(matches!(w[9].data, WidgetData::Output { font_size: 12 }));
-        assert_eq!(w[10].data, WidgetData::Unknown);
-    }
-
-    #[test]
-    fn missing_attributes_are_reported() {
-        let f = Nlogox::parse(
-            "<model><widgets><slider x=\"a\" variable=\"v\"></slider></widgets></model>",
-        )
-        .unwrap();
-        let w = f.typed_widget(0).unwrap();
-        assert!(w.problems.iter().any(|p| p.starts_with("x=\"a\"")));
-        assert!(w.problems.iter().any(|p| p.starts_with("missing default")));
-    }
-
-    #[test]
-    fn value_edits_change_only_their_bytes() {
-        let mut f = Nlogox::parse(FILE).unwrap();
-        f.set_widget_value(1, &WidgetValue::Number(0.2)).unwrap();
-        f.set_widget_value(3, &WidgetValue::Bool(false)).unwrap();
-        f.set_widget_value(4, &WidgetValue::Choice(2)).unwrap();
-        f.set_widget_value(7, &WidgetValue::Text("a < b".into()))
-            .unwrap();
-        let expected = FILE
-            .replace("default=\"0.155\"", "default=\"0.2\"")
-            .replace(
-                "on=\"true\" variable=\"historic-view?\"",
-                "on=\"false\" variable=\"historic-view?\"",
-            )
-            .replace("current=\"1\"", "current=\"2\"")
-            .replace("Hello &amp; welcome", "<![CDATA[a < b]]>");
-        assert_eq!(f.text(), expected);
-        assert!(matches!(
-            f.set_widget_value(4, &WidgetValue::Choice(3)),
-            Err(WidgetEditError::NoSuchChoice { .. })
-        ));
-        assert!(matches!(
-            f.set_widget_value(2, &WidgetValue::Bool(true)),
-            Err(WidgetEditError::WrongKind { .. })
-        ));
-    }
-
-    #[test]
-    fn whole_numbers_are_written_like_netlogo() {
-        let mut f = Nlogox::parse(FILE).unwrap();
-        f.set_widget_value(1, &WidgetValue::Number(34.0)).unwrap();
-        assert!(f.text().contains("default=\"34.0\""));
-    }
-
-    #[test]
-    fn bounds() {
-        let mut f = Nlogox::parse(FILE).unwrap();
-        f.set_widget_bounds(2, 1, 2, 3, 4).unwrap();
-        let w = f.typed_widget(2).unwrap();
-        assert_eq!((w.x, w.y, w.width, w.height), (1, 2, 3, 4));
-    }
-
-    #[test]
-    fn aa4_reads_without_problems() {
-        let text = include_str!("../../../corpus/own/aa4-combined/AA4-Combined.nlogox");
-        let f = Nlogox::parse(text).unwrap();
-        let w = f.typed_widgets();
-        assert_eq!(w.len(), f.widgets().len());
-        for w in &w {
-            assert!(w.problems.is_empty(), "{w:#?}");
-            assert_ne!(w.data, WidgetData::Unknown);
-        }
-        assert_eq!(
-            w.iter().filter(|w| w.data.variable().is_some()).count(),
-            w.iter()
-                .filter(|w| matches!(
-                    w.element.as_str(),
-                    "slider" | "switch" | "chooser" | "input"
-                ))
-                .count()
-        );
-    }
-
-    #[test]
-    fn add_and_delete_widgets_keep_the_rest() {
-        let mut f = Nlogox::parse(FILE).unwrap();
-        let n = f.widgets().len();
-        for kind in [
-            "button", "slider", "switch", "chooser", "input", "monitor", "plot", "output", "note",
-        ] {
-            let xml = new_widget_xml(kind, 10, 20, "new-thing").unwrap();
-            let i = f.add_widget(&xml).unwrap();
-            let w = f.typed_widget(i).unwrap();
-            assert!(w.problems.is_empty(), "{kind}: {w:?}");
-            assert_ne!(w.data, WidgetData::Unknown, "{kind}");
-            assert_eq!((w.x, w.y), (10, 20));
-        }
-        assert_eq!(f.widgets().len(), n + 9);
-        // The new lines are indented like the others.
-        assert!(f.text().contains("\n    <button x=\"10\""));
-        assert!(
-            f.text()
-                .contains("\n      <choice type=\"string\" value=\"first\">")
-        );
-        for _ in 0..9 {
-            f.delete_widget(n).unwrap();
-        }
-        assert_eq!(f.text(), FILE);
-    }
-
-    #[test]
-    fn widget_text_and_attributes() {
-        let mut f = Nlogox::parse(FILE).unwrap();
-        f.set_widget_text(2, "go\nif ticks > 5 [ stop ]").unwrap();
-        f.set_widget_attribute(2, "display", "Run <fast>").unwrap();
-        let w = f.typed_widget(2).unwrap();
-        assert_eq!(w.display.as_deref(), Some("Run <fast>"));
-        assert!(
-            matches!(&w.data, WidgetData::Button { source, .. } if source == "go\nif ticks > 5 [ stop ]")
-        );
-        assert!(f.delete_widget(99).is_err());
-    }
-
-    #[test]
-    fn crlf_files_get_crlf() {
-        let crlf = FILE.replace('\n', "\r\n");
-        let mut f = Nlogox::parse(crlf.clone()).unwrap();
-        let i = f
-            .add_widget(&new_widget_xml("chooser", 1, 1, "c").unwrap())
-            .unwrap();
-        assert!(!f.text().replace("\r\n", "").contains('\n'));
-        f.delete_widget(i).unwrap();
-        assert_eq!(f.text(), crlf);
-    }
-
-    #[test]
-    fn world_size_resizes_the_view() {
-        let mut f = Nlogox::parse(FILE).unwrap();
-        let world = World {
-            min_pxcor: -20,
-            max_pxcor: 20,
-            min_pycor: 0,
-            max_pycor: 59,
-            patch_size: 5.0,
-        };
-        f.set_world(0, &world).unwrap();
-        let w = f.typed_widget(0).unwrap();
-        // 41 by 60 patches of 5 pixels, plus the 4 pixels the file had around the world.
-        assert_eq!((w.width, w.height), (209, 304));
-        assert!(f.text().contains(r#"patchSize="5.0""#));
-        assert!(matches!(
-            w.data,
-            WidgetData::View {
-                min_pxcor: -20,
-                max_pycor: 59,
-                ..
-            }
-        ));
-        // Back to the original gives the original bytes.
-        let back = World {
-            min_pxcor: 0,
-            max_pxcor: 79,
-            min_pycor: 0,
-            max_pycor: 119,
-            patch_size: 4.0,
-        };
-        f.set_world(0, &back).unwrap();
-        assert_eq!(f.text(), FILE);
-        let bad = World {
-            min_pxcor: 1,
-            ..back
-        };
-        assert!(f.set_world(0, &bad).is_err());
-        assert!(f.set_world(1, &back).is_err());
-    }
-
-    #[test]
-    fn plot_parts() {
-        let mut f = Nlogox::parse(FILE).unwrap();
-        let plot = f
-            .typed_widgets()
-            .iter()
-            .position(|w| w.element == "plot")
-            .unwrap();
-        f.set_widget_part(plot, "update", "plot count turtles")
-            .unwrap();
-        f.set_widget_part(plot, "pen.0/update", "plot 1 < 2")
-            .unwrap();
-        let w = f.typed_widget(plot).unwrap();
-        let WidgetData::Plot { update, pens, .. } = &w.data else {
-            panic!()
-        };
-        assert_eq!(update, "plot count turtles");
-        assert_eq!(pens[0].update, "plot 1 < 2");
-        assert!(f.set_widget_part(plot, "pen.9/update", "x").is_err());
-        assert!(f.set_widget_part(plot, "nothing", "x").is_err());
-    }
-
-    #[test]
-    fn netlogo_strings() {
-        assert_eq!(netlogo_string("a\"b\\c\n"), "\"a\\\"b\\\\c\\n\"");
-    }
-}
+mod tests;

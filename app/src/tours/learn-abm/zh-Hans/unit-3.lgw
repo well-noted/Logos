@@ -1,0 +1,282 @@
+---
+title: 第3单元：简单的规则，大型的图案
+for: student
+summary: 观察没有人规划的空地上如何形成小路；每次只改变一个设置，看看是什么在塑造小路；然后用滑块来放置房子，再加上一个池塘。
+time: 约4小时
+needs: 学过第2单元会有帮助，但不学也可以从这里开始
+format: 1
+---
+
+在草坪上走得够多，就会走出一条路。没有人画过它。每个人都朝目的地迈出最容易的一步，而最容易的一步，就是上一个人走过的那一步。
+
+在这个模型里，人们在空地上的房子之间行走。每走一步，地面就被磨损一点。磨损的地面更好走，所以下一个行人往往会选它；没人走的地面会重新长回来。规则就这些。你的问题是：小路从哪里来，又是什么在塑造它们。
+
+**学完之后你将能够**
+
+- 每次只改变一个设置，先写下你的预期，再和实际结果比较。
+- 解释**反馈**（一个循环：结果会加强它自己的原因，比如磨损吸引行人，行人造成磨损）如何用简单的规则形成图案。
+- 找到模型代码中放置物体的位置，并用滑块替换固定的放置方式。
+- 添加一个智能体必须绕过的障碍。
+
+# 看它发生
+
+## 打开起始模型
+open: starter footpaths
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos 已在你的 Documents 文件夹的 *Learn ABM / Unit 3* 下保存了一份 **Footpaths** 的个人副本，并已打开它。如果你的 Documents 文件夹在 OneDrive 中，副本也在 OneDrive 里。你会看到绿色地面上有六座红色房子；房子里的人马上要出发了。
+
+如果你点到了步骤所指标签页之外的地方，卡片会收成一个写着*已暂停*的小标签。点击小标签上的**带我回去**即可返回。按 **Esc** 也会同样暂停导览，点击小标签上的**继续**则会恢复导览。
+
+左边的滑块设置三件事：有多少行人（**number-of-walkers**）、他们有多在意磨损的地面（**pull**）、地面长回来有多快（**fade**，每个 tick 的百分比）。另外两个控件 **number-of-houses** 和 **pond?** 留到后面用；模型现在还不会读取它们。
+
+## 阅读信息标签页
+open: tab info
+point: tab.info
+focus: page.content
+
+阅读信息标签页。找出每个 tick 发生的三件事：行人做什么，一步对地面做什么，时间对地面做什么。
+
+## 运行模型
+open: tab interface
+point: widget:go
+also: widget:setup, widget:worn patches
+check: ticks-since-setup >= 400 | 模型已运行 400 个 tick | 按下 setup，再按 go，让 tick 计数器到达 400；模型会在那里自动停止。
+check: widget:worn patches > 100 | 已经形成了一些小路 | worn patches 监视器显示 {value}。让模型再多运行一会儿。
+
+按下 **setup**（是模型界面里的按钮，不是顶部菜单），再按 **go**，让它运行。它会在 **400 ticks** 时自动停止，所以每次运行的长度都一样。想加快速度，可以把**速度**滑块向右拖。
+
+观察地面。一开始全是绿色。很快，房子之间的连线会变成黄褐色，走得最多的线颜色最深。**worn patches** 监视器统计磨损超过一个很小数值的 patches 数量。
+
+...
+
+没有人告诉行人该把路修在哪里。在能让自己更靠近房子的那些步子里，每个行人选择地面磨损最重的一步，再加一点随机。这个图案来自许多行人遵循同一条规则。
+
+# 一次一个滑块
+
+## 先预测，再运行
+open: tab interface
+point: widget:pull
+check: widget:pull = 0 | pull 为 0 | pull 现在是 {value}；请把它拖到 0。
+write: 运行之前：pull 为 0 时，行人不理会磨损。你预计 400 个 tick 后地面会是什么样？磨损的 patches 会比 pull 为 2 时更多还是更少？
+model: pull 为 0 时，行人会选任何能让自己更靠近的一步，不管地面如何；所以磨损会在每对房子之间铺成一条宽带，而不是堆在一条线上。我预计磨损的 patches 会更多，而不是更少，并且没有清晰的小路。
+
+改变设置之前，先写下你的预期。把预测和结果比较，你就能发现自己对模型的认识什么时候出了错。
+
+把 **pull** 设为 **0**，并写下你的预测。然后按 **setup**，把模型运行到 400 个 tick，再进行比较。
+
+## pull 为零
+open: tab interface
+point: widget:worn patches
+also: widget:pull, widget:setup, widget:go
+check: widget:pull = 0 | pull 为 0 | pull 现在是 {value}；请把它拖到 0。
+check: ticks-since-setup >= 400 | 模型已运行 400 个 tick | 按下 setup，再按 go，让 tick 计数器超过 400。
+write: 磨损 patches 的数量有什么变化？地面看起来是什么样？
+model: pull 为 0 时，400 个 tick 后大约有 720 个磨损的 patches（5 次运行，从 714 到 733），而 pull 为 2 时大约是 200 个。磨损分散在房子之间的一条宽带上，没有清晰的小路。磨损的 patches 少，说明小路窄而集中；多，说明行人很分散。
+
+把模型运行到 400 个 tick，并把监视器的数值和你的预测比较。
+
+很多人猜*更少*。pull 为 0 时，行人不理会地面，所以步子散布在房子之间的宽带里：很多 patches 被磨损了一点，却没有哪个被磨损很多。磨损 patches 的数量上升，地面变成一张细细的黄褐色线网，没有深色的小路。监视器统计的是磨损的地面，而不是小路。数量更少、颜色更深的 patches 才是小路的标志。
+
+## 高 pull
+open: tab interface
+point: widget:pull
+also: widget:setup, widget:go
+check: widget:pull = 5 | pull 为 5 | pull 现在是 {value}；请把它拖到 5。
+check: ticks-since-setup >= 400 | 模型已运行 400 个 tick | 按下 setup，再按 go，让 tick 计数器超过 400。
+write: 先预测，再在 pull 为 5 时运行。和 pull 为 2 时相比，小路有什么变化？
+model: pull 为 5 时大约有 183 个磨损的 patches（pull 为 2 时是 202，各运行 5 次），所以小路只是稍微窄了一点：地面磨损到一定程度后，行人几乎每次都会选它，更大的 pull 也不能让选择强多少。pull 的影响在 0 到 2 之间很大（720 降到 202 个 patches），再往上就很小了。
+
+把 **pull** 设为 **5**，写下你的预期，然后运行到 400 个 tick。
+
+## 衰退
+open: tab interface
+point: widget:fade
+also: widget:setup, widget:go
+check: widget:pull = 2 | pull 已改回 2 | pull 现在是 {value}；请把它改回 2。
+check: widget:fade = 6 | fade 为 6 | fade 现在是 {value}；请把它拖到 6。
+check: ticks-since-setup >= 400 | 模型已运行 400 个 tick | 按下 setup，再按 go，让 tick 计数器超过 400。
+write: 把 pull 改回 2，把 fade 设为 6。先预测，再运行。小路会怎样？
+model: fade 为 6% 时只有大约 95 个磨损的 patches（默认 fade 为 1 时是 202，各运行 5 次）：最繁忙的线保留下来，因为每隔几个 tick 就有人走；而细的线在再次有人走之前就消退了。fade 越高，就只有最繁忙的小路能留下。
+
+现在来测试相反的力量：地面每个 tick 会长回 **fade** 百分比。把 **pull** 改回 **2**，把 **fade** 设为 **6**，然后比较。
+
+## 行人
+open: tab interface
+point: widget:number-of-walkers
+also: widget:setup, widget:go
+check: widget:fade = 1 | fade 已改回 1 | fade 现在是 {value}；请把它改回 1。
+check: widget:number-of-walkers = 10 | number-of-walkers 为 10 | number-of-walkers 现在是 {value}；请把它拖到 10。
+check: ticks-since-setup >= 400 | 模型已运行 400 个 tick | 按下 setup，再按 go，让 tick 计数器超过 400。
+write: 把 fade 改回 1，用 10 个行人运行。你预计会怎样？实际看到了什么？
+model: 10 个行人时大约有 107 个磨损的 patches（60 个行人时是 202，150 个时是 260，各运行 5 次）。行人少，磨损的地面就少，每条小路被走的次数也少，消退得更快。两个效应方向一致：行人少，只留下几条细路；人群多，则留下宽路。
+
+三个里的最后一个：把 **fade** 改回 **1**，把 **number-of-walkers** 设为 **10**，然后比较。之后，滑块可以随你放在任何位置。
+
+# 房子从哪里来
+
+## 阅读代码
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | 代码标签页已打开 | 打开代码标签页。
+
+打开**代码**标签页，找到 **place-houses**。它用一个坐标列表创建六座房子；每一对是一个 x 和一个 y。读一读它，看看 **setup** 是如何调用它的。
+
+模型从来不读取 **number-of-houses** 滑块。你将来改变这一点。
+
+## 手动添加第七座房子
+open: tab code
+point: tab.code
+focus: page.content
+check: widget:houses >= 7 | 至少有七座房子 | 在 place-houses 的列表里再加一对坐标，按应用，然后按 setup。houses 监视器显示 {value}。
+check: widget:houses <= 7 | 房子不超过七座 | houses 监视器显示 {value}；它应该正好是 7。
+
+在 **place-houses** 的列表中添加第七对坐标，例如 `[ 0 0 ]`。点击编辑器左上角的**应用**，然后回到界面并按 **setup**。**houses** 监视器应显示 7，中间会出现一座新房子。
+
+如果模型正在运行，请先按 **go** 暂停它；模型运行时，应用不起作用。
+
+让模型运行一会儿，看看新房子对小路有什么影响。然后删掉这一对坐标，让列表恢复原样。
+
+# 作业
+
+## 每个滑块有什么作用
+open: tab interface
+point: widget:number-of-walkers
+write: 对三个滑块（number-of-walkers、pull、fade）分别说明：把它调大会让小路怎样变化，为什么。请用你看到的数字。
+model: 更多行人：磨损的地面更多，小路更宽（10 个行人 107 个磨损 patches，60 个 202，150 个 260），因为有更多磨损需要消退。更大的 pull：小路更少更窄（pull 为 0 时 720 个 patches，2 时 202，5 时 183），因为行人沿着磨损的线走，而不是散开；大部分效果出现在 0 到 2 之间。更大的 fade：小路更少、更集中（0.2 时 284，1 时 202，3 时 150，6 时 95），因为很少使用的地面在再次被走之前就恢复了。
+
+用你在上一章发现的内容。对每个滑块，写一两句话说明它的作用和原因。
+
+## 让小路消失
+open: tab interface
+point: widget:fade
+also: widget:pull, widget:number-of-walkers
+check: widget:fade >= 6 | fade 为 6 或更大 | fade 现在是 {value}；请调大它。
+check: widget:worn patches < 100 | 磨损的 patches 少于 100 个 | worn patches 是 {value}。请调大 fade，调小 number-of-walkers 或 pull，按 setup，然后运行 400 个 tick。
+write: 找出能让小路几乎消失的设置。写下这些设置和你看到的现象。
+model: 10 个行人时，fade 为 6 几乎什么也不剩（400 个 tick 后大约 1 个磨损的 patch，5 次运行），fade 为 10 则一个也没有：地面始终只有很浅的磨损，因为人太少，无法频繁走同一块地面，赶不上衰退的速度。行人更少，或 fade 更大，小路就会消失。pull 为 0 做不到：它只是让小路变得分散，而不是消失。
+
+找出能让小路几乎消失的设置：400 个 tick 后磨损的 patches 少于 100 个。写下你用的数值。
+
+## 用滑块放置房子
+open: tab code
+point: tab.code
+focus: page.content
+check: code has number-of-houses | place-houses 读取了滑块 | 在 place-houses 中，用 create-houses number-of-houses 创建房子，代替固定的列表。
+check: changed >= 1 | 改动已做标记 | 在 place-houses 上方写一条以 CHANGED 开头的注释。你已标记了 {value} 处。
+
+让 **number-of-houses** 滑块起作用。在 **place-houses** 中，把固定列表换成一个 **create-houses number-of-houses [ ... ]** 代码块，让每座房子放在一个随机的空 patch 上，并且离其他每座房子至少 6 个 patches。在它上方写一条以单词 CHANGED 开头的注释。
+
+...
+
+注意两点。第一，房子不能紧挨着另一座，否则行人就没有空间；用类似 `one-of patches with [ not any? houses in-radius 6 ]` 的方式选择它的 patch。第二，如果不存在这样的 patch，`one-of` 会返回 `nobody`。这时房子应该删除自己（`die`），而不是让模型报错停止。
+
+```
+; CHANGED: the houses come from the slider, at random, at least 6 patches apart.
+to place-houses
+  create-houses number-of-houses [
+    set shape "house"
+    set size 3
+    set color red
+    let spot one-of patches with [ not any? houses in-radius 6 ]
+    ifelse spot = nobody
+      [ die ]
+      [ move-to spot ]
+  ]
+end
+```
+
+按应用，回到界面，把滑块设为 4，然后按 **setup**。
+
+## 检查房子
+open: tab interface
+point: widget:houses
+also: widget:number-of-houses, widget:setup
+check: applied = yes | 你的代码已应用 | 点击代码标签页左上角的应用，然后回到这里。
+check: widget:number-of-houses = 4 | number-of-houses 为 4 | number-of-houses 现在是 {value}；请把它拖到 4。
+check: widget:houses >= @widget:number-of-houses | 房子数量至少和滑块一样多 | houses 显示 {value}。设置滑块后请按 setup。
+check: widget:houses <= @widget:number-of-houses | 房子数量不超过滑块的值 | houses 显示 {value}。设置滑块后请按 setup。
+
+把 **number-of-houses** 设为 **4**，按 **setup**。**houses** 监视器也应显示 4。然后再试 8 和 10；每次监视器都应与滑块一致。
+
+## 添加池塘
+open: tab code
+point: tab.code
+focus: page.content
+check: code has water? | patches 知道自己是不是水 | 用 patches-own 给 patches 加一个叫 water? 的变量，并在 setup 中设置它。
+check: changed >= 3 | 你的改动已做标记 | 在你添加或改动的每一处上方写一条以 CHANGED 开头的注释（变量、make-pond、walk 中的新行）。到目前为止你已标记了 {value} 处，包括 place-houses 中的那一处。
+
+现在来添加一个障碍。地面中间的一个池塘很合适：一片谁也不能走进去的圆形水面，所以每次穿过中间的行程都必须绕过它。
+
+你需要做三处改动：
+
+- 一个 patch 变量 **water?**；
+- 一个过程，在放置房子之前由 **setup** 调用，它把池塘处的 **water?** 设为 true，其他地方设为 false；
+- 修改 **walk**，让行人只走到不是水的 patch 上。
+
+还要在 **recolor-ground** 中把水涂成天蓝色。
+
+...
+
+如果行人只走向更靠近目标的邻居，就可能卡在池塘边上。如果行人没有更近的干地邻居，就让它走到任何一个干地邻居上；这样它就能找到绕过去的路。
+
+```
+; CHANGED: a pond in the middle of the ground, 5 patches across from the middle.
+to make-pond
+  ask patches with [ distance patch 0 0 < 5.5 ] [ set water? true ]
+end
+```
+
+```
+; CHANGED: never step into water; if every dry neighbor is farther away, take any dry neighbor.
+let dry neighbors with [ not water? ]
+let options dry with [ distance target < here ]
+if not any? options [ set options dry ]
+```
+
+使用 **pond?** 开关：只在它打开时才建池塘。在你添加或改动的每一处上方写一条以 CHANGED 开头的注释。完成后，点击编辑器左上角的**应用**。
+
+## 池塘有效吗？
+open: tab interface
+point: widget:pond?
+also: widget:setup, widget:go
+check: applied = yes | 你的代码已应用 | 点击代码标签页左上角的应用，然后回到这里。
+check: widget:pond? = on | 池塘已打开 | 打开 pond? 开关。
+check: ticks-since-setup >= 400 | 模型已运行 400 个 tick | 按下 setup，再按 go，让 tick 计数器超过 400。
+write: 打开池塘，运行 400 个 tick。现在小路在哪里？池塘挡路时，行人会怎么做？
+model: 小路绕着池塘弯曲，池塘的岸边磨损得很重：离岸边 2.5 个 patches 以内的地面，磨损量约是没有池塘时的两倍（平均磨损约 30，对比 14，6 次各运行 400 个 tick）。每次穿过中间的行程都必须绕行，而从同一侧绕行的行人会互相跟随。没有行人走进水里。没有池塘时，同样的房子之间是直线相连。
+
+打开 **pond?**，按 **setup**，运行到 400 个 tick，看看小路在哪里形成。
+
+## 说明障碍如何改变小路
+open: tab interface
+point: widget:view
+write: 用你自己的话说：障碍如何改变小路？为什么真实的小路也会这样？
+model: 障碍会让每一次本来要穿过它的行程改为绕行，所以它边缘的地面磨损很重，成为最强的小路，房子之间的直线也弯曲着去跟随它。让空地上出现小路的同一种反馈，也会沿着障碍形成小路：磨损吸引更多磨损，而障碍决定了最初的磨损落在哪里。真实的小路绕着池塘和围栏弯曲，也是同样的原因。
+
+最后，写一两句话说说你看到了什么。
+
+# Finish
+
+你的模型副本在 Documents 文件夹的 *Learn ABM / Unit 3* 下；如果 Documents 在 OneDrive 中，副本就在 OneDrive 里。几条简单的规则形成了没人画过的小路，而一个障碍让它们弯曲。这就是反馈在起作用：现在发生的事，会把接下来发生的事进一步推向它已经走的方向。
+
+question: 在这个模型里，没有人决定小路去哪里，为什么还会出现小路？
+answer: 行走会磨损地面，行人又偏爱磨损的地面，所以每个行人都会让下一个行人更可能跟随。
+wrong: 每个行人都知道去自己房子的最短路线，小路就标出了这些路线。
+wrong: 模型在每一对房子之间都画了一条线。
+why: 反馈不需要计划。磨损吸引行人，行人造成磨损，所以先起步的线会一直保持优势。
+
+question: pull 设为 0 时，地面最后磨损得更多，而不是更少。为什么？
+answer: 行人会选任何朝向目标的一步，所以把步子分散在一条宽带上，而不是堆在一条线上。
+wrong: pull 为 0 时，行人走的步数是原来的两倍。
+wrong: pull 为 0 会关闭 fade，所以什么都不会恢复。
+why: 步数是一样的，只是磨损分散开了。一个 patch 的磨损超过 3 就算磨损，而宽带里有很多 patches 都是中等磨损。
+
+question: 你改变了一个滑块，小路也变了。在说是这个滑块造成的之前，你应该做什么？
+answer: 多运行几次，因为仅仅是随机性就会让每次运行略有不同。
+wrong: 什么也不用做；只要小路看起来不同，一次运行就够了。
+wrong: 同时再改变第二个滑块来检验。
+why: 模型使用了随机性，所以相同设置的两次运行也会不同。在这个模型里，每个设置运行五次，就足以区分真正的差异和噪声；第4单元会介绍如何决定需要运行多少次。

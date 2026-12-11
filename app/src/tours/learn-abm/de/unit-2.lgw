@@ -1,0 +1,252 @@
+---
+title: Einheit 2. Schelling-Segregation
+for: student
+summary: Führen Sie ein Modell aus, in dem Nachbarn jeweils ein paar ihrer eigenen Art in der Nähe haben wollen. Finden Sie die Einstellung, bei der die Stadt nicht mehr zur Ruhe kommt, lesen Sie dann den Code und ändern Sie eine Regel.
+time: etwa 4 Stunden
+needs: Einheit 1 hilft, aber Sie können auch hier beginnen
+format: 1
+---
+
+Eine Stadt hat zwei Arten von Haushalten, orange und blau. Jeder Haushalt schaut auf die acht patches um sich herum und möchte, dass ein gewisser Anteil der Haushalte dort von seiner eigenen Art ist. Hat er weniger als gewünscht, ist er **unhappy** (er will umziehen) und zieht an einen anderen Ort; sonst bleibt er.
+
+Niemand im Modell will eine Stadt, die in zwei Hälften geteilt ist. Der Wunsch ist bescheiden. Die Frage ist, wie die Stadt aussieht, wenn alle umgezogen sind, die umziehen wollten.
+
+Diese Einheit hat zwei Hälften. Zuerst **experimentieren** Sie: Sie führen das Modell aus, ändern eine Einstellung und suchen den Moment, in dem sich die Stadt verändert. Dann **lesen Sie den Code**, den jemand anderes geschrieben hat, und ändern darin eine Regel.
+
+**Was Sie danach können**
+
+- Ein Modell mehrmals mit einer Einstellung ausführen und sagen, warum ein Lauf nicht reicht.
+- Einen Kipppunkt finden, indem Sie einen Schieberegler bewegen, während das Modell läuft.
+- Ein fremdes Modell lesen: seine Prozeduren finden und sagen, was jede tut.
+- Eine Regel ändern, einen Reporter schreiben und Kommentare hinterlassen, die sagen, was Sie geändert haben.
+
+# Erst einmal anschauen
+
+## Das Startmodell öffnen
+open: starter neighbors
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos hat eine persönliche Kopie des Modells **Neighbors** in Ihrem Ordner Documents unter *Learn ABM / Unit 2* gespeichert und geöffnet. Liegt Ihr Ordner Documents in OneDrive, dann liegt die Kopie auch in OneDrive. Die Kopie gehört Ihnen; Logos überschreibt Ihre Änderungen nie.
+
+Wenn Sie auf einen anderen Reiter klicken als den, auf den ein Schritt zeigt, klappt die Karte zu einem kleinen Chip mit dem Text *Pausiert* zusammen. Drücken Sie auf dem Chip **Zurückbringen**, um weiterzumachen. **Esc** pausiert den Rundgang auf die gleiche Weise, und **Weiter** auf dem Chip setzt ihn fort.
+
+Das schwarze Quadrat ist die Stadt. Jeder patch ist ein Grundstück, und ein Quadrat auf einem patch ist ein Haushalt. Ein patch ohne Quadrat ist ein freies Grundstück.
+
+## Den Reiter Info lesen
+open: tab info
+point: tab.info
+focus: page.content
+
+Jedes Modell hat einen Reiter **Info** mit der Beschreibung des Autors. Lesen Sie diese zuerst. Sie sagt, was das Modell ist, wie es funktioniert und was seine zwei Schieberegler tun.
+
+Achten Sie beim Lesen auf zwei Dinge: Was macht einen Haushalt **happy**, und was tut ein Haushalt, wenn er es nicht ist?
+
+## Einrichten
+open: tab interface
+point: widget:setup
+check: ticks >= 0 | Die Stadt ist eingerichtet | Drücken Sie setup.
+
+Gehen Sie zurück zum Reiter **Oberfläche** und drücken Sie **setup**. Die Stadt füllt sich mit orangen und blauen Haushalten, zufällig gemischt.
+
+Schauen Sie auf die Monitore unter der Ansicht. **percent-similar** ist der Anteil der Nachbarn aller Haushalte, die von der eigenen Art des Haushalts sind. **percent-unhappy** ist der Anteil der Haushalte, die umziehen wollen.
+
+Am Anfang liegt percent-similar nahe bei 50. Bei zwei zufällig gemischten Arten ist etwa die Hälfte der Nachbarn jedes Haushalts gleich.
+
+# Experiment
+
+## Ein Lauf bei fester Einstellung
+open: tab interface
+point: widget:go
+also: widget:density, widget:similar-wanted
+check: widget:density = 80 | density ist 80 | density ist {value}; ziehen Sie den Schieberegler auf 80.
+check: widget:similar-wanted = 30 | similar-wanted ist 30 | similar-wanted ist {value}; ziehen Sie den Schieberegler auf 30.
+check: ticks > 0 | Ein Lauf hat begonnen | Drücken Sie setup, dann go.
+write: Führen Sie das Modell dreimal aus und drücken Sie vor jedem Lauf setup. Notieren Sie am Ende jedes Laufs percent-similar und die ticks. Was fällt Ihnen auf?
+model: Jeder Lauf endet mit percent-similar nahe 73 Prozent, jedes Mal etwas höher oder niedriger (über 20 Läufe lag der Durchschnitt bei 73,4, und kein Lauf lag unter 71 oder über 76), nach etwa 12 ticks (von 9 bis 17). Die Stadt beginnt bei etwa 52 Prozent und endet bei etwa 73. Ein Wunsch, der nur einen gleichen Nachbarn von dreien verlangt, ergibt also eine Stadt, in der drei von vier Nachbarn gleich sind. Die Läufe unterscheiden sich leicht, weil jeder Lauf mit einer anderen zufälligen Stadt beginnt.
+
+Setzen Sie **density** auf 80 und **similar-wanted** auf 30. Jeder Haushalt will nun mindestens 30 Prozent Nachbarn seiner eigenen Art.
+
+1. Drücken Sie **setup**, dann **go**. Das Modell hält von selbst an, wenn niemand mehr unhappy ist.
+2. Notieren Sie percent-similar und den ticks-Zähler, wenn es anhält.
+3. Tun Sie das dreimal und drücken Sie vor jedem Lauf **setup**.
+
+...
+
+Ein Lauf sagt wenig über ein Modell, das den Zufall nutzt. Jedes setup erzeugt eine neue zufällige Stadt, darum enden zwei Läufe bei derselben Einstellung unterschiedlich. Deshalb führen Sie das Modell dreimal aus, und deshalb fragt Einheit 4, wie viele Läufe genug sind.
+
+## Ein höherer Wunsch
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:similar-wanted = 50 | similar-wanted ist 50 | similar-wanted ist {value}; ziehen Sie den Schieberegler auf 50.
+check: widget:percent-similar > 80 | percent-similar liegt über 80 | Drücken Sie setup, dann go, und warten Sie, bis das Modell anhält. percent-similar ist jetzt {value}.
+write: Wie hoch kam percent-similar bei 50, und wie viele ticks brauchte die Stadt, um zur Ruhe zu kommen? Vergleichen Sie das mit Ihren Ergebnissen bei 30.
+model: Bei 50 endet die Stadt bei etwa 88 Prozent Ähnlichkeit (von 87 bis 90 über 20 Läufe) und braucht etwa 17 ticks, gegenüber 73 Prozent und etwa 12 ticks bei 30. Ein höherer Wunsch ergibt mehr gleiche Nachbarn und dauert länger, weil bei jedem Schritt mehr Haushalte unhappy sind und ein Umzug die neuen Nachbarn unhappy machen kann.
+
+Setzen Sie **similar-wanted** auf 50 und führen Sie das Modell erneut aus. Die Haushalte wollen nun, dass die Hälfte ihrer Nachbarn gleich ist. Drücken Sie zuerst **setup**, dann **go**.
+
+## Schieben, während es läuft
+open: tab interface
+point: widget:similar-wanted
+also: widget:percent-unhappy, widget:go
+check: widget:similar-wanted >= 76 | similar-wanted ist 76 oder mehr | similar-wanted ist {value}; erhöhen Sie es auf 76 oder mehr.
+check: widget:percent-unhappy > 20 | Ein guter Teil der Haushalte ist unhappy | percent-unhappy ist {value}. Erhöhen Sie similar-wanted und drücken Sie erneut go; wenn das Modell angehalten hat, startet go es.
+
+Sie können einen Schieberegler ändern, während das Modell läuft, und der nächste tick nutzt den neuen Wert. So finden Sie, wo sich die Stadt verändert.
+
+1. Setzen Sie **similar-wanted** auf 60. Drücken Sie **setup**, dann **go**, und warten Sie, bis die Stadt zur Ruhe kommt. **go** schaltet sich dann selbst aus.
+2. Erhöhen Sie den Schieberegler Stück für Stück (auf 65, 70, 72) und drücken Sie nach jeder Änderung wieder **go**. Jedes Mal prüft **go** die Stadt mit dem neuen Wert und läuft weiter, wenn jemand unhappy ist.
+3. Machen Sie weiter bis 76 und darüber. Beobachten Sie **percent-unhappy** und die ticks. Eine Stadt, die bis tick 500 nicht zur Ruhe gekommen ist, hält dort an. Das ist das Zeichen, dass sie es nie tun wird.
+
+...
+
+Bis etwa 70 kommt die Stadt bei jeder Erhöhung zur Ruhe, auch wenn es jedes Mal länger dauert. Bei etwa 75 dauert es sehr lange. Ab 76 bleibt **percent-unhappy** hoch und die Stadt kommt nicht zur Ruhe: Das Modell läuft bis tick 500 und hält dort an, mit den meisten Haushalten noch unhappy.
+
+## Wo kippt es?
+open: tab interface
+point: widget:percent-unhappy
+write: Bei welchem Wert von similar-wanted kam die Stadt nicht mehr zur Ruhe? Erklären Sie es mit Nachbarn: Ein Haushalt hat höchstens acht.
+model: Zwischen 75 und 76. Bei 75 braucht ein Haushalt mit acht Nachbarn sechs von seiner eigenen Art (75 Prozent von acht sind sechs), und die Stadt kommt zur Ruhe, wenn auch langsam (im Durchschnitt etwa 170 ticks über 10 Läufe bei density 80, gegenüber 12 bei 30). Bei 76 oder mehr braucht ein Haushalt mit acht Nachbarn sieben gleiche, und ein zufällig gewähltes freies Grundstück hat fast nie sieben gleiche Nachbarn. Darum ziehen die Haushalte weiter um und die Stadt kommt nie zur Ruhe (sie läuft bis zur Grenze von tick 500). Etwa 88 Prozent bleiben unhappy (bei density 80, über 10 Läufe).
+
+Der Kipppunkt ist eine Zahl von Nachbarn, kein Prozentwert. Ein Haushalt hat höchstens acht Nachbarn, sein Wunsch zählt also ganze Nachbarn: 75 Prozent von acht sind sechs, und 76 Prozent brauchen sieben. Im Modell ändert sich bei 75,5 nichts, und doch verändert sich die Stadt.
+
+...
+
+Viele echte Systeme kippen so. Ein bisschen mehr von etwas, das bisher kaum einen Unterschied machte, macht plötzlich einen großen, weil eine Regel, die ganze Dinge zählt, eine Grenze überschreitet.
+
+# Den Code lesen
+
+## Finden, was ein unhappy Haushalt tut
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Der Reiter Code ist offen | Öffnen Sie den Reiter Code.
+write: Was tut ein unhappy Haushalt in relocate, in Ihren eigenen Worten?
+model: Er wählt zufällig einen freien patch aus der ganzen Stadt und zieht dorthin. Er schaut nicht, wer dort die Nachbarn wären. Ein Haushalt kann also von einem Ort, den er nicht mag, an einen ziehen, den er noch weniger mag, und dann wieder umziehen.
+
+Öffnen Sie den Reiter **Code** und finden Sie drei Prozeduren: **go**, **update-households** und **relocate**. Lesen Sie zuerst **go**. Es ist der Taktgeber des Modells und ruft die anderen beiden auf.
+
+Lesen Sie dann **relocate**, die Regel für einen unhappy Haushalt. Diese Prozedur werden Sie ändern.
+
+## Die Änderung planen
+open: tab code
+point: tab.code
+focus: page.content
+write: Die Haushalte ziehen um, ohne zu schauen, wohin. Angenommen, sie zögen nur auf einen freien patch, auf dem sie happy wären. Was sollte geschehen, wenn es keinen solchen patch gibt? Was könnte schiefgehen?
+model: Ein unhappy Haushalt, der keinen patch findet, auf dem er happy wäre, sollte bleiben, wo er ist. Was schiefgehen könnte: Ist der Wunsch hoch, gibt es vielleicht für niemanden einen happy patch. Dann zieht niemand um und niemand ist happy, und das Modell läuft bis zur Grenze von tick 500. Außerdem dauert es, jeden freien patch anzuschauen. Es ist billiger, ein paar zufällig gewählte anzuschauen.
+
+Planen Sie die Änderung, bevor Sie sie schreiben. Denken Sie an drei Dinge:
+
+- was der Haushalt über einen freien patch wissen muss, bevor er dorthin zieht;
+- was er tut, wenn die Antwort überall nein ist;
+- wie viele patches er anschauen soll.
+
+# Aufgabe
+
+## Zwei Schwellen
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:density = 80 | density ist 80 | density ist {value}; ziehen Sie den Schieberegler auf 80.
+write: Führen Sie das Originalmodell bei similar-wanted 30 und bei 60 aus und beobachten Sie die Ansicht. Beschreiben Sie die Formen, die die beiden Farben bilden, und wie ihre Ränder aussehen.
+model: Bei 30 bilden die Farben Flecken mit ausgefransten Rändern und viel Mischung an den Grenzen: 73 Prozent der Nachbarn sind gleich. Bei 60 bilden die Farben große, feste Blöcke mit glatten Rändern und sehr wenigen Haushalten auf der falschen Seite einer Grenze: 97 Prozent der Nachbarn sind gleich. Ein doppelt so hoher Wunsch ergibt viel größere Blöcke, nicht nur etwas mehr Häufung.
+
+Bevor Sie den Code ändern, schauen Sie, was der heutige Code erzeugt. Führen Sie das Modell bei **similar-wanted** 30 und bei 60 aus, mit **density** auf 80. Schauen Sie jedes Mal auch auf das Bild in der Ansicht, nicht nur auf die Monitore.
+
+## Die Änderung schreiben
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to-report happy-at? | Sie haben einen Reporter geschrieben, der sagt, ob ein patch einen Haushalt happy machen würde | Schreiben Sie im Reiter Code eine to-report-Prozedur namens happy-at?.
+check: code has up-to-n-of | relocate schaut sich ein paar freie patches an | Wählen Sie in relocate mit up-to-n-of ein paar freie patches aus, statt one-of aus der ganzen Stadt.
+check: changed >= 2 | Zwei Änderungen sind markiert | Setzen Sie einen Kommentar, der mit CHANGED beginnt, über jede der beiden Prozeduren, die Sie schreiben oder ändern. Sie haben {value} markiert.
+
+Ändern Sie nun die Regel: Ein unhappy Haushalt zieht nur auf einen freien patch, auf dem er happy wäre, und bleibt, wo er ist, wenn er keinen findet.
+
+Sie brauchen zwei Dinge:
+
+1. Einen **Reporter** (eine Prozedur, die einen Wert berechnet und zurückgibt), der die Frage beantwortet: „Wäre ich auf diesem patch happy?“
+2. Ein neues **relocate**, das ihn benutzt.
+
+Schreiben Sie beides und setzen Sie über jedes einen Kommentar, der mit dem Wort CHANGED beginnt. Wenn Sie fertig sind, drücken Sie **Anwenden** oben links im Editor. Der nächste Schritt testet Ihren Code.
+
+...
+
+Wenn Sie nicht weiterkommen, hier ein möglicher Weg. Versuchen Sie zuerst, es selbst zu schreiben, und vergleichen Sie dann. Der Reporter zählt die Haushalte auf den patches rund um einen freien patch und lässt Sie selbst weg, denn Sie wären von Ihrem alten patch weggezogen:
+
+```
+; CHANGED: would I be happy on this patch? My own patch doesn't count: I would have left it.
+to-report happy-at? [ spot ]
+  let me self
+  let near (turtles-on [ neighbors ] of spot) with [ self != me ]
+  let same count near with [ color = [ color ] of me ]
+  report same >= similar-wanted * count near / 100
+end
+```
+
+Das neue **relocate** wählt bis zu 30 freie patches zufällig aus, behält die, auf denen Sie happy wären, und zieht auf einen davon, falls es welche gibt:
+
+```
+; CHANGED: an unhappy household only moves where it would be happy.
+to relocate
+  let free-spots up-to-n-of 30 patches with [ not any? turtles-here ]
+  let good-spots filter [ spot -> happy-at? spot ] sort free-spots
+  if not empty? good-spots [
+    move-to one-of good-spots
+  ]
+end
+```
+
+Ersetzen Sie das alte **relocate** durch das neue, fügen Sie den Reporter hinzu und drücken Sie **Anwenden**. Anwenden geht nicht, solange das Modell läuft; wenn es läuft, drücken Sie zuerst **go**, um es anzuhalten.
+
+## Läuft es?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: applied = yes | Ihr Code ist angewendet | Drücken Sie Anwenden oben links im Reiter Code und kommen Sie dann hierher zurück.
+check: widget:similar-wanted = 30 | similar-wanted ist 30 | similar-wanted ist {value}; klicken Sie auf den Schieberegler und drücken Sie die Pfeiltasten, um ihn auf 30 zu bewegen.
+check: widget:percent-unhappy <= 1 | Die Stadt ist zur Ruhe gekommen | Drücken Sie setup, dann go, und warten Sie, bis das Modell anhält. percent-unhappy ist jetzt {value}.
+
+Testen Sie die neue Regel.
+
+1. Setzen Sie **similar-wanted** auf 30.
+2. Drücken Sie **setup** (die Schaltfläche auf der Oberfläche des Modells, nicht im oberen Menü).
+3. Drücken Sie **go**.
+
+Die Stadt sollte zur Ruhe kommen, und **percent-unhappy** sollte auf 0 sinken.
+
+Wenn der Reiter Code nach Anwenden ein Problem zeigt, lesen Sie die Meldung: Sie nennt die Zeile. Typische Fehler sind eine fehlende Klammer oder ein fehlendes Leerzeichen in einer Klammer. NetLogo will `[ spot -> ... ]` mit Leerzeichen.
+
+## Die beiden Modelle vergleichen
+open: tab interface
+point: widget:similar-wanted
+write: Vergleichen Sie die neue Regel mit der alten: Wo liegt der Kipppunkt, wie sieht die Stadt aus, wie lange dauert es, bis sie zur Ruhe kommt, und was bewirkt eine Änderung von density? Sagen Sie, was jeder Unterschied über das Umziehen der Haushalte verrät.
+model: Mit der neuen Regel kommt die Stadt bei einem mäßigen Wunsch mehr als doppelt so schnell zur Ruhe (etwa 7 ticks bei 50 und density 80, gegenüber etwa 17), und die Muster sehen fast gleich aus: etwa 87 Prozent Ähnlichkeit, gegenüber 88. Der Kipppunkt sinkt: Bei 70 sind manche Städte bei tick 300 noch nicht zur Ruhe gekommen, mit ein paar unhappy Haushalten. Ein unhappy Haushalt bleibt nämlich, wenn er unter den 30 patches, die er anschaut, keinen happy patch findet, und dann zieht niemand mehr um. Erst schauen und dann umziehen lässt eine Stadt also schneller zur Ruhe kommen, kann sie aber auch festfahren lassen. Die density beeinflusst die Muster kaum (88 bis 90 Prozent Ähnlichkeit von density 50 bis 90 im alten Modell), verlangsamt aber das Zur-Ruhe-Kommen etwas (etwa 14 ticks bei density 50, bis zu 20 bei density 90): Mehr Haushalte heißt mehr Nachbarn, bei denen man sich irren kann. Die alte Regel ist verschwenderisch, kann aber nicht festfahren, denn ein zufälliger Umzug kann immer etwas ändern.
+
+Führen Sie das neue Modell bei mehreren Werten von **similar-wanted** (30, 50, 70) und bei zwei Dichten (60 und 90) aus und vergleichen Sie die Ergebnisse mit dem, was Sie vorher gesehen haben. Führen Sie eine kleine Tabelle mit Ihren Funden: eine Zeile für jede Einstellung, mit percent-similar und den benötigten ticks.
+
+# Finish
+
+Sie haben das Modell eines anderen gelesen, getestet und eine seiner Regeln geändert. Ihre Kopie des Modells liegt in Ihrem Ordner Documents unter *Learn ABM / Unit 2*; liegt Documents in OneDrive, dann liegt die Kopie in OneDrive.
+
+Nehmen Sie zwei Dinge mit. Erstens: Ein Kipppunkt kann aus einer Regel entstehen, die ganze Dinge zählt. Zweitens: Eine Regel, die vernünftig aussieht (zieh nur dorthin, wo du happy bist), kann ein System festfahren lassen, wie es die plumpe Regel nie tat.
+
+question: Warum kommt die Stadt zwischen similar-wanted 75 und 76 nicht mehr zur Ruhe, obwohl sich an der Regel scheinbar nichts ändert?
+answer: Ein Haushalt hat höchstens acht Nachbarn, sein Wunsch zählt also ganze Nachbarn, und 76 Prozent von acht sind mehr als sechs, also braucht er sieben.
+wrong: Das Modell hat einen Fehler, der über 75 sichtbar wird.
+wrong: Bei 76 ziehen Haushalte mit höherer Wahrscheinlichkeit zufällig um.
+why: 75 Prozent von acht Nachbarn sind genau sechs; alles darüber braucht sieben. Die Regel hat sich bei 75,5 nicht geändert, wohl aber die Zahl gleicher Nachbarn, die ein Haushalt haben muss.
+
+question: Sie haben das Modell dreimal mit derselben Einstellung ausgeführt und drei leicht verschiedene Ergebnisse erhalten. Was sagt Ihnen das?
+answer: Das Modell nutzt den Zufall, jeder Lauf beginnt also mit einer anderen zufälligen Stadt; ein Lauf reicht nicht, um zu sagen, was eine Einstellung bewirkt.
+wrong: Einer der drei Läufe muss einen Fehler enthalten.
+wrong: Die Schieberegler steuern das Modell nicht genau.
+why: Jedes setup verteilt die Haushalte zufällig. Die Unterschiede sind hier klein, weil die Stadt groß ist, aber sie sind der Grund, warum man ein Modell mehrmals ausführt.
+
+question: Ein Haushalt, der nur dorthin zieht, wo er happy wäre, bleibt, wenn er keinen solchen Ort findet. Was kann das bewirken, was die alte Regel nie tat?
+answer: Eine Stadt, in der niemand umzieht, aber manche Haushalte noch unhappy sind.
+wrong: Haushalte, die für immer zwischen denselben zwei patches hin- und herziehen.
+wrong: Haushalte, die vom Raster verschwinden.
+why: Nach der alten Regel zieht ein unhappy Haushalt immer irgendwohin, was ändern kann, was seine neuen Nachbarn sehen. Nach der neuen Regel kann er nichts finden und bleiben, und wenn das für jeden unhappy Haushalt gilt, ändert sich nichts mehr.

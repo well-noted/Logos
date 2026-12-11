@@ -1,0 +1,108 @@
+; The replication of Baggio et al. (2016), Fig. 3, in NetLogo code, with the multiplex extension
+; (the replication report is the report; crates/multiplex/tests/alaska.rs is the
+; same replication in Rust, and crates/logos-engine-native/tests/multiplex.rs runs this file on
+; the native engine and holds its numbers to that one's, bit for bit).
+;
+; The model that includes this file writes, before it:
+;   extensions [ multiplex ]
+;   directed-link-breed [ <layer> <layer>-link ]    one for each layer of the community's key
+; and calls `load-community` with the community's edge file, the layers as [number name] in
+; key order, and each layer's attributes as [name [[attribute value] ...]]. The key is
+; corpus/multiplex/alaska/<community>.layers. The edge files are GPL data and are not in this
+; repository: README.md here says where they are.
+
+links-own [ weight ]         ; pounds a year, or scaled pounds for contributions
+turtles-own [ productivity ] ; what `most-productive` ranks by
+
+; Reads a community's file and sets the context and the article's rules.
+to load-community [ file layer-map attributes ]
+  clear-all
+  multiplex:import-edgelist file layer-map
+  ; The files number their nodes from 1, and number 29 has no row in any of them. The nodes
+  ; are the turtles 1 to N, with or without links; turtle 0 is nobody's.
+  multiplex:set-context (turtles with [ who >= 1 ]) (map [ entry -> item 1 entry ] layer-map)
+  foreach attributes [ entry -> multiplex:set-layer-attributes (item 0 entry) (item 1 entry) ]
+  ; The article's rule, found by fit: a removal takes only the removed parts. No other node
+  ; loses a layer.
+  multiplex:set-cascade "none"
+end
+
+; One line of multiplex:import-report, by its name.
+to-report import-value [ name ]
+  report item 1 first filter [ entry -> first entry = name ] multiplex:import-report
+end
+
+; The nodes, in who order.
+to-report nodes
+  report sort turtles with [ who >= 1 ]
+end
+
+; The fractions 0, 1/n, 2/n, ..., k/n.
+to-report fractions [ k n ]
+  report n-values (k + 1) [ i -> i / n ]
+end
+
+; The second number of each point of a curve: the relative interconnectedness.
+to-report means [ curve ]
+  report map [ point -> item 1 point ] curve
+end
+
+; The sum over the nodes of k (k - 1), k being the number of layers a node has a link in: the
+; number of rows between layers that the file must hold.
+to-report interlayer-links
+  report sum map [ node -> [ (multiplex:layer-count "any") * ((multiplex:layer-count "any") - 1) ] of node ] nodes
+end
+
+; Fig. 3, top row, relations ("relation") and species ("resource"), targeted: the groups from
+; the one with the most nodes down (the supporting information's Table 3), one more at each
+; step.
+to-report targeted-groups [ attribute ]
+  let n length multiplex:groups attribute
+  report means multiplex:robustness-curve attribute "node-count" (fractions n n) 1
+end
+
+; The same with the groups in a random order: the mean over the runs, and the deviation.
+to-report random-groups [ attribute runs ]
+  let n length multiplex:groups attribute
+  report multiplex:robustness-curve attribute "random" (fractions n n) runs
+end
+
+; The species of a category (terrestrial, marine, riverine), from the one with the most nodes
+; down. A species' category is that of its first layer.
+to-report species-of [ category ]
+  let layers multiplex:layers-where "category" category
+  report filter [ species -> member? (first multiplex:layers-where "resource" species) layers ]
+    multiplex:rank-groups "resource" "node-count"
+end
+
+; Fig. 3, bottom row: the species of one category removed in that order.
+to-report targeted-category [ category ]
+  let order species-of category
+  let n length multiplex:groups "resource"
+  report means multiplex:robustness-curve "resource" order (fractions (length order) n) 1
+end
+
+; The nodes from the most productive down. The rule that gives the figure's curve is the
+; out-strength over every row of the edge file, the rows between layers included: what a node
+; gives, plus the file's interlayer weight for each ordered pair of the layers it is in.
+; Ties go to the smaller who number.
+to-report most-productive
+  let between import-value "interlayer-weight"
+  ask turtles with [ who >= 1 ] [
+    let k multiplex:layer-count "any"
+    set productivity (sum multiplex:strengths "out") + between * k * (k - 1)
+  ]
+  report sort-by [ [ a b ] -> [ productivity ] of a > [ productivity ] of b ] nodes
+end
+
+; Fig. 3, top row, households, targeted: the nodes in that order, one more at each step. The
+; fraction is of all the nodes.
+to-report targeted-households
+  let n length nodes
+  report means multiplex:robustness-curve "nodes" most-productive (fractions n n) 1
+end
+
+; The same in a random order, in `parts` equal steps.
+to-report random-households [ parts runs ]
+  report multiplex:robustness-curve "nodes" "random" (fractions parts parts) runs
+end

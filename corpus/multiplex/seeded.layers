@@ -1,0 +1,12 @@
+1 r1-s1 directed resource=r1 relation=s1 role=produce
+2 r1-s2 directed resource=r1 relation=s2 role=redistribute
+3 r1-s3 directed resource=r1 relation=s3 role=redistribute
+4 r1-s4 directed resource=r1 relation=s4 role=redistribute
+5 r2-s1 directed resource=r2 relation=s1 role=produce
+6 r2-s2 directed resource=r2 relation=s2 role=redistribute
+7 r2-s3 directed resource=r2 relation=s3 role=redistribute
+8 r2-s4 directed resource=r2 relation=s4 role=redistribute
+9 r3-s1 directed resource=r3 relation=s1 role=produce
+10 r3-s2 directed resource=r3 relation=s2 role=redistribute
+11 r3-s3 directed resource=r3 relation=s3 role=redistribute
+12 r3-s4 directed resource=r3 relation=s4 role=redistribute

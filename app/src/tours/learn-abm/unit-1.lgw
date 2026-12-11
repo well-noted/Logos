@@ -1,0 +1,463 @@
+---
+title: Unit 1. Your first model
+for: student
+summary: Build a model of the three little pigs from an empty one, in eight small checkpoints, then make it your own.
+time: about 3 hours
+needs: Unit 0 helps, but isn't required
+format: 1
+---
+
+You know the story: three little pigs build houses of straw, sticks and brick, and a wolf huffs and puffs. Here the story becomes a small world. A meadow holds a crowd of houses and a few wolves. A wolf wanders, and when it passes a house it may blow it down. Houses fight back by building new houses beside themselves.
+
+The question to answer at the end: **which kind of house wins?**
+
+You will write the model yourself, a few lines at a time. After each checkpoint the model runs, so you always see what your last lines did.
+
+**What you will be able to do afterwards**
+
+- Write the two procedures every model has, `setup` and `go`.
+- Make a kind of agent (a *breed*), give it its own variables, and create agents.
+- Make agents move, die and reproduce, with some chance.
+- Draw a plot from code, and say what a model's numbers show.
+
+# Get ready
+
+## Open the starter
+open: starter three-little-pigs
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos has saved a personal copy of the starter model to your Documents folder under *Learn ABM / Unit 1* and opened it for you. Feel free to experiment: this copy is yours, and Logos will never overwrite your changes.
+
+Everything on the **Interface** tab is already wired up and ready to go, including the controls, the black world **view**, a live **agents** monitor, and a plot. Over in the **Code** tab, you'll find a few helpful comments alongside two empty procedures (`setup` and `go`). Right now, pressing the buttons won't do anything: bringing those procedures to life is your job.
+
+## The tick counter
+open: tab interface
+point: interface.ticks
+
+In the top-right corner of the **Interface** tab, **ticks:** serves as the simulation's clock. As the model runs, it counts upward one step (or "tick") at a time to track how much simulated time has passed, and it resets back to 0 every time you click **setup** to start a fresh run.
+
+## The Code tab and Apply
+open: tab code
+point: tab.code
+also: code.apply
+
+You write and edit all of your instructions inside the **Code** tab. Whenever you make changes, be sure to click **Apply** in the top-left corner of the editor: this compiles your updated code and sends it to the model. Apply does not work while the model is running, so pause it first (press **go** again). Until you press Apply, the model keeps your previous code.
+
+## The controls you start with
+open: tab interface
+point: widget:number-of-wolves
+also: widget:number-of-houses, widget:straw-blown-down
+
+The sliders will give your code its numbers: how many wolves (1), how many houses (2), and, in percent, how likely a wolf is to blow down a house of straw (3). There are more sliders below, for sticks and brick, and for how fast each kind of house builds. Leave them alone for now.
+
+# Build it
+
+## Checkpoint 1: make the buttons work
+open: tab code
+point: tab.code
+focus: page.content
+check: code has reset-ticks | Setup clears the world and resets the clock | Make sure your setup procedure includes reset-ticks between to setup and end (along with clear-all to wipe the world clean).
+check: code has tick end | Go advances the simulation clock | Add the tick command inside your go procedure between to go and end.
+check: applied = yes | Your updated code has been applied | Changes in the Code tab don't take effect until you click Apply in the top-left corner of the editor.
+
+Switch over to the **Code** tab to write the two core procedures that power almost every model, **setup** (which runs when you press the setup button) and **go** (which runs when you press go). A **procedure** is simply a named list of instructions wrapped between `to` and `end`.
+
+Replace everything currently in the editor with the code below:
+
+- Click **Copy** on the code block.
+- Click inside the Code tab, press Ctrl+A to select the existing text, and press Ctrl+V to paste.
+- If the model is still running, press **go** to pause it first; Apply does not work while it runs.
+- Click **Apply** in the top-left corner of the editor so Logos compiles your changes.
+
+```
+to setup
+  clear-all
+  reset-ticks
+end
+
+to go
+  tick
+end
+```
+
+Here is what each command does:
+
+- `clear-all` wipes the world clean so you start fresh.
+- `reset-ticks` sets the simulation clock back to 0.
+- `tick` advances the clock forward by one step.
+
+## Try the buttons
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks > 0 | The tick counter has started advancing | Switch to the Interface tab, press setup, and then press go so the ticks: counter starts counting up.
+
+Switch back to the **Interface** tab and test your new code. Click **setup** to reset the world, then click **go** to start the simulation. Watch the **ticks:** counter in the top right: it should start counting up! The world view will stay black for now since you haven't added any agents yet, which means your clock is working exactly as planned. Click **go** again whenever you're ready to pause.
+
+## Checkpoint 2: two kinds of agent
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | Both the wolves and houses breeds are defined | Add breed [ wolves wolf ] and breed [ houses house ] at the very top of your code, above to setup.
+check: code has houses-own [ material ] | Houses have their own material variable | Add houses-own [ material ] right below your two breed lines (still above to setup).
+check: applied = yes | Your updated code has been applied | Click Apply in the top-left corner of the editor so Logos registers the new breeds.
+
+Now that your clock works, it's time to define the cast of characters. In NetLogo, individual actors in your world are called **agents**, and you can group different types of agents into **breeds**, in this case wolves and houses. You can also give a breed its own **variables** (pieces of information each agent tracks for itself, like what a house is made of).
+
+Switch back to the **Code** tab and add these three lines at the very top of the editor, right above `to setup`:
+
+```
+breed [ wolves wolf ]
+breed [ houses house ]
+
+houses-own [ material ]
+```
+
+Here is how the syntax breaks down:
+
+- `breed [ plural singular ]` defines a new type of agent. The first word names the whole group (wolves), and the second names a single member (wolf). Make sure to keep a space inside both brackets `[` and `]`.
+- `houses-own [ material ]` gives every house its own `material` variable, so each one can remember whether it's built of straw, sticks, or brick.
+
+If the model is still running, press **go** to pause it first; Apply does not work while it runs. Once you've added those lines at the top, click **Apply** to save your changes.
+
+## Checkpoint 3: scatter the agents
+open: tab code
+point: tab.code
+focus: page.content
+check: code has create-houses number-of-houses | Your setup procedure spawns the houses | Make sure the create-houses number-of-houses [ ... ] block is inside your setup procedure before end.
+check: code has create-wolves number-of-wolves | Your setup procedure spawns the wolves | Make sure the create-wolves number-of-wolves [ ... ] block is inside your setup procedure before end.
+check: applied = yes | Your updated code has been applied | Click Apply in the top-left corner of the editor so Logos registers the expanded setup procedure.
+
+Now that Logos knows what houses and wolves are, it's time to populate the world. We're going to expand your `setup` procedure so it reads the sliders on your interface and places the starting agents across the map.
+
+If the model is still running, press **go** to pause it first; Apply does not work while it runs. In the **Code** tab, highlight your entire existing `setup` procedure (from `to setup` down to its `end`), replace it with the code below, and click **Apply**:
+
+```
+to setup
+  clear-all
+  create-houses number-of-houses [
+    set shape "house"
+    set size 1.4
+    setxy random-xcor random-ycor
+  ]
+  create-wolves number-of-wolves [
+    set shape "default"
+    set size 2
+    set color gray
+    setxy random-xcor random-ycor
+  ]
+  reset-ticks
+end
+```
+
+Here is what the new lines do when setup runs:
+
+- `create-houses number-of-houses` and `create-wolves number-of-wolves` check the current values on your Interface sliders and spawn that exact number of each breed.
+- `set shape`, `set size`, and `set color` customize how each agent looks in the world view.
+- `setxy random-xcor random-ycor` drops each agent at a random x and y coordinate, so they start scattered across the map.
+
+(Hold off on pressing setup on the Interface tab just yet: we'll test it in the next step!)
+
+## Look at what setup made
+open: tab interface
+point: widget:view
+check: widget:agents > 10 | Houses and wolves have been created in the world | Switch to the Interface tab and click setup. If the world stays empty, jump back to the Code tab and make sure you clicked Apply!
+
+Switch over to the **Interface** tab and press **setup** to bring your world to life: you should see houses and gray wolves scatter across the black view! Next, look at the **agents** monitor, which adds up the total number of houses and wolves currently in the world. Try dragging the **number-of-houses** slider to a new value and pressing setup again to watch the monitor update automatically.
+
+## Checkpoint 4: the wolves wander
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to prowl | Wolves have a prowl behavior | Add the to prowl ... end block (containing rt random 360 and fd 2) at the bottom of your Code tab.
+check: code has ask wolves [ prowl ] | Your go procedure tells the wolves to prowl each tick | Add ask wolves [ prowl ] inside your go procedure right above tick.
+check: applied = yes | Your updated code has been applied | Click Apply in the top-left corner of the editor before switching back to the Interface tab.
+
+Right now, your wolves just stand still while the clock ticks. Let's get them moving by updating your `go` procedure so it tells every wolf to run a new `prowl` behavior on each tick.
+
+In the **Code** tab, replace your existing `go` procedure (from `to go` down to `end`) with the code below, and add the new `prowl` procedure right underneath it at the bottom of your file:
+
+```
+to go
+  ask wolves [ prowl ]
+  tick
+end
+```
+
+```
+to prowl
+  rt random 360
+  fd 2
+end
+```
+
+Here is how the movement works:
+
+- `ask wolves [ prowl ]` instructs every wolf in the world to execute the `prowl` procedure during each tick.
+- `rt random 360` turns each wolf right by a random angle between 0 and 359 degrees, so they pick a new heading.
+- `fd 2` moves each wolf forward 2 steps in that new direction.
+
+If the model is still running, press **go** to pause it first; Apply does not work while it runs. Once you've added the code, click **Apply**, switch to the **Interface** tab, and press **setup** followed by **go** to watch your wolves wander around the map!
+
+## Checkpoint 5: houses made of something
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has one-of [ "straw" "sticks" "brick" ] | Each house randomly picks straw, sticks, or brick | Inside create-houses in setup, add set material one-of [ "straw" "sticks" "brick" ] right below set size 1.4.
+check: code has to-report material-color | Houses use the material-color reporter to set their color | Add set color material-color inside create-houses, and make sure the to-report material-color [ kind ] ... end procedure is at the bottom of your code.
+check: applied = yes | Your updated code has been applied | Click Apply in the top-left corner of the editor before pressing setup on the Interface tab.
+
+Right now, every house looks identical. Let's give each house a randomly chosen building material (**straw**, **sticks**, or **brick**) and color-code it so you can tell them apart at a glance.
+
+To keep our code clean, we'll also introduce a **reporter** (`to-report`). Unlike a regular procedure that performs an action, a reporter calculates a value and hands it back, kind of like a mini-calculator. Here, our `material-color` reporter will take a house's material as an input (`[ kind ]`) and return the matching color.
+
+**1. Update `setup`.** Inside your `create-houses` block (right below `set size 1.4`), add these two lines so each house picks a random material and asks `material-color` for its matching color:
+
+```
+    set material one-of [ "straw" "sticks" "brick" ]
+    set color material-color material
+```
+
+**2. Add the reporter.** At the very bottom of your **Code** tab (below `to prowl ... end`), add the `material-color` reporter:
+
+```
+to-report material-color [ kind ]
+  if kind = "straw"  [ report yellow ]
+  if kind = "sticks" [ report brown ]
+  report red
+end
+```
+
+Here is how they work together:
+
+- `one-of [ "straw" "sticks" "brick" ]` randomly picks one of the three words and stores it in the house's `material` variable.
+- `material-color material` passes that newly chosen material into the reporter's `[ kind ]` input, which checks whether it's straw (yellow), sticks (brown), or anything else (red, for brick) and reports that color back to `set color`.
+
+If the model is still running, press **go** to pause it first; Apply does not work while it runs. Click **Apply**, switch over to the **Interface** tab, and press **setup**: you should see a colorful mix of yellow (straw), brown (sticks), and red (brick) houses scattered across the world!
+
+## Checkpoint 6: the wolf blows houses down
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has in-radius | Wolves check for houses within a radius of 2.5 | Replace your prowl procedure with the updated version containing ask houses in-radius 2.5 [ ... ].
+check: code has die | Houses run a probability check and are removed with die when blown down | Make sure if random-float 100 < blown-down-chance material [ die ] is inside the ask houses block, and add the to-report blown-down-chance reporter at the bottom of your code.
+check: applied = yes | Your updated code has been applied | Click Apply in the top-left corner of the editor before running the simulation on the Interface tab.
+
+Now that your houses have materials and your wolves are prowling, it's time to let the wolves huff and puff. After a wolf moves, we want it to check for any nearby houses and test whether it can blow them down, with straw houses falling easily and brick houses standing strong.
+
+**1. Update `prowl`.** In the **Code** tab, replace your existing `prowl` procedure (from `to prowl` down to `end`) with the expanded version below:
+
+```
+to prowl
+  rt random 360
+  fd 2
+  ask houses in-radius 2.5 [
+    if random-float 100 < blown-down-chance material [ die ]
+  ]
+end
+```
+
+**2. Add the chance reporter.** At the very bottom of your **Code** tab (below `material-color`), add a second reporter that looks up each material's vulnerability from your Interface sliders:
+
+```
+to-report blown-down-chance [ kind ]
+  if kind = "straw"  [ report straw-blown-down ]
+  if kind = "sticks" [ report sticks-blown-down ]
+  report brick-blown-down
+end
+```
+
+Here is how the interaction plays out on each step:
+
+- `ask houses in-radius 2.5` finds every house within 2.5 steps of the wolf's new position and runs the check inside the brackets.
+- `random-float 100 < blown-down-chance material` rolls a random decimal between 0 and 100 and compares it against the slider value for that house's material. For example, if `straw-blown-down` is set to 60, the random roll will be less than 60 roughly 60% of the time.
+- `[ die ]` removes the house from the simulation whenever that probability check succeeds.
+
+If the model is still running, press **go** to pause it first; Apply does not work while it runs. Click **Apply**, switch back to the **Interface** tab, and press **setup** followed by **go**: watch the yellow straw houses disappear first while the **agents** monitor drops as houses get blown down!
+
+## Checkpoint 7: houses build more houses
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has hatch 1 | Houses check for an empty neighboring patch and hatch 1 copy onto it | Add the to maybe-build ... end procedure (with hatch 1 [ move-to spot ]) and the build-chance reporter at the bottom of your Code tab.
+check: code has ask houses [ maybe-build ] | Your go procedure asks the houses to run maybe-build each tick | Add ask houses [ maybe-build ] inside your go procedure right between ask wolves [ prowl ] and tick.
+check: applied = yes | Your updated code has been applied | Click Apply in the top-left corner of the editor before running the simulation on the Interface tab.
+
+Right now, your wolves will eventually wipe out every single house on the map. To give the world a way to recover, let's let surviving houses rebuild: on each tick, every house gets a small chance to construct a new house of the **same material** on an empty square right next to it.
+
+**1. Update `go`.** In the **Code** tab, replace your existing `go` procedure (from `to go` down to `end`) so it tells the houses to run a new `maybe-build` check on every tick:
+
+```
+to go
+  ask wolves [ prowl ]
+  ask houses [ maybe-build ]
+  tick
+end
+```
+
+**2. Add the building procedures.** At the very bottom of your **Code** tab (below `blown-down-chance`), add `maybe-build` along with a `build-chance` reporter that reads your building sliders:
+
+```
+to maybe-build
+  if random-float 100 < build-chance material [
+    let spot one-of neighbors with [ not any? houses-here ]
+    if spot != nobody [
+      hatch 1 [ move-to spot ]
+    ]
+  ]
+end
+
+to-report build-chance [ kind ]
+  if kind = "straw"  [ report straw-built ]
+  if kind = "sticks" [ report sticks-built ]
+  report brick-built
+end
+```
+
+Here is how a house builds next door:
+
+- `neighbors with [ not any? houses-here ]` checks the eight grid squares (called **patches**) surrounding the house and keeps only the empty ones. `let spot ...` saves one randomly chosen empty patch into a temporary local variable named `spot`.
+- `if spot != nobody` verifies that an empty patch actually existed (`nobody` is NetLogo's way of saying "none found"). If all eight neighboring squares are already full, the house skips building.
+- `hatch 1 [ move-to spot ]` creates an exact copy of the parent house, automatically inheriting its `material`, `color`, and `shape`, and moves that new house onto `spot`.
+
+If the model is still running, press **go** to pause it first; Apply does not work while it runs. Click **Apply**, switch back to the **Interface** tab, and press **setup** followed by **go**: watch the meadow ebb and flow as wolves blow houses down and surviving neighborhoods rebuild!
+
+## Checkpoint 8: draw the plot
+open: tab code
+point: tab.code
+focus: page.content
+check: code has set-current-plot "houses by material" | The update-plot procedure is defined in your code | Add the to update-plot ... end block at the very bottom of your Code tab.
+check: code has update-plot reset-ticks | Setup calls update-plot before resetting ticks | Add the line update-plot inside setup just above reset-ticks.
+check: code has update-plot tick | Go calls update-plot on each tick | Add the line update-plot inside go just above tick.
+check: applied = yes | Your updated code has been applied | Click Apply in the top-left corner of the editor so Logos registers your plotting code.
+
+Now that your houses rise and fall, let's track their populations over time on the **houses by material** plot. A plot draws one line per **pen**; here, separate pens for `straw`, `sticks`, and `brick`. By writing a dedicated `update-plot` procedure and calling its name inside both `setup` and `go`, we can record the starting counts and update the graph on every tick.
+
+**1. Add the plotting procedure.** At the very bottom of your **Code** tab (below `build-chance`), add `update-plot`:
+
+```
+to update-plot
+  set-current-plot "houses by material"
+  set-current-plot-pen "straw"
+  plot count houses with [ material = "straw" ]
+  set-current-plot-pen "sticks"
+  plot count houses with [ material = "sticks" ]
+  set-current-plot-pen "brick"
+  plot count houses with [ material = "brick" ]
+end
+```
+
+**2. Call `update-plot` in `setup` and `go`.** To run a procedure, simply write its name on its own line. Add `update-plot` in two places:
+
+- Inside `setup`, right above `reset-ticks` (so the plot shows your initial populations at tick 0).
+- Inside `go`, right above `tick` (so the plot adds a new data point at the end of every step).
+
+If the model is still running, press **go** to pause it first; Apply does not work while it runs. Click **Apply** in the top-left corner of the editor when you're done.
+
+## Run it and read the plot
+open: tab interface
+point: widget:houses by material
+also: widget:setup, widget:go
+check: ticks-since-setup >= 1000 | The model has run for at least 1000 ticks | Switch to the Interface tab, press setup to reset the clock, then press go and let the counter pass 1000 before clicking go again to pause.
+write: Which building material has the most houses at the end of the run, and why do you think that happens?
+model: With 8 wolves prowling the map, brick eventually takes over and ends up with far more houses than straw or sticks. Early on, fast-rebuilding straw holds the lead, but wolves blow down straw and stick houses much faster than they can recover, allowing durable brick neighborhoods to overtake them around tick 600 and dominate the meadow.
+
+Switch back to the **Interface** tab and test your complete simulation. Click **setup** to reset the tick counter to 0, then click **go** and watch the **houses by material** plot track each population over time. Once the counter passes **1000 ticks**, click **go** again to pause the model and look at the final counts.
+
+You can speed this up: drag the **Speed** slider in the toolbar at the top of the Interface to the right (all the way right is full speed). At normal speed, 1000 ticks takes about a minute.
+
+## Fewer wolves
+open: tab interface
+point: widget:number-of-wolves
+also: widget:setup, widget:go
+check: widget:number-of-wolves = 2 | The number-of-wolves slider is set to 2 | Currently set to {value}: drag the number-of-wolves slider to 2 before pressing setup.
+check: ticks-since-setup >= 300 | The model has run for at least 300 ticks | Press setup to reset the clock to 0, then press go and let the counter pass 300 before pausing.
+write: Which material wins now, and why?
+model: With only a couple of wolves on the map, straw wins instead: it rebuilds the fastest, and so few wolves simply can't blow down straw houses quickly enough to keep up. Which material dominates depends directly on the level of wolf pressure in the environment.
+
+Let's see what happens when wolf pressure drops. Drag the **number-of-wolves** slider down to **2**, click **setup** to reset the world, and then press **go** and let the simulation run past **300 ticks** before pausing it. Watch the **houses by material** plot to see how the balance shifts.
+
+# Assignment
+
+## Choose your change
+open: tab code
+point: tab.code
+focus: page.content
+write: Which change will you make? Describe your plan in one sentence.
+model: For example: I will rename the breeds and the story so the wolves become foxes and the houses become burrows.
+
+Now it's time to make the model your own. Pick one of the customization paths below to experiment with in the **Code** tab:
+
+- **Rename the breeds and the story:** reframe the simulation around a new theme, such as foxes and burrows or storms and tents.
+- **Add a fourth building material:** introduce a new material with its own color in `material-color` and a corresponding rule in each reporter (using a plain number for its chances, such as `report 10`).
+- **Add a second kind of wolf:** create a specialized predator breed that moves faster across the map or blows houses down more easily.
+
+## Make the change
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | Your updated model still includes at least two distinct breeds | Make sure your code declares at least two breed [ ... ] lines at the top of the file before clicking Apply.
+
+Now it's time to bring your customization to life in the **Code** tab.
+
+As you edit your code, keep a few quick tips in mind:
+
+- **Updating existing procedures:** highlight the entire procedure from `to` down to its `end` before pasting or typing your revised version over it.
+- **Renaming breeds:** if you chose to rename a breed, make sure you update every reference to it across the entire file. Pressing **Ctrl+F** is a great way to track them all down.
+- **Pausing first:** if the model is still running, press **go** to pause it first; Apply does not work while it runs.
+- **Confirming world resets:** when you click **Apply**, Logos may warn you that your changes will clear parts of the current world. That's completely normal: go ahead and confirm, then switch to the **Interface** tab and press **setup** to test your new creation.
+
+## Comment it
+open: tab code
+point: tab.code
+focus: page.content
+check: comments >= 4 | You have added at least four comment lines explaining your changes | Add lines starting with ; right above each section you edited. You currently have {value} comment(s) in your code.
+check: applied = yes | Your updated code has been applied | Click Apply in the top-left corner of the editor so Logos registers your latest edits.
+
+Good code isn't just for the computer, it's also for the humans reading it later. In NetLogo, any line starting with a semicolon (`;`) is a **comment**. Logos completely ignores comment lines when running your model, letting you leave clear notes explaining what each section does.
+
+Go back through your **Code** tab and add a brief comment right above every section you modified or added (for example, `; a faster wolf` or `; added stone material`). Aim for at least four comments in total so your customizations are easy to follow. Once you're finished, if the model is still running, press **go** to pause it first; Apply does not work while it runs. Then click **Apply**, switch over to the **Interface** tab, and press **setup** and **go** to verify everything still runs smoothly.
+
+## Does it still run?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks-since-setup >= 200 | Your updated model has run for at least 200 ticks | Click setup to reset the tick counter to 0, then click go and let the simulation pass 200 ticks before pausing.
+
+Switch to the **Interface** tab and test your changes. Click **setup** to reset the tick counter back to 0, then click **go** and let the simulation run past **200 ticks** before clicking **go** again to pause it.
+
+If anything goes wrong or the model refuses to run, check the **Problems** tab in the bottom panel. It lists any syntax or runtime errors one per line, along with the exact line number, so you can track them down.
+
+## Say what dominates
+point: widget:houses by material
+write: In your version of the model, which kind of house or agent ends up with the most, and why? Be sure to explain both what the wolves do to each kind and how quickly each kind rebuilds.
+model: Whichever type has the best overall survival balance usually wins, which comes down to two competing rates: how often wolves destroy it and how fast it rebuilds. A type that is easy to blow down can still dominate when wolves are scarce if it rebuilds rapidly, while a type that rebuilds slowly will take over when wolves are abundant as long as it rarely gets destroyed. Make sure your explanation accounts for both the destruction rate and the rebuilding rate for each kind, rather than focusing on just one factor.
+
+Take a look at the plot from your modified simulation (or watch the world view and the **agents** monitor if you added a new agent type that isn't graphed yet) to see how your changes played out.
+
+# Finish
+
+Great job! You just built a complete agent-based model from scratch, defining breeds, coding probabilities for destruction and reproduction, and plotting which strategy wins out over time. That dynamic tension between two opposing forces shows up across almost every complex system you will explore next. Before wrapping up, check your understanding with three final questions.
+
+question: What is a breed in NetLogo?
+answer: A distinct kind of agent with its own name and, optionally, its own breed-specific variables.
+wrong: A procedure that every agent automatically runs once per tick.
+wrong: A slider on the Interface tab that controls the starting population.
+why: wolves and houses are two separate breeds. Using houses-own gave only the houses breed a material variable without affecting the wolves.
+
+question: What does reset-ticks do, and why does it belong in setup?
+answer: It resets the simulation clock to 0 so every fresh run starts at tick 0.
+wrong: It moves every agent back to its original starting coordinates.
+wrong: It pauses the simulation and stops the go button.
+why: Setup clears the world, spawns the starting agents, and resets the clock to 0. Once that starting state is ready, go advances the simulation one tick at a time.
+
+question: Imagine a house type with a 4% chance each tick of building a copy, and a 30% chance of being blown down whenever a wolf passes nearby. What determines whether this house type spreads or disappears?
+answer: How often wolves encounter it, balanced against how fast it can rebuild.
+wrong: Only its building chance, because rebuilding happens after wolves prowl in each tick.
+wrong: Only the total number of wolves on the map, regardless of how fast the houses build.
+why: Two opposing forces are pulling against each other: destruction and reproduction. When wolves are plentiful, the 30% destruction rate dominates; when wolves are rare, the 4% building rate allows the houses to spread.

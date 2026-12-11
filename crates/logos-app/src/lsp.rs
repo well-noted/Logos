@@ -1,7 +1,7 @@
-//! The Code tab's connection to the language server (design 4.2, Part S of Phase 1).
+//! The Code tab's connection to the language server.
 //!
 //! `logos_lsp::server::serve` runs in this process on an in-memory connection, and starts its
-//! own check bridge with NetLogo's bytecode generator off (D-25). The language server works on
+//! own check bridge with NetLogo's bytecode generator off. The language server works on
 //! whole `.nlogox` files; the Code tab edits only the code. This proxy sits between them: the
 //! editor's document is the model's code under the URI `<model file URI>#code`, and the proxy
 //! turns it into the whole file, with every position converted between the code and the file.
@@ -120,6 +120,9 @@ pub struct LspProxy {
     docs: Mutex<HashMap<String, ModelDoc>>,
     /// Methods of requests in flight from the editor, by id.
     pending: Mutex<HashMap<String, String>>,
+    /// Each model's latest diagnostics, in the code's positions, with the code they are for,
+    /// for the mobile companion's Code tab.
+    diagnostics: Mutex<HashMap<PathBuf, (String, Json)>>,
     /// Applies rename edits outside the code to the model document; returns whether it did.
     apply_outside: Arc<dyn Fn(OutsideEdits, String) -> bool + Send + Sync>,
 }
@@ -144,6 +147,7 @@ impl LspProxy {
             to_server: client.sender.clone(),
             docs: Mutex::new(HashMap::new()),
             pending: Mutex::new(HashMap::new()),
+            diagnostics: Mutex::new(HashMap::new()),
             apply_outside,
         });
         let p = proxy.clone();
@@ -303,6 +307,10 @@ impl LspProxy {
                             Some(d)
                         })
                         .collect();
+                    self.diagnostics.lock().unwrap().insert(
+                        doc.path.clone(),
+                        (doc.code.clone(), Json::Array(mapped.clone())),
+                    );
                     v["params"]["diagnostics"] = Json::Array(mapped);
                     v["params"]["uri"] = Json::String(format!("{k}{CODE_SUFFIX}"));
                 }
@@ -330,6 +338,15 @@ impl LspProxy {
             _ => {}
         }
         serde_json::to_string(&v).ok()
+    }
+
+    /// The language server's latest diagnostics for a model, in LSP form with ranges in the
+    /// code; None when it hasn't checked `code` as it is now.
+    pub fn diagnostics(&self, path: &Path, code: &str) -> Option<Json> {
+        let d = self.diagnostics.lock().unwrap();
+        d.get(path)
+            .filter(|(c, _)| c == code)
+            .map(|(_, v)| v.clone())
     }
 
     /// Splits a rename's edits: those in the code go to the editor, the rest are applied to

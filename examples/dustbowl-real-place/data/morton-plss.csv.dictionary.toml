@@ -1,0 +1,41 @@
+file = "morton-plss.csv"
+title = "Public Land Survey names, acres and soil of each patch"
+description = "For each of the 2,304 patches of the window (a quarter of a quarter section): its township, range, section, quarter, real acres, position and the main soil."
+source = "Public Land Survey System data of the Bureau of Land Management (provided as is; not a legal survey) and the NRCS soil survey, as described in morton-patches.dictionary.toml"
+license = "Public domain (works of the Bureau of Land Management and the USDA Natural Resources Conservation Service)"
+made_by = "the model's data tools"
+
+error = "Public Land Survey System data of the Bureau of Land Management, provided as is, which says it might contain errors or omissions; not a legal survey. Soil error: not stated by the source."
+[sensitivity]
+class = "public"
+indigenous = false
+
+[[column]]
+name = "pxcor, pycor"
+type = "integer"
+unit = ""
+description = "the patch's position in the 48 by 48 window"
+
+[[column]]
+name = "township, range, section, quarter"
+type = "string"
+unit = ""
+description = "the survey names of the patch"
+
+[[column]]
+name = "acres"
+type = "number"
+unit = "acres"
+description = "the patch's real area (38.6 to 40.5: the survey is not quite square)"
+
+[[column]]
+name = "longitude, latitude"
+type = "number"
+unit = "degrees"
+description = "the patch's center"
+
+[[column]]
+name = "mukey, soil, soil_share_pct"
+type = "string"
+unit = ""
+description = "the soil-survey map unit, the main soil's name and the share of the patch it covers"

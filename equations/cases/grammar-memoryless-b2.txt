@@ -1,0 +1,9 @@
+# grammar-memoryless-b2: grammars-n | overlap-a | background-f0
+100 | 0.3 | 0.1
+10 | 0.3 | 0
+1000 | 0.5 | 0.2
+50 | 0 | 0.5
+100 | 1 | 0
+100 | 0 | 0
+1 | 0.3 | 0.1
+1e300 | 0.3 | 0.1

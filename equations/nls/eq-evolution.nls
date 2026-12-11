@@ -1,0 +1,56 @@
+; eq-evolution.nls: evolution and genetics (replicator, Price, Hardy-Weinberg) as plain NetLogo reporters (Logos equation library).
+;
+; Plain NetLogo 7.0.4 only: NetLogo and Logos run this same file and give the same numbers, bit
+; for bit (equations/golden, tools/equations/golden.py). No globals, breeds or -own here; inputs
+; and locals use names a model is unlikely to use for a global (docs/equations-in-code.md).
+; Add a reporter by appending it at the end of the file.
+
+; Price equation (Price 1970, Eq. 4): the change in the population mean of a quantity q after one
+; generation of selection, from
+;   dQ = Cov(z, q) / mean(z) + sum(z_i dq_i) / (N mean(z))
+; z_i: individual i's number of offspring; q_i: its value of q (a gene frequency in Price's paper;
+; any trait value gives the same algebra); dq_i: the change in q from i to its offspring. Cov is the
+; covariance over the N individuals (divide by N). The three lists have one entry per individual,
+; in the same order, and every sum runs in list order. The first term is selection, the second is
+; transmission. The result is the new mean of q minus the old.
+to-report price-mean-change [ offspring-z value-q value-change-dq ]
+  let n-count length offspring-z
+  let z-sum 0
+  let q-sum 0
+  let zdq-sum 0
+  (foreach offspring-z value-q value-change-dq [ [z-i q-i dq-i] ->
+    set z-sum z-sum + z-i
+    set q-sum q-sum + q-i
+    set zdq-sum zdq-sum + z-i * dq-i
+  ])
+  let z-mean z-sum / n-count
+  let q-mean q-sum / n-count
+  let cov-sum 0
+  (foreach offspring-z value-q [ [z-i q-i] ->
+    set cov-sum cov-sum + (z-i - z-mean) * (q-i - q-mean)
+  ])
+  report (cov-sum / n-count) / z-mean + zdq-sum / (n-count * z-mean)
+end
+; Hardy-Weinberg, Hardy's form (Hardy 1908): a population with the three genotypes in the
+; proportions p : 2q : r (AA : Aa : aa) has, one generation later, the proportions
+;   (p + q)^2 : 2 (p + q) (q + r) : (q + r)^2
+; and it is in equilibrium when q^2 = p r. genotype-p, genotype-q and genotype-r are Hardy's p, q
+; and r (so the heterozygotes are 2q). The result is the list [AA Aa aa] of the next generation,
+; in the same scale as the input: if p + 2q + r = 1 it sums to 1.
+to-report hardy-weinberg-next [ genotype-p genotype-q genotype-r ]
+  let allele-a genotype-p + genotype-q
+  let allele-b genotype-q + genotype-r
+  report (list (allele-a * allele-a) (2 * allele-a * allele-b) (allele-b * allele-b))
+end
+
+; Replicator dynamics, one Euler step (Taylor and Jonker 1978, eq. 2): the share of strategy i
+; changes as
+;   ds_i/dt = s_i (f_i - fbar),   fbar = sum_i s_i f_i
+; shares-now: the list of shares s_i (summing to 1); fitness-now: the list of fitnesses f_i, same
+; length and order; dt-step: the time step. fbar is summed in list order (first item first).
+; Returns the list of shares one time step later.
+to-report replicator-step [ shares-now fitness-now dt-step ]
+  let mean-fitness 0
+  (foreach shares-now fitness-now [ [share-i fit-i] -> set mean-fitness mean-fitness + share-i * fit-i ])
+  report (map [ [share-i fit-i] -> share-i + dt-step * (share-i * (fit-i - mean-fitness)) ] shares-now fitness-now)
+end

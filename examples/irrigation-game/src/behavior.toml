@@ -1,0 +1,98 @@
+# The agent behavior library's settings (behavior.toml).
+# Plain NetLogo 7.0.4 code is generated from them in behavior.nls.
+
+[breeds.farmers]
+paradigm = "random-utility"
+topology = "moore-radius"
+payoff_reporter = "earned"
+satisfaction_reporter = "satisfaction-now"
+enabled_paradigms = [
+    "random-utility",
+    "satisficing",
+    "prospect-theory",
+    "q-learning",
+    "cultural-imitation",
+    "consumat",
+    "bounded-confidence",
+    "planned-behavior",
+]
+
+[[breeds.farmers.options]]
+name = "i0"
+utility = "invest-utility 0"
+
+[[breeds.farmers.options]]
+name = "i1"
+utility = "invest-utility 1"
+
+[[breeds.farmers.options]]
+name = "i2"
+utility = "invest-utility 2"
+
+[[breeds.farmers.options]]
+name = "i3"
+utility = "invest-utility 3"
+
+[[breeds.farmers.options]]
+name = "i4"
+utility = "invest-utility 4"
+
+[[breeds.farmers.options]]
+name = "i5"
+utility = "invest-utility 5"
+
+[[breeds.farmers.options]]
+name = "i6"
+utility = "invest-utility 6"
+
+[[breeds.farmers.options]]
+name = "i7"
+utility = "invest-utility 7"
+
+[[breeds.farmers.options]]
+name = "i8"
+utility = "invest-utility 8"
+
+[[breeds.farmers.options]]
+name = "i9"
+utility = "invest-utility 9"
+
+[[breeds.farmers.options]]
+name = "i10"
+utility = "invest-utility 10"
+
+[[breeds.farmers.decisions]]
+name = "target"
+payoff_reporter = "earned"
+
+[[breeds.farmers.decisions.options]]
+name = "t0"
+utility = "target-utility 0"
+
+[[breeds.farmers.decisions.options]]
+name = "t150"
+utility = "target-utility 150"
+
+[[breeds.farmers.decisions.options]]
+name = "t200"
+utility = "target-utility 200"
+
+[[breeds.farmers.decisions.options]]
+name = "t250"
+utility = "target-utility 250"
+
+[[breeds.farmers.decisions.options]]
+name = "t300"
+utility = "target-utility 300"
+
+[[breeds.farmers.decisions.options]]
+name = "t350"
+utility = "target-utility 350"
+
+[[breeds.farmers.decisions.options]]
+name = "t400"
+utility = "target-utility 400"
+
+[[breeds.farmers.decisions.options]]
+name = "t500"
+utility = "target-utility 500"

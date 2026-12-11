@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-batch-accuracy-layered
+# file: eq-memetics.nls
+# reporter: grammar-batch-accuracy-layered
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+1 | 0.5 | 3 => 0x3fec000000000000
+2 | 0.5 | 4 => 0x3fec2aaaaaaaaaab
+4 | 0.2 | 6 => 0x3feffac2408cc447
+3 | 1 | 2 => 0x3fd0000000000000
+0 | 0.5 | 1 => 0x3ff0000000000000
+5 | 0.9 | 20 => 0x3fe6f3ee2c0d30e6
+2 | 0 | 3 => error: Division by zero.
+2 | 0.5 | 0 => error: sample-b must be at least 1
+10 | 0.1 | 2 => 0x3fe3f63d589eb23d

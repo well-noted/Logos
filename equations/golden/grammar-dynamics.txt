@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-dynamics
+# file: eq-memetics.nls
+# reporter: grammar-dynamics-rates
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[0.5 0.5] | [1 1] | [[0.9 0.1] [0.1 0.9]] => [0x0000000000000000 0x0000000000000000]
+[0.7 0.3] | [1.2 1.1] | [[0.9 0.1] [0.1 0.9]] => [0xbf9eb851eb851ea0 0x3f9eb851eb851ed0]
+[0.2 0.3 0.5] | [1.1 1.3 1.6] | [[0.8 0.1 0.1] [0.05 0.9 0.05] [0.1 0.1 0.8]] => [0xbf7a9fbe76c8b400 0x3f9eb851eb851ec0 0xbf9810624dd2f1a0]
+[1] | [2] | [[1]] => [0x0000000000000000]
+[1 0] | [1 1] | [[0.5 0.5] [0.5 0.5]] => [0xbfe0000000000000 0x3fe0000000000000]
+[0.5 0.5] | [0 0] | [[0.9 0.1] [0.1 0.9]] => [0x0000000000000000 0x0000000000000000]
+[0.4 0.6] | [1.5 0.5] | [[1 0] [0 1]] => [0x3fceb851eb851eb8 0xbfceb851eb851eba]
+[0.4 0.6] | [-1 2] | [[0.6 0.4] [0.3 0.7]] => [0xbfc999999999999a 0x3fc999999999999a]
+[0.5 0.5] | [1e300 1] | [[0.9 0.1] [0.1 0.9]] => [0x7e131cfd3999f7b0 0xfe131cfd3999f7b0]

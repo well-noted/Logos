@@ -1,0 +1,53 @@
+; eq-ecology.nls: ecology equations as plain NetLogo reporters (Logos equation library).
+;
+; Plain NetLogo 7.0.4 only: NetLogo and Logos run this same file and give the same numbers, bit
+; for bit (equations/golden, tools/equations/golden.py). Each reporter takes numbers and reports
+; a number; none draws random numbers.
+
+; Logistic growth, one Euler step: the population after a time step dt, from
+;   dn/dt = r n (1 - n / k)
+; which is Verhulst's dp/dt = m p - n p^2 (1838, 1845) written with r = m and k = m / n (the
+; carrying capacity). n: the population now; r: the growth rate per unit of time; k: the carrying
+; capacity, in the units of n; dt: the time step. A smaller dt follows the curve more closely.
+; The inputs are n-now, growth-r, capacity-k and dt-step: names a model is unlikely to use for a
+; global, which NetLogo would refuse.
+to-report logistic-growth-step [ n-now growth-r capacity-k dt-step ]
+  report n-now + dt-step * (growth-r * n-now * (1 - n-now / capacity-k))
+end
+
+; Herd growth on a pasture: a herd's size one year later, from the Corded Ware showcase
+; (examples/corded-ware/src/code.nls, grow-herds). The herd grows logistically toward a
+; capacity of 40 animals per unit of pasture (rate 0.25), and the land adds 0.6 animals per unit
+; of pasture; both are scaled by the year's climate and the pasture's productivity; each person
+; fed takes 0.03 animals; the herd never goes below 0.
+;   next = herd + (0.25 herd (1 - herd / cap) + 0.6 pasture) climate productivity - 0.03 mouths
+;   where cap = 40 pasture
+; The constants are the model's own (no source is recorded). herd-now: the animals now;
+; pasture-here: the pasture's yield; climate-factor and pasture-productivity: multipliers (1 is
+; no change); mouths-fed: the people the herd feeds. A pasture of 0 divides by zero: an error.
+to-report herd-growth-step [ herd-now pasture-here climate-factor pasture-productivity mouths-fed ]
+  let herd-next herd-now + (0.25 * herd-now * (1 - herd-now / (40 * pasture-here)) + 0.6 * pasture-here) * climate-factor * pasture-productivity - 0.03 * mouths-fed
+  report ifelse-value herd-next < 0 [ 0 ] [ herd-next ]
+end
+; Crop yield response to water (FAO 33): the relative yield Ya/Ym of a field that got a share of
+; its water need,
+;   Ya/Ym = max (0, 1 - ky (1 - min (1, share / crop-share)))
+; water-share is the share of the field's need it received (0 to 1 or more); crop-share the
+; share of the need the crop itself requires (1: all of it); ky-factor the crop's yield response
+; factor (1.25 for maize over the whole season). The result is 0 to 1.
+to-report crop-water-relative-yield [ water-share crop-share-need ky-factor ]
+  report max (list 0 (1 - ky-factor * (1 - min (list 1 (water-share / crop-share-need)))))
+end
+; Lotka-Volterra predator and prey, one Euler step: the two populations after a time step dt, from
+;   dx/dt = x (a1 - b1 y)      (prey x: grows at a1, is eaten at b1 per predator)
+;   dy/dt = y (a2 x - b2)      (predator y: gains a2 per prey, dies at b2)
+; the system Lotka printed as Eqs. 8 and 10 (1920, Proc. Natl. Acad. Sci. 6, p. 412; his X1, X2, A1,
+; B1, A2, B2); Volterra wrote the same system in 1926. The coefficients are constants here (Lotka
+; lets them depend on x and y); the prey has no carrying capacity. Both new values are computed
+; from the old pair (a simultaneous step), and the list is [prey predator]. Euler steps drift
+; outward from the true closed orbits, so use a small dt.
+to-report lotka-volterra-step [ prey-x predator-y prey-growth-a1 predation-b1 predator-gain-a2 predator-loss-b2 dt-step ]
+  let prey-next prey-x + dt-step * (prey-x * (prey-growth-a1 - predation-b1 * predator-y))
+  let predator-next predator-y + dt-step * (predator-y * (predator-gain-a2 * prey-x - predator-loss-b2))
+  report (list prey-next predator-next)
+end

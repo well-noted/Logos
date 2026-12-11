@@ -1,0 +1,53 @@
+description = "Bohemian Corded Ware men from Papac et al. 2021 with a Y-haplogroup and a date range, one row per man, ordered by date."
+source = "The Nørtoft and Rohrlach 2026 deposit (Zenodo doi:10.5281/zenodo.23882268), files CzechGraves/analysis/data/raw_data/geodata/Papac_Yhaplo.csv (haplogroups) and genomes_Czech.dbf (a compiled table of Czech ancient genomes with dates and publications), joined by tools/make_data.py. Original data: Papac et al. 2021, Science Advances 7: eabi6941."
+license = "CC BY 4.0 (the deposit); the data originate in Papac et al. 2021 (CC BY-NC 4.0)"
+format = "csv"
+error = "None added: haplogroups and date ranges are copied from the deposit as they stand. This table's early and late split (midpoint of the date range) differs from the authors' groups; see notes."
+notes = "Not the authors' own early and late groups (they used mean dates from their table S4, which was not fetched, and excluded first-degree relatives): this table splits by the midpoint of the date range and keeps relatives, so its counts (17 early men, 6 late) differ from Papac et al.'s 11 and 11. Three late R1a-M417 men (I7207, I7208, I7209) have no date in the compiled table and are left out. Clades: R1b-L151 includes U106, P310 and M269 (unresolved upstream of L151)."
+
+[[column]]
+name = "individual"
+type = "text"
+description = "Sample id."
+
+[[column]]
+name = "start_bce"
+type = "integer"
+unit = "year BCE"
+description = "Earliest date (calibrated 95 % range, or the archaeological range)."
+
+[[column]]
+name = "end_bce"
+type = "integer"
+unit = "year BCE"
+description = "Latest date."
+
+[[column]]
+name = "mid_bce"
+type = "number"
+unit = "year BCE"
+description = "Midpoint of the range."
+
+[[column]]
+name = "y_haplogroup"
+type = "text"
+description = "As the deposit gives it."
+
+[[column]]
+name = "clade"
+type = "text"
+description = "The model's clade label (see notes)."
+
+[[column]]
+name = "papac_group_by_midpoint"
+type = "text"
+description = "early if the midpoint is before 2600 BCE, else late."
+
+[[column]]
+name = "first_degree_relative"
+type = "text"
+description = "A first-degree relative in the table, if any."
+
+[sensitivity]
+class = "public"
+indigenous = false

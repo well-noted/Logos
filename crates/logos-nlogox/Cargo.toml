@@ -9,12 +9,16 @@ description = "Reads and edits NetLogo .nlogox files without losing anything: ed
 
 [dependencies]
 quick-xml = "0.38"
+toml_edit = "0.25"
 thiserror = "2"
 serde = { version = "1", features = ["derive"], optional = true }
+# JSON Schemas of the typed widget model, for the capability layer (MIT).
+schemars = { version = "1", optional = true }
 
 [features]
 # Serialize and deserialize the typed widget model (for the desktop app).
 serde = ["dep:serde"]
+schemars = ["serde", "dep:schemars"]
 
 [dev-dependencies]
 logos-bridge-client = { path = "../logos-bridge-client" }

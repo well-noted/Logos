@@ -1,0 +1,166 @@
+---
+title: Unit 0. Meet Logos
+for: student
+summary: Open a finished model, run it, change it, look inside an agent and read the code, then check yourself with short tasks.
+time: about 45 minutes
+needs: NetLogo 7, for the Models Library
+format: 1
+---
+
+Agent-based modeling means building a small world out of simple creatures, giving each a few rules, and watching what the whole crowd does. You will not write anything yet. This unit is a tour: you run a model that is already built, poke at it, and learn where everything is.
+
+The model is **Wolf Sheep Predation**. Wolves chase sheep, and sheep eat grass.
+
+**What you will be able to do afterwards**
+
+- Find the Interface, Info and Code tabs, and say what each is for.
+- Set a model up, run it and stop it, and change a slider between runs.
+- Read a plot, and look inside one agent.
+- Find the two procedures, `setup` and `go`, that every model runs.
+
+# The window
+
+## The model's tabs
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos has opened the model on its **Interface** tab, your main control center for running and watching the simulation. Here you'll find buttons to start and pause the action, sliders to tweak model settings, live plots to track trends, and the black square where the creatures live, called the **view**.
+
+To help you navigate the workspace, look at the two rows of tabs at the top of the window:
+
+- **Top row (workspace tabs):** switches between everything you currently have open, such as this model and any experiments you create later.
+- **Second row (model tabs):** switches between different parts of the current model. These are **Interface** (selected now), where you control and watch the simulation; **Info**, the author's guide explaining how the model works and what to try; and **Code**, the underlying instructions written out in code.
+
+You can ignore the **Flowchart** and **3D view** tabs for now. We'll stick to these main three to get started.
+
+## Choose a version
+open: tab interface
+point: widget:model-version
+check: widget:model-version = 1 | The version with grass is chosen | Open the list and choose sheep-wolves-grass; it says {value} now.
+
+This model comes in two versions. In **sheep-wolves** there is no grass, so the sheep have nothing to eat. We want the whole food chain: grass, sheep and wolves. Open the **model-version** list and choose **sheep-wolves-grass**.
+
+# Run it
+
+## Set it up
+point: widget:setup
+check: ticks >= 0 | The world is set up | Press setup.
+
+Press **setup**. It builds the starting world: sheep, wolves and grass. Nothing moves yet.
+
+## Start it
+point: widget:go
+check: ticks > 0 | The model is running | Press go; the tick counter at the top right should count up.
+
+Press **go** and watch the **ticks** at the top right of the window count up. The model runs one **tick** after another. A tick is one step of the model's clock, and each creature acts once per tick.
+
+## Stop it
+point: widget:go
+check: running = no | The model is stopped | Press go again to stop it.
+
+Press **go** again to stop. The **go** button works like a switch. One press starts the model, the next press stops it.
+
+## Read the plot
+point: widget:populations
+focus: widget:view
+
+A **plot** is a chart. This one draws a line for the sheep, one for the wolves, and one for the grass, and adds a point at each tick. Press **go** and watch for a minute, then stop it. Often the lines rise and fall in turn: more sheep feed more wolves, and more wolves leave fewer sheep. If one line drops to zero, that kind died out. That can happen too. Remember this shape, take a screenshot, or sketch it on a stray piece of paper.
+
+# Poke at it
+
+## Change one setting
+point: widget:initial-number-sheep
+check: widget:initial-number-sheep != 100 | You moved the slider | The slider is still at {value}; drag it to a new number.
+
+A **slider** is a setting you can change. This one sets how many sheep the model starts with. It began at 100. Drag it to a new number.
+
+## Run it again
+point: widget:setup
+also: widget:go
+check: running = yes | The model is running again | Press setup, then go.
+
+First press **setup** (1) to build the new world. Then press **go** (2). Watch the plot. Setup erased the old lines, so compare with what you remember from the previous run. Is the shape different? Changing one thing and running again is the heart of modeling.
+
+## Stop it
+point: widget:go
+check: running = no | The model is stopped | Press go to stop the model.
+
+Press **go** again to stop the model.
+
+## Click a sheep
+point: widget:view
+check: inspecting = yes | You have selected a sheep to view its internal properties | Click directly on one of the sheep inside the black view (press setup first if no sheep are visible yet).
+
+Each sheep and wolf in the simulation is an individual **agent**: an independent creature carrying its own personal set of numbers and following its own rules.
+
+To inspect one up close, click directly on any sheep inside the black **view** (if the view is currently empty, press **setup** first to populate the world). A panel will open on the right side displaying that specific sheep's internal variables, such as its coordinates (`xcor` and `ycor`), the direction it is facing (`heading`), and how much `energy` it currently has.
+
+# Look under the hood
+
+## Read about it
+open: tab info
+point: tab.info
+focus: page.content
+write: In your own words, what happens when a sheep or wolf runs out of energy, and how do they recharge?
+model: A sheep or a wolf that runs out of energy dies. Both lose energy as they move, and they get energy back by eating: wolves eat sheep, and sheep eat grass.
+
+Before going further, check the **Info** tab: that's where the author explains the model's underlying rules and assumptions. Scroll down to the **sheep-wolves-grass** section to see how the simulation handles survival.
+
+## Find setup and go
+open: tab code
+point: tab.code
+focus: page.content
+
+Logos has opened the **Code** tab, where the model's rules are written in a programming language called **NetLogo**. NetLogo organizes instructions into named blocks called **procedures**. Each one begins with `to` (followed by its name) and finishes with `end`.
+
+While a model can contain many helper procedures, two core procedures drive the entire simulation:
+
+- `to setup` runs whenever you click the **setup** button to build the initial world.
+- `to go` runs repeatedly, once per tick, whenever the **go** button is active.
+
+To see how they work under the hood, press **Ctrl+F** to open the search bar and look up `to setup` first, then search for `to go` to inspect the main simulation loop.
+
+# Assignment
+
+## Task 1: set it and run it
+open: tab interface
+point: widget:initial-number-sheep
+also: widget:setup, widget:go
+check: widget:initial-number-sheep = 50 | The initial-number-sheep slider is set to 50 | Currently set to {value}. Drag the initial-number-sheep slider until it reads 50.
+check: ticks-since-setup >= 100 | The model has reached at least 100 ticks | The model is currently at tick {value}. Make sure you've clicked setup to reset, then press go and wait until the counter passes 100 before stopping.
+
+Let's run a baseline test. First, drag the **initial-number-sheep** slider to 50, then click **setup** to reset the world and bring the tick counter back to 0. Once it's ready, hit **go** and watch the simulation run past 100 ticks before clicking **go** again to pause it.
+
+## Task 2: report a number
+open: tab interface
+point: widget:wolves
+check: running = no | The model is currently stopped | The simulation is still running! Click go to pause it so the wolf count stops changing.
+check: answer = @widget:wolves | You entered the current count from the wolves monitor | You entered {value}, which doesn't match the monitor. Check the wolves box on the interface and type just that number.
+write: How many wolves are there?
+
+Make sure your simulation from Task 1 is paused so the population holds steady. Find the **wolves** monitor, the small box displaying how many wolves are currently alive, and enter that exact number below (for example, 23).
+
+## Task 3: explain what you saw
+point: widget:populations
+write: What changed in the plot with 50 sheep, and what do you think caused those differences?
+model: With fewer sheep at the start, wolves have less food available, so the wolf population usually peaks later and stays smaller. Meanwhile, the sheep population recovers more slowly, giving the grass extra time to grow back. Because the model uses randomness, the exact curves will vary from run to run: focus on the overall pattern rather than a single line.
+
+Take a look at the population plot from your 50-sheep run and compare it to what you remember of the 100-sheep run, or to a screenshot you took of it.
+
+# Finish
+
+Nice work! You have explored how a complete model works in Logos, from navigating the three tabs and adjusting sliders to reading plots and inspecting agent procedures under the hood. Before moving on to the next unit where you will build a model from scratch, test what you have learned with two quick questions.
+
+question: What does the setup button do?
+answer: It clears the world and builds a fresh starting state, ready for go.
+wrong: It advances the simulation one tick at a time.
+wrong: It saves your changes to the model file.
+why: Setup resets the environment and creates the starting agents based on your current slider settings. Once the world is built, go runs the simulation tick by tick.
+
+question: Suppose you adjust initial-number-sheep while a simulation is already running. How do you start a fresh run using that new number?
+answer: Press setup, then press go.
+wrong: Press go again, because the model automatically updates as you move the slider.
+wrong: Close and reopen the model so the new slider value takes effect.
+why: Moving a slider doesn't retroactively change an active run. Pressing setup clears the old run and builds a new world using your updated slider settings, and go starts it running.

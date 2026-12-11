@@ -1,0 +1,21 @@
+[package]
+name = "logos-protected-data"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Protected inputs: the datasets a model reads as their dictionaries classify them, and the egress scan that keeps their raw values out of anything written for others"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Salted fingerprints of protected values (SHA-256).
+sha2 = "0.10"
+# The dictionary reader.
+toml_edit = "0.25"
+# NFKC, so a precomposed and a decomposed form of a value are the same fingerprint.
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,6 +1,6 @@
 [package]
 name = "logos-cli"
-version = "0.0.0"
+version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
@@ -11,14 +11,55 @@ description = "The logos command"
 name = "logos"
 path = "src/main.rs"
 
+[features]
+# GPU diffusion on the native engine: on in the program; `--no-default-features`
+# builds it without wgpu, and then a run that asks for the GPU says it has none.
+default = ["gpu", "jit", "llm-and-publishing"]
+gpu = ["logos-experiment/gpu"]
+# The language-model extension and publishing: on in the program; `--no-default-features` builds
+# without them, and then a model that uses the `llm:` primitives stays a plain NetLogo model.
+llm-and-publishing = ["logos-capabilities/llm-and-publishing", "dep:logos-publish"]
+# The native engine's machine code (`logos-engine-native`'s `jit`): on in the program;
+# `--no-default-features` builds it without Cranelift. In a build that has it, machine code
+# is on under x86-64 Windows and Linux until the setting turns it off (`[engine] jit`,
+# Settings, `--no-jit`), and off elsewhere until the setting asks for it.
+jit = ["logos-native-bridge/jit"]
+
 [dependencies]
+# The allocator: mimalloc, for the native engine's many small, short-lived blocks (MIT).
+mimalloc = { version = "=0.1.52", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 ctrlc = "3"
+logos-api = { path = "../logos-api" }
 logos-bridge-client = { path = "../logos-bridge-client" }
+logos-capabilities = { path = "../logos-capabilities" }
 logos-experiment = { path = "../logos-experiment" }
+# `logos export-page`: models as a web page.
+logos-export = { path = "../logos-export" }
+logos-llm = { path = "../logos-llm" }
 logos-lsp = { path = "../logos-lsp" }
+logos-native-bridge = { path = "../logos-native-bridge" }
+logos-geo = { path = "../logos-geo" }
+logos-landscape-record = { path = "../logos-landscape-record" }
 logos-nlogox = { path = "../logos-nlogox" }
 logos-project = { path = "../logos-project" }
+logos-protocol = { path = "../logos-protocol" }
+# `logos data protect`: shareable derivatives of protected data files.
+logos-protect = { path = "../logos-protect" }
+# `logos publish`, only with `llm-and-publishing`.
+logos-publish = { path = "../logos-publish", optional = true }
+# The reader helper: this binary with `--read-file`.
+logos-readers = { path = "../logos-readers" }
 logos-secrets = { path = "../logos-secrets" }
+logos-syntax = { path = "../logos-syntax" }
 lsp-server = "0.7"
 rpassword = "7.5"
+serde_json = "1"
+
+[dev-dependencies]
+# `logos compare-engines`'s test runs the program with one primitive changed on purpose
+# (`tests/compare.rs`); the feature is in the program only when its tests are built.
+logos-engine-native = { path = "../logos-engine-native", features = ["test-hooks"] }
+# The stand-in provider for the language model tests (`tests/llm.rs`).
+logos-llm = { path = "../logos-llm", features = ["stand-in"] }
+tempfile = "3"

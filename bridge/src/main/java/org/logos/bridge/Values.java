@@ -22,15 +22,26 @@ import org.nlogo.core.Nobody$;
 final class Values {
     private Values() {}
 
+    /**
+     * A number as JSON. JSON has no NaN or infinity, so those go out as {@code {"display":
+     * "NaN"}} (or {@code "Infinity"}, {@code "-Infinity"}), the way the native engine writes them.
+     */
+    static Object number(double d) {
+        if (Double.isNaN(d) || Double.isInfinite(d)) {
+            return Map.of("display", Double.toString(d));
+        }
+        return d;
+    }
+
     static Object toJson(Object v) {
         if (v == null) {
             return null;
         }
-        if (v instanceof Double || v instanceof String || v instanceof Boolean) {
-            return v;
-        }
         if (v instanceof Number n) {
-            return n.doubleValue();
+            return number(n.doubleValue());
+        }
+        if (v instanceof String || v instanceof Boolean) {
+            return v;
         }
         if (v instanceof LogoList list) {
             List<Object> out = new ArrayList<>(list.size());

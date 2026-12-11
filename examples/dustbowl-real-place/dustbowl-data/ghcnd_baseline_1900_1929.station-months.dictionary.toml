@@ -1,0 +1,47 @@
+# Made by Logos from the recipe for dustbowl-data/ghcnd_baseline_1900_1929.station-months.csv in logos.toml (docs/derived-data.md).
+description = "Derived by Logos from ghcnd_baseline_1900_1929.csv: by month and STATION, PRCP_TOTAL = total of PRCP (empty under 25 values). Each station's rain in each month, for the model's normal rain. Made from the source by the recipe in logos.toml; edit the recipe, not this file."
+source = "Derived by Logos from dustbowl-data/ghcnd_baseline_1900_1929.csv. That file's source: Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012). Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ. Retrieved through NOAA NCEI's Access Data Service (dataset daily-summaries, metric units)."
+url = "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00013985,USC00140365,USC00141522,USC00143855&startDate=1900-01-01&endDate=1929-12-31&dataTypes=PRCP,TMAX&format=csv&units=metric&includeStationName=true"
+retrieved = "2026-10-28"
+format = "csv"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Year."
+
+[[column]]
+name = "month"
+type = "integer"
+description = "Month, 1 to 12."
+
+[[column]]
+name = "STATION"
+type = "string"
+description = "GHCN-Daily station identifier."
+
+[[column]]
+name = "PRCP_TOTAL"
+type = "number"
+unit = "mm"
+description = "total (sum scaled to the whole period) of PRCP by month and STATION; empty when fewer than 25 values were recorded."
+
+[derived]
+method = 1
+recipe = """{"output":"dustbowl-data/ghcnd_baseline_1900_1929.station-months.csv","source":"dustbowl-data/ghcnd_baseline_1900_1929.csv","description":"Each station's rain in each month, for the model's normal rain","date":"DATE","period":"month","by":["STATION"],"columns":[{"name":"PRCP_TOTAL","of":"PRCP","stat":"total","min_count":25}]}"""
+recipe_sha256 = "6ea7248101982b9f6dfaf38586b28a96eacc5909a91ad1eca56bd43e13ceb367"
+made = "2026-10-29T02:54:40Z"
+rows = 1076
+output_sha256 = "8926d8f2de751d85b85f7c54e17456eb485e485bc5c6a4721c045cb6a9c33b20"
+source_rows = 32422
+skipped_rows = 0
+not_numbers = 0
+
+[[derived.sources]]
+path = "dustbowl-data/ghcnd_baseline_1900_1929.csv"
+bytes = 1910569
+sha256 = "021eab5147099f74871fdc17ac03c0b55e9aa7a4af278b93a766cff2324a702d"
+
+[sensitivity]
+class = "public"
+indigenous = false

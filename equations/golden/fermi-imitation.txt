@@ -1,0 +1,22 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: fermi-imitation
+# file: eq-memetics.nls
+# reporter: fermi-imitation-probability
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+1 | 2 | 1 => 0x3fe764d4f5d5a2bd
+2 | 1 | 1 => 0x3fd136561454ba86
+3 | 3 | 10 => 0x3fe0000000000000
+0 | 0 | 0 => 0x3fe0000000000000
+0.5 | 0.75 | 4.2 => 0x3fe7b46d8fb5ebeb
+-3 | 7 | 0.1 => 0x3fe764d4f5d5a2bd
+1 | 2 | 50 => 0x3ff0000000000000
+1 | 2 | 50.000000001 => 0x3ff0000000000000
+1 | 2 | 49.999999999 => 0x3ff0000000000000
+1 | 2 | -50.5 => 0x0000000000000000
+100 | -100 | 0.25 => 0x3b6d257d547e0840
+0 | 1e-300 | 1 => 0x3fe0000000000000
+0 | 4.9e-324 | 1 => 0x3fe0000000000000
+1e300 | -1e300 | 1e-300 => 0x3fbe84152bac31ae
+1.7 | 1.7000000000000002 | 1e15 => 0x3fe1c4e35bc640ed
+2.5 | 1.25 | 0.333 => 0x3fd96f3cf928d306

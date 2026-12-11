@@ -1,0 +1,252 @@
+---
+title: Unidad 2. Segregación de Schelling
+for: student
+summary: Ejecuta un modelo de vecinos que quieren tener cerca a unos pocos de su misma clase, encuentra el valor en que la ciudad deja de estabilizarse, y luego lee el código y cambia una regla.
+time: unas 4 horas
+needs: Ayuda haber hecho la Unidad 1, pero puedes empezar aquí
+format: 1
+---
+
+Una ciudad tiene dos clases de hogares, naranja y azul. Cada hogar mira los ocho patches que lo rodean y quiere que una parte de los hogares de ahí sea de su misma clase. Si tiene menos de lo que quiere, está **unhappy** (quiere mudarse) y se muda a otro lugar; si no, se queda.
+
+Nadie en el modelo quiere una ciudad dividida en dos mitades. El deseo es modesto. La pregunta es cómo se ve la ciudad cuando todos los que querían mudarse ya se mudaron.
+
+Esta unidad tiene dos partes. Primero **experimentas**: ejecutas el modelo, cambias un valor y buscas el momento en que la ciudad cambia. Luego **lees el código** que escribió otra persona y cambias una regla.
+
+**Lo que podrás hacer al terminar**
+
+- Ejecutar un modelo varias veces con un mismo valor y explicar por qué una ejecución no basta.
+- Encontrar un punto de inflexión moviendo un deslizador mientras el modelo se ejecuta.
+- Leer un modelo que no escribiste: encontrar sus procedimientos y decir qué hace cada uno.
+- Cambiar una regla, escribir un reporter y dejar comentarios que digan qué cambiaste.
+
+# Primero, observa
+
+## Abre el modelo inicial
+open: starter neighbors
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos guardó una copia personal del modelo, llamado **Neighbors**, en tu carpeta Documents, dentro de *Learn ABM / Unit 2*, y la abrió. Si tu carpeta Documents está en OneDrive, la copia también está en OneDrive. La copia es tuya; Logos nunca sobrescribirá tus cambios.
+
+Si haces clic fuera de la pestaña que indica un paso, la tarjeta se pliega en una ficha pequeña que dice *Pausado*. Pulsa **Llévame de vuelta** en la ficha para continuar. **Esc** pausa el recorrido guiado de la misma forma, y **Continuar** en la ficha lo reanuda.
+
+El cuadro negro es la ciudad. Cada patch es un terreno, y un cuadrito sobre un patch es un hogar. Un patch sin cuadrito es un terreno libre.
+
+## Lee la pestaña Info
+open: tab info
+point: tab.info
+focus: page.content
+
+Cada modelo trae una pestaña **Info**, que contiene la descripción del propio autor. Lee esta primero. Dice qué es el modelo, cómo funciona y qué hacen sus dos deslizadores.
+
+Mientras lees, busca dos cosas: qué hace que un hogar esté **contento** y qué hace un hogar cuando no lo está.
+
+## Prepáralo
+open: tab interface
+point: widget:setup
+check: ticks >= 0 | La ciudad está preparada | Pulsa setup.
+
+Vuelve a la pestaña **Interfaz** y pulsa **setup**. La ciudad se llena de hogares naranja y azul, mezclados al azar.
+
+Mira los monitores debajo de la vista. **percent-similar** es la proporción de vecinos de todos los hogares que son de la misma clase que el hogar. **percent-unhappy** es la proporción de hogares que quieren mudarse.
+
+Al comienzo, percent-similar es cercano a 50. Con dos clases mezcladas al azar, cerca de la mitad de los vecinos de cualquiera son como él.
+
+# Experimenta
+
+## Una ejecución con un valor fijo
+open: tab interface
+point: widget:go
+also: widget:density, widget:similar-wanted
+check: widget:density = 80 | density es 80 | density es {value}; arrastra el deslizador hasta 80.
+check: widget:similar-wanted = 30 | similar-wanted es 30 | similar-wanted es {value}; arrastra el deslizador hasta 30.
+check: ticks > 0 | Comenzó una ejecución | Pulsa setup y luego go.
+write: Ejecuta el modelo tres veces, pulsando setup antes de cada ejecución. Anota percent-similar y los ticks al final de cada una. ¿Qué notas?
+model: Cada ejecución termina con percent-similar cerca de 73 por ciento, un poco más o menos cada vez (en 20 ejecuciones el promedio fue 73.4, y ninguna bajó de 71 ni pasó de 76), después de unos 12 ticks (de 9 a 17). La ciudad empieza cerca de 52 por ciento y termina cerca de 73, así que un deseo que solo pide un vecino de cada tres parecido produce una ciudad donde tres de cada cuatro vecinos son parecidos. Las ejecuciones difieren un poco porque cada una empieza con una ciudad al azar distinta.
+
+Pon **density** en 80 y **similar-wanted** en 30. Ahora cada hogar quiere que al menos 30 por ciento de sus vecinos sean de su misma clase.
+
+1. Pulsa **setup** y luego **go**. El modelo se detiene solo cuando nadie está descontento.
+2. Anota percent-similar y el contador de ticks cuando se detenga.
+3. Hazlo tres veces, pulsando **setup** antes de cada ejecución.
+
+...
+
+Una ejecución dice poco sobre un modelo que usa el azar. Cada setup crea una ciudad al azar nueva, así que dos ejecuciones con el mismo valor terminan distinto. Por eso ejecutas el modelo tres veces, y por eso la Unidad 4 pregunta cuántas ejecuciones bastan.
+
+## Un deseo más alto
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:similar-wanted = 50 | similar-wanted es 50 | similar-wanted es {value}; arrastra el deslizador hasta 50.
+check: widget:percent-similar > 80 | percent-similar pasó de 80 | Pulsa setup, luego go, y espera a que el modelo se detenga. Ahora percent-similar es {value}.
+write: Con 50, ¿a cuánto llegó percent-similar y cuántos ticks necesitó la ciudad para estabilizarse? Compáralo con tus resultados con 30.
+model: Con 50 la ciudad termina cerca de 88 por ciento de similitud (de 87 a 90 en 20 ejecuciones) y necesita unos 17 ticks, frente a 73 por ciento y unos 12 ticks con 30. Un deseo más alto da vecinos más parecidos y tarda más en estabilizarse, porque más hogares están descontentos en cada paso, y mudar un hogar puede descontentar a sus nuevos vecinos.
+
+Pon **similar-wanted** en 50 y ejecuta el modelo otra vez. Ahora los hogares quieren que la mitad de sus vecinos sean como ellos. Pulsa primero **setup** y luego **go**.
+
+## Mueve el deslizador mientras se ejecuta
+open: tab interface
+point: widget:similar-wanted
+also: widget:percent-unhappy, widget:go
+check: widget:similar-wanted >= 76 | similar-wanted es 76 o más | similar-wanted es {value}; súbelo a 76 o más.
+check: widget:percent-unhappy > 20 | Una buena parte de los hogares está descontenta | percent-unhappy es {value}. Sube similar-wanted y pulsa go otra vez; si el modelo se detuvo, go lo inicia.
+
+Puedes cambiar un deslizador mientras el modelo se ejecuta, y el siguiente tick usa el valor nuevo. Úsalo para encontrar dónde cambia la ciudad.
+
+1. Pon **similar-wanted** en 60. Pulsa **setup**, luego **go**, y espera a que la ciudad se estabilice. **go** se apaga solo cuando eso pasa.
+2. Sube el deslizador poco a poco (a 65, 70, 72) y pulsa **go** otra vez después de cada cambio. Cada vez, **go** revisa la ciudad con el número nuevo y se ejecuta de nuevo si alguien está descontento.
+3. Sigue hasta 76 y más. Observa **percent-unhappy** y los ticks. Una ciudad que no se ha estabilizado en el tick 500 se detiene ahí, y eso es señal de que nunca lo hará.
+
+...
+
+Hasta cerca de 70, la ciudad se estabiliza cada vez que subes el deslizador, aunque tarda más cada vez. Cerca de 75 tarda mucho. Desde 76, **percent-unhappy** se mantiene alto y la ciudad no se estabiliza: el modelo corre hasta el tick 500 y se detiene ahí con la mayoría de los hogares aún descontentos.
+
+## ¿Dónde cambia?
+open: tab interface
+point: widget:percent-unhappy
+write: ¿En qué valor de similar-wanted dejó la ciudad de estabilizarse? Explícalo en términos de vecinos: un hogar tiene como máximo ocho.
+model: Entre 75 y 76. Con 75, un hogar con ocho vecinos necesita que seis sean de su clase (75 por ciento de ocho es seis), y la ciudad se estabiliza, aunque despacio (unos 170 ticks en promedio en 10 ejecuciones con density 80, frente a 12 con 30). Con 76 o más, un hogar con ocho vecinos necesita siete parecidos, y un terreno libre elegido al azar casi nunca tiene siete parecidos entre sus vecinos, así que los hogares siguen mudándose y la ciudad nunca se estabiliza (corre hasta el límite del tick 500). Cerca de 88 por ciento sigue descontento (con density 80, en 10 ejecuciones).
+
+El punto de inflexión es un número de vecinos, no un porcentaje. Un hogar tiene como máximo ocho vecinos, así que su deseo cuenta vecinos enteros: 75 por ciento de ocho es seis, y 76 por ciento necesita siete. Nada en el modelo cambia en 75.5, y sin embargo la ciudad cambia.
+
+...
+
+Muchos sistemas reales cambian así. Un poco más de algo que hasta ahora importaba poco de pronto importa mucho, porque una regla que cuenta cosas enteras cruza una línea.
+
+# Lee el código
+
+## Descubre qué hace un hogar descontento
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | La pestaña Código está abierta | Abre la pestaña Código.
+write: Con tus propias palabras, ¿qué hace un hogar descontento en relocate?
+model: Elige al azar un patch libre de toda la ciudad y se muda ahí. No mira quiénes serían sus vecinos, así que un hogar puede pasar de un lugar que no le gusta a uno que le gusta aún menos, y luego se muda otra vez.
+
+Abre la pestaña **Código** y busca tres procedimientos: **go**, **update-households** y **relocate**. Lee primero **go**. Es el reloj del modelo y llama a los otros dos.
+
+Luego lee **relocate**, la regla para un hogar descontento. Este es el procedimiento que vas a cambiar.
+
+## Planea el cambio
+open: tab code
+point: tab.code
+focus: page.content
+write: Los hogares se mudan sin mirar adónde van. Supón que solo se mudaran a un patch libre donde estarían contentos. ¿Qué debería pasar cuando no hay tal patch? ¿Qué podría salir mal?
+model: Un hogar descontento que no encuentra un patch donde estaría contento debería quedarse donde está. Lo que podría salir mal: si el deseo es alto, quizá no haya un patch contento para nadie, y entonces nadie se muda y nadie está contento, así que el modelo corre hasta el límite del tick 500. Además, mirar todos los patches libres toma tiempo, por eso es más barato mirar unos pocos elegidos al azar.
+
+Planea el cambio antes de escribirlo. Piensa en tres cosas:
+
+- qué necesita saber el hogar sobre un patch libre antes de mudarse allí;
+- qué hace si la respuesta es no en todas partes;
+- cuántos patches debería mirar.
+
+# Tarea
+
+## Dos umbrales
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:density = 80 | density es 80 | density es {value}; arrastra el deslizador hasta 80.
+write: Ejecuta el modelo original con similar-wanted en 30 y en 60, y observa la vista. Describe las formas que hacen los dos colores y cómo son sus bordes.
+model: Con 30 los colores forman manchas de bordes irregulares y mucha mezcla en los límites: 73 por ciento de los vecinos son parecidos. Con 60 los colores forman bloques grandes y sólidos con bordes suaves y muy pocos hogares al otro lado de un límite: 97 por ciento de los vecinos son parecidos. Un deseo el doble de alto da bloques mucho más grandes, no solo un poco más de agrupamiento.
+
+Antes de cambiar el código, mira lo que produce el código actual. Ejecuta el modelo con **similar-wanted** en 30 y en 60, con **density** en 80. Cada vez, mira la imagen de la vista y también los monitores.
+
+## Escribe el cambio
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to-report happy-at? | Escribiste un reporter que dice si un patch dejaría contento a un hogar | En la pestaña Código, escribe un procedimiento to-report llamado happy-at?.
+check: code has up-to-n-of | relocate mira unos pocos patches libres | En relocate, elige unos pocos patches libres con up-to-n-of, en lugar de one-of de toda la ciudad.
+check: changed >= 2 | Dos cambios están marcados | Pon un comentario que empiece con CHANGED encima de cada uno de los dos procedimientos que escribas o cambies. Has marcado {value}.
+
+Ahora cambia la regla: un hogar descontento se muda solo a un patch libre donde estaría contento, y se queda quieto si no encuentra ninguno.
+
+Necesitas dos cosas:
+
+1. Un **reporter** (un procedimiento que calcula y devuelve un valor) que responda "¿estaría contento en este patch?".
+2. Un **relocate** nuevo que lo use.
+
+Escribe ambos y pon encima de cada uno un comentario que empiece con la palabra CHANGED. Cuando termines, pulsa **Aplicar** en la esquina superior izquierda del editor. El siguiente paso prueba tu código.
+
+...
+
+Si te atascas, aquí hay una forma de hacerlo. Intenta escribirlo tú primero y usa esto para comparar. El reporter cuenta los hogares en los patches alrededor de un patch libre, y te deja fuera, porque te habrías ido de tu patch anterior:
+
+```
+; CHANGED: would I be happy on this patch? My own patch doesn't count: I would have left it.
+to-report happy-at? [ spot ]
+  let me self
+  let near (turtles-on [ neighbors ] of spot) with [ self != me ]
+  let same count near with [ color = [ color ] of me ]
+  report same >= similar-wanted * count near / 100
+end
+```
+
+El nuevo **relocate** elige hasta 30 patches libres al azar, se queda con aquellos donde estarías contento y se muda a uno de ellos si hay alguno:
+
+```
+; CHANGED: an unhappy household only moves where it would be happy.
+to relocate
+  let free-spots up-to-n-of 30 patches with [ not any? turtles-here ]
+  let good-spots filter [ spot -> happy-at? spot ] sort free-spots
+  if not empty? good-spots [
+    move-to one-of good-spots
+  ]
+end
+```
+
+Reemplaza el **relocate** anterior con el nuevo, agrega el reporter y pulsa **Aplicar**. Aplicar no funciona mientras el modelo se ejecuta; si se está ejecutando, pulsa **go** primero para pausarlo.
+
+## ¿Funciona?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: applied = yes | Tu código está aplicado | Pulsa Aplicar en la esquina superior izquierda de la pestaña Código y luego vuelve aquí.
+check: widget:similar-wanted = 30 | similar-wanted es 30 | similar-wanted es {value}; haz clic en el deslizador y pulsa las teclas de flecha para llevarlo a 30.
+check: widget:percent-unhappy <= 1 | La ciudad se estabilizó | Pulsa setup, luego go, y espera a que el modelo se detenga. Ahora percent-unhappy es {value}.
+
+Prueba la nueva regla.
+
+1. Pon **similar-wanted** en 30.
+2. Pulsa **setup** (el botón de la Interfaz del modelo, no el menú superior).
+3. Pulsa **go**.
+
+La ciudad debería estabilizarse y **percent-unhappy** debería llegar a 0.
+
+Si la pestaña Código muestra un problema después de Aplicar, lee el mensaje: indica la línea. Los errores habituales son un corchete que falta, o un espacio que falta dentro de uno. NetLogo quiere `[ spot -> ... ]` con espacios.
+
+## Compara los dos modelos
+open: tab interface
+point: widget:similar-wanted
+write: Compara la regla nueva con la anterior: dónde está el punto de inflexión, cómo se ve la ciudad, cuánto tarda en estabilizarse y qué efecto tiene cambiar density. Di qué te dice cada diferencia sobre cómo se mudan los hogares.
+model: Con la regla nueva la ciudad se estabiliza más del doble de rápido con un deseo moderado (unos 7 ticks con 50 y density 80, frente a unos 17), y los patrones se ven casi iguales: cerca de 87 por ciento de similitud, frente a 88. El punto de inflexión baja: con 70, algunas ciudades aún no se estabilizan en el tick 300, con unos pocos hogares descontentos, porque un hogar descontento se queda quieto cuando no encuentra un patch contento entre los 30 que mira, y entonces nadie se mueve. Así, mirar antes de mudarse hace que la ciudad se estabilice más rápido, pero también puede dejarla atascada. Density importa poco para los patrones (de 88 a 90 por ciento de similitud de density 50 a 90 en el modelo anterior), pero retrasa un poco la estabilización (unos 14 ticks con density 50, hasta 20 con density 90): más hogares significa más vecinos que pueden salir mal. La regla anterior es derrochadora, pero no puede atascarse, porque un movimiento al azar siempre puede cambiar algo.
+
+Ejecuta el modelo nuevo con varios valores de **similar-wanted** (30, 50, 70) y con dos densidades (60 y 90), y compara los resultados con lo que viste antes. Lleva una tabla pequeña con lo que encuentres: una fila por cada configuración, con percent-similar y los ticks que tomó.
+
+# Finish
+
+Leíste el modelo de otra persona, lo probaste y cambiaste una de sus reglas. Tu copia del modelo está en tu carpeta Documents, dentro de *Learn ABM / Unit 2*; si Documents está en OneDrive, la copia está en OneDrive.
+
+Llévate dos ideas. Primero, un punto de inflexión puede venir de una regla que cuenta cosas enteras. Segundo, una regla que parece sensata (mudarse solo donde serás feliz) puede dejar un sistema atascado de una manera en que la regla torpe nunca lo hizo.
+
+question: ¿Por qué la ciudad deja de estabilizarse entre similar-wanted 75 y 76, cuando nada en la regla parece cambiar?
+answer: Un hogar tiene como máximo ocho vecinos, así que su deseo cuenta vecinos enteros, y 76 por ciento de ocho es más que seis, por lo que necesita siete.
+wrong: El modelo tiene un error que aparece por encima de 75.
+wrong: Con 76, los hogares tienen más probabilidad de mudarse al azar.
+why: 75 por ciento de ocho vecinos es exactamente seis; cualquier valor mayor necesita siete. La regla no cambió en 75.5; lo que cambió fue el número de vecinos parecidos que debe tener un hogar.
+
+question: Ejecutaste el modelo tres veces con el mismo valor y obtuviste tres resultados un poco distintos. ¿Qué te dice eso?
+answer: El modelo usa el azar, así que cada ejecución empieza con una ciudad al azar distinta; una ejecución no basta para decir qué hace un valor.
+wrong: Una de las tres ejecuciones debe tener un error.
+wrong: Los deslizadores no controlan el modelo con exactitud.
+why: Cada setup coloca los hogares al azar. Aquí las diferencias son pequeñas porque la ciudad es grande, pero son la razón por la que ejecutas un modelo varias veces.
+
+question: Un hogar que se muda solo donde estaría contento se queda quieto cuando no encuentra ese lugar. ¿Qué puede causar esto que la regla anterior nunca causó?
+answer: Una ciudad donde nadie se mueve pero algunos hogares siguen descontentos.
+wrong: Hogares que se mueven para siempre entre los mismos dos patches.
+wrong: Hogares que desaparecen de la cuadrícula.
+why: Con la regla anterior un hogar descontento siempre se muda a alguna parte, lo que puede cambiar lo que ven sus nuevos vecinos. Con la regla nueva puede no encontrar nada y quedarse, y si eso es cierto de todos los hogares descontentos, ya nada cambia.

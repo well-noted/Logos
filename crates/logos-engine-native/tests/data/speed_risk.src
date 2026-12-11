@@ -1,0 +1,670 @@
+; Source of speed_risk_code.nls (python3 speed_risk_gen.py expands it). A line starting "T "
+; notes a reporter, or its error text; "C " runs a command, noting its error text if it fails;
+; "M " notes a marker. Everything else is kept as it is.
+globals [ out out2 seen second? ]
+breed [ wolves wolf ]
+breed [ sheep a-sheep ]
+directed-link-breed [ arrows arrow ]
+undirected-link-breed [ bonds bond ]
+undirected-link-breed [ friends friend ]
+directed-link-breed [ fans fan ]
+wolves-own [ energy ]
+turtles-own [ tag ]
+patches-own [ owner ]
+
+to reset clear-turtles clear-links clear-patches end
+to note [ x ]
+  ifelse second? [ set out2 lput (snap x) out2 ] [ set out lput (snap x) out ]
+end
+;; an agent noted is written out at once: NetLogo writes one that has died by the end as nobody
+to-report snap [ x ]
+  if is-list? x [ report map [ i -> snap i ] x ]
+  if (is-turtle? x or is-link? x or is-patch? x or is-agentset? x) [ report (word x) ]
+  report x
+end
+to-report id [ x ] report x end
+
+;; risk 2: lists changed in place with locals read around the call
+to-report kprog let k 0 let L [] repeat 50 [ set k k + 1 set L lput (k * 2) L ] report L end
+to-report kprog-fput let k 0 let L [] repeat 50 [ set k k + 1 set L fput k L ] report L end
+to-report kprog-half let k 0 let L [] repeat 40 [ set k k + 0.5 set L lput (k * 3) L ] report (list k L) end
+to-report kprog-after let k 0 let L [] repeat 50 [ set L lput k L set k k + 1 ] report (list k L) end
+to-report kprog-replace let k 0 let L [ 0 0 0 0 0 ] repeat 50 [ set k k + 1 set L replace-item (k mod 5) L (k * 3) ] report (list k L) end
+to-report kprog-two let k 0 let j 100 let L [] let M [] repeat 45 [ set k k + 1 set j j - 1 set L lput (k + j) L set M fput (k - j) M ] report (list k j L M) end
+to-report kprog-ask let k 0 let L [] repeat 40 [ set k k + 1 ask turtle 0 [ set tag tag + 1 ] set L lput (k * 2) L ] report (list k L [ tag ] of turtle 0) end
+to-report kprog-call let k 0 let L [] repeat 40 [ set k k + 1 set L lput (bump k) L ] report (list k L seen) end
+to-report bump [ x ] set seen lput x seen report x * 10 end
+
+;; risk 8: replace-item whose value is worked out by code that might touch the local
+to-report r8a let L [ 1 2 3 ] set L replace-item 0 L (runresult "length L") report L end
+to-report r8b let L [ 1 2 3 ] set L replace-item 0 L (runresult "length [ 7 7 7 7 ]") report L end
+to-report r8c let L [ 1 2 3 ] let f [ -> length L ] set L replace-item 0 L (runresult f) report L end
+to-report r8d let L [ 1 2 3 ] set L replace-item (runresult "1") L (runresult "[ 9 ]") report L end
+to-report r8e let L [ 1 2 3 ] run "set L []" report L end
+to-report r8f let L [ 1 2 3 ] set L replace-item 1 L (item 0 L + 10) report L end
+to-report r8g let L [ 1 2 3 ] foreach [ 0 1 2 ] [ i -> set L replace-item i L (i * 10) ] report L end
+to-report r8h let L [ 1 2 3 ] let M L set L replace-item 0 L 99 report (list L M) end
+to-report r8i let L [ 1 2 3 ] set L replace-item 0 L (first L) report L end
+to-report r8j let L [ 1 2 3 ] ask turtle 0 [ set L replace-item 0 L 5 ] report L end
+to-report r8l let L [ 1 2 3 ] set L replace-item 0 L (runresult "bump 4") report (list L seen) end
+to-report r8k let L [ 1 2 3 ] set L replace-item 0 L (first (list (length L))) report L end
+to-report r8m let L [ 1 2 3 ] set L replace-item 5 L (runresult "length L") report L end
+to-report r8n let L [ 1 2 3 ] set L lput (runresult "length L") L report L end
+to-report r8o let L [ 1 2 3 ] set L fput (runresult "L") L report L end
+to-report r8p let L [ 1 2 3 ] set L replace-item 0 L (runresult [ -> length L ]) report L end
+
+to setup
+  clear-all
+  set out []
+  set out2 []
+  set second? false
+  set seen []
+  s1
+  s2
+  s3
+  s4
+  s5
+  s6
+  s7
+  s8
+  s9
+  reset-ticks
+end
+
+to go tick end
+
+;; risk 1: [ v ] of myself for a breed-own variable on another breed, and a patch variable
+;; read through a turtle
+to s1
+  reset
+  random-seed 101
+  create-wolves 4 [ set energy who * 2 set tag who ]
+  create-sheep 4 [ set tag who mod 3 ]
+  ask patches [ set owner random 3 ]
+  ask turtles [ setxy random-xcor random-ycor ]
+  M r1
+  C ask one-of sheep [ note count wolves with [ energy = [ energy ] of myself ] ]
+  C ask one-of sheep [ note count wolves with [ energy != [ energy ] of myself ] ]
+  C ask one-of sheep [ note count wolves with [ energy = [ [ energy ] of self ] of myself ] ]
+  T [ count wolves with [ energy = [ energy ] of myself ] ] of one-of sheep
+  T [ count wolves with [ energy = [ [ energy ] of self ] of myself ] ] of one-of sheep
+  T [ count wolves with [ energy = [ energy ] of myself ] ] of wolves
+  T [ count wolves with [ energy != [ energy ] of myself ] ] of wolves
+  T [ count wolves with [ energy = [ [ energy ] of self ] of myself ] ] of wolves
+  T [ count sheep with [ tag = [ tag ] of myself ] ] of wolves
+  T [ count sheep with [ tag = [ tag ] of myself ] ] of sheep
+  T [ count turtles with [ tag = [ tag ] of myself ] ] of turtles
+  T [ count patches with [ owner = [ owner ] of myself ] ] of turtles
+  T [ count patches with [ owner != [ owner ] of myself ] ] of turtles
+  T [ count patches with [ owner = [ [ owner ] of self ] of myself ] ] of turtles
+  T [ count patches with [ owner = [ owner ] of myself ] ] of wolves
+  T [ count patches with [ owner = [ owner ] of myself ] ] of sheep
+  T [ count wolves with [ energy = [ owner ] of myself ] ] of turtles
+  T [ count wolves with [ energy = [ owner ] of myself ] ] of patches
+  T [ count turtles with [ tag = [ owner ] of myself ] ] of patches
+  T [ count turtles with [ tag = [ pxcor ] of myself ] ] of turtles
+  T [ count turtles with [ who = [ who ] of myself ] ] of patches
+  T [ count patches with [ owner = [ energy ] of myself ] ] of wolves
+  T [ count patches with [ owner = [ energy ] of myself ] ] of sheep
+  T [ count wolves with [ energy = [ energy ] of myself ] ] of observer-it
+  T [ count wolves with [ energy = [ energy ] of myself ] ] of nobody
+  note random 1000000
+end
+
+to-report observer-it report no-turtles end
+to-report sl report map [ l -> [ (list end1 end2 (word breed)) ] of l ] sort links end
+
+;; risk 2: lists in place (the JIT variant runs in a child process of the test)
+to s2
+  M r2
+  T kprog
+  T kprog
+  T kprog-fput
+  T kprog-half
+  T kprog-after
+  T kprog-replace
+  T kprog-two
+  T kprog-ask
+  T kprog-call
+  T kprog
+end
+
+;; risk 3: end1 and end2
+to s3
+  M r3-undirected
+  reset
+  random-seed 103
+  crt 6 [ setxy random-xcor random-ycor set tag who ]
+  ask turtle 3 [ create-link-with turtle 1 ]
+  ask turtle 5 [ create-link-with turtle 2 ]
+  ask turtle 0 [ create-link-with turtle 4 ]
+  ask turtle 4 [ create-link-with turtle 3 ]
+  ends
+  M r3-rebred
+  reset
+  crt 6 [ setxy random-xcor random-ycor set tag who ]
+  ask turtle 3 [ create-bond-with turtle 1 ]
+  ask turtle 5 [ create-bond-with turtle 2 ]
+  ask turtle 4 [ create-bond-with turtle 0 ]
+  ends
+  C ask one-of bonds [ set breed friends ]
+  ends
+  T [ (list end1 end2) ] of friends
+  T [ (list end1 end2) ] of bonds
+  C ask bonds [ set breed friends ]
+  ends
+  T [ (list end1 end2) ] of friends
+  C ask friends [ set breed bonds ]
+  T [ (list end1 end2) ] of bonds
+  T sort [ end2 ] of bonds
+  C ask bonds [ set breed arrows ]
+  C ask bonds [ set breed links ]
+  C ask bonds [ set breed turtles ]
+  T count bonds
+  M r3-unbreeded
+  reset
+  crt 6 [ setxy random-xcor random-ycor set tag who ]
+  ask turtle 3 [ create-link-with turtle 1 ]
+  ask turtle 5 [ create-link-with turtle 2 ]
+  C ask one-of links [ set breed bonds ]
+  T count links
+  M r3-directed
+  reset
+  crt 6 [ setxy random-xcor random-ycor set tag who ]
+  ask turtle 3 [ create-link-to turtle 1 ]
+  ask turtle 1 [ create-link-to turtle 3 ]
+  ask turtle 5 [ create-link-from turtle 2 ]
+  ask turtle 0 [ create-link-to turtle 4 ]
+  ends
+  reset
+  crt 6 [ setxy random-xcor random-ycor set tag who ]
+  ask turtle 3 [ create-arrow-to turtle 1 ]
+  ask turtle 1 [ create-arrow-to turtle 3 ]
+  ask turtle 5 [ create-arrow-from turtle 2 ]
+  ask turtle 0 [ create-arrow-to turtle 4 ]
+  ends
+  C ask one-of arrows [ set breed fans ]
+  ends
+  T [ (list end1 end2) ] of fans
+  C ask arrows [ set breed fans ]
+  ends
+  M r3-breeds
+  reset
+  crt 6 [ setxy random-xcor random-ycor set tag who ]
+  ask turtle 3 [ create-bond-with turtle 1 create-arrow-to turtle 0 create-arrow-from turtle 5 ]
+  ask turtle 5 [ create-bond-with turtle 2 ]
+  ask turtle 4 [ create-arrow-to turtle 2 create-bond-with turtle 0 ]
+  ends
+  T [ (list end1 end2) ] of bonds
+  T [ (list end1 end2) ] of arrows
+  T map [ l -> [ (list end1 end2) ] of l ] sort arrows
+  C ask one-of arrows [ set breed bonds ]
+  C ask one-of bonds [ set breed arrows ]
+  C ask one-of bonds [ set breed links ]
+  T count links
+  M r3-dead
+  M known-dead-links
+  set second? true
+  C note sl
+  C let l one-of links ask l [ die ] note [ end1 ] of l
+  C note sl
+  C let l one-of links ask l [ die ] note [ (list end1 end2) ] of l
+  C note sl
+  C let l one-of links ask l [ die ] note count links with [ end1 = [ end1 ] of l ]
+  C ask one-of links [ die note end1 ]
+  C ask one-of links [ let en end2 die note en note end2 ]
+  C ask turtle 1 [ ask my-links [ note (list end1 end2 other-end) ] ]
+  C ask turtle 2 [ ask my-links [ note (list end1 end2 other-end) ] ]
+  C ask turtle 3 [ ask my-in-links [ note (list end1 end2) ] ask my-out-links [ note (list end1 end2) ] ]
+  C note [ end1 ] of link 3 1
+  C note [ end1 ] of link 1 3
+  C note [ end2 ] of link 0 4
+  C note [ end2 ] of nobody
+  C ask turtle 0 [ note [ end1 ] of myself ]
+  C note [ (list xcor ycor heading) ] of (id nobody)
+  C note [ xcor + 1 ] of (id nobody)
+  C note [ (list end1 end2) ] of (id nobody)
+  C note [ (list pxcor) ] of (id nobody)
+  C note [ xcor ] of (id nobody)
+  C note [ pxcor ] of (id nobody)
+  C note [ color ] of (id nobody)
+  C ask turtle 0 [ note [ (list color size) ] of (id nobody) ]
+  C note count turtles with [ [ who ] of (id nobody) = 0 ]
+  C note count turtles with [ [ (list who) ] of (id nobody) = 0 ]
+  C note [ (list xcor) ] of (id 5)
+  C note [ xcor ] of (id 5)
+  C ask patch 0 0 [ fd 1 ]
+  C ask patch 0 0 [ set xcor 1 ]
+  C ask patch 0 0 [ set color red ]
+  C ask patch 0 0 [ stamp ]
+  C ask patch 0 0 [ tie ]
+  C ask patch 0 0 [ set thickness 1 ]
+  C ask patch 0 0 [ note xcor ]
+  C ask patch 0 0 [ note shape ]
+  C ask turtle 0 [ set thickness 1 ]
+  C note [ dx ] of patch 0 0
+  C note [ xcor ] of patch 0 0
+  C note [ shape ] of patch 0 0
+  C note [ end1 ] of patch 0 0
+  C note [ xcor ] of (id 5)
+  C note [ end1 ] of (id "a")
+  C ask (id 5) [ fd 1 ]
+  C note [ 1 ] of (id true)
+  C note [ xcor ] of (id [ 1 ])
+  set second? false
+  note random 1000000
+end
+
+to ends
+  T [ (list end1 end2) ] of links
+  T [ end1 ] of links
+  T [ end2 ] of links
+  T sort [ end1 ] of links
+  T sort [ end2 ] of links
+  T map [ l -> [ (list end1 end2) ] of l ] sort links
+  T map [ l -> (list [ end1 ] of l [ end2 ] of l) ] sort links
+  T map [ l -> [ (list end1 end2) ] of l ] sort-by [ [a b] -> [ end1 ] of a < [ end1 ] of b ] links
+  T [ (list [ [ who ] of end1 ] of self [ [ who ] of end2 ] of self) ] of links
+  T count links with [ end1 = turtle 1 ]
+  T count links with [ end2 = turtle 1 ]
+  T count links with [ end1 = end2 ]
+  T count links with [ end1 != turtle 3 ]
+  T count links with [ [ who ] of end1 < [ who ] of end2 ]
+  T [ end1 ] of one-of links
+  T count links with [ end2 = [ end2 ] of one-of links ]
+  C ask turtle 0 [ note count links with [ end1 = myself ] ]
+  T [ (list end1 end2) ] of links with [ end2 = turtle 3 ]
+  T [ (list end1 end2) ] of runresult "links"
+  T runresult "[ (list end1 end2) ] of links"
+  T runresult "map [ l -> [ end1 ] of l ] sort links"
+end
+
+;; risk 4: one-of a list of one item, and the numbers drawn after it
+to s4
+  M r4
+  random-seed 1
+  T one-of [ 7 ]
+  T random 1000000
+  random-seed 1
+  T (one-of [ 7 ] + 1)
+  T random 1000000
+  random-seed 1
+  T (list one-of [ 7 ] one-of [ 7 ] one-of [ 8 9 ] one-of [ 7 ])
+  T random 1000000
+  random-seed 1
+  T item (one-of [ 0 ]) [ 4 5 6 ]
+  T random 1000000
+  random-seed 1
+  T (one-of [ 2.5 ] * one-of [ 4 ])
+  T random 1000000
+  random-seed 1
+  C ask patch 0 0 [ set pcolor one-of [ 7 ] ]
+  T [ pcolor ] of patch 0 0
+  T random 1000000
+  random-seed 1
+  C ask patches [ set plabel one-of [ 3 ] ]
+  T random 1000000
+  random-seed 1
+  C crt 3 [ fd one-of [ 1 ] set heading one-of [ 90 ] ]
+  T sort [ (list heading xcor ycor) ] of turtles
+  T random 1000000
+  random-seed 1
+  T one-of [ ]
+  T random 1000000
+  T one-of [ 1 "a" ]
+  T random 1000000
+  T one-of [ 1 2 3 4 5 6 7 8 9 ]
+  T (one-of [ 1 2 3 4 5 6 7 8 9 ] + one-of [ 5 ])
+  T random 1000000
+  random-seed 1
+  T map [ x -> one-of [ 7 ] ] [ 1 2 3 ]
+  T random 1000000
+  random-seed 1
+  T n-values 4 [ i -> one-of [ 7 ] + i ]
+  T random 1000000
+  random-seed 1
+  T item 0 [ 3 ]
+  T item -0.5 [ 4 5 ]
+  T item 0.9999 [ 4 5 ]
+  T item 1 [ 4 5 ]
+  T item 1.5 [ 4 5 ]
+  T item (id 2) [ 4 5 ]
+  T item (id -1) [ 4 5 ]
+  T item (id -1.5) [ 4 5 ]
+  T item 2.9999999999999996 [ 1 2 3 ]
+  T item (id 3) [ 1 2 3 ]
+  set second? true
+  T item (id 1e10) [ 1 2 3 ]
+  T item (id -1e10) [ 1 2 3 ]
+  set second? false
+  T item ((id 1e300) * (id 1e300)) [ 1 2 3 ]
+  T item (id "a") [ 1 2 3 ]
+  T item (id 0) [ ]
+  T (item 1 [ 1 2 3 ] + item 2 [ 1 2 3 ])
+  T random 1000000
+end
+
+;; risk 5: setting an agent variable to a constant string or list
+to s5
+  reset
+  random-seed 105
+  M r5
+  create-wolves 2 [ setxy random-xcor random-ycor set energy 5 ]
+  create-sheep 2 [ setxy random-xcor random-ycor ]
+  crt 2 [ setxy random-xcor random-ycor ]
+  ask turtle 0 [ create-link-with turtle 1 create-link-with turtle 2 ]
+  ask turtle 3 [ create-link-with turtle 1 ]
+  C ask turtle 0 [ set xcor "a" ]
+  C ask turtle 0 [ set ycor [ 1 ] ]
+  C ask turtle 0 [ set heading "a" ]
+  C ask turtle 0 [ set size "a" ]
+  C ask turtle 0 [ set color "red" ]
+  C ask turtle 0 [ set color [ 1 2 ] ]
+  C ask turtle 0 [ set color [ 1 2 300 ] ]
+  C ask turtle 0 [ set color [ 1 2 3 4 5 ] ]
+  C ask turtle 0 [ set color [ 0 0 "a" ] ]
+  C ask turtle 0 [ set color [ 255 0 0 ] ]
+  T [ color ] of turtle 0
+  C ask turtle 0 [ set color [ 255 0 0 128 ] ]
+  T [ color ] of turtle 0
+  C ask turtle 0 [ set label "abc" ]
+  T [ label ] of turtle 0
+  C ask turtle 0 [ set label [ 1 2 ] ]
+  T [ label ] of turtle 0
+  C ask turtle 0 [ set label-color "x" ]
+  C ask turtle 0 [ set label-color [ 0 0 0 ] ]
+  set second? true
+  C ask turtle 0 [ set shape "nonexistent" ]
+  set second? false
+  C ask turtle 0 [ set shape 5 ]
+  C ask turtle 0 [ set hidden? "a" ]
+  set second? true
+  C ask turtle 0 [ set breed "x" ]
+  set second? false
+  set second? true
+  C ask turtle 0 [ set breed [ 1 ] ]
+  set second? false
+  C ask turtle 0 [ set breed turtles ]
+  C ask turtle 0 [ set breed wolves ]
+  T [ breed ] of turtle 0
+  C ask turtle 0 [ set pen-mode "x" ]
+  C ask turtle 0 [ set pen-mode "down" ]
+  C ask turtle 0 [ set pen-size "x" ]
+  C ask turtle 0 [ set tag "a" ]
+  C ask turtle 0 [ set tag [ 1 2 ] ]
+  T [ tag ] of turtle 0
+  C ask turtle 0 [ set energy "a" ]
+  C ask turtle 2 [ set energy "a" ]
+  C ask turtle 0 [ set owner "b" ]
+  C ask turtle 0 [ set pcolor "b" ]
+  T [ (list pcolor owner) ] of turtle 0
+  C ask turtles [ set xcor "a" ]
+  C ask turtles [ set label "z" ]
+  C ask turtles [ set label "z" ]
+  C ask turtles [ set tag "tt" ]
+  T [ (list label tag) ] of turtles
+  C ask patch 0 0 [ set pcolor [ 300 0 0 ] ]
+  C ask patch 0 0 [ set pcolor [ 30 0 0 ] ]
+  T [ pcolor ] of patch 0 0
+  C ask patch 0 0 [ set pcolor [ 30 0 0 0 ] ]
+  C ask patch 0 0 [ set pcolor [ 30 0 0 300 ] ]
+  C ask patch 0 0 [ set pcolor "a" ]
+  C ask patch 0 0 [ set pcolor [ 1 2 ] ]
+  C ask patch 0 0 [ set pcolor [ ] ]
+  C ask patch 0 0 [ set plabel "a" ]
+  C ask patch 0 0 [ set plabel [ 1 ] ]
+  T [ plabel ] of patch 0 0
+  C ask patch 0 0 [ set plabel-color "a" ]
+  C ask patch 0 0 [ set plabel-color [ 1 1 1 ] ]
+  C ask patch 0 0 [ set owner "a" ]
+  C ask patch 0 0 [ set owner [ 1 2 3 ] ]
+  T [ owner ] of patch 0 0
+  C ask patches [ set pcolor "q" ]
+  C ask patches [ set plabel "q" ]
+  C ask patches [ set plabel "q" ]
+  T [ plabel ] of patch 1 1
+  set second? true
+  C ask patch 0 0 [ die ]
+  set second? false
+  C ask link 0 1 [ set label "a" ]
+  C ask link 0 1 [ set label "a" ]
+  T [ label ] of link 0 1
+  C ask link 0 1 [ set label "b" ]
+  C ask link 0 1 [ set label "a" ]
+  T [ label ] of links
+  C ask links [ set color [ 10 20 30 ] ]
+  C ask links [ set color [ 10 20 30 ] ]
+  T [ color ] of links
+  C ask link 0 1 [ set color 15 ]
+  C ask links [ set color [ 10 20 30 ] ]
+  T [ color ] of links
+  C ask links [ set color "x" ]
+  C ask links [ set color [ 300 1 1 ] ]
+  C ask links [ set color [ 1 1 ] ]
+  C ask links [ set label-color "x" ]
+  C ask links [ set label-color [ 1 2 3 ] ]
+  C ask links [ set shape 5 ]
+  set second? true
+  C ask links [ set shape "x" ]
+  set second? false
+  C ask links [ set thickness "a" ]
+  C ask links [ set thickness [ 1 ] ]
+  C ask links [ set hidden? 5 ]
+  C ask links [ set tie-mode "a" ]
+  C ask links [ set tie-mode "fixed" ]
+  set second? true
+  C ask links [ set breed "x" ]
+  set second? false
+  C ask links [ set label [ 1 2 ] ]
+  C ask links [ set label [ 1 2 ] ]
+  T [ label ] of links
+  C ask one-of links [ die set label "a" ]
+  C ask one-of links [ die set color [ 1 2 3 ] ]
+  C ask one-of links [ die set thickness 2 ]
+  C ask one-of links [ die set thickness "a" ]
+  C ask one-of links [ die set label "a" ]
+  T count links
+  C ask turtle 0 [ die set xcor "a" ]
+  C ask turtle 1 [ die set xcor 5 ]
+  C ask turtle 2 [ die set label "a" ]
+  C ask turtle 3 [ die set breed "x" ]
+  T count turtles
+  note random 1000000
+end
+
+;; risk 6 for the native tests only: the same links given thickness -0.0 two ways
+to six-world
+  reset
+  random-seed 106
+  crt 3 [ setxy random-xcor random-ycor ]
+  ask turtle 0 [ create-link-with turtle 1 create-link-with turtle 2 ]
+  ask turtle 1 [ create-link-with turtle 2 ]
+end
+to six-a ask links [ set thickness -0.0 ] end
+to six-b ask links [ set thickness runresult "-0.0" ] end
+to six-c ask links [ set thickness 0 - 0 ] end
+
+;; risk 6: thickness -0.0 and other values
+to s6
+  reset
+  random-seed 106
+  M r6
+  crt 3 [ setxy random-xcor random-ycor ]
+  ask turtle 0 [ create-link-with turtle 1 create-link-with turtle 2 ]
+  ask turtle 1 [ create-link-with turtle 2 ]
+  C ask links [ set thickness -0.0 ]
+  T [ thickness ] of links
+  T [ (word thickness) ] of links
+  T [ (list thickness (0 - thickness)) ] of links
+  T sum [ thickness ] of links
+  T count links with [ thickness = 0 ]
+  C ask links [ set thickness runresult "-0.0" ]
+  T [ (word thickness) ] of links
+  C ask links [ set thickness 0.5 ]
+  T [ thickness ] of links
+  C ask links [ set thickness (0 * -1) ]
+  T [ (word thickness) ] of links
+  C ask links [ set thickness -1 ]
+  T [ thickness ] of links
+  C ask links [ set thickness 1e300 ]
+  T [ thickness ] of links
+  C ask links [ set thickness ((id 1e300) * (id 1e300)) ]
+  T [ thickness ] of links
+  C ask one-of links [ set thickness 5e-324 ]
+  T sort [ thickness ] of links
+  C ask links [ set thickness 3 ]
+  C ask links [ set thickness thickness + 0.25 ]
+  T [ thickness ] of links
+  C ask links [ set thickness -0.0 ]
+  note random 1000000
+end
+
+;; risk 7: in-radius in tiny worlds that wrap
+to rad [ r ]
+  set seen []
+  ask turtles [ set seen lput (list who ([ who ] of turtles in-radius r)) seen ]
+  note seen
+  set seen []
+  ask turtles [ set seen lput (list who sort [ who ] of turtles in-radius r) seen ]
+  note seen
+  set seen []
+  ask turtles [ set seen lput (list who sort [ who ] of turtles with [ distance myself <= r ]) seen ]
+  note seen
+  set seen []
+  ask turtles [ set seen lput (list who ([ (list pxcor pycor) ] of patches in-radius r)) seen ]
+  note seen
+  set seen []
+  ask turtles [ set seen lput (list who ([ (list pxcor pycor) ] of patches with [ distance myself <= r ])) seen ]
+  note seen
+  set seen []
+  ask patches [ set seen lput (list pxcor pycor ([ who ] of turtles in-radius r)) seen ]
+  note seen
+  set seen []
+  ask patches [ set seen lput (list pxcor pycor ([ (list pxcor pycor) ] of patches in-radius r)) seen ]
+  note seen
+  set seen []
+  ask turtles [ set seen lput (count other turtles in-radius r) seen ]
+  note seen
+  note random 1000000
+end
+
+to s7
+  M r7
+  foreach [ [ 0 1 0 1 ] [ 0 0 0 2 ] [ 0 2 0 0 ] [ 0 0 0 0 ] [ 0 2 0 2 ] [ 0 1 0 2 ] [ 0 3 0 1 ] [ -1 1 -1 1 ] [ 0 4 0 1 ] ] [ w ->
+    reset
+    resize-world item 0 w item 1 w item 2 w item 3 w
+    random-seed 107
+    crt (2 * count patches) [ setxy random-xcor random-ycor ]
+    set second? (item 1 w >= 3)
+    note w
+    foreach [ 0 0.5 1 1.5 2 3 10 ] [ r -> rad r ]
+  ]
+  set second? false
+  resize-world 0 19 0 19
+end
+
+;; risk 8: replace-item and the code that works out its value
+to s8
+  M r8
+  reset
+  crt 1
+  T r8a
+  T r8b
+  T r8c
+  T r8d
+  T r8e
+  T r8f
+  T r8g
+  T r8h
+  T r8i
+  T r8j
+  T r8k
+  set seen []
+  T r8l
+  T r8m
+  T r8n
+  T r8o
+  T r8p
+  T r8a
+  T r8b
+  T r8f
+  T r8k
+end
+
+;; other inputs read in the diffs: memoized sin and cos, 2 ^ n, word, list errors
+to s9
+  reset
+  M r9
+  T map [ a -> sin a ] (list 0 30 45 90 180 270 360 -30 1e10 1e-300 (0 * -1) 359.99999999999994 720.5)
+  T map [ a -> cos a ] (list 0 30 45 90 180 270 360 -30 1e10 1e-300 (0 * -1) 359.99999999999994 720.5)
+  T map [ a -> tan a ] [ 0 30 45 135 180 360 -30 1e10 ]
+  T map [ a -> sin a ] (list 0 30 45 90 180 270 360 -30 1e10 1e-300 (0 * -1) 359.99999999999994 720.5)
+  T reduce + map [ a -> sin (a * 1.37) ] n-values 3000 [ i -> i mod 700 ]
+  T reduce + map [ a -> cos (a * 1.37) ] n-values 3000 [ i -> i mod 700 ]
+  T reduce + map [ a -> sin (a * 1.37) + cos (a * 0.91) ] n-values 3000 [ i -> (i * 7) mod 523 ]
+  T map [ n -> 2 ^ n ] [ -1075 -1074 -1073 -1023 -1022 -1021 -1 0 1 10 52 53 1022 1023 0.5 -0.5 1.5 ]
+  T map [ n -> (0 * -1) ^ n ] [ 0 1 2 ]
+  T 2 ^ (0 * -1)
+  T 2 ^ (id 1024)
+  T 2 ^ -1080
+  T 2 ^ (id 1023.5)
+  T (- 2) ^ 3
+  T (id -2) ^ (id 0.5)
+  T reduce + map [ n -> 2 ^ n ] n-values 200 [ i -> i - 100 ]
+  random-seed 109
+  crt 8 [ setxy random-xcor random-ycor set heading random 360 ]
+  T map [ t -> [ towards turtle 0 ] of t ] sort turtles with [ who > 0 ]
+  C ask turtle 0 [ note (map [ t -> towards t ] sort other turtles) ]
+  C ask turtle 0 [ note (map [ t -> towards t ] sort other turtles) ]
+  ask turtles [ fd 1.3 rt 17.5 ]
+  T sort [ (list xcor ycor heading) ] of turtles
+  ask turtles [ repeat 50 [ fd 0.7 rt 13.7 ] ]
+  T sort [ (list xcor ycor heading) ] of turtles
+  ask turtles [ repeat 50 [ fd 0.7 rt 13.7 ] ]
+  T sort [ (list xcor ycor heading) ] of turtles
+  T [ (list dx dy) ] of turtles
+  T (word 1 "a" [ 1 "b" ] turtle 0 nobody 1.5e10 (0.1 + 0.2) 1e-5 true (list 1 2) patch 0 0 (word))
+  T word 1 2
+  T word "a" [ 1 ]
+  T lput 1 (id 5)
+  T fput 1 (id "abc")
+  T lput 1 (id nobody)
+  T replace-item 1 (id 5) 2
+  T replace-item (id "a") [ 1 ] 1
+  T replace-item 1.5 [ 1 2 3 ] 9
+  T replace-item (id -1) [ 1 2 ] 3
+  T replace-item -0.5 [ 1 2 ] 3
+  T replace-item (id 3) [ 1 2 ] 3
+  T replace-item (id 2) [ 1 2 ] 3
+  T replace-item 1 "abc" "xyz"
+  T replace-item 1 "abc" (id 5)
+  T replace-item 1 "abc" "x"
+  T replace-item (id 3) "abc" "x"
+  set second? true
+  T replace-item (id (1e10)) [ 1 ] 1
+  set second? false
+  T patch 0.5 0.5
+  T patch 1e10 0
+  T patch (id "a") 0
+  T patch 0 (id [ ])
+  T patch -0.5 -0.5
+  T patch 19.5 19.5
+  T patch 19.49 19.49
+  T (list patch -0.49 0 patch 20 20)
+  C ask turtle 0 [ note (patch-ahead 1) ]
+  C ask turtle 0 [ note (patch-ahead (id "a")) ]
+  C ask turtle 0 [ note (patch-ahead -3.5) ]
+  C ask turtle 0 [ note (can-move? 1000) ]
+  C ask turtle 0 [ note (can-move? (id "a")) ]
+  C ask turtle 0 [ note (can-move? -0.5) ]
+  T links
+  C ask turtle 0 [ note (list self links) ]
+  T [ link-neighbors ] of turtle 0
+  T [ my-links ] of turtle 0
+  T [ my-out-links ] of turtle 0
+  T [ patch-here ] of turtle 0
+  T [ self ] of turtle 0
+  T world-width + world-height + max-pxcor + min-pxcor + max-pycor + min-pycor
+  T [ dx + dy ] of turtle 0
+  note random 1000000
+end

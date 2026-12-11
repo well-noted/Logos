@@ -1,0 +1,7 @@
+nodedef>name VARCHAR,label VARCHAR,energy DOUBLE,flag BOOLEAN
+a,Alpha,1.5,true
+b,Beta,2.0,false
+c,'Gamma, the third',,true
+edgedef>node1 VARCHAR,node2 VARCHAR,weight DOUBLE
+a,b,3.0
+b,c,1.0

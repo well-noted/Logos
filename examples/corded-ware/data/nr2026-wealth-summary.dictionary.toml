@@ -1,0 +1,64 @@
+description = "Adult grave wealth per region and phase in the Czech Corded Ware, as the paper's text states it: sample sizes, mean and maximum of the summed six measures (0-6 scale), and wealth shares."
+source = "Nørtoft and Rohrlach 2026 (doi:10.12766/jna.2026.7): Table 3 (p. 243) for the counts; pp. 244-245 and Figure 13 for the rest."
+license = "CC BY 4.0 (the article)"
+format = "csv"
+error = "None added: values are stated in the paper's text and Table 3, as printed; the paper's own rounding applies."
+
+[[column]]
+name = "region"
+type = "text"
+description = "Bohemia or Moravia."
+
+[[column]]
+name = "phase"
+type = "text"
+description = "early, middle or late."
+
+[[column]]
+name = "adults"
+type = "integer"
+description = "Adults in the inequality calculations (Table 3)."
+
+[[column]]
+name = "nonadults"
+type = "integer"
+description = "Non-adults in the inequality calculations (Table 3)."
+
+[[column]]
+name = "mean"
+type = "number"
+description = "Mean adult wealth (p. 245)."
+
+[[column]]
+name = "max"
+type = "number"
+description = "Richest adult grave (Fig. 13b axis labels)."
+
+[[column]]
+name = "top10_share"
+type = "number"
+description = "Share of wealth held by the richest 10 % of graves."
+
+[[column]]
+name = "top20_share"
+type = "number"
+description = "Richest 20 % (Bohemia only); blank where the text gives none."
+
+[[column]]
+name = "top30_share"
+type = "number"
+description = "Richest 30 % (Moravia only); blank where the text gives none."
+
+[[column]]
+name = "bottom10_share"
+type = "number"
+description = "Poorest 10 %: the text gives 3-4 % for all Bohemian phases; 0.035 stands for that range."
+
+[[column]]
+name = "bottom30_share"
+type = "number"
+description = "Poorest 30 % (Bohemia only)."
+
+[sensitivity]
+class = "public"
+indigenous = false

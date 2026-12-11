@@ -1,0 +1,282 @@
+---
+title: Unidad 3. Reglas simples, grandes patrones
+for: student
+summary: Observa cómo se forman caminos sobre terreno abierto sin que nadie los planee, cambia un ajuste a la vez para ver qué los moldea y luego coloca las casas con un deslizador y añade un estanque.
+time: unas 4 horas
+needs: Ayuda haber hecho la Unidad 2, pero puedes empezar aquí sin ella
+format: 1
+---
+
+Si cruzas un césped las veces suficientes, dejas un camino. Nadie lo dibujó. Cada persona dio el paso más fácil hacia su destino, y el paso más fácil fue el que dio la persona anterior.
+
+En este modelo, las personas caminan entre casas sobre terreno abierto. Cada paso desgasta un poco el suelo. Es más fácil caminar sobre el suelo desgastado, así que el siguiente caminante tiende a elegirlo; el suelo que nadie usa vuelve a crecer. Esas son todas las reglas. Tu pregunta es de dónde salen los caminos y qué los moldea.
+
+**Lo que podrás hacer después**
+
+- Cambiar un ajuste a la vez, escribir primero lo que esperas y compararlo con lo que ocurre.
+- Explicar cómo una **retroalimentación** (un ciclo en el que un efecto refuerza su propia causa: el desgaste atrae caminantes, los caminantes causan desgaste) crea un patrón a partir de reglas simples.
+- Encontrar dónde el código de un modelo coloca las cosas y reemplazar una colocación fija por un deslizador.
+- Añadir una barrera que los agentes deban rodear.
+
+# Míralo suceder
+
+## Abre el modelo inicial
+open: starter footpaths
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos guardó una copia personal de **Footpaths** en tu carpeta Documents, dentro de *Learn ABM / Unit 3*, y la abrió. Si tu carpeta Documents está en OneDrive, la copia también está en OneDrive. Ves seis casas rojas sobre suelo verde; las personas que viven en ellas están a punto de caminar.
+
+Si haces clic fuera de la pestaña que indica un paso, la tarjeta se pliega en una pequeña ficha que dice *Pausado*. Pulsa **Llévame de vuelta** en la ficha para volver. **Esc** pausa el recorrido guiado de la misma forma, y **Continuar** en la ficha lo reanuda.
+
+Los deslizadores de la izquierda controlan tres cosas: cuántos caminantes hay (**number-of-walkers**), cuánto les importa el suelo desgastado (**pull**) y qué tan rápido vuelve a crecer el suelo (**fade**, en porcentaje por tick). Los otros dos controles, **number-of-houses** y **pond?**, son para más adelante; el modelo todavía no los lee.
+
+## Lee la pestaña Info
+open: tab info
+point: tab.info
+focus: page.content
+
+Lee la pestaña Info. Busca las tres cosas que ocurren en cada tick: qué hace un caminante, qué le hace un paso al suelo y qué le hace el tiempo al suelo.
+
+## Ejecútalo
+open: tab interface
+point: widget:go
+also: widget:setup, widget:worn patches
+check: ticks-since-setup >= 400 | El modelo se ejecutó durante 400 ticks | Pulsa setup, luego go, y deja que el contador de ticks llegue a 400; el modelo se detiene solo ahí.
+check: widget:worn patches > 100 | Se formaron algunos caminos | El monitor worn patches dice {value}. Deja que el modelo se ejecute más tiempo.
+
+Pulsa **setup** (el botón de la Interfaz del modelo, no el menú superior), luego **go**, y deja que se ejecute. Se detiene solo a los **400 ticks**, así que todas las ejecuciones tienen la misma duración. Para acelerarlo, arrastra el deslizador **Velocidad** hacia la derecha.
+
+Mira el suelo. Al principio todo es verde. Pronto las líneas entre las casas se vuelven color arena, y las más usadas se oscurecen más. El monitor **worn patches** cuenta los patches desgastados más allá de una cantidad pequeña.
+
+...
+
+Nadie le dijo a los caminantes dónde hacer un camino. Entre los pasos que lo acercan a su casa, cada caminante elige el del suelo más desgastado, más un poco de azar. El patrón surge de muchos caminantes que siguen esa única regla.
+
+# Un deslizador a la vez
+
+## Predice y luego ejecuta
+open: tab interface
+point: widget:pull
+check: widget:pull = 0 | pull es 0 | pull es {value}; arrástralo a 0.
+write: Antes de ejecutar: con pull en 0, los caminantes ignoran el desgaste. ¿Cómo esperas que se vea el suelo después de 400 ticks? ¿Habrá más o menos patches desgastados que con pull en 2?
+model: Con pull en 0, los caminantes eligen cualquier paso que los acerque, sin importar el suelo; por eso el desgaste se reparte en una banda ancha entre cada par de casas en lugar de acumularse en una línea. Espero más patches desgastados, no menos, y ningún camino claro.
+
+Escribe lo que esperas antes de cambiar un ajuste. Comparar tu predicción con el resultado es la forma de descubrir cuándo tu imagen de un modelo es errónea.
+
+Pon **pull** en **0** y escribe tu predicción. Luego pulsa **setup**, ejecuta el modelo hasta 400 ticks y compara.
+
+## Pull en cero
+open: tab interface
+point: widget:worn patches
+also: widget:pull, widget:setup, widget:go
+check: widget:pull = 0 | pull es 0 | pull es {value}; arrástralo a 0.
+check: ticks-since-setup >= 400 | El modelo se ejecutó durante 400 ticks | Pulsa setup, luego go, y deja que el contador de ticks pase de 400.
+write: ¿Qué pasó con el número de patches desgastados y cómo se ve el suelo?
+model: Con pull en 0 hubo unos 720 patches desgastados después de 400 ticks (en 5 ejecuciones, de 714 a 733), frente a unos 200 con pull en 2. El desgaste se reparte en una banda ancha entre las casas y no hay caminos claros. Menos patches desgastados significa que los caminos son angostos y concentrados; más significa que los caminantes están dispersos.
+
+Ejecuta el modelo hasta 400 ticks y compara el monitor con tu predicción.
+
+Mucha gente supone que habrá *menos*. Con pull en 0, el caminante ignora el suelo, así que sus pasos se dispersan en una banda ancha entre las casas: muchos patches se desgastan un poco y ninguno se desgasta mucho. El conteo de patches desgastados sube y el suelo se vuelve una red de líneas finas color arena sin un camino oscuro. El monitor cuenta suelo desgastado; no mide caminos. Menos patches, pero más oscuros, son la señal de un camino.
+
+## Pull alto
+open: tab interface
+point: widget:pull
+also: widget:setup, widget:go
+check: widget:pull = 5 | pull es 5 | pull es {value}; arrástralo a 5.
+check: ticks-since-setup >= 400 | El modelo se ejecutó durante 400 ticks | Pulsa setup, luego go, y deja que el contador de ticks pase de 400.
+write: Predice y luego ejecuta con pull en 5. ¿Cómo cambian los caminos en comparación con pull en 2?
+model: Con pull en 5 hay unos 183 patches desgastados (frente a 202 con 2, en 5 ejecuciones cada uno), así que los caminos solo son un poco más angostos: cuando el suelo ya está bastante desgastado, el caminante lo elige casi siempre, y más pull no puede reforzar mucho más la elección. El efecto de pull es grande de 0 a 2 (de 720 a 202 patches) y pequeño después.
+
+Pon **pull** en **5**, escribe lo que esperas y ejecuta hasta 400 ticks.
+
+## Fade
+open: tab interface
+point: widget:fade
+also: widget:setup, widget:go
+check: widget:pull = 2 | pull volvió a 2 | pull es {value}; vuelve a ponerlo en 2.
+check: widget:fade = 6 | fade es 6 | fade es {value}; arrástralo a 6.
+check: ticks-since-setup >= 400 | El modelo se ejecutó durante 400 ticks | Pulsa setup, luego go, y deja que el contador de ticks pase de 400.
+write: Vuelve a poner pull en 2 y pon fade en 6. Predice y ejecuta. ¿Qué pasa con los caminos?
+model: Con fade en 6 por ciento hay solo unos 95 patches desgastados (frente a 202 con el fade predeterminado de 1, en 5 ejecuciones): sobreviven las líneas más transitadas, porque se pisan cada pocos ticks, y las delgadas se desvanecen antes de que alguien vuelva a pisarlas. Un fade más alto significa que solo permanecen los caminos más transitados.
+
+Ahora prueba la fuerza opuesta: el suelo vuelve a crecer **fade** por ciento por tick. Vuelve a poner **pull** en **2** y **fade** en **6**, y compara.
+
+## Caminantes
+open: tab interface
+point: widget:number-of-walkers
+also: widget:setup, widget:go
+check: widget:fade = 1 | fade volvió a 1 | fade es {value}; vuelve a ponerlo en 1.
+check: widget:number-of-walkers = 10 | number-of-walkers es 10 | number-of-walkers es {value}; arrástralo a 10.
+check: ticks-since-setup >= 400 | El modelo se ejecutó durante 400 ticks | Pulsa setup, luego go, y deja que el contador de ticks pase de 400.
+write: Vuelve a poner fade en 1 y ejecuta con 10 caminantes. ¿Qué esperas y qué ves?
+model: Con 10 caminantes hay unos 107 patches desgastados (frente a 202 con 60 y 260 con 150, en 5 ejecuciones cada uno). Menos caminantes desgastan menos suelo, así que cada camino se pisa menos y se desvanece más rápido. Ambos efectos apuntan en la misma dirección: pocos caminantes dejan pocos caminos delgados; una multitud deja caminos anchos.
+
+El último de los tres: vuelve a poner **fade** en **1** y **number-of-walkers** en **10**, y compara. Después, deja los deslizadores como quieras.
+
+# De dónde salen las casas
+
+## Lee el código
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | La pestaña Código está abierta | Abre la pestaña Código.
+
+Abre la pestaña **Código** y busca **place-houses**. Crea las seis casas a partir de una lista de coordenadas; cada par es una x y una y. Léelo y mira cómo lo llama **setup**.
+
+El modelo nunca lee el deslizador **number-of-houses**. Tú vas a cambiar eso.
+
+## Añade una séptima casa a mano
+open: tab code
+point: tab.code
+focus: page.content
+check: widget:houses >= 7 | Hay al menos siete casas | Añade un séptimo par de coordenadas a la lista de place-houses, pulsa Aplicar y luego pulsa setup. El monitor houses dice {value}.
+check: widget:houses <= 7 | No hay más de siete casas | El monitor houses dice {value}; debería decir exactamente 7.
+
+Añade un séptimo par, por ejemplo `[ 0 0 ]`, a la lista de **place-houses**. Pulsa **Aplicar** en la esquina superior izquierda del editor, luego ve a la Interfaz y pulsa **setup**. El monitor **houses** debería decir 7, y una casa nueva queda en el centro.
+
+Si el modelo se está ejecutando, pulsa **go** para pausarlo primero; Aplicar no funciona mientras el modelo se ejecuta.
+
+Ejecuta el modelo un rato y mira qué hace la casa nueva con los caminos. Luego quita el par, para que la lista quede como la encontraste.
+
+# Tarea
+
+## Qué hace cada deslizador
+open: tab interface
+point: widget:number-of-walkers
+write: Para cada uno de los tres deslizadores (number-of-walkers, pull, fade), explica qué le hace a los caminos aumentarlo, y por qué. Usa los números que viste.
+model: Más caminantes: más suelo desgastado y caminos más anchos (107 patches desgastados con 10 caminantes, 202 con 60, 260 con 150), porque hay más desgaste que se desvanece. Más pull: caminos menos numerosos y más angostos (720 patches con pull 0, 202 con pull 2, 183 con pull 5), porque los caminantes siguen la línea desgastada en lugar de dispersarse; casi todo el efecto ocurre entre 0 y 2. Más fade: caminos menos numerosos y más concentrados (284 con 0.2, 202 con 1, 150 con 3, 95 con 6), porque el suelo poco usado se recupera antes de volver a usarse.
+
+Usa lo que encontraste en el capítulo anterior. Para cada deslizador, escribe una o dos frases sobre qué hace y por qué.
+
+## Haz que los caminos desaparezcan
+open: tab interface
+point: widget:fade
+also: widget:pull, widget:number-of-walkers
+check: widget:fade >= 6 | fade es 6 o más | fade es {value}; súbelo.
+check: widget:worn patches < 100 | Hay menos de 100 patches desgastados | worn patches es {value}. Sube fade, baja number-of-walkers o pull, pulsa setup y ejecuta 400 ticks.
+write: Encuentra ajustes con los que los caminos casi desaparezcan. Escribe los ajustes y lo que ves.
+model: Con 10 caminantes, fade en 6 deja casi nada (cerca de 1 patch desgastado después de 400 ticks, en 5 ejecuciones), y fade en 10 no deja ninguno: el suelo solo se desgasta levemente, porque unas pocas personas no pueden pisar el mismo suelo con la frecuencia suficiente para superar el fade. Menos caminantes, o más fade, hace que los caminos desaparezcan. Pull en 0 no: los vuelve difusos, pero no desaparecen.
+
+Encuentra ajustes con los que los caminos casi desaparezcan: menos de 100 patches desgastados después de 400 ticks. Escribe los valores que usaste.
+
+## Casas desde un deslizador
+open: tab code
+point: tab.code
+focus: page.content
+check: code has number-of-houses | place-houses lee el deslizador | En place-houses, crea las casas con create-houses number-of-houses en lugar de la lista fija.
+check: changed >= 1 | El cambio está marcado | Pon un comentario que empiece con CHANGED encima de place-houses. Has marcado {value}.
+
+Haz que el deslizador **number-of-houses** funcione. En **place-houses**, reemplaza la lista fija por un solo bloque **create-houses number-of-houses [ ... ]** que ponga cada casa en un patch libre al azar, a al menos 6 patches de cualquier otra casa. Encima, pon un comentario que empiece con la palabra CHANGED.
+
+...
+
+Ten en cuenta dos cosas. Primero, una casa no debe quedar justo al lado de otra, o los caminantes no tienen espacio; elige su patch con algo como `one-of patches with [ not any? houses in-radius 6 ]`. Segundo, si no existe tal patch, `one-of` devuelve `nobody`. En ese caso, la casa debe eliminarse a sí misma (`die`) en lugar de detener el modelo con un error.
+
+```
+; CHANGED: the houses come from the slider, at random, at least 6 patches apart.
+to place-houses
+  create-houses number-of-houses [
+    set shape "house"
+    set size 3
+    set color red
+    let spot one-of patches with [ not any? houses in-radius 6 ]
+    ifelse spot = nobody
+      [ die ]
+      [ move-to spot ]
+  ]
+end
+```
+
+Pulsa Aplicar, ve a la Interfaz, pon el deslizador en 4 y pulsa **setup**.
+
+## Revisa las casas
+open: tab interface
+point: widget:houses
+also: widget:number-of-houses, widget:setup
+check: applied = yes | Tu código está aplicado | Pulsa Aplicar en la esquina superior izquierda de la pestaña Código y luego vuelve aquí.
+check: widget:number-of-houses = 4 | number-of-houses es 4 | number-of-houses es {value}; arrástralo a 4.
+check: widget:houses >= @widget:number-of-houses | Hay al menos tantas casas como indica el deslizador | houses dice {value}. Pulsa setup después de ajustar el deslizador.
+check: widget:houses <= @widget:number-of-houses | No hay más casas de las que indica el deslizador | houses dice {value}. Pulsa setup después de ajustar el deslizador.
+
+Pon **number-of-houses** en **4** y pulsa **setup**. El monitor **houses** también debería decir 4. Luego prueba con 8 y 10; cada vez, el monitor debería coincidir con el deslizador.
+
+## Añade un estanque
+open: tab code
+point: tab.code
+focus: page.content
+check: code has water? | Los patches saben si son agua | Dale a los patches una variable llamada water? con patches-own y asígnala en setup.
+check: changed >= 3 | Tus cambios están marcados | Pon un comentario que empiece con CHANGED encima de cada cosa que añadas o cambies aquí (la variable, make-pond, las líneas nuevas en walk). Hasta ahora has marcado {value}, contando el de place-houses.
+
+Ahora añade una barrera. Un estanque en medio del terreno funciona bien: una zona redonda de agua en la que nadie puede entrar, así que todo viaje por el centro tiene que rodearla.
+
+Necesitas tres cambios:
+
+- una variable de patch **water?**;
+- un procedimiento, llamado desde **setup** antes de colocar las casas, que ponga **water?** en true para el estanque y en false en todo lo demás;
+- un cambio en **walk**, para que un caminante solo pise un patch que no sea agua.
+
+Además, colorea el agua de azul cielo en **recolor-ground**.
+
+...
+
+Un caminante que solo pisa vecinos más cercanos a su meta puede quedarse atascado en la orilla del estanque. Si un caminante no tiene un vecino seco que esté más cerca, deja que tome cualquier vecino seco; así encontrará su camino alrededor.
+
+```
+; CHANGED: a pond in the middle of the ground, 5 patches across from the middle.
+to make-pond
+  ask patches with [ distance patch 0 0 < 5.5 ] [ set water? true ]
+end
+```
+
+```
+; CHANGED: never step into water; if every dry neighbor is farther away, take any dry neighbor.
+let dry neighbors with [ not water? ]
+let options dry with [ distance target < here ]
+if not any? options [ set options dry ]
+```
+
+Usa el interruptor **pond?**: construye el estanque solo cuando esté activado. Pon un comentario que empiece con CHANGED encima de cada cosa que añadas o cambies. Cuando termines, pulsa **Aplicar** en la esquina superior izquierda del editor.
+
+## ¿Funciona el estanque?
+open: tab interface
+point: widget:pond?
+also: widget:setup, widget:go
+check: applied = yes | Tu código está aplicado | Pulsa Aplicar en la esquina superior izquierda de la pestaña Código y luego vuelve aquí.
+check: widget:pond? = on | El estanque está activado | Activa el interruptor pond?.
+check: ticks-since-setup >= 400 | El modelo se ejecutó durante 400 ticks | Pulsa setup, luego go, y deja que el contador de ticks pase de 400.
+write: Con el estanque activado, ejecuta 400 ticks. ¿Dónde están ahora los caminos y qué hacen los caminantes cuando el estanque les estorba?
+model: Los caminos se curvan alrededor del estanque y la orilla se desgasta mucho: el suelo a menos de 2.5 patches de su borde se desgastó cerca del doble que sin el estanque (un desgaste promedio de unos 30, frente a 14, en 6 ejecuciones de 400 ticks). Todo viaje por el centro tiene que rodearlo, y los caminantes que van por el mismo lado se siguen entre sí. Ningún caminante pisa el agua. Sin el estanque, las mismas casas se unen con líneas rectas.
+
+Activa **pond?**, pulsa **setup**, ejecuta hasta 400 ticks y mira dónde se forman los caminos.
+
+## Explica cómo las barreras remodelan los caminos
+open: tab interface
+point: widget:view
+write: Con tus propias palabras, ¿cómo remodela una barrera los caminos y por qué un camino real haría lo mismo?
+model: Una barrera hace que todo viaje que la cruzaría la rodee, así que el suelo a lo largo de su borde se desgasta mucho y se convierte en el camino más fuerte, y las líneas rectas entre casas se curvan para seguirlo. La misma retroalimentación que crea caminos en terreno abierto crea un camino junto a la barrera: el desgaste atrae más desgaste, y la barrera decide dónde va el primer desgaste. Los caminos reales se curvan alrededor de estanques y cercas por la misma razón.
+
+Por último, escribe una o dos frases sobre lo que viste.
+
+# Finish
+
+Tu copia del modelo está en tu carpeta Documents, dentro de *Learn ABM / Unit 3*; si Documents está en OneDrive, la copia está en OneDrive. Unas pocas reglas simples hicieron caminos que nadie dibujó, y una barrera hizo que se curvaran. Eso es la retroalimentación en acción: lo que pasa ahora empuja lo que pasa después más en la dirección que ya llevaba.
+
+question: En este modelo, ¿por qué aparecen caminos, si nadie decide por dónde van?
+answer: Caminar desgasta el suelo y los caminantes prefieren el suelo desgastado, así que cada caminante hace más probable que el siguiente lo siga.
+wrong: Cada caminante conoce la ruta más corta a su casa y los caminos marcan esas rutas.
+wrong: El modelo dibuja una línea entre cada par de casas.
+why: Una retroalimentación no necesita un plan. El desgaste atrae caminantes y los caminantes causan desgaste, así que una línea que toma ventaja la mantiene.
+
+question: Con pull en 0, el suelo termina más desgastado, no menos. ¿Por qué?
+answer: Los caminantes eligen cualquier paso hacia la meta, así que reparten sus pasos en una banda ancha en lugar de acumularlos en una sola línea.
+wrong: Con pull en 0, los caminantes dan el doble de pasos.
+wrong: Pull en 0 desactiva fade, así que nada se recupera.
+why: El número de pasos es el mismo, pero el desgaste se reparte. Un patch cuenta como desgastado cuando su desgaste pasa de 3, y una banda ancha tiene muchos patches con desgaste moderado.
+
+question: Cambias un deslizador y los caminos cambian. ¿Qué debes hacer antes de decir que ese deslizador lo causó?
+answer: Ejecutarlo más de una vez, porque el azar por sí solo hace que cada ejecución sea un poco distinta.
+wrong: Nada; una ejecución basta si los caminos se ven distintos.
+wrong: Cambiar un segundo deslizador al mismo tiempo para comprobarlo.
+why: El modelo usa azar, así que dos ejecuciones con los mismos ajustes son distintas. En este modelo, cinco ejecuciones con cada ajuste bastan para distinguir una diferencia real del ruido; la Unidad 4 muestra cómo decidir cuántas ejecuciones necesitas.

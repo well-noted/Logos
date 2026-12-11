@@ -1,10 +1,10 @@
 # Conformance and round-trip corpus. Format: corpus/README.md.
-# Phase 0 sets (docs/phase-0-spec.md): C1 Models Library, C2 NetLogo repository
-# test files, C3 Thomas's models, C4 CoMSES sample.
+# Corpus sets: C1 Models Library, C2 NetLogo repository
+# test files, C3 the project's own models, C4 CoMSES sample.
 
 version = 1
 
-# --- C3: Thomas's models -------------------------------------------------------
+# --- C3: the project's own models ------------------------------------------------------
 
 [[model]]
 id = "aa4-combined"
@@ -14,7 +14,7 @@ path = "own/aa4-combined/AA4-Combined.nlogox"
 sha256 = "d01ec708b88b5b9257f37bcb82048dee93c2600e1b7821cb8a36021bb1002ae0"
 license = "CC-BY-NC-SA-3.0"
 tags = ["primary", "file-io", "behaviorspace", "seeded"]
-notes = "Primary Phase 0 model (D-15). Reads data/*.txt during setup."
+notes = "Primary model. Reads data/*.txt during setup."
 
 # --- Reference results ---------------------------------------------------------
 
@@ -23,10 +23,10 @@ id = "aa4-n3-limit1.netlogo-7.0.4"
 set = "C3"
 source = "repo"
 path = "reference/aa4-n3-limit1-netlogo-7.0.4.csv"
-sha256 = "0651c62b12b10049f1e6b26f3a4b32b1e1a834989a8d77fbc6d865c366d24f44"
+sha256 = "b95bb0767a0e0088edd2293e1d65afeb553fb3cbc2e5cf4cb721185ece669e36"
 license = "CC-BY-NC-SA-3.0"
 tags = ["reference", "behaviorspace-table"]
-notes = "NetLogo 7.0.4 headless BehaviorSpace table for AA4-Combined experiment N3-limit1 (Phase 0 A3). Produced on Windows with NetLogo's bundled Java 17.0.2; see corpus/README.md."
+notes = "NetLogo 7.0.4 headless BehaviorSpace table for AA4-Combined experiment N3-limit1. Produced on Windows with NetLogo's bundled Java 17.0.2; see corpus/README.md."
 
 # --- C1: NetLogo 7.0.4 Models Library ------------------------------------------
 
@@ -60,8 +60,422 @@ netlogo = "7.0.4"
 path = "models/Sample Models/Biology/Wolf Sheep Predation.nlogox"
 sha256 = "83bccf3161787b775b4dda7bdadbedde84c73c318926786b796d519cc4dbe15c"
 license = "Models Library (see Info tab)"
-tags = ["throughput"]
+tags = ["throughput", "conformance"]
 notes = "A5 agent-state throughput test with raised initial populations."
+
+# --- C1: conformance models (corpus/conformance.toml) ----------------
+
+[[model]]
+id = "nl704.fire"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Earth Science/Fire.nlogox"
+sha256 = "0a2420e463481fb2cd7791aacdc068735db0d900c14d3fece0a93a085246b171"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.termites"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Biology/Termites.nlogox"
+sha256 = "c32e26a6d79055375f817571670b2d644cabc932a1d912f7b9063b1cc30dc8a6"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.life"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Computer Science/Cellular Automata/Life.nlogox"
+sha256 = "fa55f68a3f00b9aba56b384954db875e6d3b55ea318384eecae0561c36892802"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.diffusion-graphics"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Art/Diffusion Graphics.nlogox"
+sha256 = "5ff27f43f27a38d97aee1bf649d61c649806f9b88450f9934fa12ab166f9f848"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.segregation"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Social Science/Segregation.nlogox"
+sha256 = "b8d983db7d7aa68e4a1ac847ef69620e7e2bc017ccaaff472a9c1f881e89eb8a"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.heatbugs"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Biology/Heatbugs.nlogox"
+sha256 = "9b439a81d1526f34fe9716a9d2d690d9948ecd119fa6f64502aee3b424c6fa59"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.ants"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Biology/Ants.nlogox"
+sha256 = "a7c54ba49c1a492efff67522e894cce469284783a3f3d87e91acc8692cc78ce6"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.flocking"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Biology/Flocking.nlogox"
+sha256 = "0ce9a6b0ee385898dfcacc7ed06699286cd51e5302a80c90b32687e13cefa143"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.traffic-basic"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Social Science/Traffic Basic.nlogox"
+sha256 = "77495cbc72df4370fe07d37ca59241585fdc63b8fec36a13c70da7ba65a6a7c3"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.virus"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Biology/Virus.nlogox"
+sha256 = "43e370765de7a5601d5b39e40904372016289974c24c94de32634132c3692683"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.daisyworld"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Biology/Daisyworld.nlogox"
+sha256 = "338f52146740123181194ea1bc46fd221a7b7d2cb95a395e7a1e7db5aec5a0f4"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.rumor-mill"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Social Science/Rumor Mill.nlogox"
+sha256 = "4807e040a21562f9feaa2bf5a99c6819f26918b0cd76e0460af802d980521b63"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.el-farol"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/IABM Textbook/chapter 3/El Farol Extensions/El Farol.nlogox"
+sha256 = "236f508bc73e56fe5c8002615052842fd6b41b9a3777bc99fae835f4cdc8755a"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.wealth-distribution"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Social Science/Economics/Wealth Distribution.nlogox"
+sha256 = "494d5eb5e323f2c88eabd726fecbf88a1e8e6eed3e3bcd6e6ec8f623c8b346fa"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.preferential-attachment"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Networks/Preferential Attachment.nlogox"
+sha256 = "2648b17e0c01c3b1a65c7abd5d5f2cb1880e14ff62dfb60b6fafffbcb25267cc"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.giant-component"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Networks/Giant Component.nlogox"
+sha256 = "07c1ac7dfa1fb61fadbc452dbbeafcac19f82e476b9890a0bdfb034781285b69"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.small-worlds"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Networks/Small Worlds.nlogox"
+sha256 = "5b492620e111cddc81844ba2a2bb0d72464e3e41e32ed391b08f38a6fea2ee3b"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.team-assembly"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Networks/Team Assembly.nlogox"
+sha256 = "b2a2c4f1a936f7c4a625dd9e53d14c8f628dc581d382d22d425787827a5e752f"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.sugarscape-3-wealth-distribution"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Social Science/Economics/Sugarscape/Sugarscape 3 Wealth Distribution.nlogox"
+sha256 = "3b401bfda32192ae252a46046d158fbe43710ea5cf2f2cb093331fd18275bcae"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.voting"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Social Science/Voting.nlogox"
+sha256 = "cbdd809b8d0185877f2e8e6ecd5463a9f0d0949130bb989fd454ec1d7e28a3b0"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.party"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Social Science/Party.nlogox"
+sha256 = "a86f4b7e1d631f69bf9db2a4ff54d77387a8de802487d536c3f0c1f984ebf272"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+[[model]]
+id = "nl704.bank-reserves"
+set = "C1"
+source = "netlogo-install"
+netlogo = "7.0.4"
+path = "models/Sample Models/Social Science/Economics/Unverified/Bank Reserves.nlogox"
+sha256 = "bdd9b8eecf2776cc32ec96e570ba3f2ad5ec173a58bcc1db07ea929973b413ff"
+license = "Models Library (see Info tab)"
+tags = ["conformance"]
+
+# --- C4: published models (JCAA survey, 2026-11-15) ---------------------------------
+
+[[model]]
+id = "patrick2024-local-hunting"
+set = "C4"
+source = "repo"
+path = "published/patrick-2024/localhuntingmodel.nlogo"
+sha256 = "9406818a9d7b63d278a069638a189b6113a7723b9fb8ae1889194dd7026e34dd"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "legacy-nlogo"]
+notes = "Patrick 2024, JCAA, doi 10.5334/jcaa.149; NetLogo 6.2.2 file, unchanged. Identical to NetLogo 7.0.4 on the native engine (2026-11-15, seeds 42 and 7). See published/patrick-2024/README.md."
+
+[[model]]
+id = "patrick2024-multiple-sleds"
+set = "C4"
+source = "repo"
+path = "published/patrick-2024/MultipleSledsModel.nlogo"
+sha256 = "88108ddefcbd5aea695397fbd9b54a43cef1241d4b96d9af208ba53d97d73364"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "legacy-nlogo"]
+notes = "Patrick 2024, JCAA, doi 10.5334/jcaa.149; NetLogo 6.2.2 file, unchanged. Identical to NetLogo 7.0.4 on the native engine (2026-11-15, seeds 42 and 7). See published/patrick-2024/README.md."
+
+[[model]]
+id = "patrick2024-differing-distance"
+set = "C4"
+source = "repo"
+path = "published/patrick-2024/DifferingDistanceModel.nlogo"
+sha256 = "923fbdb680edb271e5fe0583ab8d21438f70c0965d48cb68be7ca16061ea3e17"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "legacy-nlogo"]
+notes = "Patrick 2024, JCAA, doi 10.5334/jcaa.149; NetLogo 6.2.2 file, unchanged. Identical to NetLogo 7.0.4 on the native engine (2026-11-15, seeds 42 and 7). See published/patrick-2024/README.md."
+
+[[model]]
+id = "hmodel-davies"
+set = "C4"
+source = "repo"
+path = "published/hmodel-davies/hmodel.nlogo"
+sha256 = "0c7d78f49283e633cb4c77d25ffd1dc4f6b1cb7abd0c81e2e2549421846318c2"
+license = "MIT"
+tags = ["published", "jcaa", "legacy-nlogo", "expected-fail-B1", "file-io"]
+notes = "HMODEL (Davies, Holdaway and Fanning), NetLogo 6.0.2 file, unchanged. EXPECTED FAILURE on the native engine at default sliders until B1 (n-of with n equal to the agentset size makes no draws) is fixed: first difference at step 101. Identical with surface_stability 0.5. See published/hmodel-davies/README.md."
+
+[[model]]
+id = "sagascape-2022"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/SagaScape.nlogo"
+sha256 = "55bf4ac86863d7de496e8a86cd4b99582839582d85a96a0dc11d74188270167f"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "legacy-nlogo", "gis", "nw", "palette", "file-io"]
+notes = "SAGAscape (Boogers and Daems), doi 10.48804/H3PSC6, NetLogo 6.1.1 file, unchanged; needs data/ beside it. Not yet compared to NetLogo (no baseline; heavy). The native engine fails to load its /data/ paths (gap G1). See published/sagascape-2022/README.md."
+
+[[model]]
+id = "sagascape-2022.data.32636.prj"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/32636.prj"
+sha256 = "6998345dd5db9b5cb01fc06609fb05014a49a9d3a4c803e9220e12f166229de5"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/32636.prj), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.altitude.asc"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/Altitude.asc"
+sha256 = "ed1bca5cd5f3cdf8230e66de8477f256510dc2fa1b8b81aa0ed5c2671313096c"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/Altitude.asc), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.clay-content-kg-per-ha.asc"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/Clay content_kg_per_ha.asc"
+sha256 = "869e70a676df7323f1c0a594a4863d73a650d05cc064f5ced24f9732cb44099e"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/Clay content_kg_per_ha.asc), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.fertility-k.asc"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/Fertility_K.asc"
+sha256 = "8eea84ad3865e3be67510a707c0b48e6c9b8438d86885c613f55c1a06fb0ad88"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/Fertility_K.asc), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.foresta.asc"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/ForestA.asc"
+sha256 = "234f6ecc7d675f67043217fd1f1bbaa7133028318904f88a601a8f167ff42d4a"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/ForestA.asc), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.forestb.asc"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/ForestB.asc"
+sha256 = "762e7f5363fba79c658da9fa5cdd6bb55acf5396cd12d2dcbd0350e23cd50b02"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/ForestB.asc), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.forestmax.asc"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/ForestMax.asc"
+sha256 = "a3b0ad718a9e40f8fff9bb26d6cc8b4983c7e2785ba7abb27ec12ec27d879f3a"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/ForestMax.asc), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.tobler-epsg32636.asc"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/Tobler_EPSG32636.asc"
+sha256 = "5fb22ec0edc40c412329024beaff5d587bf0813f23da54bfb40688fd19cd437a"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/Tobler_EPSG32636.asc), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.lakesandriversrasterized.asc"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/lakesAndRiversRasterized.asc"
+sha256 = "194e90cf45e2af80c017791979d1891505ba1af80b278b84535565caa67dd782"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/lakesAndRiversRasterized.asc), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.sagascape-sites-epsg32636.cpg"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/sagascape-sites-EPSG32636.cpg"
+sha256 = "e58ab7c62e1fd787b83f9216e8c59934f8e6ac4be3278bb861b12e0d8072e6d2"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/sagascape-sites-EPSG32636.cpg), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.sagascape-sites-epsg32636.dbf"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/sagascape-sites-EPSG32636.dbf"
+sha256 = "40ee2e90949ad331185683bc74373ef650cee6976a2e80bc8b69c064329e7be9"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/sagascape-sites-EPSG32636.dbf), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.sagascape-sites-epsg32636.prj"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/sagascape-sites-EPSG32636.prj"
+sha256 = "6998345dd5db9b5cb01fc06609fb05014a49a9d3a4c803e9220e12f166229de5"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/sagascape-sites-EPSG32636.prj), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.sagascape-sites-epsg32636.shp"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/sagascape-sites-EPSG32636.shp"
+sha256 = "6ece5b0dc1a38e921e425819b14e5fafd09ecec8d77717667d876f91f0ff15b8"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/sagascape-sites-EPSG32636.shp), unchanged."
+
+[[model]]
+id = "sagascape-2022.data.sagascape-sites-epsg32636.shx"
+set = "C4"
+source = "repo"
+path = "published/sagascape-2022/data/sagascape-sites-EPSG32636.shx"
+sha256 = "088da384e446f59c42d96472696f9cfdada91e6bcf0ffd80739830c475b41bec"
+license = "CC-BY-4.0"
+tags = ["published", "jcaa", "data"]
+notes = "Input of sagascape-2022 (data/sagascape-sites-EPSG32636.shx), unchanged."
 
 [[collection]]
 id = "nl704.models-library"

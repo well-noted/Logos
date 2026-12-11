@@ -1,0 +1,282 @@
+---
+title: Einheit 3. Einfache Regeln, große Muster
+for: student
+summary: Beobachte, wie auf freiem Gelände Trampelpfade entstehen, ohne dass jemand sie plant. Ändere jeweils eine Einstellung, um zu sehen, was sie formt. Platziere dann die Häuser mit einem Schieberegler und füge einen Teich hinzu.
+time: etwa 4 Stunden
+needs: Einheit 2 hilft, aber Sie können auch ohne sie hier beginnen
+format: 1
+---
+
+Gehen Sie oft genug über eine Wiese, und es entsteht ein Pfad. Niemand hat ihn gezeichnet. Jeder Mensch hat den leichtesten Schritt in Richtung Ziel gemacht, und der leichteste Schritt war der, den der Vorgänger genommen hat.
+
+In diesem Modell gehen Menschen auf freiem Gelände zwischen Häusern hin und her. Jeder Schritt nutzt den Boden ein wenig ab. Abgenutzter Boden ist leichter zu begehen, daher wählt der nächste Läufer ihn eher. Boden, den niemand nutzt, wächst wieder zu. Das sind alle Regeln. Ihre Frage ist, woher die Pfade kommen und was sie formt.
+
+**Was Sie danach können**
+
+- Eine Einstellung nach der anderen ändern, vorher aufschreiben, was Sie erwarten, und es mit dem Ergebnis vergleichen.
+- Erklären, wie eine **Rückkopplung** (eine Schleife, in der eine Wirkung ihre eigene Ursache verstärkt: Abnutzung zieht Läufer an, Läufer verursachen Abnutzung) aus einfachen Regeln ein Muster erzeugt.
+- Finden, wo der Code eines Modells Dinge platziert, und eine feste Platzierung durch einen Schieberegler ersetzen.
+- Eine Barriere hinzufügen, um die Agenten herumgehen müssen.
+
+# Beim Entstehen zusehen
+
+## Das Startmodell öffnen
+open: starter footpaths
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos hat eine persönliche Kopie von **Footpaths** in Ihrem Ordner Documents unter *Learn ABM / Unit 3* gespeichert und geöffnet. Liegt Ihr Ordner Documents in OneDrive, liegt die Kopie auch dort. Sie sehen sechs rote Häuser auf grünem Boden; die Menschen darin gehen gleich los.
+
+Wenn Sie den Reiter verlassen, auf den ein Schritt zeigt, klappt die Karte zu einem kleinen Chip mit dem Text *Pausiert* zusammen. Drücken Sie auf dem Chip **Zurückbringen**, um zurückzukehren. **Esc** pausiert den Rundgang auf die gleiche Weise, und **Weiter** auf dem Chip setzt ihn fort.
+
+Die Schieberegler links legen drei Dinge fest: wie viele Läufer es gibt (**number-of-walkers**), wie sehr sie auf abgenutzten Boden achten (**pull**) und wie schnell der Boden zuwächst (**fade**, in Prozent pro Tick). Die beiden anderen Elemente, **number-of-houses** und **pond?**, sind für später; das Modell liest sie noch nicht.
+
+## Den Reiter Info lesen
+open: tab info
+point: tab.info
+focus: page.content
+
+Lesen Sie den Reiter Info. Suchen Sie die drei Dinge, die in jedem Tick geschehen: was ein Läufer tut, was ein Schritt mit dem Boden macht und was die Zeit mit dem Boden macht.
+
+## Ausführen
+open: tab interface
+point: widget:go
+also: widget:setup, widget:worn patches
+check: ticks-since-setup >= 400 | Das Modell ist 400 Ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den Tick-Zähler 400 erreichen; das Modell hält dort von selbst an.
+check: widget:worn patches > 100 | Einige Pfade haben sich gebildet | Der Monitor worn patches zeigt {value}. Lassen Sie das Modell länger laufen.
+
+Drücken Sie **setup** (die Schaltfläche auf der Oberfläche des Modells, nicht im oberen Menü), dann **go**, und lassen Sie das Modell laufen. Es hält von selbst bei **400 Ticks** an, daher ist jeder Lauf gleich lang. Zum Beschleunigen ziehen Sie den Schieberegler **Tempo** nach rechts.
+
+Beobachten Sie den Boden. Zuerst ist er ganz grün. Bald werden die Linien zwischen den Häusern hellbraun, und die meistbenutzten Linien werden am dunkelsten. Der Monitor **worn patches** zählt die patches, die über ein kleines Maß hinaus abgenutzt sind.
+
+...
+
+Niemand hat den Läufern gesagt, wo ein Pfad entstehen soll. Unter den Schritten, die näher ans Haus führen, wählt jeder Läufer den mit dem am stärksten abgenutzten Boden, plus ein wenig Zufall. Das Muster entsteht, weil viele Läufer dieser einen Regel folgen.
+
+# Ein Schieberegler nach dem anderen
+
+## Vorhersagen, dann ausführen
+open: tab interface
+point: widget:pull
+check: widget:pull = 0 | pull ist 0 | pull ist {value}; ziehen Sie ihn auf 0.
+write: Bevor Sie das Modell ausführen: Bei pull 0 ignorieren die Läufer die Abnutzung. Wie sieht der Boden nach 400 Ticks Ihrer Meinung nach aus, und gibt es mehr oder weniger abgenutzte patches als bei pull 2?
+model: Bei pull 0 wählen die Läufer jeden Schritt, der näher ans Ziel führt, egal wie der Boden ist; die Abnutzung verteilt sich daher in einem breiten Band zwischen den Häusern, statt sich auf einer Linie zu sammeln. Ich erwarte mehr abgenutzte patches, nicht weniger, und keine klaren Pfade.
+
+Schreiben Sie auf, was Sie erwarten, bevor Sie eine Einstellung ändern. Wenn Sie Ihre Vorhersage mit dem Ergebnis vergleichen, merken Sie, wann Ihr Bild vom Modell falsch ist.
+
+Setzen Sie **pull** auf **0** und schreiben Sie Ihre Vorhersage auf. Drücken Sie dann **setup**, lassen Sie das Modell 400 Ticks laufen und vergleichen Sie.
+
+## Pull auf null
+open: tab interface
+point: widget:worn patches
+also: widget:pull, widget:setup, widget:go
+check: widget:pull = 0 | pull ist 0 | pull ist {value}; ziehen Sie ihn auf 0.
+check: ticks-since-setup >= 400 | Das Modell ist 400 Ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den Tick-Zähler 400 überschreiten.
+write: Was ist mit der Zahl der abgenutzten patches passiert, und wie sieht der Boden aus?
+model: Bei pull 0 gab es nach 400 Ticks etwa 720 abgenutzte patches (über 5 Läufe, von 714 bis 733), gegenüber etwa 200 bei pull 2. Die Abnutzung verteilt sich über ein breites Band zwischen den Häusern, und es gibt keine klaren Pfade. Weniger abgenutzte patches bedeuten schmale, konzentrierte Pfade; mehr bedeuten, dass die Läufer verstreut sind.
+
+Lassen Sie das Modell 400 Ticks laufen und vergleichen Sie den Monitor mit Ihrer Vorhersage.
+
+Viele vermuten *weniger*. Bei pull 0 ignoriert ein Läufer den Boden, seine Schritte streuen daher über ein breites Band zwischen den Häusern: Viele patches sind ein wenig abgenutzt, keiner stark. Die Zahl der abgenutzten patches steigt, und der Boden wird zu einem Netz aus dünnen hellbraunen Linien ohne dunklen Pfad. Der Monitor zählt abgenutzten Boden; er misst keine Pfade. Weniger, dunklere patches sind das Zeichen für einen Pfad.
+
+## Hoher Pull
+open: tab interface
+point: widget:pull
+also: widget:setup, widget:go
+check: widget:pull = 5 | pull ist 5 | pull ist {value}; ziehen Sie ihn auf 5.
+check: ticks-since-setup >= 400 | Das Modell ist 400 Ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den Tick-Zähler 400 überschreiten.
+write: Sagen Sie voraus und führen Sie das Modell dann mit pull 5 aus. Wie ändern sich die Pfade im Vergleich zu pull 2?
+model: Bei pull 5 gibt es etwa 183 abgenutzte patches (gegenüber 202 bei 2, jeweils über 5 Läufe), die Pfade sind also nur etwas schmaler: Ist der Boden erst genug abgenutzt, wählt ihn ein Läufer schon fast jedes Mal, und mehr Pull kann die Wahl kaum noch verstärken. Der Effekt von pull ist von 0 bis 2 groß (720 zu 202 patches) und darüber klein.
+
+Setzen Sie **pull** auf **5**, schreiben Sie Ihre Erwartung auf und lassen Sie 400 Ticks laufen.
+
+## Fade
+open: tab interface
+point: widget:fade
+also: widget:setup, widget:go
+check: widget:pull = 2 | pull ist wieder 2 | pull ist {value}; setzen Sie ihn zurück auf 2.
+check: widget:fade = 6 | fade ist 6 | fade ist {value}; ziehen Sie ihn auf 6.
+check: ticks-since-setup >= 400 | Das Modell ist 400 Ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den Tick-Zähler 400 überschreiten.
+write: Setzen Sie pull zurück auf 2 und fade auf 6. Sagen Sie voraus, dann führen Sie aus. Was passiert mit den Pfaden?
+model: Bei fade 6 Prozent gibt es nur etwa 95 abgenutzte patches (gegenüber 202 beim Standardwert 1, über 5 Läufe): Die meistbegangenen Linien bleiben bestehen, weil alle paar Ticks jemand darübergeht, und die dünnen verschwinden, bevor jemand sie erneut betritt. Ein höheres fade bedeutet, dass nur die am meisten genutzten Pfade bleiben.
+
+Testen Sie nun die Gegenkraft: Der Boden wächst pro Tick um **fade** Prozent zu. Setzen Sie **pull** zurück auf **2** und **fade** auf **6**, dann vergleichen Sie.
+
+## Läufer
+open: tab interface
+point: widget:number-of-walkers
+also: widget:setup, widget:go
+check: widget:fade = 1 | fade ist wieder 1 | fade ist {value}; setzen Sie ihn zurück auf 1.
+check: widget:number-of-walkers = 10 | number-of-walkers ist 10 | number-of-walkers ist {value}; ziehen Sie ihn auf 10.
+check: ticks-since-setup >= 400 | Das Modell ist 400 Ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den Tick-Zähler 400 überschreiten.
+write: Setzen Sie fade zurück auf 1 und führen Sie das Modell mit 10 Läufern aus. Was erwarten Sie, und was sehen Sie?
+model: Mit 10 Läufern gibt es etwa 107 abgenutzte patches (gegenüber 202 mit 60 und 260 mit 150, jeweils über 5 Läufe). Weniger Läufer nutzen weniger Boden ab, daher wird jeder Pfad seltener begangen und verblasst schneller. Beide Effekte gehen in dieselbe Richtung: Wenige Läufer hinterlassen wenige dünne Pfade, eine Menschenmenge breite.
+
+Der letzte der drei: Setzen Sie **fade** zurück auf **1** und **number-of-walkers** auf **10**, dann vergleichen Sie. Danach können Sie die Schieberegler lassen, wie Sie möchten.
+
+# Woher die Häuser kommen
+
+## Den Code lesen
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Der Reiter Code ist geöffnet | Öffnen Sie den Reiter Code.
+
+Öffnen Sie den Reiter **Code** und suchen Sie **place-houses**. Die Prozedur erzeugt die sechs Häuser aus einer Liste von Koordinaten; jedes Paar ist ein x und ein y. Lesen Sie sie und sehen Sie, wie **setup** sie aufruft.
+
+Das Modell liest den Schieberegler **number-of-houses** nie. Das ändern Sie jetzt.
+
+## Ein siebtes Haus von Hand hinzufügen
+open: tab code
+point: tab.code
+focus: page.content
+check: widget:houses >= 7 | Es gibt mindestens sieben Häuser | Fügen Sie der Liste in place-houses ein siebtes Koordinatenpaar hinzu, drücken Sie Anwenden und dann setup. Der Monitor houses zeigt {value}.
+check: widget:houses <= 7 | Es gibt höchstens sieben Häuser | Der Monitor houses zeigt {value}; er sollte genau 7 zeigen.
+
+Fügen Sie der Liste in **place-houses** ein siebtes Paar hinzu, zum Beispiel `[ 0 0 ]`. Drücken Sie oben links im Editor auf **Anwenden**, gehen Sie dann zur Oberfläche und drücken Sie **setup**. Der Monitor **houses** sollte 7 zeigen, und in der Mitte steht ein neues Haus.
+
+Läuft das Modell, drücken Sie zuerst **go**, um es anzuhalten; Anwenden funktioniert nicht, solange das Modell läuft.
+
+Lassen Sie das Modell eine Weile laufen und beobachten Sie, was das neue Haus mit den Pfaden macht. Entfernen Sie dann das Paar, damit die Liste wieder so ist, wie Sie sie vorgefunden haben.
+
+# Aufgabe
+
+## Was jeder Schieberegler bewirkt
+open: tab interface
+point: widget:number-of-walkers
+write: Sagen Sie für jeden der drei Schieberegler (number-of-walkers, pull, fade), was ein höherer Wert mit den Pfaden macht, und warum. Nutzen Sie die Zahlen, die Sie gesehen haben.
+model: Mehr Läufer: mehr abgenutzter Boden und breitere Pfade (107 abgenutzte patches mit 10 Läufern, 202 mit 60, 260 mit 150), weil es mehr Abnutzung gibt, die verblassen kann. Mehr Pull: weniger, schmalere Pfade (720 patches bei pull 0, 202 bei pull 2, 183 bei pull 5), weil die Läufer der abgenutzten Linie folgen, statt sich zu verteilen; der größte Teil des Effekts liegt zwischen 0 und 2. Mehr Fade: weniger, stärker konzentrierte Pfade (284 bei 0,2, 202 bei 1, 150 bei 3, 95 bei 6), weil wenig genutzter Boden heilt, bevor er wieder benutzt wird.
+
+Nutzen Sie, was Sie im letzten Kapitel herausgefunden haben. Schreiben Sie für jeden Schieberegler ein bis zwei Sätze dazu, was er bewirkt und warum.
+
+## Pfade verschwinden lassen
+open: tab interface
+point: widget:fade
+also: widget:pull, widget:number-of-walkers
+check: widget:fade >= 6 | fade ist 6 oder mehr | fade ist {value}; erhöhen Sie ihn.
+check: widget:worn patches < 100 | Weniger als 100 patches sind abgenutzt | worn patches ist {value}. Erhöhen Sie fade, senken Sie number-of-walkers oder pull, drücken Sie setup und lassen Sie 400 Ticks laufen.
+write: Finden Sie Einstellungen, bei denen die Pfade fast verschwinden. Schreiben Sie die Einstellungen und Ihre Beobachtung auf.
+model: Mit 10 Läufern bleibt bei fade 6 fast nichts übrig (etwa 1 abgenutzter patch nach 400 Ticks, über 5 Läufe), und bei fade 10 bleibt keiner: Der Boden ist immer nur schwach abgenutzt, weil wenige Menschen nicht oft genug über denselben Boden gehen, um das Zuwachsen zu überholen. Weniger Läufer oder mehr Fade lassen die Pfade verschwinden. Pull 0 tut das nicht: Es macht sie diffus, nicht verschwunden.
+
+Finden Sie Einstellungen, bei denen die Pfade fast verschwinden: weniger als 100 abgenutzte patches nach 400 Ticks. Schreiben Sie die verwendeten Werte auf.
+
+## Häuser aus einem Schieberegler
+open: tab code
+point: tab.code
+focus: page.content
+check: code has number-of-houses | place-houses liest den Schieberegler | Erzeugen Sie in place-houses die Häuser mit create-houses number-of-houses statt mit der festen Liste.
+check: changed >= 1 | Die Änderung ist markiert | Setzen Sie einen Kommentar, der mit CHANGED beginnt, über place-houses. Sie haben {value} markiert.
+
+Lassen Sie den Schieberegler **number-of-houses** funktionieren. Ersetzen Sie in **place-houses** die feste Liste durch einen einzigen Block **create-houses number-of-houses [ ... ]**, der jedes Haus auf einen zufälligen freien patch setzt, mindestens 6 patches von jedem anderen Haus entfernt. Setzen Sie darüber einen Kommentar, der mit dem Wort CHANGED beginnt.
+
+...
+
+Achten Sie auf zwei Dinge. Erstens darf ein Haus nicht direkt neben einem anderen stehen, sonst haben die Läufer keinen Platz; wählen Sie seinen patch mit etwas wie `one-of patches with [ not any? houses in-radius 6 ]`. Zweitens: Gibt es keinen solchen patch, liefert `one-of` den Wert `nobody`. In diesem Fall soll sich das Haus selbst entfernen (`die`), statt das Modell mit einem Fehler anzuhalten.
+
+```
+; CHANGED: the houses come from the slider, at random, at least 6 patches apart.
+to place-houses
+  create-houses number-of-houses [
+    set shape "house"
+    set size 3
+    set color red
+    let spot one-of patches with [ not any? houses in-radius 6 ]
+    ifelse spot = nobody
+      [ die ]
+      [ move-to spot ]
+  ]
+end
+```
+
+Drücken Sie Anwenden, gehen Sie zur Oberfläche, setzen Sie den Schieberegler auf 4 und drücken Sie **setup**.
+
+## Die Häuser prüfen
+open: tab interface
+point: widget:houses
+also: widget:number-of-houses, widget:setup
+check: applied = yes | Ihr Code ist angewendet | Drücken Sie oben links im Reiter Code auf Anwenden und kommen Sie dann hierher zurück.
+check: widget:number-of-houses = 4 | number-of-houses ist 4 | number-of-houses ist {value}; ziehen Sie ihn auf 4.
+check: widget:houses >= @widget:number-of-houses | Es gibt mindestens so viele Häuser, wie der Schieberegler angibt | houses zeigt {value}. Drücken Sie setup, nachdem Sie den Schieberegler gesetzt haben.
+check: widget:houses <= @widget:number-of-houses | Es gibt nicht mehr Häuser, als der Schieberegler angibt | houses zeigt {value}. Drücken Sie setup, nachdem Sie den Schieberegler gesetzt haben.
+
+Setzen Sie **number-of-houses** auf **4** und drücken Sie **setup**. Der Monitor **houses** sollte ebenfalls 4 zeigen. Probieren Sie dann 8 und 10; jedes Mal sollte der Monitor zum Schieberegler passen.
+
+## Einen Teich hinzufügen
+open: tab code
+point: tab.code
+focus: page.content
+check: code has water? | Patches wissen, ob sie Wasser sind | Geben Sie den patches mit patches-own eine Variable namens water? und setzen Sie sie in setup.
+check: changed >= 3 | Ihre Änderungen sind markiert | Setzen Sie über alles, was Sie hier hinzufügen oder ändern, einen Kommentar, der mit CHANGED beginnt (die Variable, make-pond, die neuen Zeilen in walk). Bisher haben Sie {value} markiert, die Markierung in place-houses mitgezählt.
+
+Fügen Sie nun eine Barriere hinzu. Ein Teich in der Mitte des Geländes eignet sich gut: ein runder Wasserbereich, den niemand betreten kann, sodass jeder Weg über die Mitte um ihn herumführen muss.
+
+Sie brauchen drei Änderungen:
+
+- eine patch-Variable **water?**;
+- eine Prozedur, die vor dem Platzieren der Häuser aus **setup** aufgerufen wird und **water?** für den Teich auf true und überall sonst auf false setzt;
+- eine Änderung an **walk**, sodass ein Läufer nur auf einen patch tritt, der kein Wasser ist.
+
+Färben Sie außerdem das Wasser in **recolor-ground** himmelblau.
+
+...
+
+Ein Läufer, der nur zu Nachbarn näher am Ziel geht, kann am Rand des Teichs hängen bleiben. Hat ein Läufer keinen trockenen Nachbarn, der näher liegt, soll er irgendeinen trockenen Nachbarn nehmen; so findet er den Weg herum.
+
+```
+; CHANGED: a pond in the middle of the ground, 5 patches across from the middle.
+to make-pond
+  ask patches with [ distance patch 0 0 < 5.5 ] [ set water? true ]
+end
+```
+
+```
+; CHANGED: never step into water; if every dry neighbor is farther away, take any dry neighbor.
+let dry neighbors with [ not water? ]
+let options dry with [ distance target < here ]
+if not any? options [ set options dry ]
+```
+
+Nutzen Sie den Schalter **pond?**: Bauen Sie den Teich nur, wenn er an ist. Setzen Sie über alles, was Sie hinzufügen oder ändern, einen Kommentar, der mit CHANGED beginnt. Wenn Sie fertig sind, drücken Sie oben links im Editor auf **Anwenden**.
+
+## Funktioniert der Teich?
+open: tab interface
+point: widget:pond?
+also: widget:setup, widget:go
+check: applied = yes | Ihr Code ist angewendet | Drücken Sie oben links im Reiter Code auf Anwenden und kommen Sie dann hierher zurück.
+check: widget:pond? = on | Der Teich ist an | Schalten Sie den Schalter pond? ein.
+check: ticks-since-setup >= 400 | Das Modell ist 400 Ticks gelaufen | Drücken Sie setup, dann go, und lassen Sie den Tick-Zähler 400 überschreiten.
+write: Lassen Sie das Modell mit Teich 400 Ticks laufen. Wo verlaufen die Pfade jetzt, und was tun die Läufer, wenn der Teich im Weg ist?
+model: Die Pfade biegen um den Teich ab, und das Ufer wird stark abgenutzt: Der Boden im Umkreis von 2,5 patches um den Rand war etwa doppelt so stark abgenutzt wie ohne Teich (eine durchschnittliche Abnutzung von etwa 30 gegenüber 14, über 6 Läufe mit 400 Ticks). Jeder Weg über die Mitte muss herum, und die Läufer, die auf derselben Seite herumgehen, folgen einander. Kein Läufer tritt ins Wasser. Ohne den Teich sind dieselben Häuser durch gerade Linien verbunden.
+
+Schalten Sie **pond?** ein, drücken Sie **setup**, lassen Sie 400 Ticks laufen und sehen Sie, wo die Pfade entstehen.
+
+## Erklären, wie Barrieren Pfade verändern
+open: tab interface
+point: widget:view
+write: Wie verändert eine Barriere die Pfade, in Ihren eigenen Worten, und warum würde ein echter Pfad dasselbe tun?
+model: Eine Barriere zwingt jeden Weg, der sie queren würde, stattdessen herumzugehen, sodass der Boden an ihrem Rand stark abgenutzt wird und zum stärksten Pfad wird; die geraden Linien zwischen den Häusern biegen sich, um ihm zu folgen. Dieselbe Rückkopplung, die auf freiem Gelände Pfade erzeugt, erzeugt einen Pfad entlang der Barriere: Abnutzung zieht mehr Abnutzung an, und die Barriere bestimmt, wohin die erste Abnutzung geht. Echte Pfade biegen aus demselben Grund um Teiche und Zäune.
+
+Schreiben Sie zum Schluss ein bis zwei Sätze dazu, was Sie gesehen haben.
+
+# Finish
+
+Ihre Kopie des Modells liegt in Ihrem Ordner Documents unter *Learn ABM / Unit 3*; liegt Documents in OneDrive, liegt die Kopie in OneDrive. Ein paar einfache Regeln haben Pfade erzeugt, die niemand gezeichnet hat, und eine Barriere hat sie zum Biegen gebracht. Das ist Rückkopplung bei der Arbeit: Was jetzt geschieht, schiebt das, was als Nächstes geschieht, noch weiter in die Richtung, in die es schon ging.
+
+question: Warum entstehen in diesem Modell überhaupt Pfade, obwohl niemand entscheidet, wo sie verlaufen?
+answer: Gehen nutzt den Boden ab, und Läufer bevorzugen abgenutzten Boden, daher macht jeder Läufer es wahrscheinlicher, dass der nächste folgt.
+wrong: Jeder Läufer kennt die kürzeste Route zu seinem Haus, und die Pfade markieren diese Routen.
+wrong: Das Modell zieht eine Linie zwischen je zwei Häusern.
+why: Eine Rückkopplung braucht keinen Plan. Abnutzung zieht Läufer an, und Läufer verursachen Abnutzung, daher behält eine Linie, die einen Vorsprung hat, ihn.
+
+question: Bei pull 0 ist der Boden am Ende stärker abgenutzt, nicht weniger. Warum?
+answer: Die Läufer wählen irgendeinen Schritt zum Ziel, daher verteilen sie ihre Schritte über ein breites Band, statt sich auf einer Linie zu sammeln.
+wrong: Bei pull 0 machen die Läufer doppelt so viele Schritte.
+wrong: Pull 0 schaltet fade aus, daher heilt nichts.
+why: Die Zahl der Schritte ist gleich, aber die Abnutzung ist verteilt. Ein patch gilt als abgenutzt, wenn seine Abnutzung über 3 liegt, und ein breites Band hat viele patches mit mäßiger Abnutzung.
+
+question: Sie ändern einen Schieberegler, und die Pfade ändern sich. Was sollten Sie tun, bevor Sie sagen, dass dieser Schieberegler die Ursache war?
+answer: Mehr als einmal ausführen, weil allein der Zufall jeden Lauf ein wenig anders macht.
+wrong: Nichts; ein Lauf genügt, wenn die Pfade anders aussehen.
+wrong: Gleichzeitig einen zweiten Schieberegler ändern, um es zu prüfen.
+why: Das Modell nutzt Zufall, daher unterscheiden sich zwei Läufe mit denselben Einstellungen. In diesem Modell genügen fünf Läufe pro Einstellung, um einen echten Unterschied von Rauschen zu unterscheiden; Einheit 4 zeigt, wie Sie entscheiden, wie viele Läufe Sie brauchen.

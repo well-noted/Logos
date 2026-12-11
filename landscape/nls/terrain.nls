@@ -1,0 +1,638 @@
+; Terrain, water and travel on a patch grid, in plain NetLogo: what a model gets from the landscape
+; extension's slope, hillshade, fill-depressions, flow-accumulation (D8), cost-distance and
+; cost-path when it runs in NetLogo 7.0.4, which doesn't have that extension.
+;
+; Written from the methods the extension's documentation names (landscape/primitives.toml) and the
+; papers they cite, and held to the extension's own functions by a test: Horn (1981) for slope and
+; hillshade; Barnes, Lehman and Mulla (2014) for filling by priority-flood and for routing water
+; across flats; O'Callaghan and Mark (1984) for D8; Dijkstra (1959) for travel. The results are checked against
+; recorded outputs, not against another GIS's code.
+;
+; Grids are lists of numbers with one number to each patch, in the order of the extension's
+; patch numbers: row by row from the top of the world (the largest pycor), each row from the left.
+; A patch with no data holds -9999. `ls-get` and `ls-put` turn a patch variable into a grid and
+; back. The world does not wrap and water leaves it across its edges and past patches without
+; data (the extension's open boundary, which is its default). Call `ls-setup` first.
+
+extensions [ array table csv ]
+
+globals [
+  ls-width ls-height ls-cell ls-diagonal
+  ls-dc ls-dr          ; the eight neighbors, clockwise from north: column and row steps
+  ls-heap-key ls-heap-at ls-heap-size
+  ls-min-x ls-max-y    ; the grid's west edge and north edge, m, from an ASCII grid's header
+]
+
+to ls-setup [ cell-size ]
+  set ls-width world-width
+  set ls-height world-height
+  set ls-cell cell-size
+  set ls-diagonal cell-size * sqrt 2
+  set ls-dc [ 0 1 1 1 0 -1 -1 -1 ]
+  set ls-dr [ -1 -1 0 1 1 1 0 -1 ]
+end
+
+to-report ls-count report ls-width * ls-height end
+
+to-report ls-patch [ i ]
+  report patch (min-pxcor + (i mod ls-width)) (max-pycor - floor (i / ls-width))
+end
+
+; A grid from `f`, a reporter of one patch: ls-get [ p -> [ elevation ] of p ].
+to-report ls-get [ f ]
+  report n-values ls-count [ i -> (runresult f (ls-patch i)) ]
+end
+
+; Gives each patch its value of a grid through `g`, a command of a patch and a value:
+; ls-put [ [ p v ] -> ask p [ set slope v ] ] grid.
+to ls-put [ g values ]
+  (foreach (range ls-count) values [ [ i v ] -> (run g (ls-patch i) v) ])
+end
+
+to-report ls-missing? [ v ] report v = -9999 end
+
+; The neighbor of grid cell i in direction k (0 north, then clockwise), or -1 past an edge.
+to-report ls-nb [ i k ]
+  let r floor (i / ls-width)
+  let c i mod ls-width
+  let nc c + item k ls-dc
+  let nr r + item k ls-dr
+  if nc < 0 or nc >= ls-width or nr < 0 or nr >= ls-height [ report -1 ]
+  report nr * ls-width + nc
+end
+
+to-report ls-step [ k ] report ifelse-value (k mod 2 = 0) [ ls-cell ] [ ls-diagonal ] end
+
+; The value of grid `z` at the neighbor of i in direction k, or -9999 past an edge.
+to-report ls-nz [ z i k ]
+  let nb ls-nb i k
+  if nb < 0 [ report -9999 ]
+  report item nb z
+end
+
+; The grid cell of a patch.
+to-report ls-index [ p ]
+  report (max-pycor - [ pycor ] of p) * ls-width + ([ pxcor ] of p - min-pxcor)
+end
+
+; ---- files --------------------------------------------------------------------------------------
+
+; An ESRI ASCII grid (the landscape extension's relief and other raster layers) as a grid: the
+; header's cell size, west edge and south edge set `ls-cell`, `ls-min-x` and `ls-max-y`, and the
+; size must be the world's.
+to-report ls-read-ascii [ file ]
+  file-open file
+  let head n-values 6 [ file-read-line ]
+  let value [ line -> read-from-string (substring line (position " " line + 1) length line) ]
+  let ncols (runresult value item 0 head)
+  let nrows (runresult value item 1 head)
+  if ncols != world-width or nrows != world-height [
+    error (word file " is " ncols " by " nrows " patches; the world is " world-width " by " world-height)
+  ]
+  set ls-cell (runresult value item 4 head)
+  set ls-diagonal ls-cell * sqrt 2
+  set ls-min-x (runresult value item 2 head)
+  set ls-max-y ((runresult value item 3 head)) + nrows * ls-cell
+  let nodata (runresult value item 5 head)
+  let out []
+  repeat ncols * nrows [
+    let v file-read
+    set out lput (ifelse-value (v = nodata) [ -9999 ] [ v ]) out
+  ]
+  file-close
+  report out
+end
+
+; The lines of a file with the columns line (a number from 1), name, x and y (meters, the grid's
+; own coordinates): a list with, for each line, a list of its name and its points, each point a
+; list of x and y.
+to-report ls-read-lines [ file ]
+  let rows but-first csv:from-file file
+  let out []
+  let at 0
+  foreach rows [ r ->
+    let n item 0 r
+    if n > length out [ set out lput (list (item 1 r) []) out ]
+    let line item (n - 1) out
+    set out replace-item (n - 1) out (list (item 0 line) (lput (list (item 2 r) (item 3 r)) item 1 line))
+  ]
+  report out
+end
+
+; The patches a line crosses, as grid cells in order along it: the line is walked in steps of a
+; quarter of a patch, and a patch is added when the walk enters it.
+to-report ls-trace [ points ]
+  let cells []
+  let last-cell -1
+  let step ls-cell / 4
+  (foreach but-last points but-first points [ [ a b ] ->
+    let x0 item 0 a
+    let y0 item 1 a
+    let x1 item 0 b
+    let y1 item 1 b
+    let steps max (list 1 ceiling (sqrt ((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) / step))
+    foreach range (steps + 1) [ i ->
+      let tt i / steps
+      let x x0 + tt * (x1 - x0)
+      let y y0 + tt * (y1 - y0)
+      let col floor ((x - ls-min-x) / ls-cell)
+      let row floor ((ls-max-y - y) / ls-cell)
+      if col >= 0 and row >= 0 and col < ls-width and row < ls-height [
+        let cell row * ls-width + col
+        if cell != last-cell [
+          set cells lput cell cells
+          set last-cell cell
+        ]
+      ]
+    ]
+  ])
+  report cells
+end
+
+; ---- a priority queue of (key, cell), smallest key first ----------------------------------------
+
+to ls-heap-new [ capacity ]
+  set ls-heap-key array:from-list n-values capacity [ 0 ]
+  set ls-heap-at array:from-list n-values capacity [ 0 ]
+  set ls-heap-size 0
+end
+
+to-report ls-before? [ key1 cell1 key2 cell2 ]
+  report key1 < key2 or (key1 = key2 and cell1 < cell2)
+end
+
+to ls-heap-push [ key cell ]
+  let i ls-heap-size
+  set ls-heap-size ls-heap-size + 1
+  let climbing true
+  while [ climbing and i > 0 ] [
+    let parent floor ((i - 1) / 2)
+    ifelse ls-before? key cell (array:item ls-heap-key parent) (array:item ls-heap-at parent) [
+      array:set ls-heap-key i array:item ls-heap-key parent
+      array:set ls-heap-at i array:item ls-heap-at parent
+      set i parent
+    ] [ set climbing false ]
+  ]
+  array:set ls-heap-key i key
+  array:set ls-heap-at i cell
+end
+
+; Takes the smallest (key, cell) off: a list of the two.
+to-report ls-heap-pop
+  let top-key array:item ls-heap-key 0
+  let top-at array:item ls-heap-at 0
+  set ls-heap-size ls-heap-size - 1
+  let n ls-heap-size
+  if n > 0 [
+    let key array:item ls-heap-key n
+    let cell array:item ls-heap-at n
+    let i 0
+    let going true
+    while [ going ] [
+      let lc 2 * i + 1
+      ifelse lc >= n [ set going false ] [
+        let child lc
+        let rc lc + 1
+        if rc < n and ls-before? (array:item ls-heap-key rc) (array:item ls-heap-at rc) (array:item ls-heap-key lc) (array:item ls-heap-at lc) [
+          set child rc
+        ]
+        ifelse ls-before? (array:item ls-heap-key child) (array:item ls-heap-at child) key cell [
+          array:set ls-heap-key i array:item ls-heap-key child
+          array:set ls-heap-at i array:item ls-heap-at child
+          set i child
+        ] [ set going false ]
+      ]
+    ]
+    array:set ls-heap-key i key
+    array:set ls-heap-at i cell
+  ]
+  report (list top-key top-at)
+end
+
+; ---- slope and hillshade ------------------------------------------------------------------------
+
+; The rise per meter to the east and to the north at cell i from Horn's weighted differences, or
+; an empty list where the cell or (without edge estimates) a neighbor has no data. A neighbor past
+; an edge, or without data, counts as the cell itself when `edge?`.
+to-report ls-gradient [ z i edge? ]
+  let zc item i z
+  if ls-missing? zc [ report [] ]
+  let w []
+  let lacking false
+  foreach range 8 [ k ->
+    let v ls-nz z i k
+    ifelse ls-missing? v [ set lacking true set w lput zc w ] [ set w lput v w ]
+  ]
+  if lacking and not edge? [ report [] ]
+  let b item 0 w
+  let c item 1 w
+  let f item 2 w
+  let ii item 3 w
+  let h item 4 w
+  let g item 5 w
+  let d item 6 w
+  let a item 7 w
+  let eight 8 * ls-cell
+  let zx ((c + 2 * f + ii) - (a + 2 * d + g)) / eight
+  let zy ((a + 2 * b + c) - (g + 2 * h + ii)) / eight
+  report (list zx zy)
+end
+
+; landscape:slope: degrees.
+to-report ls-slope [ z edge? ]
+  report n-values ls-count [ i -> ls-slope-at z i edge? ]
+end
+
+to-report ls-slope-at [ z i edge? ]
+  let gr ls-gradient z i edge?
+  if empty? gr [ report -9999 ]
+  report atan (sqrt ((item 0 gr) * (item 0 gr) + (item 1 gr) * (item 1 gr))) 1
+end
+
+; landscape:hillshade: 0 to 255; the sun at heading `azimuth` and `altitude` degrees up.
+to-report ls-hillshade [ z edge? azimuth altitude ]
+  let up cos (90 - altitude)
+  let east (sin (90 - altitude)) * (sin azimuth)
+  let north (sin (90 - altitude)) * (cos azimuth)
+  report n-values ls-count [ i -> ls-hillshade-at z i edge? up east north ]
+end
+
+to-report ls-hillshade-at [ z i edge? up east north ]
+  let gr ls-gradient z i edge?
+  if empty? gr [ report -9999 ]
+  let zx item 0 gr
+  let zy item 1 gr
+  let lit (up - east * zx - north * zy) / sqrt (1 + zx * zx + zy * zy)
+  report ifelse-value (lit > 0) [ 255 * lit ] [ 0 ]
+end
+
+; ---- water --------------------------------------------------------------------------------------
+
+; Cells where water leaves: a cell with data on an edge of the world or beside a cell without data.
+; A list of true and false.
+to-report ls-outlets [ z ]
+  report n-values ls-count [ i -> ls-outlet-at z i ]
+end
+
+to-report ls-outlet-at [ z i ]
+  if ls-missing? item i z [ report false ]
+  foreach range 8 [ k ->
+    let nb ls-nb i k
+    if nb < 0 [ report true ]
+    if ls-missing? item nb z [ report true ]
+  ]
+  report false
+end
+
+; landscape:fill-depressions: priority-flood with no epsilon (Barnes, Lehman and Mulla 2014).
+to-report ls-fill [ z ]
+  let n ls-count
+  let out array:from-list z
+  let closed array:from-list map [ v -> ls-missing? v ] z
+  let outlets ls-outlets z
+  ls-heap-new 2 * n + 16
+  foreach range n [ i ->
+    if item i outlets [
+      array:set closed i true
+      ls-heap-push item i z i
+    ]
+  ]
+  while [ ls-heap-size > 0 ] [
+    let top ls-heap-pop
+    let level item 0 top
+    let cell item 1 top
+    foreach range 8 [ k ->
+      let nb ls-nb cell k
+      if nb >= 0 [
+        if not array:item closed nb [
+          array:set closed nb true
+          if array:item out nb < level [ array:set out nb level ]
+          ls-heap-push (array:item out nb) nb
+        ]
+      ]
+    ]
+  ]
+  report array:to-list out
+end
+
+; A cell with no direction that is not an outlet holds its water so far.
+to-report ls-stuck? [ codes outlets i ]
+  report array:item codes i = 8 and not item i outlets
+end
+
+; The D8 direction of each cell as 0 to 7 (north clockwise), 8 where it drains nowhere, 9 with no
+; data, as an array: the steepest descent, the first of equally steep neighbors, and water routed
+; across flats away from higher ground and toward a way out (Garbrecht and Martz 1997, in the
+; form of Barnes, Lehman and Mulla 2014).
+to-report ls-directions [ z ]
+  let n ls-count
+  let outlets ls-outlets z
+  let codes array:from-list n-values n [ 8 ]
+  foreach range n [ i ->
+    let zi item i z
+    ifelse ls-missing? zi [ array:set codes i 9 ] [
+      if not item i outlets [
+        let steepest 0
+        foreach range 8 [ k ->
+          let zn ls-nz z i k
+          if not ls-missing? zn [
+            let descent (zi - zn) / ls-step k
+            if descent > steepest [
+              set steepest descent
+              array:set codes i k
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+  ls-route-flats z outlets codes
+  report codes
+end
+
+to ls-route-flats [ z outlets codes ]
+  let n ls-count
+  let low-edges []
+  let high-edges []
+  foreach range n [ i ->
+    if array:item codes i != 9 [
+      let zi item i z
+      ifelse ls-stuck? codes outlets i [
+        let below-higher false
+        foreach range 8 [ k ->
+          let zn ls-nz z i k
+          if not ls-missing? zn and zn > zi [ set below-higher true ]
+        ]
+        if below-higher [ set high-edges lput i high-edges ]
+      ] [
+        let way-out false
+        foreach range 8 [ k ->
+          let nb ls-nb i k
+          if nb >= 0 [
+            if ls-stuck? codes outlets nb and item nb z = zi [ set way-out true ]
+          ]
+        ]
+        if way-out [ set low-edges lput i low-edges ]
+      ]
+    ]
+  ]
+  if empty? low-edges [ stop ]
+  ; Label each flat that drains: all cells of one elevation joined to a way out.
+  let labels array:from-list n-values n [ 0 ]
+  let flats 0
+  foreach low-edges [ edge ->
+    if array:item labels edge = 0 [
+      set flats flats + 1
+      let level item edge z
+      array:set labels edge flats
+      let stack (list edge)
+      while [ not empty? stack ] [
+        let at last stack
+        set stack but-last stack
+        foreach range 8 [ k ->
+          let nb ls-nb at k
+          if nb >= 0 [
+            if array:item labels nb = 0 and array:item codes nb != 9 and item nb z = level [
+              array:set labels nb flats
+              set stack lput nb stack
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+  ; First gradient: how far each stuck cell is from higher ground, in rings.
+  let mask array:from-list n-values n [ 0 ]
+  let height array:from-list n-values (flats + 1) [ 0 ]
+  let ring filter [ c -> array:item labels c != 0 ] high-edges
+  let loops 0
+  while [ not empty? ring ] [
+    set loops loops + 1
+    let next []
+    foreach ring [ c ->
+      if array:item mask c = 0 [
+        array:set mask c loops
+        array:set height (array:item labels c) loops
+        foreach range 8 [ k ->
+          let nb ls-nb c k
+          if nb >= 0 [
+            if array:item labels nb = array:item labels c and array:item mask nb = 0 and ls-stuck? codes outlets nb [
+              set next lput nb next
+            ]
+          ]
+        ]
+      ]
+    ]
+    set ring next
+  ]
+  ; Second gradient: the dist from the ways out, counted double, plus how far the first
+  ; gradient puts the cell below the flat's farthest ring from higher ground.
+  let done array:from-list n-values n [ false ]
+  set ring low-edges
+  set loops 0
+  while [ not empty? ring ] [
+    set loops loops + 1
+    let next []
+    foreach ring [ c ->
+      if not array:item done c [
+        array:set done c true
+        let away 0
+        if array:item mask c > 0 [ set away (array:item height (array:item labels c)) - array:item mask c ]
+        array:set mask c away + 2 * loops
+        foreach range 8 [ k ->
+          let nb ls-nb c k
+          if nb >= 0 [
+            if array:item labels nb = array:item labels c and not array:item done nb and ls-stuck? codes outlets nb [
+              set next lput nb next
+            ]
+          ]
+        ]
+      ]
+    ]
+    set ring next
+  ]
+  ; Each stuck cell of a draining flat goes to its neighbor in the flat with the lowest combined
+  ; gradient. Every direction is read before any is changed.
+  let routed []
+  foreach range n [ c ->
+    if array:item labels c != 0 and ls-stuck? codes outlets c [
+      let lowest array:item mask c
+      let toward -1
+      foreach range 8 [ k ->
+        let nb ls-nb c k
+        if nb >= 0 [
+          if array:item labels nb = array:item labels c and array:item done nb and array:item mask nb < lowest [
+            set lowest array:item mask nb
+            set toward k
+          ]
+        ]
+      ]
+      if toward >= 0 [ set routed lput (list c toward) routed ]
+    ]
+  ]
+  foreach routed [ r -> array:set codes (item 0 r) (item 1 r) ]
+end
+
+; landscape:flow-accumulation with "d8": the number of cells whose water passes through each
+; cell, itself included; -9999 where there is no data.
+to-report ls-flow-accumulation [ z ]
+  let n ls-count
+  let codes ls-directions z
+  let out array:from-list n-values n [ 0 ]
+  let waiting array:from-list n-values n [ 0 ]
+  foreach range n [ c ->
+    let code array:item codes c
+    if code < 8 [
+      let nb ls-nb c code
+      if nb >= 0 [ array:set waiting nb (array:item waiting nb) + 1 ]
+    ]
+  ]
+  let ready array:from-list n-values n [ 0 ]
+  let tail 0
+  let head 0
+  foreach range n [ c ->
+    if array:item codes c != 9 and array:item waiting c = 0 [
+      array:set ready tail c
+      set tail tail + 1
+    ]
+  ]
+  while [ head < tail ] [
+    let c array:item ready head
+    set head head + 1
+    let sum-in 1
+    foreach range 8 [ k ->
+      let nb ls-nb c k
+      if nb >= 0 [
+        if array:item codes nb = (k + 4) mod 8 [ set sum-in sum-in + array:item out nb ]
+      ]
+    ]
+    array:set out c sum-in
+    let code array:item codes c
+    if code < 8 [
+      let nb ls-nb c code
+      if nb >= 0 [
+        array:set waiting nb (array:item waiting nb) - 1
+        if array:item waiting nb = 0 [
+          array:set ready tail nb
+          set tail tail + 1
+        ]
+      ]
+    ]
+  ]
+  report map [ c -> ifelse-value (array:item codes c = 9) [ -9999 ] [ array:item out c ] ] range n
+end
+
+; ---- travel -------------------------------------------------------------------------------------
+
+; landscape:cost-distance: the least accumulated cost of reaching each cell from the nearest of
+; `sources` (grid cells), where `cost` is the cost per meter of crossing a cell (-9999: none); a
+; step costs the mean of its two cells' costs times its length. -9999 where unreached.
+to-report ls-cost-distance [ costs sources ]
+  let n ls-count
+  let best array:from-list n-values n [ 1e300 ]
+  let settled array:from-list n-values n [ false ]
+  ls-heap-new 8 * n + 16
+  foreach sources [ s ->
+    if not ls-missing? item s costs and array:item best s != 0 [
+      array:set best s 0
+      ls-heap-push 0 s
+    ]
+  ]
+  while [ ls-heap-size > 0 ] [
+    let top ls-heap-pop
+    let so-far item 0 top
+    let c item 1 top
+    if not array:item settled c [
+      array:set settled c true
+      foreach range 8 [ k ->
+        let nb ls-nb c k
+        if nb >= 0 [
+          if not ls-missing? item nb costs and not array:item settled nb [
+            let through so-far + ((item c costs + item nb costs) / 2) * ls-step k
+            if through < array:item best nb [
+              array:set best nb through
+              ls-heap-push through nb
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+  report map [ c -> ifelse-value (array:item settled c) [ array:item best c ] [ -9999 ] ] range n
+end
+
+; The neighbor of `at` with the steepest descent of `dist`, or -1 if none is lower; of equally
+; steep neighbors, the one with the lowest number.
+to-report ls-steepest-lower [ dist at ]
+  let steepest 0
+  let next -1
+  foreach range 8 [ k ->
+    let nb ls-nb at k
+    if nb >= 0 [
+      if not ls-missing? item nb dist [
+        let descent (item at dist - item nb dist) / ls-step k
+        if descent > steepest or (descent = steepest and next >= 0 and nb < next) [
+          set steepest descent
+          set next nb
+        ]
+      ]
+    ]
+  ]
+  report next
+end
+
+; From `at`, which has no lower neighbor: the cells to walk over cells of the same value to the
+; nearest cell that has one, that cell last; an empty list if the level stretch has no way down.
+to-report ls-across-level [ dist at ]
+  let level item at dist
+  let came-from table:make
+  table:put came-from at at
+  let ring (list at)
+  let found []
+  let stuck false
+  while [ empty? found and not stuck ] [
+    let next []
+    foreach ring [ from ->
+      foreach range 8 [ k ->
+        let nb ls-nb from k
+        if nb >= 0 [
+          if item nb dist = level and not table:has-key? came-from nb [
+            table:put came-from nb from
+            set next lput nb next
+          ]
+        ]
+      ]
+    ]
+    ifelse empty? next [ set stuck true ] [
+      set next sort next
+      let way-down filter [ c -> ls-steepest-lower dist c >= 0 ] next
+      ifelse not empty? way-down [
+        let trail (list first way-down)
+        while [ table:get came-from last trail != at ] [ set trail lput (table:get came-from last trail) trail ]
+        set found reverse trail
+      ] [ set ring next ]
+    ]
+  ]
+  report found
+end
+
+; landscape:cost-path: the cells from `cell` back to where the cost was counted from, `cell`
+; first.
+to-report ls-cost-path [ dist cell ]
+  let path []
+  if ls-missing? item cell dist [ report path ]
+  let at cell
+  let going true
+  while [ going ] [
+    set path lput at path
+    let lower ls-steepest-lower dist at
+    ifelse lower >= 0 [ set at lower ] [
+      let across ls-across-level dist at
+      ifelse empty? across [ set going false ] [
+        set path sentence path but-last across
+        set at last across
+      ]
+    ]
+  ]
+  report path
+end

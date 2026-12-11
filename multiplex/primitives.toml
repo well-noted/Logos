@@ -1,0 +1,902 @@
+# The `multiplex` extension's primitives: the specification as data.
+#
+# One [[primitive]] table per primitive. The implementations are made from this file or checked
+# against it: `crates/multiplex/tests/specification.rs` fails when a primitive marked
+# `native = "done"` has no function in the crate's `PRIMITIVES` table, or the other way round.
+# The engine's syntax table, the Java extension, the `.nls` generator and the language server's
+# help are to read it too as they are built.
+#
+# Keys:
+#   name      the primitive as a model writes it
+#   group     context | node | pair | network | experiment
+#   kind      "command" or "reporter"
+#   inputs    one string per argument, in order: `name: type`
+#   reports   what a reporter gives
+#   effects   for a reporter, required: "none" (it changes nothing the model can see), "rng"
+#             (it draws from the model's random number generator, as NetLogo's own `random`
+#             does) or "reads-files" (it may read a file or the model's folder, once, into a
+#             cache of the extension's own: the vocabulary of landscape's specification, which
+#             no multiplex reporter uses). No other value, and a command has no such key. The engine enforces it by
+#             type: a reporter is given the world and the extension's state to read, never to
+#             write (`prims/multiplex.rs`, `Reading`); `crates/multiplex/tests/
+#             specification.rs` fails for a reporter without the key
+#   of        for a node reporter: its observer form, which takes the node as its first argument
+#   method    what it computes, with the order of its arithmetic where that matters
+#   source    the article's equation, a cited paper, or "Logos definition"
+#   stage     the build stage that implements it natively (a number; lower stages come first)
+#   native    "done" or "planned"           (a) Rust, on the CPU
+#   engine    "done" or "planned"           the native engine runs it
+#             (crates/logos-engine-native/src/prims/multiplex.rs);
+#             crates/logos-engine-native/tests/multiplex.rs fails when the engine's names and
+#             the ones marked done here differ
+#   java      "planned"                     (b) the NetLogo extension
+#   nls       "planned" or "no"             (c) the generated NetLogo code
+#   rust      the function in crates/multiplex, once native is "done"; "engine" for
+#             a primitive that is the engine's own work, with no function in the crate
+#   level-1   what (a) and (b) must share: always "bits"
+#   level-2   what (c) must meet against (a): "bits", a relative tolerance, or "none" when (c)
+#             lacks it
+#   level-3   the closed-form case of `multiplex::synthetic` that checks it, or "none"
+#   level-4   the check against Baggio et al. (2016) that uses it, or "none"
+#
+# Conventions for every primitive:
+# - Nodes are the turtles of the context, in who order; every list over nodes and every sum over
+#   them is in that order. Layers are link breeds, named by the breed's name, in the order the
+#   context lists them; every list over layers and every sum over them is in that order. Sums
+#   over a layer's links are in link order.
+# - A direction is "in", "out" or "any". An undirected link counts both ways. A correlation
+#   also takes "total", which is "any". Edge lists can hold a link from a node to itself, which
+#   NetLogo can't make: it counts as leading in and as leading out, once among all, and makes
+#   no pair and no neighbor.
+# - A weight is the link variable `multiplex:set-weight` names; 1 when there is none.
+# - A layer's attributes are names and values, both strings. A group is every layer with one
+#   value of one attribute.
+# - N0 and L0 are the context's node and layer counts. They never change: a removed node stays,
+#   without links and marked, and a removed layer stays, empty and marked.
+# - The reference is the network when the context was set, or when the last snapshot was taken.
+# - A node is active in a layer when it has a link there in the activity direction
+#   (`multiplex:set-activity`, "any" unless set). The measures that take a direction use that
+#   direction instead.
+# - Errors: a layer name that is not a layer of the context, an attribute no layer has, a node
+#   outside the context, a word a primitive doesn't take, or a value with no definition.
+#
+# - Reporters only answer. No reporter changes the model, so a monitor, a plot pen or a
+#   `with`, `map` or `of` block may ask one as often as it likes. A command changes the model
+#   (the removals are commands; `multiplex:last-removed` reports what the last one did). The
+#   one thing a reporter does that a model can see is `multiplex:robustness-curve` with
+#   `"random"` targeting, which draws from the model's random number generator, as NetLogo's
+#   own `random` reporters do. A model that asks
+#   such a reporter in a monitor changes its seeded run, and so does one that asks `random`.
+#
+# In a model (the native engine):
+# - The nodes are the turtles of the set given to `multiplex:set-context`, as they are then. A
+#   turtle made later is not a node; a node that dies stays a node, without links.
+# - A layer is a declared link breed, named by the breed's name; `links` is not one. A name
+#   matches whatever its case. The layer's links are the breed's links whose two ends are
+#   nodes; a link to a turtle outside the context is not in the network.
+# - Every primitive reads the links as the model has them when it runs, in link order, so the
+#   measures follow links the model makes and kills. A removal takes its links from the model;
+#   `multiplex:restore` puts a snapshot's links back.
+# - The weight variable is the extension's setting, not the context's: it is kept when a new
+#   context is set. The other settings (activity, correlation method, cascade) are the
+#   context's, and a new context starts with each as it is unless set.
+
+[extension]
+name = "multiplex"
+version = "0.1"
+
+# ---- Context and layers ----------------------------------------------------------------------
+
+[[primitive]]
+name = "multiplex:set-context"
+group = "context"
+kind = "command"
+inputs = ["nodes: turtleset", "layer-names: list of strings"]
+method = "The nodes and the layers (link breed names, in order). Clears the attributes, the marks and the snapshots, puts the activity, the correlation method and the cascade back to what they are unless set, and makes the network as it is the reference"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "network::Multiplex::new"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:set-weight"
+group = "context"
+kind = "command"
+inputs = ["variable: string"]
+method = "The link variable that holds weights; \"weight\" unless set. A breed without it has weight 1; a weight that is not a number is an error. It is kept when a new context is set"
+source = "Logos definition"
+stage = 4
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "engine"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:set-layer-attributes"
+group = "context"
+kind = "command"
+inputs = ["layer: string", "pairs: list of [name value]"]
+method = "The layer's group attributes, replacing earlier ones; a name given twice keeps its last value"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "network::Multiplex::set_layer_attributes"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:set-activity"
+group = "context"
+kind = "command"
+inputs = ["direction: string"]
+method = "The direction in which a node needs a link in a layer to be active there, for the interconnectedness and the experiments; \"any\" unless set"
+source = "Logos definition: the replication tries all three"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "network::Multiplex::set_activity"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "one_node_everywhere"
+level-4 = "the grid of rules"
+
+[[primitive]]
+name = "multiplex:set-correlation-method"
+group = "context"
+kind = "command"
+inputs = ["method: string"]
+method = "How the Spearman correlation handles ties: \"pearson-on-ranks\" (unless set) or \"no-ties-formula\""
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "network::Multiplex::set_correlation_method"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "twin_layers"
+level-4 = "Fig. 2, both methods"
+
+[[primitive]]
+name = "multiplex:layers"
+group = "context"
+kind = "reporter"
+inputs = []
+reports = "list of strings"
+effects = "none"
+method = "The layer names, in order"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "network::Multiplex::layer_names"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:layers-where"
+group = "context"
+kind = "reporter"
+inputs = ["attribute: string", "value: string"]
+reports = "list of strings"
+effects = "none"
+method = "The names of the layers whose attribute has the value, in order; none for a value no layer has"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "network::Multiplex::layers_where"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "flow_chain"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:groups"
+group = "context"
+kind = "reporter"
+inputs = ["attribute: string"]
+reports = "list of strings"
+effects = "none"
+method = "The distinct values of the attribute, sorted"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "network::Multiplex::groups"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "flow_chain"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:info"
+group = "context"
+kind = "reporter"
+inputs = []
+reports = "list of [name value]"
+effects = "none"
+method = "The settings: nodes and layers (numbers), activity, correlation-method and cascade (their words), weight (the weight variable, lower case); then implementation (\"native\", \"netlogo-java\" or \"netlogo-nls\"). Before a context is set, weight and implementation only"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "network::Multiplex::info"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:import-edgelist"
+group = "context"
+kind = "command"
+inputs = ["file: string", "layer-map: list of [number name]"]
+method = "Reads an extended edge list (nodeFrom layerFrom nodeTo layerTo weight), making links of the breed the map gives each layer number between the turtles whose who numbers are the node numbers. Turtles are made, as create-turtles makes them, until the largest node number is a who number; a file that numbers its nodes from 1 leaves turtle 0 without links. A row's weight goes into the weight variable where the breed has it. Not made, and counted for multiplex:import-report: rows between two layers; links from a node to itself; and rows that repeat a link the breed already has (NetLogo holds one link of a breed between two turtles in one direction; the Alaska files have repeats), whose weight is added to that link's. Errors, before anything is made: a layer the map gives no breed, a node number whose turtle has died, links of no breed in the model (a world can't hold links with and without a breed), a weight variable that can't hold a number, and a link of a mapped breed whose weight is not a number. The crate reads the file; the engine makes the turtles and links"
+source = "The muxViz extended edge-list format, as the Alaska data use it"
+stage = 3
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "edgelist::EdgeList::parse"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "the data files' counts and interlayer rows"
+
+[[primitive]]
+name = "multiplex:import-report"
+group = "context"
+kind = "reporter"
+inputs = []
+reports = "list of [name value]"
+effects = "none"
+method = "What the last multiplex:import-edgelist found: rows, links (made), turtles (made), interlayer-rows, interlayer-weight (the weight of the rows between layers when they all have one weight, else their mean; 0 when there are none), self-links, repeated-rows"
+source = "Logos definition"
+stage = 4
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "engine"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "the data files' counts and interlayer rows"
+
+[[primitive]]
+name = "multiplex:export-edgelist"
+group = "context"
+kind = "command"
+inputs = ["file: string"]
+method = "Writes the context in the same format, layers numbered from 1 in context order, each layer's links in link order. The crate writes the text; the engine hands it the links"
+source = "The muxViz extended edge-list format"
+stage = 3
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "no"
+rust = "edgelist::EdgeList::write"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "none"
+
+# ---- Per node ---------------------------------------------------------------------------------
+#
+# k is the node's number of links in a layer and s its strength there (the sum of its links'
+# weights, in link order), each in the direction given.
+
+[[primitive]]
+name = "multiplex:layer-count"
+group = "node"
+kind = "reporter"
+inputs = ["direction: string"]
+reports = "number"
+effects = "none"
+of = "multiplex:layer-count-of"
+method = "The number of layers in which the node has at least one link"
+source = "Baggio et al. 2016, Fig. 1 (its histogram, \"out\" and \"in\")"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "node::Multiplex::layer_count"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "one_node_everywhere"
+level-4 = "Fig. 1; SI Table 1"
+
+[[primitive]]
+name = "multiplex:degree"
+group = "node"
+kind = "reporter"
+inputs = ["direction: string"]
+reports = "number"
+effects = "none"
+of = "multiplex:degree-of"
+method = "The overlapping degree: the node's links, summed over the layers"
+source = "Battiston, Nicosia and Latora 2014"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "node::Multiplex::degree"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "star_stack"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:aggregate-degree"
+group = "node"
+kind = "reporter"
+inputs = ["direction: string"]
+reports = "number"
+effects = "none"
+of = "multiplex:aggregate-degree-of"
+method = "The number of other nodes the node is linked with in any layer"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "node::Multiplex::aggregate_degree"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "star_stack"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:strength"
+group = "node"
+kind = "reporter"
+inputs = ["layer: string", "direction: string"]
+reports = "number"
+effects = "none"
+of = "multiplex:strength-of"
+method = "s: the sum of the weights of the node's links in the layer, in link order"
+source = "Baggio et al. 2016, equation 1 (the quantity it ranks)"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "node::Multiplex::strength"
+level-1 = "bits"
+level-2 = "1e-12"
+level-3 = "twin_layers"
+level-4 = "Table 1; SI Figs. 15 to 17"
+
+[[primitive]]
+name = "multiplex:strengths"
+group = "node"
+kind = "reporter"
+inputs = ["direction: string"]
+reports = "list of numbers"
+effects = "none"
+of = "multiplex:strengths-of"
+method = "The node's strength in each layer, in layer order"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "node::Multiplex::strengths"
+level-1 = "bits"
+level-2 = "1e-12"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:participation"
+group = "node"
+kind = "reporter"
+inputs = ["direction: string"]
+reports = "number"
+effects = "none"
+of = "multiplex:participation-of"
+method = "L (o^2 - sum of k^2) / ((L - 1) o^2), with o the sum of the k over the layers and L = L0: 1 when the node's links spread evenly over the layers, 0 when they sit in one; 0 when o = 0 or L0 < 2"
+source = "Battiston, Nicosia and Latora 2014, the participation coefficient L/(L-1) (1 - sum of (k/o)^2), written as one division"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "node::Multiplex::participation"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "star_stack"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:weighted-participation"
+group = "node"
+kind = "reporter"
+inputs = ["direction: string"]
+reports = "number"
+effects = "none"
+of = "multiplex:weighted-participation-of"
+method = "The same with the strengths s in place of the k, each sum in layer order. Meant for weights that are not negative"
+source = "Logos definition, after Battiston, Nicosia and Latora 2014"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "node::Multiplex::weighted_participation"
+level-1 = "bits"
+level-2 = "1e-12"
+level-3 = "star_stack"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:removed?"
+group = "node"
+kind = "reporter"
+inputs = []
+reports = "boolean"
+effects = "none"
+of = "multiplex:removed?-of"
+method = "Whether a removal took the node out"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "node::Multiplex::is_removed"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "none"
+
+# ---- Per pair and per layer -------------------------------------------------------------------
+#
+# A pair is two different nodes, whichever way their links lead.
+
+[[primitive]]
+name = "multiplex:pair-overlap"
+group = "pair"
+kind = "reporter"
+inputs = ["node1: turtle", "node2: turtle"]
+reports = "number"
+effects = "none"
+method = "The number of layers in which the two nodes are linked"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "pair::Multiplex::pair_overlap"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "star_stack"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:layer-overlap"
+group = "pair"
+kind = "reporter"
+inputs = ["layer1: string", "layer2: string"]
+reports = "number"
+effects = "none"
+method = "The Jaccard overlap of the two layers' linked pairs: pairs linked in both over pairs linked in either; 0 when neither has a pair"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "pair::Multiplex::layer_overlap"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "twin_layers"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:edge-overlap"
+group = "pair"
+kind = "reporter"
+inputs = []
+reports = "number"
+effects = "none"
+method = "The share of linked pairs that are linked in more than one layer; 0 when no pair is linked"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "pair::Multiplex::edge_overlap"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "twin_layers"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:layer-correlation"
+group = "pair"
+kind = "reporter"
+inputs = ["layer1: string", "layer2: string", "p: string", "q: string"]
+reports = "number"
+effects = "none"
+method = "The Spearman correlation over all N0 nodes of their strengths in layer1 (direction p) and layer2 (direction q). Ranks from 1 for the smallest, equal strengths sharing their average rank. \"pearson-on-ranks\": sum of (r - m)(s - m) / sqrt(sum of (r - m)^2 * sum of (s - m)^2), m = (N0 + 1) / 2, sums in node order. \"no-ties-formula\": 1 - 6 * sum of (r - s)^2 / (N0 (N0^2 - 1)). An error when every node has the same strength in a layer or N0 < 2"
+source = "Baggio et al. 2016, equation 1"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "pair::Multiplex::layer_correlation"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "twin_layers, reversed_layers, empty_layers"
+level-4 = "Fig. 2, both methods"
+
+[[primitive]]
+name = "multiplex:correlation-matrix"
+group = "pair"
+kind = "reporter"
+inputs = ["p: string", "q: string"]
+reports = "list of lists of numbers"
+effects = "none"
+method = "multiplex:layer-correlation for every two layers, as rows in layer order; NaN where it has no definition"
+source = "Baggio et al. 2016, Fig. 2 (p = q = \"out\" for giving, \"in\" for receiving)"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "no"
+rust = "pair::Multiplex::correlation_matrix"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "twin_layers, reversed_layers, empty_layers"
+level-4 = "Fig. 2, both methods"
+
+# ---- The whole network ------------------------------------------------------------------------
+
+[[primitive]]
+name = "multiplex:interconnectedness"
+group = "network"
+kind = "reporter"
+inputs = []
+reports = "number"
+effects = "none"
+method = "The sum over the nodes of k (k - 1), with k the number of layers the node has a copy in, over N0 L0 (L0 - 1): one division of two whole numbers; 0 when N0 = 0 or L0 < 2. A node has a copy in each layer it is active in; under the cascade \"none\", in each layer it was active in at the reference, unless it or the layer was removed"
+source = "Baggio et al. 2016, equation 2, reduced for interlayer links that join a node to itself"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "whole::Multiplex::interconnectedness"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "one_node_everywhere, everyone_everywhere"
+level-4 = "Fig. 3"
+
+[[primitive]]
+name = "multiplex:relative-interconnectedness"
+group = "network"
+kind = "reporter"
+inputs = []
+reports = "number"
+effects = "none"
+method = "The sum of k (k - 1) now over the same sum at the reference: one division, so exactly 1 on the reference. Removals only lower it; it passes 1 when the model has added links since the reference. An error when the reference has no node in two layers"
+source = "Baggio et al. 2016, Fig. 3 (every curve starts at 1)"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "planned"
+plain = "done"
+rust = "whole::Multiplex::relative_interconnectedness"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "everyone_everywhere"
+level-4 = "Fig. 3"
+
+[[primitive]]
+name = "multiplex:components"
+group = "network"
+kind = "reporter"
+inputs = []
+reports = "list of lists of turtles"
+effects = "none"
+method = "The weak components of all the layers taken together, each in who order: the largest first, ties by smallest who. A node without links is a component of its own; a removed node is in none"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "whole::Multiplex::components"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "empty_layers"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:largest-component-share"
+group = "network"
+kind = "reporter"
+inputs = []
+reports = "number"
+effects = "none"
+method = "The largest component's size over N0; 0 when every node is removed"
+source = "Logos definition"
+stage = 1
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "whole::Multiplex::largest_component_share"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "empty_layers"
+level-4 = "none"
+
+# ---- Experiments ------------------------------------------------------------------------------
+
+[[primitive]]
+name = "multiplex:set-cascade"
+group = "experiment"
+kind = "command"
+inputs = ["mode: string"]
+method = "What a removal takes with it. \"none\": only the removed parts; every other node keeps its copies as at the reference. \"activity\" (unless set): a node left with no links in a layer is inactive there. \"flow\": \"activity\", and a node that has lost every source of a resource stops passing that resource on, down the chain. It reads two layer attributes: resource, and role (\"produce\": a link supplies both its ends; \"redistribute\", or none: a link supplies the node it leads to; any other role leaves the layer alone)"
+source = "Logos definition; \"flow\" is a reading of the article's iterative loss of resources"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "network::Multiplex::set_cascade"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "flow_chain"
+level-4 = "the grid of rules"
+
+[[primitive]]
+name = "multiplex:remove-nodes"
+group = "experiment"
+kind = "command"
+inputs = ["nodes: turtleset"]
+method = "Removes the nodes' links in every layer, marks the nodes removed, then runs the cascade. A command, as NetLogo's style has it: it changes the model and answers nothing. `multiplex:last-removed` then reports how many links it took, the cascade's included. No turtle dies"
+source = "Logos definition"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "removal::Multiplex::remove_nodes"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "flow_chain"
+level-4 = "Fig. 3, households"
+
+[[primitive]]
+name = "multiplex:remove-layers"
+group = "experiment"
+kind = "command"
+inputs = ["layer-names: list of strings"]
+method = "Removes every link of the layers, marks the layers removed, then runs the cascade. A command, like multiplex:remove-nodes: `multiplex:last-removed` reports the number of links it took"
+source = "Logos definition"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "removal::Multiplex::remove_layers"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "flow_chain"
+level-4 = "Fig. 3, relations and resources"
+
+[[primitive]]
+name = "multiplex:remove-group"
+group = "experiment"
+kind = "command"
+inputs = ["attribute: string", "value: string"]
+method = "multiplex:remove-layers on the layers whose attribute has the value. A command; `multiplex:last-removed` reports the links it took"
+source = "Logos definition"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "removal::Multiplex::remove_group"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "flow_chain"
+level-4 = "Fig. 3, relations and resources"
+
+[[primitive]]
+name = "multiplex:last-removed"
+group = "experiment"
+kind = "reporter"
+inputs = []
+reports = "number"
+effects = "none"
+method = "The number of links the last multiplex:remove-nodes, multiplex:remove-layers or multiplex:remove-group took, the cascade's included. It only answers and changes nothing: 0 before any removal, and after multiplex:set-context or multiplex:restore. It is what lets a removal be a command and its count still be read, for example `multiplex:remove-nodes departed  show multiplex:last-removed`"
+source = "Logos definition"
+stage = 4
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "engine"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:rank-nodes"
+group = "experiment"
+kind = "reporter"
+inputs = ["criterion: string or list"]
+reports = "list of turtles"
+effects = "none"
+method = "The nodes not removed, in removal order, best target first, ties by smallest who. Criteria, each summed over the layers: \"out-strength\", \"in-strength\", \"total-strength\", \"layer-count\", \"degree\", \"participation\"; \"interconnectedness-loss\" (the node whose removal lowers the interconnectedness most, found one after another); or the model's own list of turtles, of which it reports the nodes not removed, each once, in the list's order"
+source = "Logos definition"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "removal::Multiplex::rank_nodes"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "Fig. 3, households"
+
+[[primitive]]
+name = "multiplex:rank-groups"
+group = "experiment"
+kind = "reporter"
+inputs = ["attribute: string", "criterion: string or list"]
+reports = "list of strings"
+effects = "none"
+method = "The attribute's values in removal order, by the same criteria summed over the group's layers and nodes; \"node-count\" (the number of nodes active in each layer, summed over the group's layers); or \"interconnectedness-loss\". Ties by the value's place in multiplex:groups. Given the model's own list of values, it reports those that still have a layer, each once, in the list's order"
+source = "Logos definition; \"node-count\" is the ranking of Baggio et al. 2016, SI Table 3"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "removal::Multiplex::rank_groups"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "SI Table 3"
+
+[[primitive]]
+name = "multiplex:snapshot"
+group = "experiment"
+kind = "command"
+inputs = ["name: string"]
+method = "Records every link of the context's layers (ends, breed, all link variables, in link order) and the marks, and makes the network as it is the reference. A snapshot of the same name is replaced"
+source = "Logos definition"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "removal::Multiplex::snapshot"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:restore"
+group = "experiment"
+kind = "command"
+inputs = ["name: string"]
+method = "Puts the links, the marks and the reference back as the snapshot has them: the layers' links that the snapshot doesn't have go, and those it has come back with the variables they had, in their places in link order. A link that comes back is a new link to NetLogo (the youngest, where the order links were made in matters, as in layout-radial). A link whose end has died since does not come back"
+source = "Logos definition"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "no"
+rust = "removal::Multiplex::restore"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "none"
+
+[[primitive]]
+name = "multiplex:robustness-curve"
+group = "experiment"
+kind = "reporter"
+inputs = ["unit: string or turtleset", "targeting: string or list", "steps: list of numbers", "runs: number"]
+reports = "list of [fraction mean sd]"
+effects = "rng"
+method = "A removal experiment on a private copy. unit: \"nodes\", a turtleset of nodes, or an attribute name (its groups). targeting: \"random\", a criterion, [\"adaptive\" criterion] (ranked again after each removal; read as an order when \"adaptive\" is one of the attribute's values) or an order. A step f removes floor(f n + 0.5) of the n units. runs is a whole number up to 1000000. Random: each run shuffles the units (who order, or the order of multiplex:groups) as NetLogo's shuffle does and removes from the front; mean is the sum over the runs in order, divided by runs; sd is sqrt(sum of (x - mean)^2 / (runs - 1)), 0 for one run. Reports the fraction removed, the mean interconnectedness relative to the network as it is when the curve is run (not to the reference), and its sd. An error when that network has no node in two layers"
+source = "Baggio et al. 2016, Fig. 3"
+stage = 2
+native = "done"
+engine = "done"
+java = "planned"
+nls = "no"
+plain = "done"
+rust = "curve::Multiplex::robustness_curve"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+level-4 = "Fig. 3"

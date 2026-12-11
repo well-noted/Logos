@@ -1,0 +1,17 @@
+type,material,category,skill_hours,travel_hours,sex,from_bce,to_bce,base,count_max,exotic
+amphora,ceramic,vessel,9.5,0,b,2900,2476,0.30,1,0
+beaker,ceramic,vessel,4.25,0,b,2900,2300,0.55,3,0
+jug,ceramic,vessel,6,0,b,2700,2300,0.30,2,0
+cup,ceramic,vessel,3,0,b,2700,2300,0.25,2,0
+bowl,ceramic,vessel,3.5,0,b,2475,2300,0.25,2,0
+axe_hammer,stone,weapon,60,6,m,2900,2300,0.35,1,0
+flat_axe,stone,tool,25,6,m,2900,2300,0.15,1,0
+flint_blade,flint,tool,3,10,b,2900,2300,0.30,2,0
+baltic_flint,flint,tool,3,120,b,2900,2300,0.15,2,1
+arrowhead,flint,weapon,1.5,10,m,2900,2300,0.10,4,0
+mace_head,stone,weapon,40,20,m,2700,2300,0.05,1,0
+shell_beads,shell,ornament,0.5,25,f,2900,2300,0.30,60,0
+dog_teeth,bone,ornament,0.75,0,f,2900,2401,0.25,20,0
+boar_tusk,bone,ornament,2,0,m,2900,2300,0.08,1,0
+copper_ornament,copper,ornament,30,90,f,2550,2300,0.15,6,1
+copper_neck_ring,copper,ornament,120,90,f,2475,2300,0.03,1,1

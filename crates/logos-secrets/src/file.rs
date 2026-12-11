@@ -1,5 +1,5 @@
 //! A secrets file encrypted with a passphrase, for machines without a credential store (a
-//! Linux server or container). Never a plain-text file (Part K, K4).
+//! Linux server or container). Never a plain-text file.
 //!
 //! Format, one item per line:
 //!

@@ -1,0 +1,67 @@
+; @view3d-network of=turtles floors=breed weight=weight order=group
+; @view3d-floor beluga-contribution "Beluga contribution" #e164aa marine
+; @view3d-floor beluga-cooperative "Beluga cooperative harvest" #004696 marine
+; @view3d-floor beluga-helper-share "Beluga helper" #00966e marine
+; @view3d-floor beluga-sharing "Beluga sharing" #eb8c00 marine
+; @view3d-floor bowhead-contribution "Bowhead contribution" #e164aa marine
+; @view3d-floor bowhead-crew-share "Bowhead cooperative harvest" #004696 marine
+; @view3d-floor bowhead-helper-share "Bowhead helper" #00966e marine
+; @view3d-floor bowhead-household-share "Bowhead household share" #7832aa marine
+; @view3d-floor bowhead-sharing "Bowhead sharing" #eb8c00 marine
+; @view3d-floor bowhead-small-feast "Bowhead small feast" #6e461e marine
+; @view3d-floor bowhead-trading "Bowhead trading" #aa9600 marine
+; @view3d-floor seal-contribution "Seal contribution" #e164aa marine
+; @view3d-floor seal-cooperative "Seal cooperative harvest" #004696 marine
+; @view3d-floor seal-helper-share "Seal helper" #00966e marine
+; @view3d-floor seal-sharing "Seal sharing" #eb8c00 marine
+; @view3d-floor seal-trading "Seal trading" #aa9600 marine
+; @view3d-floor berries-contribution "Berries contribution" #e164aa land
+; @view3d-floor berries-cooperative "Berries cooperative harvest" #004696 land
+; @view3d-floor berries-helper-share "Berries helper" #00966e land
+; @view3d-floor berries-sharing "Berries sharing" #eb8c00 land
+; @view3d-floor berries-trading "Berries trading" #aa9600 land
+; @view3d-floor caribou-contribution "Caribou contribution" #e164aa land
+; @view3d-floor caribou-cooperative "Caribou cooperative harvest" #004696 land
+; @view3d-floor caribou-helper-share "Caribou helper" #00966e land
+; @view3d-floor caribou-sharing "Caribou sharing" #eb8c00 land
+; @view3d-floor caribou-trading "Caribou trading" #aa9600 land
+; @view3d-floor ducks-contribution "Ducks contribution" #e164aa land
+; @view3d-floor ducks-cooperative "Ducks cooperative harvest" #004696 land
+; @view3d-floor ducks-helper-share "Ducks helper" #00966e land
+; @view3d-floor ducks-sharing "Ducks sharing" #eb8c00 land
+; @view3d-floor ducks-trading "Ducks trading" #aa9600 land
+; @view3d-floor geese-contribution "Geese contribution" #e164aa land
+; @view3d-floor geese-cooperative "Geese cooperative harvest" #004696 land
+; @view3d-floor geese-helper-share "Geese helper" #00966e land
+; @view3d-floor geese-sharing "Geese sharing" #eb8c00 land
+; @view3d-floor geese-trading "Geese trading" #aa9600 land
+; @view3d-floor moose-contribution "Moose contribution" #e164aa land
+; @view3d-floor moose-cooperative "Moose cooperative harvest" #004696 land
+; @view3d-floor moose-helper-share "Moose helper" #00966e land
+; @view3d-floor moose-sharing "Moose sharing" #eb8c00 land
+; @view3d-floor moose-trading "Moose trading" #aa9600 land
+; @view3d-floor sheep-contribution "Sheep contribution" #e164aa land
+; @view3d-floor sheep-cooperative "Sheep cooperative harvest" #004696 land
+; @view3d-floor sheep-helper-share "Sheep helper" #00966e land
+; @view3d-floor sheep-sharing "Sheep sharing" #eb8c00 land
+; @view3d-floor char-contribution "Char contribution" #e164aa river
+; @view3d-floor char-cooperative "Char cooperative harvest" #004696 river
+; @view3d-floor char-helper-share "Char helper" #00966e river
+; @view3d-floor char-sharing "Char sharing" #eb8c00 river
+; @view3d-floor char-trading "Char trading" #aa9600 river
+; @view3d-floor grayling-contribution "Grayling contribution" #e164aa river
+; @view3d-floor grayling-cooperative "Grayling cooperative harvest" #004696 river
+; @view3d-floor grayling-helper-share "Grayling helper" #00966e river
+; @view3d-floor grayling-sharing "Grayling sharing" #eb8c00 river
+; @view3d-floor salmon-contribution "Salmon contribution" #e164aa river
+; @view3d-floor salmon-cooperative "Salmon cooperative harvest" #004696 river
+; @view3d-floor salmon-helper-share "Salmon helper" #00966e river
+; @view3d-floor salmon-sharing "Salmon sharing" #eb8c00 river
+; @view3d-floor salmon-trading "Salmon trading" #aa9600 river
+; @view3d-floor smelt-contribution "Smelt contribution" #e164aa river
+; @view3d-floor smelt-cooperative "Smelt cooperative harvest" #004696 river
+; @view3d-floor smelt-helper-share "Smelt helper" #00966e river
+; @view3d-floor smelt-sharing "Smelt sharing" #eb8c00 river
+; @view3d-floor smelt-trading "Smelt trading" #aa9600 river
+; @view3d-floor cash-sharing "Cash sharing" #00afc8 help
+; @view3d-floor equipment-lending "Equipment lending" #464646 help

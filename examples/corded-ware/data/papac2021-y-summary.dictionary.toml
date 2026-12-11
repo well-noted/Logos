@@ -1,0 +1,39 @@
+description = "Y-chromosome lineages of Bohemian Corded Ware men, early and late, as Papac et al. 2021 state them in their text."
+source = "Papac, L. et al. (2021). Dynamic changes in genomic and social structures in third millennium BCE central Europe. Science Advances 7: eabi6941, doi:10.1126/sciadv.abi6941 (Results, Corded Ware; Fig. 4A). Read from the Europe PMC full text (PMC8386934)."
+license = "CC BY-NC 4.0 (the article); counts restated with credit"
+format = "csv"
+error = "None added: counts restated from the paper's text, as printed."
+
+[[column]]
+name = "group"
+type = "text"
+description = "early or late: the authors' Bohemia_CW_Early and Bohemia_CW_Late, Corded Ware individuals with steppe ancestry."
+
+[[column]]
+name = "date_rule"
+type = "text"
+description = "How the groups are split: mean date before 2600 BCE (27 individuals) or the rest (21)."
+
+[[column]]
+name = "men"
+type = "integer"
+description = "Men with a Y-haplogroup in the group."
+
+[[column]]
+name = "r1a_m417"
+type = "integer"
+description = "Of them, R1a-M417(xZ645)."
+
+[[column]]
+name = "r1b_l151"
+type = "integer"
+description = "Of them, R1b-L151 (early group only)."
+
+[[column]]
+name = "lineages"
+type = "integer"
+description = "Distinct Y-lineages: five early, a dominant single lineage late."
+
+[sensitivity]
+class = "public"
+indigenous = false

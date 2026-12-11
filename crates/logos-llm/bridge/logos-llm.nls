@@ -1,0 +1,240 @@
+; logos-llm.nls: the Logos LLM bridge. Logos added this file; its
+; settings are in logos-llm.toml, written by Logos's LLM bridge editor. The model needs
+; `extensions [ py ]` and Python 3; the Python module is logos_llm.py next to the model.
+; It runs the same in Logos and in NetLogo. Licensed MIT OR Apache-2.0.
+;
+; In setup:     llm-setup                       (or llm-start, after your own py:setup)
+; An agent:     set choice llm-turn              (its type's prompt and response, from the editor)
+;               let answer llm-ask "What do you need most?"
+;               let move? llm-choose "Stay or move?" ["stay" "move"]
+;               let n llm-number "How many?" 0 10
+;               llm-fill "Describe yourself" ["mood" "plan"]   (sets the agent's variables)
+;               llm-send one-of other households "I am moving north"
+;               let option llm-decide "migrate"  (a decision defined in the editor)
+;               show llm-probabilities "migrate"
+;               show llm-test                    (one turn, nothing set: [reply value])
+;               let v llm-embed "dry grass"      (the text's embedding: a list of numbers)
+;               llm-cosine v1 v2                  (their cosine, -1 to 1)
+;               llm-nearest v list-of-vectors 3   ([[place cosine] ...], best first, places from 0)
+; Each step:    llm-deliver                     (messages reach their recipients' next prompt)
+; Prompts may contain reporters in brackets, such as [food-storage] or [count turtles-here];
+; they are evaluated in the agent's own context.
+
+globals [ llm-value ]
+
+to llm-setup
+  py:setup py:python3
+  llm-start
+end
+
+; For a model that already calls py:setup itself.
+to llm-start
+  llm--await-python
+  py:set "llm_module_text" llm--read "logos_llm.py"
+  py:run "import sys, types"
+  py:run "logos_llm = types.ModuleType('logos_llm'); logos_llm.__file__ = 'logos_llm.py'; sys.modules['logos_llm'] = logos_llm; exec(compile(llm_module_text, 'logos_llm.py', 'exec'), logos_llm.__dict__)"
+  py:set "llm_settings_text" llm--read "logos-llm.toml"
+  let box py:runresult "logos_llm.override_name(llm_settings_text)"
+  let override ""
+  if box != "" [ carefully [ set override runresult box ] [ set override "" ] ]
+  py:set "llm_override" override
+  let _ok py:runresult "logos_llm.setup_text(llm_settings_text, llm_override)"
+end
+
+; Reads logos-llm.toml again, keeping memory and messages (Logos does this before a test).
+to llm-reload
+  py:set "llm_settings_text" llm--read "logos-llm.toml"
+  let _ok py:runresult "logos_llm.reload_text(llm_settings_text)"
+end
+
+; One turn of the agent's type without setting anything: [reply value], where value is what
+; llm-turn would report or, for JSON responses, the [[variable value] ...] it would set.
+; Logos's "Test one call" uses it.
+to-report llm-test
+  py:set "llm_ctx" llm--context "turn" ""
+  let r py:runresult "logos_llm.turn(llm_ctx)"
+  report (list llm-last-reply last r)
+end
+
+to-report llm-ask [question]
+  py:set "llm_ctx" llm--context "ask" question
+  report py:runresult "logos_llm.ask(llm_ctx)"
+end
+
+to-report llm-turn
+  py:set "llm_ctx" llm--context "turn" ""
+  let r py:runresult "logos_llm.turn(llm_ctx)"
+  if first r = "json" [ foreach last r [ p -> llm--set first p last p ] ]
+  report last r
+end
+
+to-report llm-choose [question options]
+  py:set "llm_ctx" llm--context "ask" question
+  py:set "llm_options" options
+  report py:runresult "logos_llm.choose(llm_ctx, llm_options)"
+end
+
+to-report llm-number [question low high]
+  py:set "llm_ctx" llm--context "ask" question
+  py:set "llm_range" (list low high)
+  report py:runresult "logos_llm.number(llm_ctx, llm_range[0], llm_range[1])"
+end
+
+to llm-fill [question variable-names]
+  py:set "llm_ctx" llm--context "ask" question
+  py:set "llm_fields" variable-names
+  let pairs py:runresult "logos_llm.fill(llm_ctx, llm_fields)"
+  foreach pairs [ p -> llm--set first p last p ]
+end
+
+; The embedding of a text, with the agent's provider (openai, an OpenAI-compatible server, or
+; ollama). Recorded, replayed and counted like a chat call.
+to-report llm-embed [text]
+  py:set "llm_ctx" llm--context "ask" text
+  report py:runresult "logos_llm.embed(llm_ctx)"
+end
+
+to-report llm-cosine [a b]
+  py:set "llm_pair" (list a b)
+  report py:runresult "logos_llm.cosine(llm_pair[0], llm_pair[1])"
+end
+
+to-report llm-nearest [query candidates k]
+  py:set "llm_near" (list query candidates k)
+  report py:runresult "logos_llm.nearest(llm_near[0], llm_near[1], llm_near[2])"
+end
+
+to-report llm-last-reply
+  py:set "llm_who" (list llm--who llm--kind)
+  report py:runresult "logos_llm.last_reply(llm_who[0], llm_who[1])"
+end
+
+to llm-send [recipient message]
+  let to-who [llm--who] of recipient
+  let to-kind [llm--kind] of recipient
+  py:set "llm_msg" (list llm--who llm--kind to-who to-kind message)
+  let _n py:runresult "logos_llm.send(*llm_msg)"
+end
+
+to llm-deliver
+  let _n py:runresult "logos_llm.deliver()"
+end
+
+; The decision's option: the most probable, or one picked with the model's own random
+; numbers when the decision says so, so a seeded run replays the same choices.
+to-report llm-decide [name]
+  py:set "llm_ctx" llm--context (word "decision:" name) ""
+  py:set "llm_name" name
+  let probs py:runresult "logos_llm.decide(llm_ctx, llm_name)"
+  if py:runresult "logos_llm.picks(llm_name)" [ report llm--pick probs ]
+  let best first probs
+  foreach probs [ p -> if last p > last best [ set best p ] ]
+  report first best
+end
+
+; [[option probability] ...] of the agent's last answer to the decision.
+to-report llm-probabilities [name]
+  py:set "llm_who" (list llm--who llm--kind name)
+  report py:runresult "logos_llm.probabilities(llm_who[0], llm_who[1], llm_who[2])"
+end
+
+; [[agent decision step sum] ...] of the answers whose probabilities didn't sum to 1 and were
+; scaled to 1 (a decision with uneven = "error" in logos-llm.toml stops instead).
+to-report llm-adjustments
+  report py:runresult "logos_llm.adjustments()"
+end
+
+; ------------------------------------------------------------------------------ internal
+
+; A Python just started may not answer within the py extension's second ("Python is not
+; responding") on a busy machine or a slow file system: ask until it does, for up to a minute.
+; It draws no random numbers, so replays are unchanged.
+to llm--await-python
+  let ready? false
+  let tries 0
+  while [ not ready? ] [
+    carefully [
+      let _one py:runresult "1"
+      set ready? true
+    ] [
+      set tries tries + 1
+      if tries >= 60 [ error (word "Python didn't answer within a minute: " error-message) ]
+      wait 1
+    ]
+  ]
+end
+
+to-report llm--pick [probs]
+  ; One random number per decision, whatever the probabilities, so the generator advances the
+  ; same way in a replay. The bridge hands over probabilities summing to 1; the draw is scaled
+  ; to their sum as added here, so rounding can't move any of the mass onto the last option.
+  let r random-float 1
+  let whole 0
+  foreach probs [ p -> set whole whole + last p ]
+  if whole <= 0 [ error "llm-decide: the answer gives no option any probability" ]
+  set r r * whole
+  let total 0
+  let chosen first last probs
+  let found? false
+  foreach probs [ p ->
+    set total total + last p
+    if not found? and r < total [
+      set chosen first p
+      set found? true
+    ]
+  ]
+  report chosen
+end
+
+to-report llm--context [what question]
+  let kind llm--kind
+  py:set "llm_q" (list kind what question)
+  let toks py:runresult "logos_llm.tokens_for(llm_q[0], llm_q[1], llm_q[2])"
+  let vals map [t -> llm--eval t] toks
+  report (list llm--who kind llm--step (list toks vals) question)
+end
+
+to-report llm--eval [reporter]
+  let v "?"
+  carefully [ set v runresult reporter ] [ set v (word "<" error-message ">") ]
+  report v
+end
+
+; A turtle's or link's who, a patch's coordinates, or -1 for the observer.
+to-report llm--who
+  let w -1
+  carefully [ set w runresult "who" ] [
+    carefully [ set w runresult "(word pxcor \" \" pycor)" ] [ set w -1 ]
+  ]
+  report w
+end
+
+; The agent type: a breed's name, "turtles", "links", "patches" or "observer".
+to-report llm--kind
+  let k "observer"
+  carefully [ set k runresult "(word breed)" ] [
+    carefully [ let x runresult "pxcor" set k "patches" ] [ set k "observer" ]
+  ]
+  report k
+end
+
+to-report llm--step
+  let s -1
+  carefully [ set s ticks ] [ set s -1 ]
+  report s
+end
+
+to llm--set [name value]
+  set llm-value value
+  run (word "set " name " llm-value")
+end
+
+to-report llm--read [file]
+  if not file-exists? file [ error (word file " is missing; add the LLM bridge again in Logos") ]
+  file-close-all
+  file-open file
+  let text ""
+  while [ not file-at-end? ] [ set text (word text file-read-line "\n") ]
+  file-close
+  report text
+end

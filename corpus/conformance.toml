@@ -1,0 +1,145 @@
+# Conformance models for the native engine, recorded from NetLogo by
+# `cargo xtask conformance record`. Output format: the README beside the recordings.
+#
+# Each model is a `manifest.toml` id. The recorder opens it, runs `random-seed <seed>`, then
+# the `setup` commands, then the `go` commands the way a forever button does (a `stop` at
+# the top level of `go` ends the recording). It dumps the whole world after setup and after
+# each count of `go` iterations in `snapshots` (0 is the state right after setup).
+#
+# Sugarscape 3 Wealth Distribution was picked as the Sugarscape model
+# because it does the most list work of the three.
+
+version = 1
+netlogo = "7.0.4"
+seed = 42
+snapshots = [0, 1, 2, 5, 10, 25, 50, 100]
+
+# The statistical second gate: every model is also run at these seeds (1, 2, ...,
+# skipping `seed`) for `seed_iterations` iterations of go (fewer when go stops itself), and
+# summarized in seeds.json.
+other_seeds = 20
+seed_iterations = 25
+
+# Each [[model]] also has the `sha256` of the model file the recordings were made from (the
+# manifest's hash). The engine labels call a model Verified only when its file has one
+# of these hashes, so an edited model is Supported instead.
+
+# --- Turtles and patches -----------------------------------------------------------
+
+[[model]]
+id = "nl704.fire"
+sha256 = "0a2420e463481fb2cd7791aacdc068735db0d900c14d3fece0a93a085246b171"
+
+[[model]]
+id = "nl704.termites"
+sha256 = "c32e26a6d79055375f817571670b2d644cabc932a1d912f7b9063b1cc30dc8a6"
+# Termites' go button is a turtle forever button. The observer form below asks every
+# turtle once per iteration, which is not the button's own scheduling.
+go = "ask turtles [ go ]"
+
+[[model]]
+id = "nl704.life"
+sha256 = "fa55f68a3f00b9aba56b384954db875e6d3b55ea318384eecae0561c36892802"
+setup = "setup-random"
+
+[[model]]
+id = "nl704.diffusion-graphics"
+sha256 = "5ff27f43f27a38d97aee1bf649d61c649806f9b88450f9934fa12ab166f9f848"
+
+[[model]]
+id = "nl704.segregation"
+sha256 = "b8d983db7d7aa68e4a1ac847ef69620e7e2bc017ccaaff472a9c1f881e89eb8a"
+
+[[model]]
+id = "nl704.heatbugs"
+sha256 = "9b439a81d1526f34fe9716a9d2d690d9948ecd119fa6f64502aee3b424c6fa59"
+
+[[model]]
+id = "nl704.ants"
+sha256 = "a7c54ba49c1a492efff67522e894cce469284783a3f3d87e91acc8692cc78ce6"
+
+[[model]]
+id = "nl704.flocking"
+sha256 = "0ce9a6b0ee385898dfcacc7ed06699286cd51e5302a80c90b32687e13cefa143"
+
+[[model]]
+id = "nl704.traffic-basic"
+sha256 = "77495cbc72df4370fe07d37ca59241585fdc63b8fec36a13c70da7ba65a6a7c3"
+
+[[model]]
+id = "nl704.virus"
+sha256 = "43e370765de7a5601d5b39e40904372016289974c24c94de32634132c3692683"
+
+[[model]]
+id = "nl704.wolf-sheep-predation"
+sha256 = "83bccf3161787b775b4dda7bdadbedde84c73c318926786b796d519cc4dbe15c"
+
+[[model]]
+id = "nl704.daisyworld"
+sha256 = "338f52146740123181194ea1bc46fd221a7b7d2cb95a395e7a1e7db5aec5a0f4"
+
+[[model]]
+id = "nl704.rumor-mill"
+sha256 = "4807e040a21562f9feaa2bf5a99c6819f26918b0cd76e0460af802d980521b63"
+# setup takes one input; the "setup-random" button runs `setup false`.
+setup = "setup false"
+
+[[model]]
+id = "nl704.el-farol"
+sha256 = "236f508bc73e56fe5c8002615052842fd6b41b9a3777bc99fae835f4cdc8755a"
+
+[[model]]
+id = "nl704.wealth-distribution"
+sha256 = "494d5eb5e323f2c88eabd726fecbf88a1e8e6eed3e3bcd6e6ec8f623c8b346fa"
+
+# --- Links -------------------------------------------------------------------------
+
+[[model]]
+id = "nl704.preferential-attachment"
+sha256 = "2648b17e0c01c3b1a65c7abd5d5f2cb1880e14ff62dfb60b6fafffbcb25267cc"
+
+[[model]]
+id = "nl704.giant-component"
+sha256 = "07c1ac7dfa1fb61fadbc452dbbeafcac19f82e476b9890a0bdfb034781285b69"
+# go stops on its own once the network is fully connected (80 nodes need 3160 links, one a
+# tick), after a user-message; the last count is past that, so the recording ends at the stop.
+snapshots = [0, 1, 2, 5, 10, 25, 50, 100, 500, 1000, 2000, 3000, 4000]
+
+[[model]]
+id = "nl704.small-worlds"
+sha256 = "5b492620e111cddc81844ba2a2bb0d72464e3e41e32ed391b08f38a6fea2ee3b"
+# Small Worlds has no go procedure; rewire-one is its step button. Its 31 nodes have 62 links,
+# each rewired once; after that rewire-one only shows a user-message, so 100 steps cover it.
+go = "rewire-one"
+snapshots = [0, 1, 2, 5, 10, 25, 50, 62, 63, 100]
+
+[[model]]
+id = "nl704.team-assembly"
+sha256 = "b2a2c4f1a936f7c4a625dd9e53d14c8f628dc581d382d22d425787827a5e752f"
+
+# --- Lists and strings -------------------------------------------------------------
+
+[[model]]
+id = "nl704.sugarscape-3-wealth-distribution"
+sha256 = "3b401bfda32192ae252a46046d158fbe43710ea5cf2f2cb093331fd18275bcae"
+
+[[model]]
+id = "nl704.voting"
+sha256 = "cbdd809b8d0185877f2e8e6ecd5463a9f0d0949130bb989fd454ec1d7e28a3b0"
+
+[[model]]
+id = "nl704.party"
+sha256 = "a86f4b7e1d631f69bf9db2a4ff54d77387a8de802487d536c3f0c1f984ebf272"
+
+[[model]]
+id = "nl704.bank-reserves"
+sha256 = "bdd9b8eecf2776cc32ec96e570ba3f2ad5ec173a58bcc1db07ea929973b413ff"
+
+# --- the project's own models --------------------------------------------------------------
+
+[[model]]
+id = "aa4-combined"
+sha256 = "d01ec708b88b5b9257f37bcb82048dee93c2600e1b7821cb8a36021bb1002ae0"
+seed_global = "run-seed"
+# setup runs `random-seed run-seed` itself, so the slider's default (1) seeds this model,
+# not `seed` above.

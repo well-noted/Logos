@@ -9,3 +9,10 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
 rust-version = "1.97"
+
+# The native engine is built as one unit, so its small functions (reading an agent's variable,
+# finding a turtle's slot) inline into one another across its modules: that roughly halves
+# many models' time per step. It costs about a minute per release build of the engine
+# (143 s to 206 s at -j 2 on a typical development computer).
+[profile.release.package.logos-engine-native]
+codegen-units = 1

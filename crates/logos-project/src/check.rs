@@ -1,4 +1,4 @@
-//! `logos check` (Phase 1, Part P, P3): problems that would stop a run, found before it starts.
+//! `logos check`: problems that would stop a run, found before it starts.
 //!
 //! The checks that need the outside world (running Python, looking up secrets, finding
 //! NetLogo) go through [`Environment`], so they can be tested without it.
@@ -68,8 +68,28 @@ for n in sys.argv[1:]:
         print(n)
 ";
 
-/// Every check that doesn't need NetLogo to compile the model.
+/// Every check that doesn't need NetLogo to compile the model, for the user's own
+/// `logos check`: the interpreter `logos.toml` names is started to check it, unless it is on a
+/// network path.
 pub fn check(project: &Project, env: &dyn Environment) -> Vec<Finding> {
+    check_as(project, env, None)
+}
+
+/// [`check`] for `project.check`, which the assistant and API clients call: a named
+/// interpreter is started only as `interpreter` (the user's confirmations) allows.
+pub fn check_confirmed(
+    project: &Project,
+    env: &dyn Environment,
+    interpreter: &crate::confirmed::Interpreter,
+) -> Vec<Finding> {
+    check_as(project, env, Some(interpreter))
+}
+
+fn check_as(
+    project: &Project,
+    env: &dyn Environment,
+    standing: Option<&crate::confirmed::Interpreter>,
+) -> Vec<Finding> {
     let mut out = Vec::new();
     let mut push = |severity, subject: &str, message: String| {
         out.push(Finding {
@@ -98,6 +118,9 @@ pub fn check(project: &Project, env: &dyn Environment) -> Vec<Finding> {
                         "model",
                         format!("{m} reads as a NetLogo model"),
                     );
+                    for f in widget_findings(&text, &code) {
+                        push(f.severity, &f.subject, f.message);
+                    }
                     Some(code)
                 }
                 Err(e) => {
@@ -108,7 +131,9 @@ pub fn check(project: &Project, env: &dyn Environment) -> Vec<Finding> {
         },
     };
 
-    // Engine.
+    // Engine. A project on the native engine (`[engine] kind`) runs without NetLogo; NetLogo
+    // is then needed only for a model that uses something the native engine lacks.
+    let native = matches!(project.engine_kind(), Ok(Some(crate::EngineKind::Native)));
     let engine = project
         .engine()
         .unwrap_or_else(|| "netlogo-7.0.4".to_owned());
@@ -118,6 +143,13 @@ pub fn check(project: &Project, env: &dyn Environment) -> Vec<Finding> {
                 Severity::Ok,
                 "engine",
                 format!("NetLogo {version} found at {}", home.display()),
+            ),
+            None if native => push(
+                Severity::Ok,
+                "engine",
+                format!(
+                    "NetLogo {version} not found: the project runs on the native engine, which                      needs neither NetLogo nor Java; a model that uses a primitive the native                      engine lacks needs NetLogo {version}"
+                ),
             ),
             None => push(
                 Severity::Error,
@@ -172,16 +204,71 @@ pub fn check(project: &Project, env: &dyn Environment) -> Vec<Finding> {
         }
     }
 
+    // Derived data (docs/derived-data.md): reported, not made; `logos check` and the app make
+    // what is out of date before checking.
+    match project.derived() {
+        Err(e) => push(Severity::Error, "derived", e.to_string()),
+        Ok(recipes) => {
+            for r in recipes {
+                let subject = format!("derived {}", r.output);
+                match crate::derived::status(dir, &r) {
+                    crate::derived::Status::Fresh => {
+                        let made = crate::derived::recorded(dir, &r)
+                            .map(|rec| format!(", made {}", rec.made))
+                            .unwrap_or_default();
+                        push(
+                            Severity::Ok,
+                            &subject,
+                            format!("up to date with {}{made}", r.source),
+                        )
+                    }
+                    crate::derived::Status::Error(m) => push(Severity::Error, &subject, m),
+                    stale => push(
+                        Severity::Warning,
+                        &subject,
+                        format!(
+                            "out of date: {}; logos check (or data.derive) makes it again",
+                            stale.reason()
+                        ),
+                    ),
+                }
+            }
+        }
+    }
+
     // Python, when the project or the model uses it.
     let uses_py = model_code
         .as_deref()
         .is_some_and(|c| c.to_ascii_lowercase().contains("py:"));
     let python = project.python().ok().flatten();
     if uses_py || python.is_some() {
+        use crate::confirmed::{Interpreter, network_path};
         let python = python.unwrap_or_default();
-        let candidates: Vec<String> = match &python.interpreter {
-            Some(i) => vec![i.clone()],
-            None => PYTHON_CANDIDATES.iter().map(|s| s.to_string()).collect(),
+        let named = python
+            .interpreter
+            .as_deref()
+            .map(str::trim)
+            .filter(|i| !i.is_empty());
+        let candidates: Result<Vec<String>, String> = match (standing, named) {
+            (Some(Interpreter::Confirmed(i)), _) => Ok(vec![i.clone()]),
+            (Some(held @ (Interpreter::Held(_) | Interpreter::Network(_))), _) => {
+                Err(held.program().unwrap_err())
+            }
+            (Some(Interpreter::Path), _) | (None, None) => {
+                Ok(PYTHON_CANDIDATES.iter().map(|s| s.to_string()).collect())
+            }
+            (None, Some(i)) if network_path(i) => {
+                Err(Interpreter::Network(i.to_owned()).program().unwrap_err())
+            }
+            (None, Some(i)) => Ok(vec![i.to_owned()]),
+        };
+        let candidates = match candidates {
+            Ok(c) => c,
+            Err(why) => {
+                // Not started, so not checked.
+                push(Severity::Warning, "python", why);
+                Vec::new()
+            }
         };
         let found = candidates.iter().find_map(|i| {
             env.run_python(i, &["-c", "import sys; print(sys.version.split()[0])"])
@@ -189,6 +276,7 @@ pub fn check(project: &Project, env: &dyn Environment) -> Vec<Finding> {
                 .map(|v| (i.clone(), v.trim().to_owned()))
         });
         match found {
+            None if candidates.is_empty() => {}
             None => push(
                 Severity::Error,
                 "python",
@@ -291,6 +379,44 @@ pub fn check(project: &Project, env: &dyn Environment) -> Vec<Finding> {
     out
 }
 
+/// What the model's code defines, for the widget checks (a slider limit written as a reporter).
+pub fn code_names(code: &str) -> logos_nlogox::validate::Names {
+    let s = logos_syntax::structure_of([code]);
+    let mut names = s.globals;
+    names.extend(s.procedures.into_iter().map(|(n, _, _)| n));
+    logos_nlogox::validate::Names {
+        names,
+        unknown: !s.includes.is_empty(),
+    }
+}
+
+/// The problems with the model's widgets that need no engine, as findings: one per problem,
+/// naming the widget; `widgets` says so when there are none.
+pub fn widget_findings(text: &str, code: &str) -> Vec<Finding> {
+    let Ok(file) = logos_nlogox::Nlogox::parse(text) else {
+        return Vec::new();
+    };
+    let problems = logos_nlogox::validate::validate_widgets(&file, &code_names(code));
+    if problems.is_empty() {
+        return vec![Finding {
+            severity: Severity::Ok,
+            subject: "widgets".into(),
+            message: "the interface widgets read correctly".into(),
+        }];
+    }
+    problems
+        .into_iter()
+        .map(|p| Finding {
+            severity: match p.level {
+                logos_nlogox::validate::Level::Error => Severity::Error,
+                logos_nlogox::validate::Level::Warning => Severity::Warning,
+            },
+            subject: "widgets".into(),
+            message: p.text(),
+        })
+        .collect()
+}
+
 fn logos_nlogox_code(text: &str) -> Result<String, String> {
     let f = logos_nlogox::Nlogox::parse(text).map_err(|e| e.to_string())?;
     f.code().map_err(|e| e.to_string())
@@ -380,6 +506,47 @@ mod tests {
     }
 
     #[test]
+    fn widget_problems_are_findings_that_name_the_widget() {
+        let text = |widgets: &str| {
+            format!(
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>
+<model version=\"NetLogo 7.0.4\"><code><![CDATA[globals [ g ]
+to setup end]]></code><widgets>{widgets}</widgets><info></info></model>
+"
+            )
+        };
+        // A slider with no variable and a limit that is not a number.
+        let bad = text(
+            "<slider x=\"1\" y=\"1\" width=\"100\" height=\"40\" display=\"rate\" min=\"0\" max=\"four\" step=\"1\" default=\"1\" direction=\"Horizontal\"></slider>",
+        );
+        let f = widget_findings(
+            &bad,
+            "globals [ g ]
+to setup end",
+        );
+        let errors: Vec<_> = f.iter().filter(|f| f.severity == Severity::Error).collect();
+        assert_eq!(errors.len(), 2, "{f:#?}");
+        assert!(errors.iter().all(|f| f.subject == "widgets" && f.message.contains("slider \"rate\" (widget 1)")));
+        assert!(errors.iter().any(|f| f.message.contains("no variable")));
+        assert!(
+            errors
+                .iter()
+                .any(|f| f.message.contains("max=\"four\" is not a number"))
+        );
+        // A limit that is a reporter the code defines is fine.
+        let ok = text(
+            "<slider x=\"1\" y=\"1\" width=\"100\" height=\"40\" display=\"g\" variable=\"g\" min=\"0\" max=\"top\" step=\"1\" default=\"1\" direction=\"Horizontal\"></slider>",
+        );
+        let f = widget_findings(
+            &ok,
+            "globals [ g ]
+to-report top report 4 end",
+        );
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].severity, Severity::Ok);
+    }
+
+    #[test]
     fn parses_requirements() {
         assert_eq!(
             requirement_names(
@@ -429,6 +596,89 @@ mod tests {
     }
 
     #[test]
+    fn a_native_project_needs_no_netlogo() {
+        let dir = std::env::temp_dir().join(format!("logos check native {}", std::process::id()));
+        let mut p = project(&dir);
+        p.set_engine_kind(Some(crate::EngineKind::Native));
+        let env = Fake {
+            python: Some("3.12.1"),
+            missing: "",
+            secrets: vec![],
+            netlogo: false,
+            calls: RefCell::new(vec![]),
+        };
+        let engine = check(&p, &env)
+            .into_iter()
+            .find(|x| x.subject == "engine")
+            .unwrap();
+        assert_eq!(engine.severity, Severity::Ok, "{}", engine.message);
+        assert!(
+            engine.message.contains("native engine"),
+            "{}",
+            engine.message
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn reports_derived_data_as_it_is() {
+        use crate::derived::{Recipe, refresh};
+        use logos_readers::derive::{Measure, Period, Stat};
+        let dir = std::env::temp_dir().join(format!("logos check derived {}", std::process::id()));
+        let mut p = project(&dir);
+        std::fs::write(
+            dir.join("data/d.csv"),
+            "DATE,P\n1930-01-01,1\n1930-01-02,2\n",
+        )
+        .unwrap();
+        p.set_derived(&Recipe {
+            output: "data/d.months.csv".into(),
+            source: "data/d.csv".into(),
+            description: None,
+            date: Some("DATE".into()),
+            period: Period::Month,
+            by: vec![],
+            columns: vec![Measure {
+                name: "p".into(),
+                of: "P".into(),
+                stat: Stat::Sum,
+                min_count: None,
+            }],
+        })
+        .unwrap();
+        let env = Fake {
+            python: Some("3.12.1"),
+            missing: "",
+            secrets: vec![],
+            netlogo: true,
+            calls: RefCell::new(vec![]),
+        };
+        let subject = "derived data/d.months.csv";
+        let f = check(&p, &env);
+        assert_eq!(find(&f, subject).severity, Severity::Warning);
+        assert!(find(&f, subject).message.contains("not made yet"));
+        refresh(&p).unwrap();
+        let f = check(&p, &env);
+        assert_eq!(
+            find(&f, subject).severity,
+            Severity::Ok,
+            "{}",
+            find(&f, subject).message
+        );
+        std::fs::write(
+            dir.join("data/d.csv"),
+            "DATE,P\n1930-01-01,1\n1930-01-02,3\n",
+        )
+        .unwrap();
+        let f = check(&p, &env);
+        assert!(find(&f, subject).message.contains("data/d.csv changed"));
+        std::fs::remove_file(dir.join("data/d.csv")).unwrap();
+        let f = check(&p, &env);
+        assert_eq!(find(&f, subject).severity, Severity::Error);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn all_good_and_no_python() {
         let dir = std::env::temp_dir().join(format!("logos check ok {}", std::process::id()));
         let p = project(&dir);
@@ -457,6 +707,59 @@ mod tests {
         let f = check(&p, &env);
         assert_eq!(find(&f, "python").severity, Severity::Error);
         assert!(find(&f, "python").message.contains("python3, python"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// `project.check` starts a named interpreter only once the user
+    /// confirmed it, and none on a network path; `logos check` (the user's own command) starts
+    /// the named one, but not from a network path either.
+    #[test]
+    fn the_version_check_starts_only_a_confirmed_interpreter() {
+        use crate::confirmed::Interpreter;
+        let dir = std::env::temp_dir().join(format!("logos check interp {}", std::process::id()));
+        let mut p = project(&dir);
+        let env = || Fake {
+            python: Some("3.12.1"),
+            missing: "",
+            secrets: vec![],
+            netlogo: true,
+            calls: RefCell::new(vec![]),
+        };
+        for named in [r"C:\tools\py.exe", r"\\server\share\python.exe"] {
+            p.set_python(&Python {
+                requirements: Some("requirements.txt".into()),
+                interpreter: Some(named.into()),
+            });
+            for standing in [
+                Interpreter::Held(named.into()),
+                Interpreter::Network(named.into()),
+            ] {
+                let e = env();
+                let f = check_confirmed(&p, &e, &standing);
+                assert!(e.calls.borrow().is_empty(), "{named}: {:?}", e.calls);
+                let py = find(&f, "python");
+                assert_eq!(py.severity, Severity::Warning, "{}", py.message);
+                assert!(
+                    py.message.contains("won't start it") || py.message.contains("never starts")
+                );
+                assert!(
+                    f.iter().all(|x| x.subject != "python requirements"),
+                    "{f:#?}"
+                );
+            }
+            let e = env();
+            let f = check(&p, &e);
+            if named.starts_with(r"\\") {
+                assert!(e.calls.borrow().is_empty(), "{:?}", e.calls);
+                assert!(find(&f, "python").message.contains("never starts"));
+            } else {
+                assert_eq!(e.calls.borrow()[0], format!("{named} 2"));
+            }
+        }
+        let e = env();
+        let f = check_confirmed(&p, &e, &Interpreter::Confirmed(r"C:\tools\py.exe".into()));
+        assert_eq!(e.calls.borrow()[0], r"C:\tools\py.exe 2");
+        assert!(find(&f, "python").message.contains("is Python 3.12.1"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

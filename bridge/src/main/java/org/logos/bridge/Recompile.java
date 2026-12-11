@@ -15,9 +15,9 @@ import org.nlogo.nvm.CompilerResults;
 import scala.jdk.javaapi.CollectionConverters;
 
 /**
- * {@code workspace.recompile} (G5, protocol 1): installs new code in a workspace the way
+ * {@code workspace.recompile}: installs new code in a workspace the way
  * NetLogo's Check button does (netlogo-gui window/CompilerManager.scala at v7.0.4, read, not
- * copied, D-01).
+ * copied).
  *
  * <p>NetLogo keeps the world when the code changes. Variables keep their values by name;
  * variables the new code no longer declares lose theirs, new ones start at 0, and turtles and

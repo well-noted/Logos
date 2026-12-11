@@ -1,0 +1,31 @@
+description = "Elevation of the north-shore window: one value per 100 m patch (438 by 269), the mean of the Copernicus GLO-30 cells whose centers fall in the patch (12 to 20 cells), in meters to the centimeter. Row 1 is the north edge. GLO-30 is a surface model (2011 to 2015): in forest it is the top of the canopy, not the ground, which adds slope at forest edges. The fire model takes slope from this grid by Horn's rule with edge estimates (fire-spread-spec.md, section 4): percent slope here ranges from 0.0 to 219.3, mean 34.8."
+source = "Copernicus DEM GLO-30 Public (produced by DLR and Airbus, provided under COPERNICUS by the European Union and ESA)"
+format = "ESRI ASCII grid"
+crs = "WGS 84 / UTM zone 10N (EPSG:32610)"
+units = "m"
+place = "WGS 84 / UTM zone 10N (EPSG:32610); patches of 100 m; envelope (xmin, xmax, ymin, ymax) = [478100, 521900, 5458500, 5485400] m; from the box 49.28 to 49.52 N, 123.3 to 122.7 W"
+license = "Copernicus DEM licence: GLO-30 Public is free of charge for the general public, with the producers credited (https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)"
+error = "GLO-30's specified absolute vertical accuracy is better than 4 m (90% linear error) (to verify against the product handbook); the canopy surface adds more under forest; averaging to 100 m smooths both."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_world.py"
+resampling = "mean of source cells (pixel-is-point centers) inside each patch"
+output_sha256 = "1599e653227c379799817294a7117d29b759071889edf158245e3e5244a05b56"
+
+[[derived.sources]]
+file = "copernicus-dem/Copernicus_DSM_COG_10_N49_00_W123_00_DEM.tif"
+url = "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W123_00_DEM/Copernicus_DSM_COG_10_N49_00_W123_00_DEM.tif"
+retrieved = "2026-11-16T02:25:04+00:00"
+bytes = 44222170
+sha256 = "bf958587e4ea18408e64e4b5eab00c55557666d6a6d3842d61c0dc4d9752b410"
+
+[[derived.sources]]
+file = "copernicus-dem/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif"
+url = "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W124_00_DEM/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif"
+retrieved = "2026-11-16T02:25:00+00:00"
+bytes = 30487702
+sha256 = "792d723aa1af11eab8d8738b2e73ed0285de4d8c62bbc7d462e0cf112811d83c"
+
+[sensitivity]
+class = "public"
+indigenous = false

@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-discriminant
+# file: eq-memetics.nls
+# reporter: grammar-discriminant
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+2 | 0.9 | 0.3 | 0 => 0x3fcae147ae147ae2
+2 | 0.5 | 0.3 | 0 => 0xbfed1eb851eb851e
+5 | 0.9 | 0.2 | 0.1 => 0x4018ce703afb7e95
+5 | 0.3 | 0.2 | 0.1 => 0xc02f381d7dbf487e
+10 | 0.95 | 0 | 0 => 0x40520a3d70a3d70a
+3 | 1 | 0.5 | 0 => 0x3ff0000000000000
+4 | 0.8 | 1 | 0 => 0x0000000000000000
+3 | 0 | 0 | 0 => 0xc01c000000000000
+1e5 | 0.99 | 0.1 | 0 => 0x41fd708dfc4681f3

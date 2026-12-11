@@ -1,0 +1,534 @@
+; One year of erosion and deposition in plain NetLogo: the landscape extension's
+; landscape:erosion-step (landscape/primitives.toml) for the stream power law, as a reporter a model
+; includes, for running without the extension. The same steps in the same order as
+; crates/logos-landscape/src/erosion.rs and hydro.rs, which have the sources and the reasoning;
+; a check holds the two together (crates/logos-landscape/tests/erosion_nls.rs).
+;
+; The year follows the GRASS add-on r.landscape.evol (Ullah, Barton and Mitasova) in the form GRASS
+; 8.5 runs, written from the add-on's manual, which gives its transport equations as map algebra,
+; and from Mitasova and others (1996, 2013) and Metz, Mitasova and Harmon (2011). No program's
+; source was read (not the add-on's, not GRASS's). Its steps:
+;
+;   1. Flow accumulation A in cells: every cell sends its water to its lower neighbors in
+;      proportion to (descent / steepest descent) ^ 5, where the search that ranks the cells
+;      (from the edges of the world, always on from the lowest cell reached) lets a hollow drain
+;      over its lowest rim.
+;   2. Transport capacity at each cell, kg per meter per second, from A, the slope g from Horn's
+;      3 x 3 differences and the cell's K, C and P: stream power,
+;      K C P (1 / N) 9810 h ^ m g ^ n with h = (rain / 1000) A / (0.595 storm seconds). The
+;      exponents m (with A) and n (with the slope in degrees) are the add-on's defaults.
+;   3. The sediment flux is the capacity along the downslope direction; the change is minus its
+;      divergence (the same 3 x 3 differences), times the seconds of peak flow in a year
+;      (storms x storm seconds x peak), over the soil's density: meters, negative where a cell
+;      erodes.
+;   4. A cell cannot erode below the bedrock; a cell with no soil stays as it is (the add-on as it
+;      runs); a cell whose 3 x 3 window, or a neighbor's, is not whole (the two outer rings of the
+;      world, cells beside missing data) is not changed.
+;
+; The world does not wrap and water leaves across its edges (the extension's open boundary).
+; Grids are lists of numbers with one to each patch, row by row from the top of the world (the
+; largest pycor), each row from the left: the order of `sort-on [ (0 - pycor) * 1000000 + pxcor ]
+; patches`. A patch with no data holds -9999.
+;
+; Every input and local name below starts le-, so that none can clash with a model's own names.
+; The comments leave the prefix out.
+;
+; A model uses it like this, each year:
+;
+;   let result landscape-erosion-year (map [ p -> [ elevation ] of p ] cells)
+;                                     (map [ p -> [ bedrock ] of p ] cells)
+;                                     0.3 (map [ p -> [ cfactor ] of p ] cells) 1 1218.4 0.03
+;                                     100 20 86400 0.05 cell-size
+;   (foreach cells (item 0 result) (item 1 result) [ [ p z dz ] -> ask p [ set elevation z set dz-var dz ] ])
+;
+; The arguments are the elevation, the bedrock, K, C, P, the soil's density (kg/m3), Manning's
+; coefficient, the rain of a storm (mm), the storms in a year, a storm's length (s), the share of
+; a storm at peak flow, and the cell size (m). K, C, P, the density and Manning's coefficient are
+; each a number or a grid. It reports the list [ new elevations, the change in each cell (m) ].
+;
+; The check against the crate holds it to 1e-9 of the largest change in a grid; the two
+; compute in the same order and differ only where Java's and the crate's math functions do.
+
+extensions [ array ]
+
+to-report landscape-erosion-year [ le-z le-bedrock le-k le-c le-p le-density le-manning le-rain le-storms le-storm-seconds le-peak le-cell ]
+  let le-w world-width
+  let le-h world-height
+  let le-n le-w * le-h
+  if length le-z != le-n or length le-bedrock != le-n [
+    error (word "landscape-erosion-year: the grids have " length le-z " and " length le-bedrock " values; the world has " le-n " patches")
+  ]
+  if not (le-cell > 0) [ error "landscape-erosion-year: the cell size must be more than 0" ]
+  if not (le-rain >= 0 and le-storm-seconds > 0) [ error "landscape-erosion-year: a storm needs rain of 0 mm or more and a length of more than 0 seconds" ]
+  if not (le-storms >= 0 and le-peak >= 0) [ error "landscape-erosion-year: the storms in a year and the share at peak flow must be 0 or more" ]
+  let le-zs array:from-list le-z
+  let le-bs array:from-list le-bedrock
+  let le-ks le-field le-k le-n
+  let le-cs le-field le-c le-n
+  let le-ps le-field le-p le-n
+  let le-ds le-field le-density le-n
+  let le-ms le-field le-manning le-n
+  let le-nb le-neighbors le-w le-h
+  ; 1: the flow accumulation
+  let le-shares le-least-cost-shares le-zs le-nb le-n le-cell
+  let le-acc le-accumulate le-zs le-nb le-n le-shares
+  ; 2: the flux at capacity
+  let le-east array:from-list n-values le-n [ -9999 ]
+  let le-north array:from-list n-values le-n [ -9999 ]
+  let le-eight 8 * le-cell
+  let le-i 0
+  while [ le-i < le-n ] [
+    if not le-missing? (array:item le-zs le-i) and le-whole? le-zs le-nb le-i [
+      let le-a array:item le-acc le-i
+      let le-manning-here array:item le-ms le-i
+      if not le-missing? le-manning-here and not le-missing? le-a [
+        let le-g le-horn le-zs le-nb le-i le-eight
+        let le-zx item 0 le-g
+        let le-zy item 1 le-g
+        let le-slope sqrt ((le-zx * le-zx) + (le-zy * le-zy))
+        ifelse le-slope = 0 [
+          array:set le-east le-i 0
+          array:set le-north le-i 0
+        ] [
+          let le-factors le-law le-a le-slope le-manning-here le-rain le-storm-seconds
+          let le-capacity-here ((((array:item le-ks le-i) * (array:item le-cs le-i)) * (array:item le-ps le-i)) * le-factors)
+          ; along the downslope direction, (-zx, -zy) / g
+          array:set le-east le-i ((le-capacity-here * (0 - le-zx)) / le-slope)
+          array:set le-north le-i ((le-capacity-here * (0 - le-zy)) / le-slope)
+        ]
+      ]
+    ]
+    set le-i le-i + 1
+  ]
+  ; 3: the change that the divergence of the flux gives, in meters
+  let le-seconds (le-peak * le-storm-seconds) * le-storms
+  let le-new array:from-list n-values le-n [ -9999 ]
+  let le-change array:from-list n-values le-n [ -9999 ]
+  set le-i 0
+  while [ le-i < le-n ] [
+    let le-here array:item le-zs le-i
+    ifelse le-missing? le-here [
+      ; a cell without data stays without data
+    ] [
+      let le-applied 0
+      if le-whole? le-east le-nb le-i and le-whole? le-north le-nb le-i [
+        let le-density-here array:item le-ds le-i
+        if not le-missing? le-density-here and le-density-here > 0 [
+          let le-along-x item 0 (le-horn le-east le-nb le-i le-eight)
+          let le-along-y item 1 (le-horn le-north le-nb le-i le-eight)
+          let le-divergence 0 - (le-along-x + le-along-y)
+          let le-asked (le-divergence * le-seconds) / le-density-here
+          set le-applied le-asked
+          ; 4: the soil cap, and bare rock
+          let le-rock array:item le-bs le-i
+          if not le-missing? le-rock [
+            let le-soil le-here - le-rock
+            ifelse le-soil <= 0 [
+              set le-applied 0
+            ] [
+              if 0 - le-applied > le-soil [ set le-applied 0 - le-soil ]
+            ]
+          ]
+        ]
+      ]
+      array:set le-new le-i le-here + le-applied
+      array:set le-change le-i le-applied
+    ]
+    set le-i le-i + 1
+  ]
+  report (list (array:to-list le-new) (array:to-list le-change))
+end
+
+; ---- helpers -------------------------------------------------------------------------------------
+
+to-report le-missing? [ le-v ] report le-v = -9999 end
+
+; A number or a grid as an array with a value for each cell.
+to-report le-field [ le-f le-n ]
+  if is-list? le-f [
+    if length le-f != le-n [ error (word "landscape-erosion-year: a grid has " length le-f " values; the world has " le-n " patches") ]
+    report array:from-list le-f
+  ]
+  report array:from-list n-values le-n [ le-f ]
+end
+
+; For each cell, its eight neighbors clockwise from the north (the index of the neighbor, or -1
+; past an edge of the world): 8 numbers a cell.
+to-report le-neighbors [ le-w le-h ]
+  let le-out array:from-list n-values (8 * le-w * le-h) [ -1 ]
+  let le-dc [ 0 1 1 1 0 -1 -1 -1 ]
+  let le-dr [ -1 -1 0 1 1 1 0 -1 ]
+  let le-r 0
+  while [ le-r < le-h ] [
+    let le-col 0
+    while [ le-col < le-w ] [
+      let le-k 0
+      while [ le-k < 8 ] [
+        let le-nc le-col + item le-k le-dc
+        let le-nr le-r + item le-k le-dr
+        if le-nc >= 0 and le-nc < le-w and le-nr >= 0 and le-nr < le-h [
+          array:set le-out ((le-r * le-w + le-col) * 8 + le-k) (le-nr * le-w + le-nc)
+        ]
+        set le-k le-k + 1
+      ]
+      set le-col le-col + 1
+    ]
+    set le-r le-r + 1
+  ]
+  report le-out
+end
+
+; Whether the cell and all eight neighbors are in the world and have data in `values`.
+to-report le-whole? [ le-values le-nb le-i ]
+  if le-missing? (array:item le-values le-i) [ report false ]
+  let le-k 0
+  while [ le-k < 8 ] [
+    let le-at array:item le-nb (le-i * 8 + le-k)
+    if le-at < 0 [ report false ]
+    if le-missing? (array:item le-values le-at) [ report false ]
+    set le-k le-k + 1
+  ]
+  report true
+end
+
+; The rise per meter to the east and to the north at a cell whose 3 x 3 window is whole, from
+; Horn's weighted differences: [ zx zy ]. `eight` is 8 times the cell size.
+to-report le-horn [ le-values le-nb le-i le-eight ]
+  let le-base le-i * 8
+  let le-b array:item le-values (array:item le-nb le-base)
+  let le-c array:item le-values (array:item le-nb (le-base + 1))
+  let le-f array:item le-values (array:item le-nb (le-base + 2))
+  let le-i3 array:item le-values (array:item le-nb (le-base + 3))
+  let le-h array:item le-values (array:item le-nb (le-base + 4))
+  let le-g array:item le-values (array:item le-nb (le-base + 5))
+  let le-d array:item le-values (array:item le-nb (le-base + 6))
+  let le-a array:item le-values (array:item le-nb (le-base + 7))
+  let le-zx (((le-c + (2 * le-f)) + le-i3) - ((le-a + (2 * le-d)) + le-g)) / le-eight
+  let le-zy (((le-a + (2 * le-b)) + le-c) - ((le-g + (2 * le-h)) + le-i3)) / le-eight
+  report (list le-zx le-zy)
+end
+
+; x ^ p for 0 < x <= 1: a whole p up to 64 as x multiplied by itself p - 1 times from the left,
+; else exp (p ln x). (The same on every implementation.)
+to-report le-power [ le-x le-p ]
+  ifelse le-p >= 1 and le-p <= 64 and le-p = floor le-p [
+    let le-product le-x
+    repeat le-p - 1 [ set le-product le-product * le-x ]
+    report le-product
+  ] [
+    report exp (le-p * ln le-x)
+  ]
+end
+
+; x ^ y for x >= 0: exp (y ln x), and 0 for x = 0.
+to-report le-raise [ le-x le-y ]
+  ifelse le-x > 0 [ report exp (le-y * ln le-x) ] [ report 0 ]
+end
+
+; The exponent m at flow accumulation x: 2 up to 10 cells, falling to 1 at 100.
+to-report le-exponent-m [ le-x ]
+  if le-x <= 10 [ report 2 ]
+  if le-x >= 100 [ report 1 ]
+  report 2 + (((1 - 2) * (le-x - 10)) / (100 - 10))
+end
+
+; The exponent n at a slope of x degrees: 2 up to 10 degrees, falling to 0.5 at 45.
+to-report le-exponent-n [ le-x ]
+  if le-x <= 10 [ report 2 ]
+  if le-x >= 45 [ report 0.5 ]
+  report 2 + (((0.5 - 2) * (le-x - 10)) / (45 - 10))
+end
+
+; The law's capacity before K C P: stream power (1 / N) 9810 h ^ m g ^ n.
+to-report le-law [ le-a le-g le-manning le-rain le-storm-seconds ]
+  let le-degrees atan le-g 1
+  let le-depth ((le-rain / 1000) * le-a) / (0.595 * le-storm-seconds)
+  report (((1 / le-manning) * 9810) * (le-raise le-depth (le-exponent-m le-a))) * (le-raise le-g (le-exponent-n le-degrees))
+end
+
+; ---- flow ----------------------------------------------------------------------------------------
+
+; A priority queue of (key, order, cell), the smallest key first and, of equal keys, the one
+; pushed first. `le-heap` is a list of four arrays: keys, orders, cells and the size (item 0).
+to-report le-heap-new [ le-capacity ]
+  report (list
+    (array:from-list n-values le-capacity [ 0 ])
+    (array:from-list n-values le-capacity [ 0 ])
+    (array:from-list n-values le-capacity [ 0 ])
+    (array:from-list [ 0 ]))
+end
+
+to le-heap-push [ le-heap le-key le-order le-cell ]
+  let le-hk item 0 le-heap
+  let le-ho item 1 le-heap
+  let le-hc item 2 le-heap
+  let le-hn item 3 le-heap
+  let le-i array:item le-hn 0
+  array:set le-hn 0 (le-i + 1)
+  let le-climbing true
+  while [ le-climbing and le-i > 0 ] [
+    let le-parent floor ((le-i - 1) / 2)
+    let le-pk array:item le-hk le-parent
+    ifelse le-key < le-pk or (le-key = le-pk and le-order < array:item le-ho le-parent) [
+      array:set le-hk le-i le-pk
+      array:set le-ho le-i (array:item le-ho le-parent)
+      array:set le-hc le-i (array:item le-hc le-parent)
+      set le-i le-parent
+    ] [
+      set le-climbing false
+    ]
+  ]
+  array:set le-hk le-i le-key
+  array:set le-ho le-i le-order
+  array:set le-hc le-i le-cell
+end
+
+; Takes the first off: its cell.
+to-report le-heap-pop [ le-heap ]
+  let le-hk item 0 le-heap
+  let le-ho item 1 le-heap
+  let le-hc item 2 le-heap
+  let le-hn item 3 le-heap
+  let le-top array:item le-hc 0
+  let le-size (array:item le-hn 0) - 1
+  array:set le-hn 0 le-size
+  if le-size > 0 [
+    let le-key array:item le-hk le-size
+    let le-order array:item le-ho le-size
+    let le-cell array:item le-hc le-size
+    let le-i 0
+    let le-going true
+    while [ le-going ] [
+      let le-left 2 * le-i + 1
+      ifelse le-left >= le-size [
+        set le-going false
+      ] [
+        let le-child le-left
+        let le-right le-left + 1
+        if le-right < le-size [
+          let le-rk array:item le-hk le-right
+          let le-lk array:item le-hk le-left
+          if le-rk < le-lk or (le-rk = le-lk and array:item le-ho le-right < array:item le-ho le-left) [ set le-child le-right ]
+        ]
+        let le-ck array:item le-hk le-child
+        ifelse le-ck < le-key or (le-ck = le-key and array:item le-ho le-child < le-order) [
+          array:set le-hk le-i le-ck
+          array:set le-ho le-i (array:item le-ho le-child)
+          array:set le-hc le-i (array:item le-hc le-child)
+          set le-i le-child
+        ] [
+          set le-going false
+        ]
+      ]
+    ]
+    array:set le-hk le-i le-key
+    array:set le-ho le-i le-order
+    array:set le-hc le-i le-cell
+  ]
+  report le-top
+end
+
+; The shares of a cell's water that go to each of its eight neighbors (8 numbers a cell, adding
+; up to 1 where the cell drains), by multiple flow directions with hollows and flats crossed by
+; a least-cost search (Ehlschlaeger 1989; Metz, Mitasova and Harmon 2011). The search starts from
+; every outlet (a cell with data beside the edge of the world or beside a cell without data) at
+; once, in cell order, and always goes on from the lowest cell it has reached (of equally low
+; cells, the one reached first), reaching that cell's neighbors clockwise from the north. A cell
+; remembers the cell it was reached from, its way out. A cell shares its water among the
+; neighbors that are lower and were searched before it, in proportion to (descent / steepest) ^ 5;
+; its way out is always among them, with a weight of 1 when it is not lower; and a cell with no
+; such lower neighbor sends everything along its way out. A part with no outlet is searched from
+; its lowest cell, which keeps that part's water.
+to-report le-least-cost-shares [ le-zs le-nb le-n le-cell ]
+  let le-diagonal le-cell * sqrt 2
+  let le-rank array:from-list n-values le-n [ -1 ]
+  let le-way array:from-list n-values le-n [ 8 ]
+  let le-reached array:from-list n-values le-n [ 0 ]
+  let le-heap le-heap-new le-n
+  let le-pushed 0
+  let le-data 0
+  let le-found 0
+  let le-searched 0
+  let le-i 0
+  while [ le-i < le-n ] [
+    if not le-missing? (array:item le-zs le-i) [
+      set le-data le-data + 1
+      let le-outlet false
+      let le-k 0
+      while [ le-k < 8 ] [
+        let le-at array:item le-nb (le-i * 8 + le-k)
+        if le-at < 0 [ set le-outlet true ]
+        if le-at >= 0 [ if le-missing? (array:item le-zs le-at) [ set le-outlet true ] ]
+        set le-k le-k + 1
+      ]
+      if le-outlet [
+        array:set le-reached le-i 1
+        set le-found le-found + 1
+        le-heap-push le-heap (array:item le-zs le-i) le-pushed le-i
+        set le-pushed le-pushed + 1
+      ]
+    ]
+    set le-i le-i + 1
+  ]
+  let le-more true
+  let le-order []
+  let le-built false
+  let le-restart 0
+  while [ le-more ] [
+    while [ array:item (item 3 le-heap) 0 > 0 ] [
+      let le-here le-heap-pop le-heap
+      array:set le-rank le-here le-searched
+      set le-searched le-searched + 1
+      let le-k 0
+      while [ le-k < 8 ] [
+        let le-at array:item le-nb (le-here * 8 + le-k)
+        if le-at >= 0 [
+          if not le-missing? (array:item le-zs le-at) and (array:item le-reached le-at) = 0 [
+            array:set le-reached le-at 1
+            set le-found le-found + 1
+            array:set le-way le-at ((le-k + 4) mod 8)
+            le-heap-push le-heap (array:item le-zs le-at) le-pushed le-at
+            set le-pushed le-pushed + 1
+          ]
+        ]
+        set le-k le-k + 1
+      ]
+    ]
+    ifelse le-found < le-data [
+      ; a part of the world with no outlet: again from its lowest cell
+      if not le-built [
+        let le-cells filter [ le-c -> not le-missing? (array:item le-zs le-c) ] (range le-n)
+        set le-order sort-by [ [ le-a le-b ] -> (array:item le-zs le-a < array:item le-zs le-b) or ((array:item le-zs le-a = array:item le-zs le-b) and le-a < le-b) ] le-cells
+        set le-built true
+      ]
+      while [ le-restart < length le-order and (array:item le-reached (item le-restart le-order)) = 1 ] [ set le-restart le-restart + 1 ]
+      ifelse le-restart < length le-order [
+        let le-start item le-restart le-order
+        array:set le-reached le-start 1
+        set le-found le-found + 1
+        le-heap-push le-heap (array:item le-zs le-start) le-pushed le-start
+        set le-pushed le-pushed + 1
+      ] [
+        set le-more false
+      ]
+    ] [
+      set le-more false
+    ]
+  ]
+  let le-shares array:from-list n-values (8 * le-n) [ 0 ]
+  let le-descents array:from-list n-values 8 [ 0 ]
+  set le-i 0
+  while [ le-i < le-n ] [
+    let le-out array:item le-way le-i
+    if not le-missing? (array:item le-zs le-i) and le-out != 8 [
+      let le-z array:item le-zs le-i
+      let le-steepest 0
+      let le-k 0
+      while [ le-k < 8 ] [
+        array:set le-descents le-k 0
+        let le-at array:item le-nb (le-i * 8 + le-k)
+        if le-at >= 0 [
+          if not le-missing? (array:item le-zs le-at) and (array:item le-rank le-at) < (array:item le-rank le-i) [
+            let le-descent (le-z - (array:item le-zs le-at)) / (ifelse-value (le-k mod 2 = 0) [ le-cell ] [ le-diagonal ])
+            if le-descent > 0 [
+              array:set le-descents le-k le-descent
+              if le-descent > le-steepest [ set le-steepest le-descent ]
+            ]
+          ]
+        ]
+        set le-k le-k + 1
+      ]
+      let le-base le-i * 8
+      ifelse le-steepest = 0 [
+        array:set le-shares (le-base + le-out) 1
+      ] [
+        let le-total 0
+        set le-k 0
+        while [ le-k < 8 ] [
+          let le-d array:item le-descents le-k
+          ifelse le-d > 0 [
+            array:set le-shares (le-base + le-k) (le-power (le-d / le-steepest) 5)
+          ] [
+            if le-k = le-out [ array:set le-shares (le-base + le-k) 1 ]
+          ]
+          set le-total le-total + (array:item le-shares (le-base + le-k))
+          set le-k le-k + 1
+        ]
+        set le-k 0
+        while [ le-k < 8 ] [
+          array:set le-shares (le-base + le-k) ((array:item le-shares (le-base + le-k)) / le-total)
+          set le-k le-k + 1
+        ]
+      ]
+    ]
+    set le-i le-i + 1
+  ]
+  report le-shares
+end
+
+; Each cell's flow accumulation: itself (counting 1) and everything that drains through it by
+; the shares. The sum at a cell is taken over its donors clockwise from the north, so the result
+; does not depend on the order cells are visited in. NODATA where a cell has no data.
+to-report le-accumulate [ le-zs le-nb le-n le-shares ]
+  let le-waiting array:from-list n-values le-n [ 0 ]
+  let le-i 0
+  while [ le-i < le-n ] [
+    let le-k 0
+    while [ le-k < 8 ] [
+      if (array:item le-shares (le-i * 8 + le-k)) > 0 [
+        let le-at array:item le-nb (le-i * 8 + le-k)
+        if le-at >= 0 [ array:set le-waiting le-at ((array:item le-waiting le-at) + 1) ]
+      ]
+      set le-k le-k + 1
+    ]
+    set le-i le-i + 1
+  ]
+  let le-out array:from-list n-values le-n [ 0 ]
+  let le-queue array:from-list n-values le-n [ 0 ]
+  let le-head 0
+  let le-tail 0
+  set le-i 0
+  while [ le-i < le-n ] [
+    ifelse le-missing? (array:item le-zs le-i) [
+      array:set le-out le-i -9999
+    ] [
+      if (array:item le-waiting le-i) = 0 [
+        array:set le-queue le-tail le-i
+        set le-tail le-tail + 1
+      ]
+    ]
+    set le-i le-i + 1
+  ]
+  while [ le-head < le-tail ] [
+    let le-here array:item le-queue le-head
+    set le-head le-head + 1
+    let le-sum 1
+    let le-k 0
+    while [ le-k < 8 ] [
+      let le-at array:item le-nb (le-here * 8 + le-k)
+      if le-at >= 0 [
+        if not le-missing? (array:item le-zs le-at) [
+          let le-part array:item le-shares (le-at * 8 + ((le-k + 4) mod 8))
+          if le-part > 0 [ set le-sum le-sum + (le-part * (array:item le-out le-at)) ]
+        ]
+      ]
+      set le-k le-k + 1
+    ]
+    array:set le-out le-here le-sum
+    set le-k 0
+    while [ le-k < 8 ] [
+      if (array:item le-shares (le-here * 8 + le-k)) > 0 [
+        let le-at array:item le-nb (le-here * 8 + le-k)
+        if le-at >= 0 [
+          array:set le-waiting le-at ((array:item le-waiting le-at) - 1)
+          if (array:item le-waiting le-at) = 0 [
+            array:set le-queue le-tail le-at
+            set le-tail le-tail + 1
+          ]
+        ]
+      ]
+      set le-k le-k + 1
+    ]
+  ]
+  report le-out
+end

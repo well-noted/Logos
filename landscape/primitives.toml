@@ -1,0 +1,1003 @@
+# The `landscape` extension's primitives: the specification as data.
+#
+# One [[primitive]] table per primitive. The implementations are made from this file or checked
+# against it: `crates/logos-landscape/tests/specification.rs` fails when a primitive marked
+# `native-cpu = "done"` has no function in the crate's `PRIMITIVES` table, or the other way
+# round. The engine's syntax table, the Java extension, the `.nls` generator and the language
+# server's help are to read it too as they are built.
+#
+# Keys:
+#   name        the primitive as a model writes it
+#   group       setup | terrain | flow | cost | water | erosion | world
+#   kind        "command" or "reporter"
+#   inputs      one string per argument, in order: `name: type, unit`
+#   reports     what a reporter gives; `writes` for a command, the variable it fills
+#   effects     required on every reporter: what it does besides read the model's patch
+#               variables: "none", or "reads-files" where it may read the model's folder
+#               (logos.toml and the layers' files, once, kept in a cache that landscape:load-world and
+#               clear-all drop). No reporter draws random numbers or changes anything a model can see:
+#               a reporter that did would be a command (the engine's reporters are written against
+#               a shared &World)
+#   method      the algorithm and its source
+#   stage       the build stage that implements it natively
+#   native-cpu  "done", "engine" or "planned"   (a) Rust on the CPU: "done" is a function of
+#               crates/logos-landscape (`rust` names it); "engine" is the native engine's own code
+#               (crates/logos-engine-native/src/prims/landscape.rs): the settings, and the world a
+#               model's folder holds
+#   native-gpu  "planned" or "no"         (a) Rust on the GPU, exact mode
+#   java        "planned"                 (b) the NetLogo extension
+#   nls         "done", "planned" or "no" (c) plain NetLogo code: "done" is code in landscape/nls
+#               (terrain.nls, equations.nls, wind-erosion.nls) that meets level-2 and that a model
+#               can put in its own code (the Module Library's "Use in my code", crates/logos-capabilities
+#               equation.rs); "planned" is not written yet; "no" never will be
+#   rust        the function in crates/logos-landscape, once native-cpu is "done"
+#   level-1     what (a) CPU, (a) GPU exact and (b) must share: always "bits"
+#   level-2     what (c) must meet against (a): "bits", a tolerance, or "none" when (c) lacks it
+#   level-3     the GRASS check that is recorded and tested, or the one planned
+#
+# Conventions for every primitive: values are per patch, row by row
+# from the top-left patch; elevation, depth and cell size in meters; angles in degrees;
+# directions are NetLogo headings (0 north, clockwise); a missing value is NaN, an infinity or the NODATA
+# value (-9999 unless set) on input and the NODATA value on output; neighbors follow the world's
+# wrapping; the eight neighbors are visited in the order of headings 0, 45, ..., 315, and sums
+# over neighbors are taken in that order; logarithms, exponentials and trigonometry are
+# fdlibm's (Java's StrictMath); no primitive draws random numbers.
+
+[extension]
+name = "landscape"
+version = "0.1"
+
+# ---- Setup -----------------------------------------------------------------------------------
+
+[[primitive]]
+name = "landscape:set-cell-size"
+group = "setup"
+kind = "command"
+inputs = ["m: number, meters"]
+method = "The cell size, when the world has no gis envelope"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:cell-size"
+group = "setup"
+kind = "reporter"
+inputs = []
+reports = "number, meters"
+effects = "reads-files"
+method = "From gis:world-envelope divided by world-width, else landscape:set-cell-size, else the patch size of the world in the model's folder ([landscape.place] patch_size_m), else 1"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:set-nodata"
+group = "setup"
+kind = "command"
+inputs = ["v: number"]
+method = "The value that marks a missing cell, beside NaN; -9999 by default"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:set-boundary"
+group = "setup"
+kind = "command"
+inputs = ["s: string, \"open\" or \"closed\""]
+method = "Open: water leaves across an edge that doesn't wrap and beside a missing cell. Closed: walls"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:set-edge-estimates"
+group = "setup"
+kind = "command"
+inputs = ["b: boolean"]
+method = "A 3x3 operator takes a missing neighbor as the center value (r.slope.aspect -e)"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:set-earth-curvature"
+group = "setup"
+kind = "command"
+inputs = ["b: boolean"]
+method = "Lines of sight allow for the earth's curvature"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:set-outlets"
+group = "setup"
+kind = "command"
+inputs = ["patches: patch set"]
+method = "Patches water leaves from, beside those the boundary gives"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:info"
+group = "setup"
+kind = "reporter"
+inputs = []
+reports = "list: the settings and the implementation's name"
+effects = "reads-files"
+method = "\"native-cpu\", \"native-gpu-exact\", \"netlogo-java\" or \"netlogo-nls\""
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+# ---- Terrain ---------------------------------------------------------------------------------
+
+[[primitive]]
+name = "landscape:slope"
+group = "terrain"
+kind = "command"
+inputs = ["elev: patch variable, m", "out: patch variable"]
+writes = "out: degrees"
+method = "Horn (1981) weighted 3x3 differences; atan of the gradient's length"
+stage = 1
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "done"
+rust = "terrain::slope"
+level-1 = "bits"
+level-2 = "3e-14 degrees (NetLogo's atan rounds at the size of 360)"
+level-3 = "r.slope.aspect slope: within 1e-11 degrees on 10 grids"
+
+[[primitive]]
+name = "landscape:aspect"
+group = "terrain"
+kind = "command"
+inputs = ["elev: patch variable, m", "out: patch variable"]
+writes = "out: heading in [0, 360); NODATA where flat"
+method = "Horn (1981); atan2 of the downhill direction"
+stage = 1
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "terrain::aspect"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "r.slope.aspect -n aspect: within 1e-9 degrees on 10 grids"
+
+[[primitive]]
+name = "landscape:curvature"
+group = "terrain"
+kind = "command"
+inputs = ["elev: patch variable, m", "kind: string, \"profile\", \"plan\" or \"tangential\"", "out: patch variable"]
+writes = "out: 1/m, positive where convex, 0 where flat"
+method = "Mitasova and Hofierka (1993) from 3x3 derivatives; second differences weighted 1, 4, 1 across the window, as r.slope.aspect's"
+stage = 1
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "no"
+rust = "terrain::curvature"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "r.slope.aspect pcurvature and tcurvature: within 1e-13 per meter on 10 grids; GRASS gives 0 where the gradient is 0.001 or less, this only where it is 0"
+
+[[primitive]]
+name = "landscape:hillshade"
+group = "terrain"
+kind = "command"
+inputs = ["elev: patch variable, m", "azimuth: number, heading toward the sun", "altitude: number, degrees above the horizon", "out: patch variable"]
+writes = "out: 0 to 255, not rounded"
+method = "Horn (1981): the cosine between the surface normal and the sun, times 255, 0 where the cell faces away"
+stage = 1
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "done"
+rust = "terrain::hillshade"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "r.relief: the same whole number in every cell, 4 grids and 3 suns (GRASS goes below 0 where a cell faces away)"
+
+[[primitive]]
+name = "landscape:fill-depressions"
+group = "terrain"
+kind = "command"
+inputs = ["elev: patch variable, m", "out: patch variable"]
+writes = "out: m, every depression filled to its spill level"
+method = "Priority-flood without epsilon, Barnes, Lehman and Mulla (2014)"
+stage = 1
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "no"
+rust = "hydro::fill_depressions"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "r.fill.dir run to no change: the same value in every cell on 4 grids"
+
+[[primitive]]
+name = "landscape:wetness-index"
+group = "terrain"
+kind = "command"
+inputs = ["accum: patch variable, cells", "slope: patch variable, degrees", "out: patch variable"]
+writes = "out: ln(a / tan slope), a = accum x cell size; NODATA where the slope is 0 or 90 and more, where accum is 0 or less, and where either is missing"
+method = "Beven and Kirkby (1979)"
+stage = 1
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "done"
+rust = "terrain::wetness_index"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "r.watershed tci: pattern only, correlation 0.9 or more on the reference terrain"
+
+# ---- Flow ------------------------------------------------------------------------------------
+
+[[primitive]]
+name = "landscape:flow-direction"
+group = "flow"
+kind = "command"
+inputs = ["elev: patch variable, m", "out: patch variable"]
+writes = "out: heading 0, 45, ..., 315; -1 at pits, flats with no way out and outlets"
+method = "D8, O'Callaghan and Mark (1984); ties to the first neighbor in heading order; flats after Garbrecht and Martz (1997) as in Barnes, Lehman and Mulla (2014)"
+stage = 1
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+rust = "hydro::flow_direction"
+level-1 = "bits"
+level-2 = "bits away from flats"
+level-3 = "r.fill.dir direction: the same at every cell with one steepest neighbor on 4 grids; r.watershed -s drainage: 96% or more of those cells"
+
+[[primitive]]
+name = "landscape:flow-accumulation"
+group = "flow"
+kind = "command"
+inputs = ["elev: patch variable, m", "method: \"d8\", [\"mfd\" p] or [\"least-cost\" p]", "out: patch variable"]
+writes = "out: cells upslope, the cell itself included"
+method = "D8, or multiple flow directions in proportion to (descent / steepest descent)^p, Quinn et al. (1991), Holmgren (1994), or the same with hollows and flats crossed by a least-cost search, Metz, Mitasova and Harmon (2011); each sum over donors in heading order"
+stage = 1
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "done"
+rust = "hydro::flow_accumulation"
+level-1 = "bits"
+level-2 = "d8 only: bits away from flats"
+level-3 = "r.watershed in millimeters: least-cost within 1e-9 of the value in every cell of a terrain with hollows; mfd on the filled surface within 1e-9 at every cell no flat can feed, on 7 grids; d8 close (its single direction is a least-cost search)"
+
+[[primitive]]
+name = "landscape:flow-accumulation-weighted"
+group = "flow"
+kind = "command"
+inputs = ["elev: patch variable, m", "method: \"d8\", [\"mfd\" p] or [\"least-cost\" p]", "weight: patch variable", "out: patch variable"]
+writes = "out: the weights upslope, the cell's own included"
+method = "As landscape:flow-accumulation"
+stage = 1
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "hydro::flow_accumulation_weighted"
+level-1 = "bits"
+level-2 = "d8 only: bits away from flats"
+level-3 = "through landscape:flow-accumulation (a weight of 1 gives its bits)"
+
+[[primitive]]
+name = "landscape:catchment"
+group = "flow"
+kind = "reporter"
+inputs = ["elev: patch variable, m", "patch: patch"]
+reports = "patch set: the patches that drain to the patch (D8), itself included"
+effects = "reads-files"
+method = "Upstream walk"
+stage = 1
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+rust = "hydro::catchment"
+level-1 = "bits"
+level-2 = "bits away from flats"
+level-3 = "r.water.outlet: 90% or more shared at the main outlet on 7 grids"
+
+[[primitive]]
+name = "landscape:basins"
+group = "flow"
+kind = "command"
+inputs = ["elev: patch variable, m", "out: patch variable"]
+writes = "out: a number per drainage basin, from 1 in patch order of the cells that drain nowhere"
+method = "Upstream walk from each cell that drains nowhere"
+stage = 1
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+rust = "hydro::basins"
+level-1 = "bits"
+level-2 = "bits away from flats"
+level-3 = "through landscape:catchment"
+
+# ---- Cost and visibility ---------------------------------------------------------------------
+
+[[primitive]]
+name = "landscape:cost-distance"
+group = "cost"
+kind = "command"
+inputs = ["cost: patch variable, cost per meter", "sources: patch set", "out: patch variable"]
+writes = "out: least accumulated cost from the sources; NODATA where none is reached"
+method = "Dijkstra (1959) on the 8-neighbor graph; a step costs the mean of the two cells' costs times its length"
+stage = 3
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "done"
+rust = "cost::cost_distance"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "r.cost times the cell size: within 1e-12 of the value on 4 surfaces, the same cells unreached"
+
+[[primitive]]
+name = "landscape:walking-time"
+group = "cost"
+kind = "command"
+inputs = ["elev: patch variable, m", "sources: patch set", "out: patch variable"]
+writes = "out: least walking time walking away from the sources, seconds"
+method = "Dijkstra with Tobler's (1993) hiking function on each step's own slope: 0.6 x length x exp(3.5 |slope + 0.05|) seconds"
+stage = 3
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "done"
+rust = "cost::walking_time"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "r.walk: pattern only (another walking rule), correlation 0.9 or more on 2 grids"
+
+[[primitive]]
+name = "landscape:cost-path"
+group = "cost"
+kind = "reporter"
+inputs = ["dist: patch variable", "patch: patch"]
+reports = "list of patches from the patch down the accumulated surface to a source: the one the cost was counted from where the cost per meter is even; where costs differ, not always the cheapest path nor the nearest source"
+effects = "reads-files"
+method = "Steepest descent on the accumulated surface, ties by patch number; a level stretch (cells that cost nothing) is crossed in the fewest steps to its nearest way down"
+stage = 3
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+rust = "cost::cost_path"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:viewshed"
+group = "cost"
+kind = "reporter"
+inputs = ["elev: patch variable, m", "patch: patch", "eye-height: number, m", "target-height: number, m", "radius: number, m"]
+reports = "patch set: the patches visible from the patch"
+effects = "reads-files"
+method = "A line of sight to each target (R3, Franklin and Ray 1994); the terrain is straight between neighboring cell centers; with landscape:set-earth-curvature, lowered by d^2 / 2R"
+stage = 3
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "view::viewshed"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "r.viewshed -b: the same in 97.5% or more of the cells (99.8% on the reference terrain) for 8 viewsheds, the rest at the edge of what is visible"
+
+[[primitive]]
+name = "landscape:visible?"
+group = "cost"
+kind = "reporter"
+inputs = ["elev: patch variable, m", "p1: patch", "p2: patch", "h1: number, m", "h2: number, m"]
+reports = "boolean"
+effects = "reads-files"
+method = "The same line of sight"
+stage = 3
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+rust = "view::visible"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "through landscape:viewshed"
+
+# ---- Water -----------------------------------------------------------------------------------
+
+[[primitive]]
+name = "landscape:water-step"
+group = "water"
+kind = "command"
+inputs = ["elev: patch variable, m", "depth: patch variable, m", "rain: number or patch variable, mm/h", "infiltration: number or patch variable, mm/h", "manning: number or patch variable", "dt: number, s", "method (optional): \"inertial\" (the default) or [\"walkers\" [name value] ...]"]
+writes = "depth: advanced by dt; 0 at outlets; NODATA where elev has no data; the volume that left the world, m3, is what landscape:last-water-lost reports afterwards"
+method = "Local inertial shallow water, Bates, Horritt and Fewtrell (2010), with the friction term solved at the new time; no cell gives more than it holds; outlets end each step dry (the default method). With [\"walkers\"]: random walkers in the style of r.sim.water's path sampling (Mitas and Mitasova 1998; Mitasova et al. 2004), each carrying a volume, drifting down the terrain's slope at Manning's speed with a random diffusion step, drawn from the model's random numbers (stage 4b)"
+stage = 4
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "water::Water::step"
+level-1 = "bits"
+level-2 = "tolerance"
+level-3 = "r.sim.water after the same rain: pattern only, log-depth correlation 0.88 or more and log-discharge 0.84 or more on 2 grids; the walker method, log-depth 0.9 or more on the valley"
+
+[[primitive]]
+name = "landscape:stable-dt"
+group = "water"
+kind = "reporter"
+inputs = ["depth: patch variable, m", "limit: number, s"]
+reports = "number: the largest stable dt, s, at most the limit (the answer when the world is dry)"
+effects = "reads-files"
+method = "The Courant condition of Bates et al. (2010), factor 0.7"
+stage = 4
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "water::stable_dt"
+level-1 = "bits"
+level-2 = "tolerance"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:discharge"
+group = "water"
+kind = "command"
+inputs = ["out: patch variable"]
+writes = "out: discharge through each cell in the last step, m3/s"
+method = "The cell size times the length of the flow vector, each component the mean of the flows across the two opposite edges"
+stage = 4
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "water::Water::discharge"
+level-1 = "bits"
+level-2 = "tolerance"
+level-3 = "through landscape:water-step"
+
+[[primitive]]
+name = "landscape:infiltrate"
+group = "water"
+kind = "command"
+inputs = ["depth: patch variable, m", "capacity: patch variable, m", "rate: number or patch variable, mm/h", "dt: number, s"]
+writes = "depth and capacity, each less what moved into the soil"
+method = "Constant rate into a store with a cap: the least of the water there, the room left and rate x dt"
+stage = 4
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "water::infiltrate"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:runoff-curve-number"
+group = "water"
+kind = "command"
+inputs = ["rain: number or patch variable, mm", "cn: number or patch variable", "out: patch variable"]
+writes = "out: event runoff depth, mm"
+method = "SCS curve number (USDA NRCS 1986, TR-55)"
+stage = 4
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "water::runoff_curve_number"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+# ---- Erosion and deposition ------------------------------------------------------------------
+
+[[primitive]]
+name = "landscape:usped"
+group = "erosion"
+kind = "command"
+inputs = ["elev: patch variable, m", "accum: patch variable, cells", "r: number or patch variable", "k: number or patch variable", "c: number or patch variable", "p: number or patch variable", "m: number or [threshold m threshold m]", "n: number or [threshold n threshold n]", "density: number or patch variable, kg/m3", "out: patch variable"]
+writes = "out: net erosion (-) or deposition (+), m per year; NODATA where the cell's or a neighbor's 3x3 window is not whole"
+method = "USPED, Mitasova et al. (1996), as the r.landscape.evol manual writes it: T = R K C P (A x cell size)^m (sin slope)^n along the downslope direction; the change is minus its divergence over the density"
+stage = 5
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "erosion::Erosion::net_change"
+level-1 = "bits"
+level-2 = "tolerance"
+level-3 = "r.landscape.evol transp_eq=USPED on the reference terrain: transport capacity and change within 1e-6 of the largest, in every cell"
+
+[[primitive]]
+name = "landscape:stream-power"
+group = "erosion"
+kind = "command"
+inputs = ["elev: patch variable, m", "accum: patch variable, cells", "k: number or patch variable", "c: number or patch variable", "p: number or patch variable", "rain: number, mm per storm", "storms: number, per year", "storm-seconds: number, s", "peak: number, share of a storm at peak flow", "manning: number or patch variable", "m: number or [threshold m threshold m]", "n: number or [threshold n threshold n]", "density: number or patch variable, kg/m3", "out: patch variable"]
+writes = "out: net change, m per year; NODATA where the cell's or a neighbor's 3x3 window is not whole"
+method = "Stream power, after Mitasova et al. (2013) and the r.landscape.evol manual: T = K C P (1/N) 9810 h^m slope^n with h = (rain/1000) A / (0.595 storm-seconds), along the downslope direction; the change is minus its divergence, times storms x storm-seconds x peak, over the density"
+stage = 5
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "no"
+rust = "erosion::Erosion::net_change"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "r.landscape.evol transp_eq=StreamPower on the reference terrain: transport capacity and change within 1e-6 of the largest, in every cell"
+
+[[primitive]]
+name = "landscape:hillslope-diffusion"
+group = "erosion"
+kind = "command"
+inputs = ["elev: patch variable, m", "kappa: number, m2 per year", "dt: number, years", "out: patch variable"]
+writes = "out: change, m; the changes add up to zero"
+method = "Linear diffusion (Culling 1960): kappa dt / L^2 times the sum over the four edge neighbors of (neighbor - cell), nothing across an edge of the world; refused where kappa dt / L^2 is more than a quarter"
+stage = 5
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "done"
+rust = "erosion::hillslope_diffusion"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:erosion-step"
+group = "erosion"
+kind = "command"
+inputs = ["elev: patch variable, m", "bedrock: patch variable, m", "settings: list of [name value] pairs"]
+writes = "elev in place, and the patch variable named by the setting change; the account, 7 volumes in m3, is what landscape:last-erosion reports afterwards"
+method = "One year of r.landscape.evol as GRASS 8.5 runs it, in place: least-cost flow accumulation weighted by the flow share, a transport law (stream power, shear stress or USPED), its divergence in meters, erosion stopped at the bedrock, a cell with no soil left as it is (the add-on as it runs; the setting deposit-on-bare-rock keeps what is laid down there, as its manual says), cells without a whole neighborhood left as they are. With the setting [\"method\" \"landdyn\"] (stage 5b): the MedLand project's LandDyn script instead, with soil creep, sheetwash, rills and channels each in its own zone of flow accumulation (three cutoffs) and the soft-knee limiter of Ullah (2012, Appendix A.3)"
+stage = 5
+native-cpu = "done"
+native-gpu = "planned"
+java = "planned"
+nls = "planned"
+rust = "erosion::erosion_step"
+level-1 = "bits"
+level-2 = "1e-9 of the largest change, for the stream power law with the default exponents and least-cost flow (landscape/nls/erosion.nls: crates/logos-landscape/tests/erosion_nls.rs); the other laws and LandDyn are native only"
+level-3 = "r.landscape.evol: the recording's five years, each within 5e-8 m in every cell from its 32-bit inputs; three equations and a thin-soil run on the same terrain within 1e-6 of the largest change. LandDyn: three runs of the script on the same terrain, the change before and after the limiter and the new elevation within 1e-6 of the largest change in every cell"
+
+# ---- Wind erosion -------------------------------------------------------------------------------
+# `stage` here is the wind-erosion build stage. A heading is given in degrees; the crate numbers the eight
+# headings 0 to 7.
+
+[[primitive]]
+name = "landscape:wind-factors"
+group = "erosion"
+kind = "command"
+inputs = ["settings: list of [name value] pairs, as landscape:wind-step takes them", "heading: number, 0 to 315 in steps of 45, where the wind comes from", "qmax: patch variable, kg/m", "s: patch variable, m"]
+writes = "qmax and s: the most soil the wind can carry across a meter of width, and the critical field length, for one period of the step with all its wind from the heading"
+method = "The Revised Wind Erosion Equation's factors for a period of at most 15 days (Fryrear and others 1998; equations as in Fryrear, Chen and Lester 2001): the weather factor from the wind values U2 (U2 - 5)^2 of the step's Weibull bins at 2 m, soil wetness and snow; the erodible fraction and crust factor from texture; the ridge and random roughness factor; flat residue, standing residue and canopy. Qmax = 109.8 x and s = 150.71 x^-0.3711 for their product x. Shelter cuts the wind at a cell before the weather factor"
+stage = "W1"
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+rust = "wind::factors"
+level-1 = "bits"
+level-2 = "1e-9"
+level-3 = "none: GRASS has no wind erosion. Each factor against the ecology process library's NetLogo reporters to 1e-9, and against the paper's equations worked by hand"
+
+[[primitive]]
+name = "landscape:wind-step"
+group = "erosion"
+kind = "command"
+inputs = ["settings: list of [name value] pairs (a string value names a patch variable): law, rose, speed, days, the soil, cover, roughness, shelter and weather inputs, and the patch variables to write (loss, deposit, dust, transport, change)"]
+writes = "the patch variables the settings name (loss, deposit, dust, transport, change); the account, in kg, is what landscape:last-wind reports afterwards"
+method = "RWEQ carried along the wind: each cell has its own Qmax and s, and for each of the eight headings the cells are visited in the order the wind reaches them. Where less arrives than the cell's Qmax the wind picks up along the cell's own curve Q = Qmax (1 - exp(-(d/s)^2)) from the distance at which it would carry what arrives; where more arrives the excess is laid down. Over uniform ground this is RWEQ's curve; across changing ground it is this extension's assumption, not a published result. A share of what is lifted goes into suspension. Losses and deposits count by each heading's share of the rose; a step longer than 15 days is split into equal periods; a cell loses no more than the soil it has. With the setting [\"law\" \"chepil-weq\"]: the Wind Erosion Equation's E3 = I K' C / 100 with the climatic factor of Chepil, Siddoway and Armbrust (1962), for each cell by itself"
+stage = "W2"
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "done"
+rust = "wind::step"
+level-1 = "bits"
+level-2 = "1e-9"
+level-3 = "none: GRASS has no wind erosion. Uniform ground against RWEQ's closed form to 1e-12 for 1 to 50 cells; the balance's residual below 1e-12 of what moved on random worlds; the ecology process library's field loss to 1e-9; Chepil's factor at Garden City within 1 percent"
+
+[[primitive]]
+name = "landscape:wind-rose-from"
+group = "erosion"
+kind = "reporter"
+inputs = ["directions: list of numbers, degrees, where each wind comes from"]
+reports = "list of 8 numbers: the share of the winds from each heading 0, 45, ..., 315, summing to 1"
+effects = "none"
+method = "Each direction counts the same and is split between the two headings beside it by the share of the angle"
+stage = "W2"
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+rust = "wind::Rose::from_directions"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none: the mean direction of one direction's rose is within half a degree of it"
+
+[[primitive]]
+name = "landscape:wind-terrain-factor"
+group = "erosion"
+kind = "command"
+inputs = ["elev: patch variable, m", "heading: number, 0 to 315 in steps of 45, where the wind comes from", "out: patch variable"]
+writes = "out: what the regional wind is multiplied by at the patch, 0 to 2: 1 on level ground, more on a crest, less in a hollow"
+method = "A local wind field from terrain: along each line of patches the wind blows along, the surface wind of an ideal fluid over gentle ground, 1 + (1/pi) times the sum over the steps of the line of each step's rise over the distance from the patch to the step's middle. On a ridge z = H a^2 / (a^2 + x^2) it is equation 20 of Fryrear, Chen and Lester (2001). Not a flow model: each line is a ridge across the wind, nothing goes round, and the lee is not separated"
+stage = "W5c"
+native-cpu = "done"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+rust = "wind_field::terrain_factor"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none: GRASS has no such field. The factor on a ridge against the paper's equation 20 within a thousandth of the wind"
+
+# ---- What the steps reported -----------------------------------------------------------------
+#
+# A reporter may be asked again and again (a monitor, a plot pen, `with`, `map`, `of`), so none
+# may change anything: the steps that move water, soil or wind are commands, and these pure
+# reporters give back what the last one reported. Each is 0, or a list of zeros, before a step
+# and after clear-all.
+
+[[primitive]]
+name = "landscape:last-water-lost"
+group = "water"
+kind = "reporter"
+inputs = []
+reports = "number: the volume that left the world in the last landscape:water-step, m3; 0 before one"
+effects = "none"
+method = "What landscape:water-step used to report, kept by the engine"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:last-erosion"
+group = "erosion"
+kind = "reporter"
+inputs = []
+reports = "list of 7 volumes, m3, of the last landscape:erosion-step: eroded, deposited, exported, then what the soil cap held back, what was dropped on bare rock, the LandDyn limiter's share and the mismatch; zeros before one"
+effects = "none"
+method = "What landscape:erosion-step used to report, kept by the engine"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:last-wind"
+group = "erosion"
+kind = "reporter"
+inputs = []
+reports = "list of 6 numbers, kg, of the last landscape:wind-step: entered, eroded, suspended, deposited, left, capped; zeros before one"
+effects = "none"
+method = "What landscape:wind-step used to report, kept by the engine"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+# ---- The world in the model's folder, and its eras --------------------------------------------
+#
+# the landscape eras note, sections G and J.2: a world is logos.toml's
+# [landscape.*] tables and the files under data/ they name. Nothing here fetches. A layer's file
+# is an .asc grid, a .csv patch table of which the layer is one column, a .csv series, or
+# .geojson lines in the grid's coordinates. Under an era set that gives a layer another era, the
+# layer's file is its variant for that era; a variant that is not in the folder is an error that
+# names the file. In plain NetLogo (the nls column) the same facts are globals set in setup.
+
+[[primitive]]
+name = "landscape:load-world"
+group = "world"
+kind = "command"
+inputs = []
+method = "Reads logos.toml in the model's folder again and checks that the model's world is the folder's: the same size and the same least pxcor and pycor. The other world primitives read the file on first use"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:use-era-set"
+group = "world"
+kind = "command"
+inputs = ["name: string, an era set of [landscape.era_sets]; \"\" for the TOML's current set"]
+method = "Chooses the era set the layers are loaded for, in place of [landscape.world] era_set: called before the model loads its layers, so an experiment can sweep it"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:era-set"
+group = "world"
+kind = "reporter"
+inputs = []
+reports = "string: the era set in force; \"\" when the world has none"
+effects = "reads-files"
+method = "landscape:use-era-set's, else the TOML's"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:layers"
+group = "world"
+kind = "reporter"
+inputs = []
+reports = "list of strings: the names of the world's layers and series, in the TOML's order"
+effects = "reads-files"
+method = "[landscape.layers.*] and [landscape.series.*]"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:apply-layer"
+group = "world"
+kind = "command"
+inputs = ["name: string, a layer", "out: patch variable"]
+method = "Writes the layer to the patch variable, from its file for the era set in force. A grid: its numbers, NODATA where the file has none. A patch table's column: its numbers or strings. Lines: on each patch a line crosses, the layer's property of the line or else the line's number from 1 (the first line in the file where lines cross), and 0 on the other patches. A file whose SHA-256 is not the one the TOML records is refused"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:layer-lines"
+group = "world"
+kind = "reporter"
+inputs = ["name: string, a layer of lines"]
+reports = "list, one item per line in the file's order: the list of patches the line crosses, in order along it"
+effects = "reads-files"
+method = "The line is walked in steps of a quarter of a patch; a patch is listed each time the line enters it"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:layer-property"
+group = "world"
+kind = "reporter"
+inputs = ["name: string, a layer of lines", "property: string"]
+reports = "list, one item per line: the line's value of the property, \"\" where it has none"
+effects = "reads-files"
+method = "The GeoJSON properties of each feature"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:series"
+group = "world"
+kind = "reporter"
+inputs = ["name: string, a series or table"]
+reports = "list of lists: the column names, then each row; a field that reads as a number is a number, any other a string"
+effects = "reads-files"
+method = "The .csv file of the series for the era set in force"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:world-era"
+group = "world"
+kind = "reporter"
+inputs = []
+reports = "number: the world's base era, an astronomical year (1 BC is 0)"
+effects = "reads-files"
+method = "[landscape.world] era"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:series-total"
+group = "world"
+kind = "reporter"
+inputs = ["name: string, a series", "year: number, a whole year"]
+reports = "number: the series' value for the year, its one row, or the sum of its months; an error where the year or one of its months is missing or has no value recorded (-9999 or empty), never a zero"
+effects = "reads-files"
+method = "The series layer's .csv rows for the era set in force, read by logos-geo place::yearvalue (the same reader for fetched rain and a year-value file the author added)"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:series-years"
+group = "world"
+kind = "reporter"
+inputs = ["name: string, a series"]
+reports = "list: [first-year last-year] the series has rows for"
+effects = "reads-files"
+method = "The earliest and latest year of the series layer's rows"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "no"
+level-1 = "bits"
+level-2 = "none"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:layer-era"
+group = "world"
+kind = "reporter"
+inputs = ["name: string, a layer or a group"]
+reports = "number: its era under the era set in force"
+effects = "reads-files"
+method = "The set's era for the layer, else for its group, else the layer's own, else the world's; a group whose layers differ has none, which is an error"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:layer-basis"
+group = "world"
+kind = "reporter"
+inputs = ["name: string, a layer"]
+reports = "string: the basis as the TOML records it (observed, analog and so on); \"\" where it records none"
+effects = "reads-files"
+method = "The basis of the layer's file for the era set in force. A variant for another era has its own: where the TOML records none for it, it has none, since the layer's own is for another era's file"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:layer-confidence"
+group = "world"
+kind = "reporter"
+inputs = ["name: string, a layer"]
+reports = "number, 0 to 1: the layer's recorded confidence"
+effects = "reads-files"
+method = "As landscape:layer-basis; an error where the TOML records none"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"
+
+[[primitive]]
+name = "landscape:eras-mixed?"
+group = "world"
+kind = "reporter"
+inputs = []
+reports = "boolean: whether the layers the world uses are of more than one era under the era set in force"
+effects = "reads-files"
+method = "[landscape.world] uses, or every layer when it lists none"
+stage = 6
+native-cpu = "engine"
+native-gpu = "no"
+java = "planned"
+nls = "planned"
+level-1 = "bits"
+level-2 = "bits"
+level-3 = "none"

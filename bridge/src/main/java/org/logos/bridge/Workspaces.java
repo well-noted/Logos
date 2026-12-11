@@ -1,21 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.logos.bridge;
 
+import static org.logos.bridge.Errors.commandOffset;
+import static org.logos.bridge.Errors.compiledCommandOffset;
+import static org.logos.bridge.Errors.compilerError;
+import static org.logos.bridge.Errors.errorData;
+import static org.logos.bridge.Errors.modelOpenFailed;
+import static org.logos.bridge.Errors.noSuchWorkspace;
+import static org.logos.bridge.Errors.reporterOffset;
+import static org.logos.bridge.Errors.runtimeError;
+import static org.logos.bridge.Errors.span;
+import static org.logos.bridge.Params.optionalLong;
+import static org.logos.bridge.Params.optionalMap;
+import static org.logos.bridge.Params.optionalString;
+import static org.logos.bridge.Params.positiveLong;
+import static org.logos.bridge.Params.requiredLong;
+import static org.logos.bridge.Params.speedParam;
+import static org.logos.bridge.Params.stream;
+import static org.logos.bridge.Params.string;
+import static org.logos.bridge.Params.stringList;
+
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.ArrayDeque;
-import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -26,6 +40,7 @@ import org.nlogo.api.SimpleJobOwner;
 import org.nlogo.core.AgentKindJ;
 import org.nlogo.core.CompilerException;
 import org.nlogo.headless.HeadlessWorkspace;
+import org.nlogo.nvm.ExclusiveJob;
 import org.nlogo.nvm.Procedure;
 
 /**
@@ -65,84 +80,6 @@ final class Workspaces {
     Workspaces(PrintStream log, Outbox outbox) {
         this.log = log;
         this.outbox = outbox;
-    }
-
-    /** One NetLogo workspace and the thread that owns it. */
-    private static final class Handle {
-        final long id;
-        final ExecutorService thread;
-        HeadlessWorkspace ws;
-        /** The model file the workspace was opened from; null when opened from a string. */
-        String modelPath;
-        final Map<String, Procedure> reporterCache = new HashMap<>();
-
-        /** Offsets NetLogo adds to error positions for code it wraps (calibrated lazily). */
-        Integer commandOffset;
-
-        Integer reporterOffset;
-
-        Integer compiledCommandOffset;
-
-        /** The active run, or null. Guarded by this handle's monitor. */
-        Run run;
-
-        /** Work to do between iterations of the active run. Guarded by this handle's monitor. */
-        final Queue<Runnable> betweenIterations = new ArrayDeque<>();
-
-        long runCount;
-
-        /** Sequence numbers of snapshot frames (run 0). Guarded by this handle's monitor. */
-        long snapshotCount;
-
-        /** What the client has of the plots (G4); null until it asks with workspace.plots. */
-        Plots.Tracker plots;
-
-        Handle(long id) {
-            this.id = id;
-            this.thread = Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "logos-workspace-" + id);
-                t.setDaemon(true);
-                return t;
-            });
-        }
-    }
-
-    /** State of one {@code workspace.run}. */
-    private static final class Run {
-        final long id;
-        volatile boolean stopRequested;
-        /** Pause after each iteration, in nanoseconds (G2). */
-        volatile long delayNanos;
-        /** NetLogo's speed slider position, -50 to 50, or NaN for no pacing (G2). */
-        volatile double speed = Double.NaN;
-        /** The stop condition (G6), compiled; changed between iterations by runSettings. */
-        Procedure condition;
-        /** The run's stream emitters, changed by workspace.runSettings on the job thread. */
-        Emitter view;
-        Emitter agents;
-        /** Stops an experiment run after its current step; null for other runs. */
-        volatile Runnable onStop;
-        /** An experiment.run, which takes no commands or settings in between. */
-        boolean experiment;
-
-        void stop() {
-            stopRequested = true;
-            Runnable r = onStop;
-            if (r != null) {
-                r.run();
-            }
-        }
-
-        Run(long id) {
-            this.id = id;
-        }
-    }
-
-    /** Stream settings for one kind of output (PROTOCOL.md section 5.2, workspace.run). */
-    private record Stream(long everyTicks, double maxFps, boolean onTicks) {
-        long minIntervalNanos() {
-            return (long) (1_000_000_000L / maxFps);
-        }
     }
 
     // ------------------------------------------------------------------ dispatch
@@ -216,7 +153,14 @@ final class Workspaces {
                             : stringList(params, "interfaceGlobals");
                     onThread(idle(handle(params)), reply, h -> {
                         try {
-                            return Recompile.of(h.ws, source, dryRun, globals);
+                            Map<String, Object> r = Recompile.of(h.ws, source, dryRun, globals);
+                            if (!dryRun) {
+                                // A reporter compiled for the old code reads the old program's
+                                // variable slots: after Apply a monitor would show another
+                                // global's value, or one the code no longer has.
+                                h.reporterCache.clear();
+                            }
+                            return r;
                         } catch (CompilerException e) {
                             throw compilerError(e, 0, source);
                         }
@@ -238,6 +182,25 @@ final class Workspaces {
                             h.run.stop();
                         }
                     }
+                    // A pause at a marker ends now, and none starts until the code that is
+                    // running (the run loop is one task) has finished.
+                    h.flow.hold();
+                    try {
+                        h.thread.execute(h.flow::release);
+                    } catch (RejectedExecutionException e) {
+                        // The workspace is being disposed.
+                    }
+                    reply.ok(Map.of());
+                }
+                case "workspace.flowPause" -> {
+                    Handle h = handle(params);
+                    if (!(params.get("seconds") instanceof Number seconds)
+                            || seconds.doubleValue() < 0) {
+                        throw new RpcException(RpcException.INVALID_PARAMS,
+                                "seconds must be a number, 0 or more");
+                    }
+                    // Answered at once: the workspace's thread may be the one pausing.
+                    h.flow.set(seconds.doubleValue(), optionalString(params, "mark"));
                     reply.ok(Map.of());
                 }
                 case "workspace.exportWorld" -> {
@@ -252,9 +215,25 @@ final class Workspaces {
                         return Map.of();
                     });
                 }
+                case "workspace.recordFramesStart" -> reply.ok(recordStart(handle(params), params));
+                case "workspace.recordFramesStop" -> {
+                    Handle h = handle(params);
+                    Recording r = takeRecording(h);
+                    if (r == null) {
+                        throw new RpcException(RpcException.INVALID_PARAMS,
+                                "nothing is being recorded");
+                    }
+                    reply.ok(r.close());
+                }
                 case "workspace.dispose" -> {
                     Handle h = handle(params);
                     handles.remove(h.id);
+                    // The spool is closed; the client encodes it, or deletes it.
+                    Recording r = takeRecording(h);
+                    if (r != null) {
+                        r.close();
+                    }
+                    h.flow.hold();
                     synchronized (h) {
                         // The dispose task is queued behind the run loop, which ends after the
                         // current iteration.
@@ -305,6 +284,8 @@ final class Workspaces {
         long id = requiredLong(params, "experiment");
         long runNumber = requiredLong(params, "runNumber");
         boolean updatePlots = Boolean.TRUE.equals(params.get("updatePlots"));
+        // a seed for the main random number generator before the run's setup.
+        Long seed = params.get("seed") instanceof Number n ? n.longValue() : null;
         Run run;
         synchronized (h) {
             idle(h);
@@ -334,9 +315,9 @@ final class Workspaces {
                         // The client has gone; the run ends when the bridge does.
                     }
                 };
-                // G11: the run's start is the first notification, then at most one every
+                // The run's start is the first notification, then at most one every
                 // 250 ms.
-                result = experiments.run(h.ws, id, runNumber, updatePlots, stop -> {
+                result = experiments.run(h.ws, id, runNumber, updatePlots, seed, stop -> {
                     progress.accept(0);
                     run.onStop = stop;
                     if (run.stopRequested) {
@@ -449,7 +430,7 @@ final class Workspaces {
             }
             List<Object> errors = new ArrayList<>();
             try {
-                HeadlessWorkspace ws = HeadlessWorkspace.newInstance();
+                HeadlessWorkspace ws = DisplayWorkspace.newInstance();
                 long wid = h.id;
                 // print, show, type and write go to the client (workspace.output), not to
                 // standard output.
@@ -465,6 +446,9 @@ final class Workspaces {
                     } catch (IOException e) {
                         log.println("logos-bridge: cannot send output: " + e.getMessage());
                     }
+                    // Watch the flow: the model waits here after a marker line, once the
+                    // client has it.
+                    h.flow.after(printed);
                 }));
                 h.ws = ws;
                 if (fromString) {
@@ -501,20 +485,73 @@ final class Workspaces {
     }
 
     private Object command(Handle h, String source) throws RpcException {
+        if (onJobThread(h)) {
+            commandInRun(h, source);
+            return Map.of();
+        }
+        // With a recording, the command's displays are frames, as a run's are; without one
+        // nothing listens, as before.
+        boolean hooked = h.recording != null;
+        if (hooked) {
+            DisplayWorkspace.onDisplay(h.ws, () -> recordAtDisplay(h));
+        }
         try {
             h.ws.command(source);
         } catch (CompilerException e) {
             throw compilerError(e, commandOffset(h), source);
         } catch (LogoException e) {
             throw runtimeError(e);
+        } finally {
+            if (hooked) {
+                DisplayWorkspace.onDisplay(h.ws, null);
+            }
+            // The end of a command, even one that failed part way: a tick frame when due.
+            Recording r = h.recording;
+            if (r != null) {
+                double t = h.ws.world().ticks();
+                r.atTick(h.ws::exportView, t < 0 ? null : t);
+            }
         }
         return Map.of();
     }
 
+    /** A {@code display} the model's code ran, on NetLogo's job thread: a frame. */
+    private static void recordAtDisplay(Handle h) {
+        Recording r = h.recording;
+        if (r != null) {
+            r.atDisplay(h.ws::exportView);
+        }
+    }
+
     /**
-     * Runs commands now, or between two iterations when the workspace is running (G1). The
+     * Runs commands between two iterations of a run, on NetLogo's job thread inside the run's
+     * job. They run as a job of their own, on the main random number generator, as the Command
+     * Center's commands do beside a forever button in NetLogo's GUI (so an {@code every} in
+     * them has its own times, not the run's). The job is run here and now, on this thread;
+     * adding it to the job manager would wait for the run's job, which is this one.
+     */
+    private static void commandInRun(Handle h, String source) throws RpcException {
+        Procedure proc;
+        try {
+            proc = h.ws.compileCommands(source);
+        } catch (CompilerException e) {
+            throw compilerError(e, compiledCommandOffset(h), source);
+        }
+        SimpleJobOwner owner = new SimpleJobOwner(
+                "Logos command", h.ws.world().mainRNG(), AgentKindJ.Observer());
+        try {
+            new ExclusiveJob(owner, h.ws.world().agentSetOfKind(AgentKindJ.Observer()), proc, 0,
+                    null, h.ws, h.ws.world().mainRNG(),
+                    ExclusiveJob.$lessinit$greater$default$8()).run();
+        } catch (LogoException e) {
+            throw runtimeError(e);
+        }
+    }
+
+    /**
+     * Runs commands now, or between two iterations when the workspace is running. The
      * response is sent when the commands have run. With {@code snapView} or {@code snapAgents}
-     * and no run, a snapshot follows the commands (G15); a run sends its own frames.
+     * and no run, a snapshot follows the commands; a run sends its own frames.
      */
     private void commandNowOrBetweenIterations(Handle h, Reply reply, String source,
             boolean snapView, boolean snapAgents) throws RpcException {
@@ -559,7 +596,7 @@ final class Workspaces {
     }
 
     /**
-     * Sends the current view and agent state as binary frames with run number 0 (G15). Called
+     * Sends the current view and agent state as binary frames with run number 0. Called
      * on the job thread, between iterations when a run is active.
      */
     private void snapshot(Handle h, boolean view, boolean agents) throws IOException {
@@ -578,7 +615,55 @@ final class Workspaces {
         sendPlotChanges(h, 0);
     }
 
-    /** Every plot and its points (G4); from now on the client is sent changes. */
+    /**
+     * {@code workspace.recordFramesStart}: records the view into the spool file from now on,
+     * during a run as well. A recording under way is ended first; what its spool holds is
+     * {@code ended}.
+     */
+    private static Map<String, Object> recordStart(Handle h, Map<String, Object> params)
+            throws RpcException {
+        String spool = string(params, "spool");
+        double everyTicks = Double.NaN;
+        Object every = params.get("everyTicks");
+        if (every != null) {
+            if (!(every instanceof Number n) || !(n.doubleValue() > 0)
+                    || Double.isInfinite(n.doubleValue())) {
+                throw new RpcException(RpcException.INVALID_PARAMS,
+                        "everyTicks must be a number more than 0");
+            }
+            everyTicks = n.doubleValue();
+        }
+        long maxFrames = positiveLong(params, "maxFrames", Recording.DEFAULT_MAX_FRAMES);
+        long maxSpoolBytes = positiveLong(params, "maxSpoolBytes",
+                Recording.DEFAULT_MAX_SPOOL_BYTES);
+        Recording r;
+        try {
+            r = new Recording(Path.of(spool), everyTicks, maxFrames, maxSpoolBytes);
+        } catch (IOException | RuntimeException e) {
+            throw new RpcException(RpcException.INVALID_PARAMS,
+                    "the frames can't be written to " + spool + ": " + e.getMessage());
+        }
+        Recording ended;
+        synchronized (h) {
+            ended = h.recording;
+            h.recording = r;
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("recording", true);
+        result.put("ended", ended == null ? null : ended.close());
+        return result;
+    }
+
+    /** Takes the workspace's recording away, so no more frames come to it; null for none. */
+    private static Recording takeRecording(Handle h) {
+        synchronized (h) {
+            Recording r = h.recording;
+            h.recording = null;
+            return r;
+        }
+    }
+
+    /** Every plot and its points; from now on the client is sent changes. */
     private Map<String, Object> plots(Handle h) {
         if (h.plots == null) {
             h.plots = new Plots.Tracker();
@@ -586,7 +671,7 @@ final class Workspaces {
         return Plots.all(h.ws, h.plots);
     }
 
-    /** Sends {@code run.plots} if the client follows the plots and one changed (G4). */
+    /** Sends {@code run.plots} if the client follows the plots and one changed. */
     private void sendPlotChanges(Handle h, long run) throws IOException {
         if (h.plots == null) {
             return;
@@ -604,7 +689,7 @@ final class Workspaces {
     }
 
     /**
-     * Changes a run in progress (G2): the delay after each iteration and the view and agent
+     * Changes a run in progress: the delay after each iteration and the view and agent
      * streams. Applied between two iterations; the response is sent then.
      */
     private void runSettings(Handle h, Map<String, Object> params, Reply reply)
@@ -656,12 +741,12 @@ final class Workspaces {
                     }
                 }
                 if (setView) {
-                    run.view = view == null ? null : new Emitter(view, (seq, ticks) ->
+                    run.view = view == null ? null : new Emitter(outbox, view, (seq, ticks) ->
                             ViewFrame.encode(h.id, run.id, seq, ticks, h.ws.exportView()),
                             run.view);
                 }
                 if (setAgents) {
-                    run.agents = agentsRate == null ? null : new Emitter(agentsRate,
+                    run.agents = agentsRate == null ? null : new Emitter(outbox, agentsRate,
                             (seq, ticks) -> AgentState.encode(h.id, run.id, seq, ticks,
                                     h.ws.world()), run.agents);
                 }
@@ -672,9 +757,27 @@ final class Workspaces {
 
     /**
      * Evaluates reporters on a clone of the main random number generator, the way BehaviorSpace
-     * evaluates metrics, so observing never changes the run (D-14).
+     * evaluates metrics, so observing never changes the run.
      */
     private Map<String, Object> observe(Handle h, List<String> reporters) {
+        return observe(h, reporters, onJobThread(h));
+    }
+
+    /**
+     * True on NetLogo's job thread: inside a run's job, between two iterations or at a
+     * {@code display}. A job added from there would wait for itself, so work done there calls
+     * NetLogo directly instead of adding jobs.
+     */
+    private static boolean onJobThread(Handle h) {
+        return h.ws.jobManager().onJobThread();
+    }
+
+    /**
+     * {@code inIteration}: called on NetLogo's job thread from the model's own code (at a
+     * {@code display}), where the reporter is called directly, as NetLogo calls a plot's
+     * reporters during {@code tick}; a job added from there would wait for itself.
+     */
+    private Map<String, Object> observe(Handle h, List<String> reporters, boolean inIteration) {
         List<Object> values = new ArrayList<>(reporters.size());
         for (String source : reporters) {
             Map<String, Object> entry = new LinkedHashMap<>();
@@ -686,6 +789,22 @@ final class Workspaces {
                 }
                 SimpleJobOwner owner = new SimpleJobOwner(
                         "Logos observe", h.ws.world().mainRNG().clone(), AgentKindJ.Observer());
+                if (inIteration) {
+                    try {
+                        Object v = h.ws.jobManager().callReporterProcedure(owner,
+                                h.ws.world().agentSetOfKind(AgentKindJ.Observer()), h.ws, proc);
+                        entry.put("ok", Values.toJson(v));
+                    } catch (LogoException e) {
+                        entry.put("error", errorData(runtimeError(e)));
+                    } catch (RuntimeException e) {
+                        // Anything else NetLogo throws there is this reporter's error, not the
+                        // model's: the request is still answered and the display goes on.
+                        entry.put("error", errorData(new RpcException(RpcException.RUNTIME_ERROR,
+                                String.valueOf(e), Map.of())));
+                    }
+                    values.add(entry);
+                    continue;
+                }
                 h.ws.clearLastLogoException();
                 Object v = h.ws.runCompiledReporter(owner, proc);
                 LogoException failure = h.ws.lastLogoException();
@@ -723,11 +842,38 @@ final class Workspaces {
             throws RpcException {
         synchronized (h) {
             if (h.run != null) {
-                h.betweenIterations.add(() -> reply.ok(observe(h, reporters)));
+                h.betweenIterations.add(new Observation(h, reply, reporters));
                 return;
             }
         }
         onThread(h, reply, x -> observe(x, reporters));
+    }
+
+    /**
+     * A {@code workspace.observe} that came during a run. It is answered between two
+     * iterations, or at a {@code display} inside one when it is the next request waiting, so a
+     * client can read the state the display's frames show.
+     */
+    private final class Observation implements Runnable {
+        private final Handle h;
+        private final Reply reply;
+        private final List<String> reporters;
+
+        Observation(Handle h, Reply reply, List<String> reporters) {
+            this.h = h;
+            this.reply = reply;
+            this.reporters = reporters;
+        }
+
+        @Override
+        public void run() {
+            reply.ok(observe(h, reporters));
+        }
+
+        /** On NetLogo's job thread, part way through an iteration. */
+        void atDisplay() {
+            reply.ok(observe(h, reporters, true));
+        }
     }
 
     private void startRun(Handle h, Map<String, Object> params, Reply reply)
@@ -737,7 +883,7 @@ final class Workspaces {
         if (repeat != null && repeat < 0) {
             throw new RpcException(RpcException.INVALID_PARAMS, "repeat must not be negative");
         }
-        // D-26: forever buttons of turtles, patches and links are reserved for later; the
+        // forever buttons of turtles, patches and links are reserved for later; the
         // field is here so the message shape doesn't change when they come.
         Map<String, Object> agentsSpec = optionalMap(params, "agents");
         Object kind = agentsSpec.getOrDefault("kind", "observer");
@@ -792,11 +938,11 @@ final class Workspaces {
             run.condition = condition;
             reply.ok(Map.of("run", run.id));
             if (view != null) {
-                run.view = new Emitter(view, (seq, ticks) ->
+                run.view = new Emitter(outbox, view, (seq, ticks) ->
                         ViewFrame.encode(h.id, run.id, seq, ticks, h.ws.exportView()), null);
             }
             if (agents != null) {
-                run.agents = new Emitter(agents, (seq, ticks) ->
+                run.agents = new Emitter(outbox, agents, (seq, ticks) ->
                         AgentState.encode(h.id, run.id, seq, ticks, h.ws.world()), null);
             }
             runLoop(h, run, proc, repeat, observeReporters, observeEvery);
@@ -805,12 +951,26 @@ final class Workspaces {
 
     /**
      * Evaluates a stop condition through the observation path, on a clone of the main random
-     * number generator (D-14, G6). Returns null when it reports true or false, otherwise the
+     * number generator. Returns null when it reports true or false, otherwise the
      * error to end the run with.
      */
     private Object conditionMet(Handle h, Procedure condition) {
         SimpleJobOwner owner = new SimpleJobOwner(
                 "Logos stop condition", h.ws.world().mainRNG().clone(), AgentKindJ.Observer());
+        if (onJobThread(h)) {
+            // Between two iterations, inside the run's job.
+            Object v;
+            try {
+                v = h.ws.jobManager().callReporterProcedure(owner,
+                        h.ws.world().agentSetOfKind(AgentKindJ.Observer()), h.ws, condition);
+            } catch (LogoException e) {
+                return errorData(runtimeError(e));
+            }
+            return v instanceof Boolean b ? b : errorData(new RpcException(
+                    RpcException.RUNTIME_ERROR,
+                    "The stop condition reported " + Values.toJson(v) + ", not true or false.",
+                    Map.of()));
+        }
         h.ws.clearLastLogoException();
         Object v = h.ws.runCompiledReporter(owner, condition);
         LogoException failure = h.ws.lastLogoException();
@@ -829,14 +989,12 @@ final class Workspaces {
     private void runLoop(Handle h, Run run, Procedure proc, Long repeat,
             List<String> observeReporters, long observeEvery) {
         long started = System.nanoTime();
-        long iterations = 0;
+        RunState st = new RunState();
         String reason;
         Map<String, Object> error = null;
-        double lastObserveProgress = 0;
-        // Plot changes go at most at the view's frame rate (G4).
+        // Plot changes go at most at the view's frame rate.
         long plotGap = run.view != null ? run.view.rate.minIntervalNanos()
                 : (long) (1_000_000_000L / Math.max(1, h.ws.frameRate()));
-        long plotsDue = System.nanoTime();
         try {
             if (run.view != null) {
                 run.view.first(h);
@@ -844,79 +1002,73 @@ final class Workspaces {
             if (run.agents != null) {
                 run.agents.first(h);
             }
-            while (true) {
-                drainBetweenIterations(h);
-                if (run.stopRequested) {
-                    reason = "halted";
-                    break;
-                }
-                if (repeat != null && iterations >= repeat) {
-                    reason = "completed";
-                    break;
-                }
-                long iterationStart = System.nanoTime();
+            DisplayWorkspace.onDisplay(h.ws, () -> atDisplay(h, run));
+            st.reason = beforeIteration(h, run, repeat, st);
+            if (st.reason == null) {
+                IterationHook.install(proc, stoppedByCode -> {
+                    try {
+                        if (stoppedByCode) {
+                            // That iteration still counts and is shown.
+                            st.reason = "stopped";
+                            afterIteration(h, run, st, plotGap, observeReporters, observeEvery);
+                            return false;
+                        }
+                        if (!afterIteration(h, run, st, plotGap, observeReporters,
+                                observeEvery)) {
+                            return false;
+                        }
+                        pause(h, run, Math.max(st.iterationStart, run.lastDisplay));
+                        st.reason = beforeIteration(h, run, repeat, st);
+                        return st.reason == null;
+                    } catch (IOException e) {
+                        log.println("logos-bridge: output failed during run: " + e.getMessage());
+                        st.reason = "error";
+                        st.error = Map.of("code", (long) RpcException.INTERNAL,
+                                "message", "output failed");
+                        return false;
+                    } catch (RuntimeException e) {
+                        log.println("logos-bridge: internal error during run");
+                        e.printStackTrace(log);
+                        st.reason = "error";
+                        st.error = errorData(new RpcException(RpcException.INTERNAL,
+                                String.valueOf(e), Map.of("javaStack", Bridge.stackTrace(e))));
+                        return false;
+                    }
+                });
                 SimpleJobOwner owner = new SimpleJobOwner(
                         "Logos run", h.ws.world().mainRNG(), AgentKindJ.Observer());
                 h.ws.clearLastLogoException();
-                boolean stopped = h.ws.runCompiledCommands(owner, proc);
+                h.ws.runCompiledCommands(owner, proc);
                 LogoException failure = h.ws.lastLogoException();
                 if (failure != null) {
                     h.ws.clearLastLogoException();
-                    reason = "error";
-                    error = errorData(runtimeError(failure));
-                    break;
-                }
-                iterations++;
-                double progress = progress(h, iterations);
-                // Settings may have replaced an emitter between iterations.
-                Emitter v = run.view;
-                Emitter a = run.agents;
-                if (v != null) {
-                    v.afterIteration(h, iterations, progress);
-                }
-                if (a != null) {
-                    a.afterIteration(h, iterations, progress);
-                }
-                if (h.plots != null && System.nanoTime() >= plotsDue) {
-                    sendPlotChanges(h, run.id);
-                    plotsDue = System.nanoTime() + plotGap;
-                }
-                if (observeEvery > 0 && progress - lastObserveProgress >= observeEvery) {
-                    Map<String, Object> obs = observe(h, observeReporters);
-                    Map<String, Object> note = new LinkedHashMap<>();
-                    note.put("workspace", h.id);
-                    note.put("run", run.id);
-                    note.putAll(obs);
-                    outbox.notify("run.observed", note);
-                    lastObserveProgress = progress;
-                }
-                if (stopped) {
-                    reason = "stopped";
-                    break;
-                }
-                Procedure condition = run.condition;
-                if (condition != null) {
-                    Object met = conditionMet(h, condition);
-                    if (Boolean.TRUE.equals(met)) {
-                        reason = "condition";
-                        break;
+                    st.reason = "error";
+                    st.error = errorData(runtimeError(failure));
+                    // The iteration ended part way: the end of the run takes its state.
+                    Recording rec = h.recording;
+                    if (rec != null) {
+                        rec.markChanged();
                     }
-                    if (met instanceof Map<?, ?> err) {
-                        reason = "error";
-                        @SuppressWarnings("unchecked")
-                        Map<String, Object> e = (Map<String, Object>) err;
-                        error = e;
-                        break;
-                    }
+                } else if (st.reason == null) {
+                    // The job ended without the hook ending it: the commands ran stop at the
+                    // top level (NetLogo's forever-button rule). That iteration still counts
+                    // and is shown.
+                    st.reason = "stopped";
+                    afterIteration(h, run, st, plotGap, observeReporters, observeEvery);
                 }
-                pause(h, run, iterationStart);
             }
+            reason = st.reason;
+            error = st.error;
             // Make sure the client sees the final state.
             if (run.view != null) {
-                run.view.last(h, iterations);
+                run.view.last(h, st.iterations);
             }
             if (run.agents != null) {
-                run.agents.last(h, iterations);
+                run.agents.last(h, st.iterations);
+            }
+            Recording rec = h.recording;
+            if (rec != null) {
+                rec.atEnd(h.ws::exportView);
             }
             sendPlotChanges(h, run.id);
         } catch (IOException e) {
@@ -930,12 +1082,13 @@ final class Workspaces {
             error = errorData(new RpcException(RpcException.INTERNAL, String.valueOf(e),
                     Map.of("javaStack", Bridge.stackTrace(e))));
         }
+        DisplayWorkspace.onDisplay(h.ws, null);
         endRun(h);
         Map<String, Object> note = new LinkedHashMap<>();
         note.put("workspace", h.id);
         note.put("run", run.id);
         note.put("reason", reason);
-        note.put("iterations", iterations);
+        note.put("iterations", st.iterations);
         note.put("ticks", ticks(h));
         note.put("elapsedMillis", (System.nanoTime() - started) / 1_000_000.0);
         note.put("error", error);
@@ -947,7 +1100,79 @@ final class Workspaces {
     }
 
     /**
-     * Waits the run's delay after an iteration (G2). Commands, observations and settings that
+     * Before an iteration: carries out the requests that came for the run, then says why the
+     * run ends now ("halted", "completed"), or null to run the next iteration.
+     */
+    private String beforeIteration(Handle h, Run run, Long repeat, RunState st) {
+        drainBetweenIterations(h);
+        if (run.stopRequested) {
+            return "halted";
+        }
+        if (repeat != null && st.iterations >= repeat) {
+            return "completed";
+        }
+        st.iterationStart = System.nanoTime();
+        return null;
+    }
+
+    /**
+     * After an iteration: the streams, plots and observations it is due, then the stop
+     * condition. False when the stop condition ended the run ({@code st.reason} says why).
+     */
+    private boolean afterIteration(Handle h, Run run, RunState st, long plotGap,
+            List<String> observeReporters, long observeEvery) throws IOException {
+        st.iterations++;
+        double progress = progress(h, st.iterations);
+        Recording rec = h.recording;
+        if (rec != null) {
+            rec.atTick(h.ws::exportView, progress);
+        }
+        // Settings may have replaced an emitter between iterations.
+        Emitter v = run.view;
+        Emitter a = run.agents;
+        if (v != null) {
+            v.afterIteration(h, st.iterations, progress);
+        }
+        if (a != null) {
+            a.afterIteration(h, st.iterations, progress);
+        }
+        if (h.plots != null && System.nanoTime() >= st.plotsDue) {
+            sendPlotChanges(h, run.id);
+            st.plotsDue = System.nanoTime() + plotGap;
+        }
+        if (observeEvery > 0 && progress - st.lastObserveProgress >= observeEvery) {
+            Map<String, Object> obs = observe(h, observeReporters);
+            Map<String, Object> note = new LinkedHashMap<>();
+            note.put("workspace", h.id);
+            note.put("run", run.id);
+            note.putAll(obs);
+            outbox.notify("run.observed", note);
+            st.lastObserveProgress = progress;
+        }
+        if (st.reason != null) {
+            // Called after the job ended with a top-level stop: no condition to check.
+            return false;
+        }
+        Procedure condition = run.condition;
+        if (condition != null) {
+            Object met = conditionMet(h, condition);
+            if (Boolean.TRUE.equals(met)) {
+                st.reason = "condition";
+                return false;
+            }
+            if (met instanceof Map<?, ?> err) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> e = (Map<String, Object>) err;
+                st.reason = "error";
+                st.error = e;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Waits the run's delay after an iteration. Commands, observations and settings that
      * arrive meanwhile run at once, and a stop ends the wait.
      */
     private void pause(Handle h, Run run, long iterationStart) {
@@ -975,6 +1200,71 @@ final class Workspaces {
                 Thread.currentThread().interrupt();
                 return;
             }
+        }
+    }
+
+    /**
+     * The model's code ran {@code display} during a run's iteration (called on NetLogo's job
+     * thread, while the workspace's own thread waits for the iteration). NetLogo's window
+     * redraws the view there, paced as a tick is; so the run sends a frame of each stream that
+     * is due, answers the observations that wait, and waits out its pace before the code goes
+     * on, so the picture stays as long as NetLogo's window holds a redraw. A recording takes
+     * its frame first. Without streams or a recording it does nothing, so a run that shows
+     * nothing is as fast as one without streams.
+     */
+    private void atDisplay(Handle h, Run run) {
+        recordAtDisplay(h);
+        Emitter v = run.view;
+        Emitter a = run.agents;
+        if (v == null && a == null) {
+            return;
+        }
+        long drawn = System.nanoTime();
+        try {
+            if (v != null) {
+                v.atDisplay(h);
+            }
+            if (a != null) {
+                a.atDisplay(h);
+            }
+        } catch (IOException e) {
+            log.println("logos-bridge: output failed at a display: " + e.getMessage());
+        }
+        answerObservations(h);
+        double speed = run.speed;
+        if (!Double.isNaN(speed)) {
+            long until = drawn + Speed.iterationGapNanos(speed, h.ws.frameRate())
+                    + Speed.slowdownNanos(speed);
+            while (!run.stopRequested) {
+                long left = until - System.nanoTime();
+                if (left <= 0 || Double.isNaN(run.speed)) {
+                    break;
+                }
+                try {
+                    Thread.sleep(Math.min(10, Math.max(1, left / 1_000_000L)));
+                } catch (InterruptedException e) {
+                    // NetLogo interrupts its job thread to halt; leave that for it to see.
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                answerObservations(h);
+            }
+        }
+        run.lastDisplay = System.nanoTime();
+    }
+
+    /** Answers the observations at the head of the queue; a command there waits its turn. */
+    private void answerObservations(Handle h) {
+        while (true) {
+            Observation o;
+            synchronized (h) {
+                if (!(h.betweenIterations.peek() instanceof Observation next)) {
+                    return;
+                }
+                h.betweenIterations.poll();
+                o = next;
+            }
+            o.atDisplay();
         }
     }
 
@@ -1009,82 +1299,6 @@ final class Workspaces {
         return t < 0 ? iterations : t;
     }
 
-    /** Builds one binary frame of a stream. */
-    @FunctionalInterface
-    private interface FrameSource {
-        byte[] frame(long sequence, double ticks);
-    }
-
-    /**
-     * Sends one stream's frames during a run (view or agent state). Each stream has its own
-     * sequence numbers, starting at 0 with the state before the first iteration. With
-     * {@code onTicks}, a frame is sent only when the tick counter changed since the last one
-     * (NetLogo's "on ticks" view updates).
-     */
-    private final class Emitter {
-        private final Stream rate;
-        private final FrameSource source;
-        private long sequence;
-        private double lastProgress;
-        private double lastTicks = Double.NaN;
-        private long nextDue;
-        private long lastIteration;
-
-        /** {@code previous}: the emitter this one replaces, whose numbering it continues. */
-        Emitter(Stream rate, FrameSource source, Emitter previous) {
-            this.rate = rate;
-            this.source = source;
-            if (previous != null) {
-                sequence = previous.sequence;
-                lastProgress = previous.lastProgress;
-                lastTicks = previous.lastTicks;
-                lastIteration = previous.lastIteration;
-            }
-            nextDue = System.nanoTime();
-        }
-
-        void first(Handle h) throws IOException {
-            send(h);
-            nextDue = System.nanoTime() + rate.minIntervalNanos();
-            lastIteration = 0;
-        }
-
-        void afterIteration(Handle h, long iterations, double progress) throws IOException {
-            long now = System.nanoTime();
-            if (progress - lastProgress < rate.everyTicks() || now < nextDue) {
-                return;
-            }
-            if (rate.onTicks()) {
-                double t = h.ws.world().ticks();
-                if (t == lastTicks || (Double.isNaN(lastTicks) && t < 0)) {
-                    return;
-                }
-            }
-            send(h);
-            lastProgress = progress;
-            lastIteration = iterations;
-            // Due times advance by a fixed interval, so the average rate reaches maxFps even
-            // when frames can only be sent at iteration boundaries. After falling behind (a
-            // slow iteration) the schedule restarts from now rather than sending a burst.
-            nextDue += rate.minIntervalNanos();
-            if (nextDue < now) {
-                nextDue = now + rate.minIntervalNanos();
-            }
-        }
-
-        void last(Handle h, long iterations) throws IOException {
-            if (lastIteration != iterations) {
-                send(h);
-            }
-        }
-
-        private void send(Handle h) throws IOException {
-            double t = h.ws.world().ticks();
-            lastTicks = t < 0 ? Double.NaN : t;
-            outbox.binary(source.frame(sequence++, t < 0 ? Double.NaN : t));
-        }
-    }
-
     /** Like onThread, for tasks that send their own reply. */
     private void onThreadRaw(Handle h, Runnable task, Reply reply) throws RpcException {
         try {
@@ -1108,6 +1322,7 @@ final class Workspaces {
                     h.run.stop();
                 }
             }
+            h.flow.hold();
             if (h.ws != null) {
                 h.ws.halt();
             }
@@ -1153,122 +1368,6 @@ final class Workspaces {
         return h;
     }
 
-    private static RpcException noSuchWorkspace(long id) {
-        return new RpcException(RpcException.NO_SUCH_WORKSPACE, "no workspace " + id);
-    }
-
-    static String string(Map<String, Object> params, String name) throws RpcException {
-        if (!(params.get(name) instanceof String s)) {
-            throw new RpcException(RpcException.INVALID_PARAMS, name + " must be a string");
-        }
-        return s;
-    }
-
-    static List<String> stringList(Map<String, Object> params, String name)
-            throws RpcException {
-        if (!(params.get(name) instanceof List<?> list)) {
-            throw new RpcException(RpcException.INVALID_PARAMS, name + " must be a list");
-        }
-        List<String> out = new ArrayList<>(list.size());
-        for (Object o : list) {
-            if (!(o instanceof String s)) {
-                throw new RpcException(RpcException.INVALID_PARAMS,
-                        name + " must contain only strings");
-            }
-            out.add(s);
-        }
-        return out;
-    }
-
-    private static String optionalString(Map<String, Object> params, String name)
-            throws RpcException {
-        Object v = params.get(name);
-        if (v == null) {
-            return null;
-        }
-        if (!(v instanceof String s)) {
-            throw new RpcException(RpcException.INVALID_PARAMS, name + " must be a string");
-        }
-        return s;
-    }
-
-    private static long requiredLong(Map<String, Object> params, String name)
-            throws RpcException {
-        Long v = optionalLong(params, name);
-        if (v == null) {
-            throw new RpcException(RpcException.INVALID_PARAMS, name + " must be an integer");
-        }
-        return v;
-    }
-
-    private static Long optionalLong(Map<String, Object> params, String name)
-            throws RpcException {
-        Object v = params.get(name);
-        if (v == null) {
-            return null;
-        }
-        if (!(v instanceof Long l)) {
-            throw new RpcException(RpcException.INVALID_PARAMS, name + " must be an integer");
-        }
-        return l;
-    }
-
-    private static long positiveLong(Map<String, Object> params, String name, long dflt)
-            throws RpcException {
-        Long v = optionalLong(params, name);
-        if (v == null) {
-            return dflt;
-        }
-        if (v < 1) {
-            throw new RpcException(RpcException.INVALID_PARAMS, name + " must be at least 1");
-        }
-        return v;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> optionalMap(Map<String, Object> params, String name)
-            throws RpcException {
-        Object v = params.get(name);
-        if (v == null) {
-            return Map.of();
-        }
-        if (!(v instanceof Map<?, ?> m)) {
-            throw new RpcException(RpcException.INVALID_PARAMS, name + " must be an object");
-        }
-        return (Map<String, Object>) m;
-    }
-
-    private static Stream stream(Map<String, Object> streams, String name) throws RpcException {
-        Map<String, Object> spec = optionalMap(streams, name);
-        if (streams.get(name) == null) {
-            return null;
-        }
-        long every = positiveLong(spec, "everyTicks", 1);
-        Object fps = spec.getOrDefault("maxFps", 30.0);
-        if (!(fps instanceof Number n) || n.doubleValue() <= 0) {
-            throw new RpcException(RpcException.INVALID_PARAMS, "maxFps must be positive");
-        }
-        Object update = spec.getOrDefault("update", "iteration");
-        if (!"iteration".equals(update) && !"ticks".equals(update)) {
-            throw new RpcException(RpcException.INVALID_PARAMS,
-                    "update must be \"iteration\" or \"ticks\"");
-        }
-        return new Stream(every, n.doubleValue(), "ticks".equals(update));
-    }
-
-    /** The {@code speed} param: NetLogo's slider position -50 to 50, or NaN when absent. */
-    private static double speedParam(Map<String, Object> params) throws RpcException {
-        Object v = params.get("speed");
-        if (v == null) {
-            return Double.NaN;
-        }
-        if (!(v instanceof Number n) || n.doubleValue() < -50 || n.doubleValue() > 50) {
-            throw new RpcException(RpcException.INVALID_PARAMS,
-                    "speed must be a number from -50 to 50");
-        }
-        return n.doubleValue();
-    }
-
     private static Object ticks(Handle h) {
         double t = h.ws.world().ticks();
         return t < 0 ? null : t;
@@ -1277,103 +1376,6 @@ final class Workspaces {
     private static String modelVersion(String text) {
         Matcher m = MODEL_VERSION.matcher(text.substring(0, Math.min(text.length(), 4096)));
         return m.find() ? m.group(1) : null;
-    }
-
-    /**
-     * NetLogo compiles commands and reporters typed by the user inside a generated wrapper, so
-     * error positions are offset by the wrapper's length. The offset is measured once per
-     * workspace by compiling something that is known to fail at its first character.
-     */
-    private static int commandOffset(Handle h) {
-        if (h.commandOffset == null) {
-            h.commandOffset = 0;
-            try {
-                // "fd" without an argument fails to compile, so nothing runs.
-                h.ws.command("fd");
-            } catch (CompilerException e) {
-                h.commandOffset = e.start();
-            } catch (LogoException e) {
-                // Not reachable: the source never compiles.
-            }
-        }
-        return h.commandOffset;
-    }
-
-    private static int compiledCommandOffset(Handle h) {
-        if (h.compiledCommandOffset == null) {
-            h.compiledCommandOffset = 0;
-            try {
-                h.ws.compileCommands("fd");
-            } catch (CompilerException e) {
-                h.compiledCommandOffset = e.start();
-            }
-        }
-        return h.compiledCommandOffset;
-    }
-
-    private static int reporterOffset(Handle h) {
-        if (h.reporterOffset == null) {
-            h.reporterOffset = 0;
-            try {
-                h.ws.compileReporter("logos-calibration-name-that-is-not-defined");
-            } catch (CompilerException e) {
-                h.reporterOffset = e.start();
-            }
-        }
-        return h.reporterOffset;
-    }
-
-    private static RpcException compilerError(CompilerException e, int offset, String source) {
-        String file = e.filename();
-        int start = e.start();
-        int end = e.end();
-        if (file == null || file.isEmpty()) {
-            // Positions refer to the submitted source.
-            file = null;
-            start = clamp(start - offset, 0, source.length());
-            end = clamp(end - offset, start, source.length());
-        }
-        return new RpcException(RpcException.COMPILER_ERROR, e.getMessage(),
-                Map.of("span", span(start, end, file)));
-    }
-
-    private static RpcException runtimeError(LogoException e) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("agent", null);
-        data.put("procedure", null);
-        data.put("netlogoStack", String.valueOf(e.getMessage()));
-        return new RpcException(RpcException.RUNTIME_ERROR, e.getMessage(), data);
-    }
-
-    private static RpcException modelOpenFailed(String path, Exception e) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("path", path);
-        data.put("cause", String.valueOf(e));
-        return new RpcException(RpcException.MODEL_OPEN_FAILED,
-                "cannot open model: " + e.getMessage(), data);
-    }
-
-    private static Map<String, Object> span(int start, int end, String file) {
-        Map<String, Object> span = new LinkedHashMap<>();
-        span.put("start", (long) start);
-        span.put("end", (long) end);
-        span.put("file", file);
-        return span;
-    }
-
-    /** The ErrorData shape used inside observe results (PROTOCOL.md section 8). */
-    private static Map<String, Object> errorData(RpcException e) {
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("code", (long) e.code());
-        out.put("message", e.getMessage());
-        if (e.data() != null) {
-            out.putAll(e.data());
-        }
-        return out;
-    }
-
-    private static int clamp(int v, int lo, int hi) {
-        return Math.max(lo, Math.min(hi, v));
     }
 
     private static void disposeQuietly(Handle h) {

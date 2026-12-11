@@ -1,0 +1,16 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: layer-interconnectedness
+# file: eq-networks.nls
+# reporter: layer-interconnectedness
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+3 | [[[0 1] [1 2]] [[0 1]]] => 0x3fe5555555555555
+0 | [] => 0x0000000000000000
+4 | [[[0 1]]] => 0x0000000000000000
+4 | [[[0 1] [2 3]] [[0 1] [2 3]]] => 0x3ff0000000000000
+5 | [[[0 0]] [[0 1]] [[0 2] [1 2]]] => 0x3fd1111111111111
+3 | [[] []] => 0x0000000000000000
+7 | [[[0 1] [1 2] [3 4]] [[0 1] [5 6]] [[1 2]] [[0 6] [6 6]]] => 0x3fc8618618618618
+1 | [[[0 0]] [[0 0]] [[0 0]]] => 0x3ff0000000000000
+3 | [[[0 5]] [[1 2]]] => error: Can't find element 5 of the list [1 0 0], which is only of length 3.
+11 | [[[0 1] [2 3] [4 5]] [[0 1] [6 7]] [[2 3] [8 9]] [[0 10]]] => 0x3fb745d1745d1746

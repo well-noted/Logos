@@ -1,0 +1,7 @@
+id,fire_number,fire_date,cause,size_ha_recorded,patches_inside,centroid_x_m,centroid_y_m,centroid_pxcor,centroid_pycor
+1,62,1941-07-10,Person,33.2,34,513508.4,5462601.0,354,41
+2,167,1941-07-17,Lightning,3,3,509350.4,5464199.9,312,56
+3,167,1941-07-17,Lightning,36.4,35,509646.3,5463757.6,315,52
+4,113,1941-07-18,Lightning,11,11,506774.5,5467776.1,286,92
+5,285,1941-07-25,Lightning,56.5,54,517338.1,5471126.0,392,126
+6,285,1941-07-25,Lightning,434,434,518236.9,5469129.0,401,106

@@ -3,6 +3,7 @@
 //!
 //! The file starts with six metadata lines (format, model path, experiment name, date, world
 //! dimension names, world dimension values), then a header row and one row per measurement.
+//! A native run's table has the same layout; only its first line names the native engine.
 
 use std::io::Write;
 
@@ -30,7 +31,8 @@ impl Table {
             return Err(TableError::Format("fewer than 7 lines".into()));
         }
         let producer = records[0].first().cloned().unwrap_or_default();
-        if !producer.starts_with("BehaviorSpace results") {
+        if !producer.starts_with("BehaviorSpace results") && !producer.starts_with(NATIVE_PRODUCER)
+        {
             return Err(TableError::Format(format!("first line is `{producer}`")));
         }
         let experiment = records[2].first().cloned().unwrap_or_default();
@@ -95,7 +97,13 @@ fn csv_row<S: AsRef<str>>(cells: impl IntoIterator<Item = S>) -> String {
         .join(",")
 }
 
-/// The six metadata lines that start table and spreadsheet output.
+/// How a native run's table starts its first line, in place of NetLogo's
+/// `BehaviorSpace results`: the native engine is neither BehaviorSpace nor NetLogo.
+const NATIVE_PRODUCER: &str = "Experiment results";
+
+/// The six metadata lines that start table and spreadsheet output. A NetLogo run's first line
+/// is BehaviorSpace's; a native run's names the engine's label instead
+/// (`Experiment results (Logos native-0.0.0)`). The other lines are the same.
 pub fn export_header(
     kind: &str,
     netlogo_version: &str,
@@ -103,17 +111,16 @@ pub fn export_header(
     experiment: &LoadedExperiment,
     date: &str,
 ) -> String {
-    let version = if netlogo_version.starts_with("NetLogo") {
-        netlogo_version.to_owned()
+    let producer = if crate::native::is_native_version(netlogo_version) {
+        format!("{NATIVE_PRODUCER} (Logos {netlogo_version})")
+    } else if netlogo_version.starts_with("NetLogo") {
+        format!("BehaviorSpace results ({netlogo_version})")
     } else {
-        format!("NetLogo {netlogo_version}")
+        format!("BehaviorSpace results (NetLogo {netlogo_version})")
     };
     let d = experiment.world_dimensions;
     [
-        csv_row([
-            format!("BehaviorSpace results ({version})"),
-            format!("{kind} version 2.0"),
-        ]),
+        csv_row([producer, format!("{kind} version 2.0")]),
         csv_cell(model_path),
         csv_cell(&experiment.name),
         csv_cell(date),
@@ -350,6 +357,23 @@ mod tests {
         let t = Table::parse(&text).unwrap();
         assert_eq!(t.rows.len(), 2);
         assert_eq!(t.rows[1][4], "say \"hi\"");
+    }
+
+    #[test]
+    fn a_native_runs_table_names_the_engine_not_netlogo() {
+        let e = experiment(&["count turtles"]);
+        let mut w = TableWriter::new(Vec::new(), "native-0.0.0", "C:\\m.nlogox", &e).unwrap();
+        w.write_run(&run(LabRunEnd::Completed, &[(0, &["0"])]))
+            .unwrap();
+        let text = String::from_utf8(w.into_inner()).unwrap();
+        let first = text.split(LINE_END).next().unwrap();
+        assert_eq!(
+            first,
+            "\"Experiment results (Logos native-0.0.0)\",\"Table version 2.0\""
+        );
+        let t = Table::parse(&text).unwrap();
+        assert_eq!(t.producer, "Experiment results (Logos native-0.0.0)");
+        assert_eq!(t.rows.len(), 1);
     }
 
     #[test]

@@ -1,0 +1,20 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: epidemic-threshold
+# file: eq-biomedicine.nls
+# reporter: epidemic-threshold-density
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0.01 | 2 => 0x4069000000000000
+0.001 | 0.5 => 0x407f400000000000
+1 | 1 => 0x3ff0000000000000
+0 | 1 => error: Division by zero.
+1 | 0 => 0x0000000000000000
+0 | 0 => error: Division by zero.
+-0.5 | 2 => 0xc010000000000000
+0.5 | -2 => 0xc010000000000000
+1e-300 | 1e300 => error: math operation produced a number too large for NetLogo
+1e300 | 1e-300 => 0x0000000000000000
+4.9e-324 | 1 => error: math operation produced a number too large for NetLogo
+3 | 4.9e-324 => 0x0000000000000000
+0.1 | 0.3 => 0x4007ffffffffffff
+7 | 3 => 0x3fdb6db6db6db6db

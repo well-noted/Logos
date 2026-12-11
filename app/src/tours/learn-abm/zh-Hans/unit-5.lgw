@@ -1,0 +1,240 @@
+---
+title: 第5单元 人与地貌
+for: student
+summary: 运行一个模型：农民会耗尽农田，也会让农田休养。找出哪几个设置决定谁能延续下去，再让各户彼此不同，看看哪种策略获胜。
+time: 约5小时
+needs: 学过第1单元和第4单元会有帮助
+format: 1
+---
+
+每一位农民都面对过同样的选择：再耕一次这块地，还是让它休息。耕过的地现在能产出粮食，却会耗损土壤。无人打理的地会重新长起来——先是草，再是灌木，然后是森林——而森林的土壤是最好的。耕种过猛的家庭吃得好，却会耗尽自己的土地；耕种较轻的家庭吃得少，但土地能长久使用。
+
+本单元使用一个讲这种选择的模型：**Shifting Fields**。各户在自己房子周围的土地上耕种，粮食多于所需时就分家，土地变差时就搬走。
+
+首先，你要运行它，找出哪些设置决定各户能否延续。然后，你要改变新一户的产生方式，让孩子可以和父母不同，再看哪种耕种方式获胜。
+
+**学完后你将能够**
+
+- 在地图和图表上，比较某个设置取低、中、高三个值时的运行。
+- 说明一个有繁荣和崩溃的模型的图表显示了什么，又隐藏了什么。
+- 找到创建新智能体的那行代码，并修改它继承什么。
+- 用一个开关和一个滑块加入变异，并用颜色追踪谁是谁的后代。
+- 用数字说明哪些策略获胜，以及原因。
+
+# 认识这些农田
+
+## 打开起始模型
+open: starter shifting-fields
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos 已在你的 Documents 文件夹的 *Learn ABM / Unit 5* 下保存了一份 **Shifting Fields** 的个人副本，并已打开。如果你的 Documents 文件夹在 OneDrive 中，这份副本也在 OneDrive 中。
+
+在地图上，地面的颜色表示它已经休养了多久。红色的房子是各户。
+
+如果你点到了步骤所指的标签页之外，卡片会收成一个写着 *已暂停* 的小标签；请按上面的 **带我回去**。按 **Esc** 也会同样暂停导览，按小标签上的 **继续** 则会恢复。
+
+你需要的一切都已在界面上。滑块下方还有两个控件：**variation?** 和 **variation-chance**。它们以后才会用到；现在代码里还没有任何地方读取它们。
+
+## 阅读信息标签页
+open: tab info
+point: tab.info
+focus: page.content
+
+请阅读信息标签页。它列出了每个 tick（也就是一年）里发生的事，还有一张表，说明地图上每种颜色的含义。
+
+请找两样东西：每户都有的两个特征，以及让一户分成两户的规则。
+
+## 运行它
+open: tab interface
+point: widget:go
+also: widget:setup, widget:households
+check: ticks-since-setup >= 500 | 模型已运行500个tick | 按 setup，再按 go，让tick计数超过500。
+write: 运行到500个tick。描述图表和地图：户数、肥力和土地的颜色分别发生了什么？
+model: 前30到50年几乎没什么变化：15户各耕2块地，没有一户的粮食多到可以分家。随后户数增长（在我试过的四次运行中，到第100年都约为60户），在第150到300年之间，有些运行里户数暴涨到200以上，同时随着土地被耕种，地图上布满黄褐色和浅绿色。之后户数常常迅速下降——一次运行中从第300年的278降到第500年的42，另一次从第200年的121降到第300年的13——然后又回升。平均肥力整个过程中都保持在0.8以上，因为同一时间只有少数 patch 被耕种。你的运行会不同；要看的就是繁荣和崩溃。
+
+按 **setup**（是模型界面上的按钮，不是顶部菜单），再按 **go**。模型会在 **500 ticks** 时自动停止，这样每次运行的长度都相同。如果运行得慢，请把 **速度** 滑块向右拖。
+
+请观察地图、**households** 监视器和图表。
+
+# 一次只改一个设置
+
+## 每户的农田数
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 5 | fields-per-household 为5 | fields-per-household 现在是 {value}；请把它拖到5。
+check: ticks-since-setup >= 500 | 模型已运行500个tick | 按 setup，再按 go，让tick计数超过500。
+write: 先预测，再用每户5块农田（从2块增加）运行。你预计各户会怎样？实际看到了什么？
+model: 每户5块农田时，我试过的8次运行中有6次在第500个tick前灭绝，留下的土地也很贫瘠：平均肥力0.43，森林只占6%。默认值为2时，8次中有2次灭绝，肥力保持在0.97左右，三分之一的土地是森林。农田越多，短期粮食越多，耗损也越大：耕种过猛的家庭分家更早，更早用完好地，之后就吃不饱。
+
+把 **fields-per-household** 设为5。写下你预计会发生什么，然后运行。
+
+## 再试3
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 3 | fields-per-household 为3 | fields-per-household 现在是 {value}；请把它拖到3。
+check: ticks-since-setup >= 500 | 模型已运行500个tick | 按 setup，再按 go，让tick计数超过500。
+write: 现在试3，再试1。效果是平稳上升或下降的吗？
+model: 不是。1块农田时，8次运行全部灭绝，因为一块地扣除成本后最多产出8单位，而一户要吃14单位。2块时，8次中有6次存活。3块时，8次中有3次存活。5块时，8次中有2次存活。所以各户只能在一个很窄的范围内生存，也就是2或3块农田：耕得太少吃不饱，耕得太多会耗尽土地。
+
+先用3运行，再用1运行，并把结果与5和2时比较。
+
+## 歉收年
+open: tab interface
+point: widget:bad-year-chance
+also: widget:fields-per-household, widget:setup, widget:go
+check: widget:fields-per-household = 2 | fields-per-household 已改回2 | fields-per-household 现在是 {value}；请把它改回2。
+check: widget:bad-year-chance = 30 | bad-year-chance 为30 | bad-year-chance 现在是 {value}；请把它拖到30。
+check: ticks-since-setup >= 500 | 模型已运行500个tick | 按 setup，再按 go，让tick计数超过500。
+write: 把 fields-per-household 改回2。然后分别用 bad-year-chance 为0、10和30运行。歉收年对各户和土地有什么影响？
+model: 没有歉收年时，8次运行都没有灭绝，最终平均约有158户，大量土地裸露（57%），森林只占9%。每10年有1年歉收时，8次中有2次灭绝，平均为104户。每10年有3年歉收时，8次全部灭绝。歉收年会让每次收成减半，而每年要吃14单位的家庭几乎没有储备可用，所以连续的歉收年会终结一户。歉收年也会压低数量：没有它们，户数多得多，裸地也多得多。
+
+把 **fields-per-household** 改回 **2**。然后让 **bad-year-chance** 依次取 **0**、**10**、**30** 运行。
+
+每次都要看地图、图表，以及 **% bare** 和 **% forest** 监视器。
+
+# 孩子从哪里来
+
+## 找到一户分家的地方
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | 代码标签页已打开 | 打开代码标签页。
+write: 找到过程 split。hatch 做了什么？新的一户从父母那里继承了什么？
+model: hatch 1 [ ... ] 会复制运行它的那一户，每个变量的值都相同：相同的农田数、相同的 move-below、相同的颜色。方括号里的命令随后修改这个副本；这里是把它移到离父母6格以内的一个 patch 上。父母还会分出一半的储备（set store store / 2 在 hatch 之前，所以孩子一开始就有那一半）。因此每个孩子的耕种方式都与父母完全一样，无论传了多少代，一代到下一代都不会有任何变化。
+
+打开 **代码** 标签页，找到 **split**。它很短。
+
+请读 `hatch 1` 后面方括号里的内容，以及它上方的注释。
+
+## 规划变异
+open: tab code
+point: tab.code
+focus: page.content
+write: 孩子可以在两个特征（农田数和 move-below）上与父母不同。怎么做？说明你允许多大的变化、变化多久发生一次，以及怎样分辨哪些户是发生过变化的那一户的后代。
+model: 例如：每个特征都有一定概率（由滑块设定）向上或向下改变一小步——农田数改变1（不低于1），move-below 改变0.05（保持在0到1之间）。发生变化的孩子会得到一个新的随机颜色，它的后代再继承这个颜色，所以每种颜色代表一条世系。本单元使用的就是这个方案，你也可以改成自己的：步子更大、变化更少，或者某个特征只能朝一个方向变。
+
+写代码之前先做计划。决定三件事：变化有多大，变化多久发生一次，以及你怎样在地图上看到它。
+
+# 作业
+
+## 编写变异
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to mutate | 你写了一个 mutate 过程 | 添加一个名为 mutate 的过程，用来改变孩子的特征。
+check: code has if variation? | 只有开关打开时，split 才调用它 | 在 split 里的 hatch 块中，只在 variation? 打开时运行 mutate。
+check: code has variation-chance | 概率来自滑块 | 用 variation-chance 作为每个特征发生变化的百分比概率。
+check: changed >= 2 | 你的修改已标出 | 在你添加或修改的每一处（mutate，以及 split 里的调用）上方，写一行以 CHANGED 开头的注释。你已标出 {value} 处。
+
+写一个过程 **mutate**，并在 **split** 的 **hatch** 块中调用它，但只在 **variation?** 开关打开时调用。
+
+在 **mutate** 里：
+
+- 两个特征中的每一个，都以 **variation-chance** 百分比的概率，向上或向下改变一小步。
+- 如果任一特征发生了变化，孩子就换一个新颜色。
+
+...
+
+先试着自己写。如果卡住了，下面是一种写法，可以和你的对照。
+
+```
+; CHANGED: each trait has a chance, variation-chance percent, to change by a small step, up or
+; down. A child that changed anything takes a new color, which its own children then inherit.
+to mutate
+  let changed? false
+  if random-float 100 < variation-chance [
+    set fields max list 1 (fields + one-of [ -1 1 ])
+    set changed? true
+  ]
+  if random-float 100 < variation-chance [
+    set move-below min list 1 (max list 0 (move-below + one-of [ -0.05 0.05 ]))
+    set changed? true
+  ]
+  if changed? [ set color 15 + 10 * random 12 ]
+end
+```
+
+然后在 **split** 里，用下面这段代替方括号里的注释：
+
+```
+    if variation? [
+      mutate
+    ]
+```
+
+按编辑器左上角的 **应用**。如果模型正在运行，请先暂停；运行时 **应用** 不起作用。
+
+## 关闭开关：只有一种颜色
+open: tab interface
+point: widget:variation?
+also: widget:colors, widget:setup, widget:go
+check: applied = yes | 你的代码已应用 | 按代码标签页左上角的应用，然后回到这里。
+check: widget:variation? = off | variation? 已关闭 | 把 variation? 开关关掉。
+check: ticks-since-setup >= 100 | 模型已运行100个tick | 按 setup，再按 go，让tick计数超过100。
+check: widget:colors < 2 | 只有一种颜色 | colors 显示 {value}。开关关闭时，每一户都是红色，每个孩子都是副本。
+
+关闭 **variation?**，运行100个tick。
+
+**colors** 监视器应显示1，每一户都应是红色：每个孩子都是父母的副本。
+
+## 打开开关：多种颜色
+open: tab interface
+point: widget:variation?
+also: widget:variation-chance, widget:colors, widget:setup, widget:go
+check: widget:variation? = on | variation? 已打开 | 把 variation? 开关打开。
+check: widget:variation-chance = 20 | variation-chance 为20 | variation-chance 现在是 {value}；请把它拖到20。
+check: ticks-since-setup >= 200 | 模型已运行200个tick | 按 setup，再按 go，让tick计数超过200。
+check: widget:colors > 1 | 有多种颜色 | colors 显示 {value}。请等一些户分家，或者调高 variation-chance。
+
+打开 **variation?**，把 **variation-chance** 设为 **20**，运行 **200 ticks**。
+
+各户分家时，地图上会出现新的颜色。**colors** 统计颜色的数量；**mean fields** 和 **mean move-below** 显示两个特征各自的平均值。
+
+如果没有看到新颜色，请再等一会儿。一户只有在分家时才可能发生变化。
+
+## 哪些策略获胜
+open: tab interface
+point: widget:mean fields
+also: widget:mean move-below, widget:fields-per-household
+check: widget:variation? = on | variation? 已打开 | 把 variation? 开关打开。
+check: ticks-since-setup >= 500 | 模型已运行500个tick | 按 setup，再按 go，让tick计数超过500。
+write: 打开变异并设为20，分别在 fields-per-household 为2和4时，多次运行到500个tick。mean fields 和 mean move-below 怎样变化？这说明哪些策略获胜？请用约100字回答。
+model: 每种起点各运行16次，存活到第500个tick的各户，最终耕种的农田远多于开始时：从2块农田开始，存活的14次运行平均在10.8到18.6块之间；从4块开始，存活的7次运行平均在12.7到15.4块之间。move-below 阈值在每次运行中都降到约0.3（从0.4，范围0.26到0.38）。所以有变异时，获胜的策略耕得比任何表现良好的固定值都多得多，而且等得更久才搬走。原因是竞争：耕更多地的家庭分家更早，后代更多，不管对土地有多大代价，而土地是共享的。这并不是对所有人最好的策略；没有变异时，接近2的固定值表现最好。赢家是那些能打败彼此的策略。从4块农田开始时，有变异的存活情况稍好（16次中有7次，无变异时10次中有2次），但运行次数太少，无法确定。
+
+这个问题没有唯一答案。请说出你看到了什么，以及你认为为什么会这样。
+
+## 观察颜色
+open: tab interface
+point: widget:view
+write: 观察有多种颜色的地图。是一种颜色占据全部，还是多种颜色都延续下来？这对存活各户的世系说明了什么？
+model: 多条世系延续下来；没有哪一条占据全部。在14次存活的运行中（变异打开为20%，从2块农田开始），第500个tick时还剩6到12种颜色，最大的一条世系占16%到47%的户，通常是四分之一到三分之一。耗尽土地的世系随土地一起消失，但一路上有这么多变化，所以有许多世系，各自的耕种方式略有不同。你的运行会不同，所以请说出你看到了什么。
+
+请看第500个tick时地图上的颜色。每种颜色是一条**世系**：来自某一个曾发生变化的户的所有后代户。
+
+# Finish
+
+你的模型副本在 Documents 文件夹的 *Learn ABM / Unit 5* 下；如果 Documents 在 OneDrive 中，副本也在 OneDrive 中。
+
+耕种更猛的户会战胜耕种较轻的户，即使猛耕对所有人都不利。只有一种耕种方式的模型永远显示不出这一点。让各户彼此不同，并把差异传给孩子，才使适应成为可能。
+
+question: 为什么起始模型中的所有户，无论运行多久，耕种方式都相同？
+answer: 新的一户是父母的副本，所以一代到下一代什么都不会改变。
+wrong: 每一户都为自己选择最好的策略。
+wrong: 滑块每年都会重置各户。
+why: hatch 会复制父母的每个变量，包括两个特征。没有改变它们的步骤，选择就无从作用。
+
+question: 打开变异后，存活到第500个tick的户耕种的农田，比任何表现良好的固定设置都多得多。这告诉你什么？
+answer: 耕种更多的户分家更早，后代更多，所以即使一种策略对整个群体更糟，它也可以靠竞争获胜。
+wrong: 多耕农田对所有人都是最好的策略。
+wrong: 模型在超过10块农田时会让变异失效。
+why: 选择作用于各户，而不是土地。猛耕在短期内对一户和它的后代有利，却损害了他们共享的土地。
+
+question: 这个模型的一次运行在第300年有278户，第500年有42户。从一次运行中你应该得出什么结论？
+answer: 这个模型会繁荣和崩溃；要说明某个设置平均起什么作用，需要很多次运行。
+wrong: 户数超过250时，各户会挨饿。
+wrong: 第500年肥力降到了0.5以下。
+why: 在我看过的四次运行中，第500年的户数分别是249、42、62和186，肥力一直保持在0.9以上。一次运行只是一次繁荣和崩溃的例子。

@@ -1,0 +1,224 @@
+# Builds the Windows installer and proves it: installs it silently on the runner, checks the files,
+# starts the installed program, then uninstalls and checks nothing is left. `docs/installer.md` says
+# what the installer holds.
+#
+# GitHub offers "Run workflow" (and `gh workflow run release-installer.yml -f ref=<release commit>`)
+# for a workflow file on the default branch. A run also starts when a branch named `installer/...`
+# or `trial/installer-...` is pushed: it builds that branch's tip. The installer is unsigned, so
+# Windows SmartScreen warns on a PC. This workflow does not publish a release, sign anything or push
+# a tag; the finished installer is the run's artifact.
+#
+# A cold run (nothing cached) takes most of an hour; a warm one is shorter.
+
+name: Release installer
+
+on:
+  push:
+    branches:
+      - "installer/**"
+      - "trial/installer-*"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "The commit, tag or branch to build (blank: the commit this workflow was started on)"
+        type: string
+        default: ""
+      version:
+        description: "The version the installer must carry (checked against tauri.conf.json)"
+        type: string
+        default: "0.1.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-installer-${{ github.event.inputs.ref || github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: "10"
+  # NetLogo 7.0.4's Windows installer: the bridge jar compiles against its jars. The
+  # size and SHA-256 are the ones the app's own "Get NetLogo" button checks (netlogo_get.rs).
+  NETLOGO_MSI_URL: https://downloads.netlogo.org/7.0.4/NetLogo-7.0.4-64.msi
+  NETLOGO_MSI_SHA256: dbcb80a66946e4c27d9f0fe69f83eeafc62f2b6a89ca64bfb6d684ac3959c0e3
+  TAURI_CLI_VERSION: 2.12.3
+
+jobs:
+  installer:
+    name: Build, install, uninstall (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: What is being built
+        run: |
+          echo "commit: $(git rev-parse HEAD)"
+          git log -1 --format='%h %s'
+          {
+            echo "### Release installer"
+            echo "- commit: \`$(git rev-parse HEAD)\`"
+            echo "- title: $(git log -1 --format=%s)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          conf_version=$(node -p "require('./crates/logos-app/tauri.conf.json').version")
+          echo "tauri.conf.json version: $conf_version; wanted: ${{ inputs.version || '0.1.0' }}"
+          if [ "$conf_version" != "${{ inputs.version || '0.1.0' }}" ]; then
+            echo "::error::crates/logos-app/tauri.conf.json says version $conf_version, not ${{ inputs.version || '0.1.0' }}"
+            exit 1
+          fi
+          for crate in logos-app logos-cli; do
+            cargo_version=$(grep -m1 '^version' crates/$crate/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+            if [ "$cargo_version" != "$conf_version" ]; then
+              echo "::error::crates/$crate/Cargo.toml says version $cargo_version, tauri.conf.json says $conf_version"
+              exit 1
+            fi
+          done
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Show the tools
+        run: |
+          rustc --version
+          cargo --version
+          node --version
+          java -version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: installer-release
+          cache-on-failure: true
+
+      # The engine a model exported as a web page carries (crates/logos-web, WebAssembly): the front
+      # end's build puts it in the page template (app/dist/web), which the app ships.
+      - name: Web page engine (wasm32)
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release -p logos-web --target wasm32-unknown-unknown
+
+      - name: Front end
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+
+      # The bridge compiles against NetLogo's own jars and ships none of them. NetLogo's installer
+      # goes to its default folder, where the build finds it.
+      - name: NetLogo 7.0.4 (for the bridge's build only)
+        shell: pwsh
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP "NetLogo-7.0.4-64.msi"
+          Invoke-WebRequest -Uri $env:NETLOGO_MSI_URL -OutFile $msi
+          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:NETLOGO_MSI_SHA256) { throw "NetLogo's installer has SHA-256 $hash, expected $env:NETLOGO_MSI_SHA256" }
+          $p = Start-Process msiexec.exe -ArgumentList @("/i", "`"$msi`"", "/qn", "/norestart") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec exited with $($p.ExitCode)" }
+          $jar = "C:\Program Files\NetLogo 7.0.4\app\netlogo-7.0.4.jar"
+          if (-not (Test-Path $jar)) { throw "NetLogo installed, but $jar is not there" }
+          Write-Host "NetLogo 7.0.4 is installed"
+
+      - name: Bridge jar
+        working-directory: bridge
+        run: |
+          ./gradlew.bat jar --no-daemon -q
+          ls -l build/libs
+          test -s build/libs/logos-bridge-0.0.0.jar
+
+      # The license texts the installer ships (THIRD-PARTY-LICENSES.txt) must match Cargo.lock.
+      - name: Third-party license bundle is current
+        run: cargo xtask licenses --check
+
+      # The Tauri command line from npm: a prebuilt program, so no 10-minute `cargo install`. The
+      # version is the one of the `tauri` crate in Cargo.lock.
+      - name: Tauri command line
+        run: |
+          npm install --global "@tauri-apps/cli@${TAURI_CLI_VERSION}"
+          tauri --version
+
+      # The logos command is an optional component of the installer (crates/logos-app/installer/
+      # installer.nsi reads its path from LOGOS_CLI_EXE). Built here with the same features as the app.
+      - name: The logos command
+        run: |
+          cargo build --release -p logos-cli
+          cli="$PWD/target/release/logos.exe"
+          sha=$(git rev-parse HEAD | cut -c1-12)
+          want="logos ${{ inputs.version || '0.1.0' }} ($sha)"
+          out=$("$cli" --version)
+          echo "$out"
+          if [ "$out" != "$want" ]; then
+            echo "::error::logos --version printed '$out', expected '$want'"
+            exit 1
+          fi
+          echo "LOGOS_CLI_EXE=$(cygpath -w "$cli")" >> "$GITHUB_ENV"
+          echo "LOGOS_COMMIT_SHORT=$sha" >> "$GITHUB_ENV"
+          echo "- logos command: \`$out\`, $(stat -c %s "$cli") bytes" >> "$GITHUB_STEP_SUMMARY"
+
+      # `tauri.bundle.conf.json` is merged over `tauri.conf.json`: it turns the bundle on, picks the
+      # NSIS installer, adds the .lga and .lgs file types and the resources (the bridge jar, the
+      # examples as models/). The main file keeps `bundle.active` false so a plain `cargo build`
+      # and `cargo run` stay as they were. The default features are on, so the installer has the same
+      # features as a plain source build.
+      - name: Build the app and the installer
+        working-directory: crates/logos-app
+        run: tauri build --config tauri.bundle.conf.json --bundles nsis
+
+      - name: Find the installer, hash it
+        id: installer
+        run: |
+          name="Logos_${{ inputs.version || '0.1.0' }}_x64-setup.exe"
+          found=$(find target -name "$name" -path '*bundle/nsis*' | head -1)
+          if [ -z "$found" ]; then
+            echo "::error::$name was not built; the bundle folder holds:"
+            find target -path '*bundle*' -type f | head -40
+            exit 1
+          fi
+          mkdir -p dist-installer
+          cp "$found" "dist-installer/$name"
+          (cd dist-installer && sha256sum "$name" | tee "$name.sha256")
+          size=$(stat -c %s "dist-installer/$name")
+          hash=$(sha256sum "dist-installer/$name" | cut -d' ' -f1)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          {
+            echo "- installer: \`$name\`, $size bytes ($((size / 1048576)) MB)"
+            echo "- SHA-256: \`$hash\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Installed for the current user into a temporary folder, started, uninstalled. Fails on any
+      # missing file, a program that won't stay running, or anything left behind.
+      - name: Install test (silent install, run, silent uninstall)
+        shell: pwsh
+        run: ./tools/installer/test-install.ps1 -Installer "dist-installer/${{ steps.installer.outputs.name }}" -ExpectedCommit "$env:LOGOS_COMMIT_SHORT"
+
+      # The installer script Tauri made from the template, for reading when a build or a check fails
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nsis-script
+          path: target/release/nsis/x64/installer.nsi
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: logos-installer
+          path: |
+            dist-installer/${{ steps.installer.outputs.name }}
+            dist-installer/${{ steps.installer.outputs.name }}.sha256
+          if-no-files-found: error
+          retention-days: 30

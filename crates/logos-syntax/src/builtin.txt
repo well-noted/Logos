@@ -1,0 +1,661 @@
+# Logos's own primitive table: what the parser and the native engine use when NetLogo
+# isn't installed. Each entry is written from the NetLogo 7.0.4 Dictionary (the NetLogo User
+# Manual's "NetLogo Dictionary", the same text as docs.netlogo.org/7.0.4/dictionary), and the
+# order of operator precedence from the same manual's Programming Guide. Nothing here comes
+# from NetLogo's own table. Where the Dictionary doesn't say what the
+# table needs, or says something NetLogo doesn't do, a comment says how it was decided:
+# "(behavior)" means NetLogo 7.0.4 was asked, by compiling or running code and reading the
+# result or the error it gives. Type names in those errors ("FD expected this input to be a
+# number") show what NetLogo's compiler takes and reports.
+#
+# Extensions' primitives aren't here: they are in `extensions.txt`, written the same way.
+# Neither are NetLogo's `__`-prefixed primitives, which the Dictionary doesn't document (but `__includes` and
+# `__set-line-thickness`, which it does, `__check-syntax`, which two HubNet models of the
+# Models Library use, and the four `__hubnet-` primitives that two others use);
+# `tests/builtin.rs` lists them. Five old names it doesn't document
+# are here, because the Models Library uses them and NetLogo 7.0.4 takes each as the
+# documented primitive (behavior: the same errors and results): if-else, run-result,
+# pendown, penup, and the constant grey.
+#
+# Primitives, one per line (a line with several names lists names for the same primitive):
+#
+#   <names> <kind> <agents> <syntax> [-> <result>] [<option> ...]
+#
+# kind     command or reporter.
+# agents   who can run it, as NetLogo writes it: O observer, T turtle, P patch, L link, - not
+#          allowed. From the Dictionary's turtle, patch and link icons; an entry without icons
+#          is for every agent. The 7.0.4 Dictionary shows no observer icon (NetLogo 6.0.4's
+#          Dictionary had one), so whether the observer may run each primitive was decided by
+#          behavior: NetLogo's compiler says "You can't use CLEAR-ALL in a turtle context,
+#          because CLEAR-ALL is observer-only." Entries where that differs from the icons say
+#          so.
+# syntax   `_` is the primitive; inputs are written in order, and an infix reporter has one
+#          input before the `_`. Input types:
+#            number boolean string list
+#            turtle patch link agent (any of the three)
+#            turtleset patchset linkset agentset (any of the three)
+#            nobody anything
+#            command reporter          an anonymous procedure (or a primitive's name alone)
+#            [commands]                a command block
+#            [reporter] [boolean] [number]
+#                                      a reporter block, of any value, true or false, a number
+#            variable                  the name of a variable (set, diffuse, uphill)
+#            symbol                    a new name (let)
+#          `a|b` is either; a trailing `?` makes the input optional (the last input only); a
+#          trailing `*` makes it repeatable: in parentheses it may be given any number of
+#          times. NetLogo takes `nobody` wherever it takes an agent or an agentset (behavior:
+#          `ask nobody [ ]` compiles), so no type lists it for that.
+# result   a reporter's result, in the same types. A reporter of an agent may report nobody
+#          too (the Dictionary says when); NetLogo's compiler names the result without it
+#          (behavior: `print (patch 0 0) + 1` says "got a patch").
+# options  prec:<level>   precedence (below); commands are at the command level, and other
+#                         reporters at the normal level.
+#          right          an infix reporter that groups to the right.
+#          block:<agents> the agents that run its blocks, as in `agents`, or `?` for the
+#                         agents of its agentset input. Implies `context`.
+#          context        its blocks are a context of their own: `stop` in them ends the
+#                         block, as in `ask` (behavior).
+#          default:<n>    how many inputs it takes without parentheses (otherwise all of
+#                         them); min:<n> the fewest it takes in parentheses (behavior: the
+#                         fewest that compile).
+#
+# Precedence levels, from the Programming Guide's list (highest first): with (with,
+# with-min, with-max, at-points, in-radius, in-cone), who-are-not, of, normal (all other
+# primitives and procedures, `not` too), power (^), product (* / mod), sum (+ -), compare
+# (< > <= >=), equal (= !=), logic (and or xor), ifelse-value. The Guide puts who-are-not with
+# `with`, but `count turtles who-are-not turtles with [ false ]` reports the number of turtles
+# (behavior), so `with` binds first. The Guide says operators of the same precedence are read
+# left to right.
+
+[primitives]
+
+abs                       reporter OTPL  _ number -> number
+acos                      reporter OTPL  _ number -> number
+# "The reporter must report a boolean value for every agent."
+all?                      reporter OTPL  _ agentset [boolean] -> boolean  block:?
+and                       reporter OTPL  boolean _ boolean -> boolean  prec:logic
+any?                      reporter OTPL  _ agentset -> boolean
+approximate-hsb           reporter OTPL  _ number number number -> number
+approximate-rgb           reporter OTPL  _ number number number -> number
+
+# Arithmetic Operators. "All of the comparison operators also work on strings" and "work on
+# agents"; agentsets and extension objects can only be tested for equality.
++                         reporter OTPL  number _ number -> number  prec:sum
+*                         reporter OTPL  number _ number -> number  prec:product
+-                         reporter OTPL  number _ number -> number  prec:sum
+/                         reporter OTPL  number _ number -> number  prec:product
+^                         reporter OTPL  number _ number -> number  prec:power
+<                         reporter OTPL  number|string|agent _ number|string|agent -> boolean  prec:compare
+>                         reporter OTPL  number|string|agent _ number|string|agent -> boolean  prec:compare
+<=                        reporter OTPL  number|string|agent _ number|string|agent -> boolean  prec:compare
+>=                        reporter OTPL  number|string|agent _ number|string|agent -> boolean  prec:compare
+=                         reporter OTPL  anything _ anything -> boolean  prec:equal
+!=                        reporter OTPL  anything _ anything -> boolean  prec:equal
+
+asin                      reporter OTPL  _ number -> number
+ask                       command  OTPL  _ agent|agentset [commands]  block:?
+ask-concurrent            command  OTPL  _ agentset [commands]  block:?
+# "Reports a subset of the given agentset"; the agentset may be of turtles or patches
+# (behavior: `links at-points [[0 0]]` "expected ... a turtle agentset or patch agentset").
+at-points                 reporter OTPL  turtleset|patchset _ list -> agentset  prec:with
+atan                      reporter OTPL  _ number number -> number
+autoplot?                 reporter OTPL  _ -> boolean
+autoplotx?                reporter OTPL  _ -> boolean
+autoploty?                reporter OTPL  _ -> boolean
+auto-plot-off             command  OTPL  _
+auto-plot-x-off           command  OTPL  _
+auto-plot-y-off           command  OTPL  _
+auto-plot-on              command  OTPL  _
+auto-plot-x-on            command  OTPL  _
+auto-plot-y-on            command  OTPL  _
+back bk                   command  -T--  _ number
+base-colors               reporter OTPL  _ -> list
+beep                      command  OTPL  _
+behaviorspace-experiment-name reporter OTPL  _ -> string
+behaviorspace-run-number  reporter OTPL  _ -> number
+# "Reports the agentset of the 2 nodes"
+both-ends                 reporter ---L  _ -> agentset
+but-first butfirst bf     reporter OTPL  _ list|string -> list|string
+but-last butlast bl       reporter OTPL  _ list|string -> list|string
+can-move?                 reporter -T--  _ number -> boolean
+# `stop` in its blocks ends only the block, not the procedure around it (behavior); so for
+# with-local-randomness and without-interruption.
+carefully                 command  OTPL  _ [commands] [commands]  context
+ceiling                   reporter OTPL  _ number -> number
+# Not in the Dictionary: the compiler's message for the commands in the string, or "" (behavior).
+__check-syntax            reporter OTPL  _ string -> string
+clear-all ca              command  O---  _   # observer only (behavior)
+clear-all-plots           command  OTPL  _
+clear-drawing cd          command  O---  _   # observer only (behavior)
+clear-globals             command  O---  _   # observer only (behavior)
+clear-links               command  O---  _   # observer only (behavior)
+clear-output              command  OTPL  _
+clear-patches cp          command  O---  _   # observer only (behavior)
+clear-plot                command  OTPL  _
+clear-ticks               command  O---  _   # observer only (behavior)
+clear-turtles ct          command  O---  _   # observer only (behavior)
+cos                       reporter OTPL  _ number -> number
+count                     reporter OTPL  _ agentset -> number
+create-ordered-turtles cro command O---  _ number [commands]?  block:-T--   # observer only (behavior)
+# "The optional command block is the set of commands each newly formed link runs."
+create-link-to            command  -T--  _ turtle [commands]?  block:---L
+create-links-to           command  -T--  _ turtleset [commands]?  block:---L
+create-link-from          command  -T--  _ turtle [commands]?  block:---L
+create-links-from         command  -T--  _ turtleset [commands]?  block:---L
+create-link-with          command  -T--  _ turtle [commands]?  block:---L
+create-links-with         command  -T--  _ turtleset [commands]?  block:---L
+create-turtles crt        command  O---  _ number [commands]?  block:-T--   # observer only (behavior)
+create-temporary-plot-pen command  OTPL  _ string
+date-and-time             reporter OTPL  _ -> string
+die                       command  -T-L  _
+# "Note that this is an observer command only."
+diffuse                   command  O---  _ variable number
+diffuse4                  command  O---  _ variable number
+display                   command  OTPL  _
+# "the given turtle or patch"
+distance                  reporter -TP-  _ turtle|patch -> number
+distancexy                reporter -TP-  _ number number -> number
+downhill                  command  -T--  _ variable
+downhill4                 command  -T--  _ variable
+dx                        reporter -T--  _ -> number
+dy                        reporter -T--  _ -> number
+empty?                    reporter OTPL  _ list|string -> boolean
+error                     command  OTPL  _ anything
+error-message             reporter OTPL  _ -> string
+every                     command  OTPL  _ number [commands]
+exp                       reporter OTPL  _ number -> number
+export-view               command  OTPL  _ string
+export-interface          command  OTPL  _ string
+export-output             command  OTPL  _ string
+export-plot               command  OTPL  _ string string
+export-all-plots          command  OTPL  _ string
+export-world              command  OTPL  _ string
+# "a NetLogo color in the range 0 to 140 ... or an RGB list"
+extract-hsb               reporter OTPL  _ number|list -> list
+extract-rgb               reporter OTPL  _ number|list -> list
+# The observer may face and move-to too, and they take a turtle or a patch (behavior: "FACE
+# is observer/turtle-only", "expected this input to be a turtle or patch").
+face                      command  OT--  _ turtle|patch
+facexy                    command  OT--  _ number number   # observer and turtles (behavior)
+file-at-end?              reporter OTPL  _ -> boolean
+file-close                command  OTPL  _
+file-close-all            command  OTPL  _
+file-delete               command  OTPL  _ string
+file-exists?              reporter OTPL  _ string -> boolean
+file-flush                command  OTPL  _
+file-open                 command  OTPL  _ string
+file-print                command  OTPL  _ anything
+# "The result may be a number, list, string, boolean, or the special value nobody."
+file-read                 reporter OTPL  _ -> number|boolean|string|list|nobody
+file-read-characters      reporter OTPL  _ number -> string
+file-read-line            reporter OTPL  _ -> string
+file-show                 command  OTPL  _ anything
+file-type                 command  OTPL  _ anything
+# "value, which can be a number, string, list, boolean, or nobody"
+file-write                command  OTPL  _ number|boolean|string|list|nobody
+filter                    reporter OTPL  _ reporter list -> list
+first                     reporter OTPL  _ list|string -> anything
+floor                     reporter OTPL  _ number -> number
+follow                    command  O---  _ turtle   # observer only (behavior)
+follow-me                 command  -T--  _
+# (foreach list1 ... command): `(foreach [ -> ])` compiles too (behavior).
+foreach                   command  OTPL  _ list* command  min:1
+forward fd                command  -T--  _ number
+fput                      reporter OTPL  _ anything list -> list
+# The Dictionary shows hatch only with a block; `hatch 1` compiles (behavior), as `sprout 5`
+# does in the Dictionary's examples.
+hatch                     command  -T--  _ number [commands]?  block:-T--
+hide-link                 command  ---L  _
+hide-turtle ht            command  -T--  _
+histogram                 command  OTPL  _ list
+home                      command  -T--  _
+home-directory            reporter OTPL  _ -> string
+hsb                       reporter OTPL  _ number number number -> list
+hubnet-broadcast          command  OTPL  _ string anything
+hubnet-broadcast-clear-output command OTPL _
+hubnet-broadcast-message  command  OTPL  _ anything
+hubnet-clear-override     command  OTPL  _ string agent|agentset string
+hubnet-clear-overrides    command  OTPL  _ string
+# Not in the Dictionary, nor are the other `__hubnet-` primitives below: a plot for each client,
+# which Public Good HubNet uses, and a client of the server's own, which Oil Cartel HubNet's
+# preview uses. Their inputs and agents are NetLogo's compiler's (behavior: "__HUBNET-PLOT
+# expected 2 inputs, a string and a number.", "__HUBNET-CREATE-CLIENT is observer-only").
+__hubnet-clear-plot       command  OTPL  _ string
+hubnet-clients-list       reporter OTPL  _ -> list
+__hubnet-create-client    command  O---  _   # observer only (behavior)
+hubnet-enter-message?     reporter OTPL  _ -> boolean
+hubnet-exit-message?      reporter OTPL  _ -> boolean
+hubnet-fetch-message      command  OTPL  _
+hubnet-kick-client        command  OTPL  _ string
+hubnet-kick-all-clients   command  OTPL  _
+__hubnet-make-plot-narrowcast command OTPL _ string
+hubnet-message            reporter OTPL  _ -> anything
+hubnet-message-source     reporter OTPL  _ -> string
+hubnet-message-tag        reporter OTPL  _ -> string
+hubnet-message-waiting?   reporter OTPL  _ -> boolean
+__hubnet-plot             command  OTPL  _ string number
+hubnet-reset              command  O---  _   # observer only (behavior)
+hubnet-reset-perspective  command  OTPL  _ string
+# "For a string ... For a list-of-strings"
+hubnet-send               command  OTPL  _ string|list string anything
+hubnet-send-clear-output  command  OTPL  _ string|list
+hubnet-send-follow        command  OTPL  _ string agent number
+# A list of client names works here too (behavior: `hubnet-send-message 1 1` "expected ...
+# a string or list").
+hubnet-send-message       command  OTPL  _ string|list anything
+# "Evaluates reporter for the agent or agentset indicated"
+hubnet-send-override      command  OTPL  _ string agent|agentset string [reporter]  block:?
+hubnet-send-watch         command  OTPL  _ string agent
+if                        command  OTPL  _ boolean [commands]
+# (ifelse boolean1 [commands1] boolean2 [commands2] ... [elsecommands]). The inputs are
+# written as NetLogo's compiler lists them when too few are given, "a TRUE/FALSE, a
+# TRUE/FALSE or command block and a command block" (behavior); `(ifelse true [ ])` compiles,
+# as the Dictionary says the else commands may be left out.
+ifelse if-else            command  OTPL  _ boolean boolean|[commands]* [commands]  default:3 min:2
+# As ifelse; "You may leave out the elsereporter". NetLogo's compiler lists the inputs as "a
+# TRUE/FALSE, a reporter block and a TRUE/FALSE or reporter block" (behavior). Its
+# precedence is the lowest (Guide).
+ifelse-value              reporter OTPL  _ boolean [reporter] boolean|[reporter]* -> anything  prec:ifelse-value default:3 min:2
+import-drawing            command  O---  _ string   # observer only (behavior)
+import-pcolors            command  O---  _ string   # observer only (behavior)
+import-pcolors-rgb        command  O---  _ string   # observer only (behavior)
+import-world              command  O---  _ string   # observer only (behavior)
+# The agentset may be of turtles or patches, and the result is of the same kind (behavior:
+# "got a turtle agentset or patch agentset").
+in-cone                   reporter -T--  turtleset|patchset _ number number -> turtleset|patchset  prec:with
+# The Dictionary says turtle; NetLogo's compiler takes any agent here, and reports "an agent"
+# from in-link-from and out-link-to (behavior), as for the other link lookups below.
+in-link-neighbor?         reporter -T--  _ agent -> boolean
+# "Reports the agentset of all the turtles"
+in-link-neighbors         reporter -T--  _ -> agentset
+in-link-from              reporter -T--  _ agent -> agent
+in-radius                 reporter -TP-  turtleset|patchset _ number -> turtleset|patchset  prec:with
+# "insert-item index list value" and "insert-item index string1 string2"
+insert-item               reporter OTPL  _ number list|string anything -> list|string
+inspect                   command  OTPL  _ agent
+int                       reporter OTPL  _ number -> number
+is-agent?                 reporter OTPL  _ anything -> boolean
+is-agentset?              reporter OTPL  _ anything -> boolean
+is-anonymous-command?     reporter OTPL  _ anything -> boolean
+is-anonymous-reporter?    reporter OTPL  _ anything -> boolean
+is-boolean?               reporter OTPL  _ anything -> boolean
+is-directed-link?         reporter OTPL  _ anything -> boolean
+is-link?                  reporter OTPL  _ anything -> boolean
+is-link-set?              reporter OTPL  _ anything -> boolean
+is-list?                  reporter OTPL  _ anything -> boolean
+is-number?                reporter OTPL  _ anything -> boolean
+is-patch?                 reporter OTPL  _ anything -> boolean
+is-patch-set?             reporter OTPL  _ anything -> boolean
+is-string?                reporter OTPL  _ anything -> boolean
+is-turtle?                reporter OTPL  _ anything -> boolean
+is-turtle-set?            reporter OTPL  _ anything -> boolean
+is-undirected-link?       reporter OTPL  _ anything -> boolean
+item                      reporter OTPL  _ number list|string -> anything
+jump                      command  -T--  _ number
+last                      reporter OTPL  _ list|string -> anything
+# "layout-circle agentset radius" and "layout-circle list-of-turtles radius"
+layout-circle             command  OTPL  _ turtleset|list number
+# The root agent is a turtle (behavior: "expected this input to be a turtle").
+layout-radial             command  OTPL  _ turtleset linkset turtle
+layout-spring             command  OTPL  _ turtleset linkset number number number
+layout-tutte              command  OTPL  _ turtleset linkset number
+left lt                   command  -T--  _ number
+length                    reporter OTPL  _ list|string -> number
+let                       command  OTPL  _ symbol anything
+link                      reporter OTPL  _ number number -> link
+link-heading              reporter ---L  _ -> number
+link-length               reporter ---L  _ -> number
+# "The inputs may be individual links, link agentsets, nobody, or lists (or nested lists)
+# containing any of the above." `(link-set)` compiles (behavior).
+link-set                  reporter OTPL  _ link|linkset|list* -> linkset  default:1 min:0
+link-shapes               reporter OTPL  _ -> list
+links                     reporter OTPL  _ -> linkset
+# `(list)` reports [] (behavior).
+list                      reporter OTPL  _ anything* -> list  default:2 min:0
+ln                        reporter OTPL  _ number -> number
+log                       reporter OTPL  _ number number -> number
+loop                      command  OTPL  _ [commands]
+lput                      reporter OTPL  _ anything list -> list
+# (map reporter list1 ...): `(map [ -> 1 ])` reports [] (behavior).
+map                       reporter OTPL  _ reporter list* -> list  min:1
+max                       reporter OTPL  _ list -> number
+max-n-of                  reporter OTPL  _ number agentset [number] -> agentset  block:?
+max-one-of                reporter OTPL  _ agentset [number] -> agent  block:?
+max-pxcor                 reporter OTPL  _ -> number
+max-pycor                 reporter OTPL  _ -> number
+mean                      reporter OTPL  _ list -> number
+median                    reporter OTPL  _ list -> number
+# "member? value list", "member? string1 string2", "member? agent agentset"
+member?                   reporter OTPL  _ anything list|string|agentset -> boolean
+min                       reporter OTPL  _ list -> number
+min-n-of                  reporter OTPL  _ number agentset [number] -> agentset  block:?
+min-one-of                reporter OTPL  _ agentset [number] -> agent  block:?
+min-pxcor                 reporter OTPL  _ -> number
+min-pycor                 reporter OTPL  _ -> number
+mod                       reporter OTPL  number _ number -> number  prec:product
+modes                     reporter OTPL  _ list -> list
+mouse-down?               reporter OTPL  _ -> boolean
+mouse-inside?             reporter OTPL  _ -> boolean
+mouse-xcor                reporter OTPL  _ -> number
+mouse-ycor                reporter OTPL  _ -> number
+# As face.
+move-to                   command  OT--  _ turtle|patch
+my-links                  reporter -T--  _ -> linkset
+my-in-links               reporter -T--  _ -> linkset
+my-out-links              reporter -T--  _ -> linkset
+myself                    reporter -TPL  _ -> agent
+n-of                      reporter OTPL  _ number agentset|list -> agentset|list
+n-values                  reporter OTPL  _ number reporter -> list
+neighbors                 reporter -TP-  _ -> patchset
+neighbors4                reporter -TP-  _ -> patchset
+# "Reports the agentset of all turtles found at the other end"
+link-neighbors            reporter -T--  _ -> agentset
+link-neighbor?            reporter -T--  _ agent -> boolean
+netlogo-version           reporter OTPL  _ -> string
+netlogo-web?              reporter OTPL  _ -> boolean
+new-seed                  reporter OTPL  _ -> number
+no-display                command  OTPL  _
+no-links                  reporter OTPL  _ -> linkset
+no-patches                reporter OTPL  _ -> patchset
+not                       reporter OTPL  _ boolean -> boolean
+no-turtles                reporter OTPL  _ -> turtleset
+# `[who] of [one-of turtles-here] of turtle 0` compiles (behavior), so `of` groups to the
+# right; the Guide's left-to-right rule is about operators.
+of                        reporter OTPL  [reporter] _ agent|agentset -> anything  prec:of right block:?
+one-of                    reporter OTPL  _ agentset|list -> anything
+or                        reporter OTPL  boolean _ boolean -> boolean  prec:logic
+other                     reporter OTPL  _ agentset -> agentset   # every agent (behavior)
+other-end                 reporter -T-L  _ -> agent   # "got an agent" (behavior)
+out-link-neighbor?        reporter -T--  _ agent -> boolean
+out-link-neighbors        reporter -T--  _ -> agentset
+out-link-to               reporter -T--  _ agent -> agent
+output-print              command  OTPL  _ anything
+output-show               command  OTPL  _ anything
+output-type               command  OTPL  _ anything
+# "the same as the print, show, type, and write commands"
+output-write              command  OTPL  _ number|boolean|string|list|nobody
+patch                     reporter OTPL  _ number number -> patch
+patch-ahead               reporter -T--  _ number -> patch
+patch-at                  reporter -TP-  _ number number -> patch
+patch-at-heading-and-distance reporter -TP- _ number number -> patch
+patch-here                reporter -T--  _ -> patch
+patch-left-and-ahead      reporter -T--  _ number number -> patch
+patch-right-and-ahead     reporter -T--  _ number number -> patch
+# As link-set; `(patch-set)` compiles (behavior).
+patch-set                 reporter OTPL  _ patch|patchset|list* -> patchset  default:1 min:0
+patch-size                reporter OTPL  _ -> number
+patches                   reporter OTPL  _ -> patchset
+pen-down pd pendown       command  -T--  _
+pen-erase pe              command  -T--  _
+pen-up pu penup           command  -T--  _
+plot                      command  OTPL  _ number
+plot-name                 reporter OTPL  _ -> string
+plot-pen-exists?          reporter OTPL  _ string -> boolean
+plot-pen-down             command  OTPL  _
+plot-pen-up               command  OTPL  _
+plot-pen-reset            command  OTPL  _
+plotxy                    command  OTPL  _ number number
+plot-x-min                reporter OTPL  _ -> number
+plot-x-max                reporter OTPL  _ -> number
+plot-y-min                reporter OTPL  _ -> number
+plot-y-max                reporter OTPL  _ -> number
+# "reports the first position ... or false if it does not appear"
+position                  reporter OTPL  _ anything list|string -> number|boolean
+precision                 reporter OTPL  _ number number -> number
+print                     command  OTPL  _ anything
+random                    reporter OTPL  _ number -> number
+random-float              reporter OTPL  _ number -> number
+random-exponential        reporter OTPL  _ number -> number
+random-gamma              reporter OTPL  _ number number -> number
+random-normal             reporter OTPL  _ number number -> number
+random-poisson            reporter OTPL  _ number -> number
+random-pxcor              reporter OTPL  _ -> number
+random-pycor              reporter OTPL  _ -> number
+random-seed               command  OTPL  _ number
+random-xcor               reporter OTPL  _ -> number
+random-ycor               reporter OTPL  _ -> number
+# "range stop", "(range start stop)", "(range start stop step)". `(range)` and
+# `(range 1 2 3 4)` compile and fail only when run (behavior).
+range                     reporter OTPL  _ number* -> list  default:1 min:0
+# "The result may be a number, list, string, or boolean value, or the special value nobody."
+read-from-string          reporter OTPL  _ string -> number|boolean|string|list|nobody
+reduce                    reporter OTPL  _ reporter list -> anything
+remainder                 reporter OTPL  _ number number -> number
+remove                    reporter OTPL  _ anything list|string -> list|string
+remove-duplicates         reporter OTPL  _ list -> list
+remove-item               reporter OTPL  _ number list|string -> list|string
+repeat                    command  OTPL  _ number [commands]
+replace-item              reporter OTPL  _ number list|string anything -> list|string
+report                    command  OTPL  _ anything
+reset-perspective rp      command  OTPL  _
+reset-ticks               command  O---  _   # observer only (behavior)
+reset-timer               command  OTPL  _
+resize-world              command  O---  _ number number number number   # observer only (behavior)
+reverse                   reporter OTPL  _ list|string -> list|string
+rgb                       reporter OTPL  _ number number number -> list
+ride                      command  O---  _ turtle   # observer only (behavior)
+ride-me                   command  -T--  _
+right rt                  command  -T--  _ number
+round                     reporter OTPL  _ number -> number
+# "run command", "(run command input1 ...)", "run string"
+run                       command  OTPL  _ command|string anything*  default:1
+runresult run-result      reporter OTPL  _ reporter|string anything* -> anything  default:1
+scale-color               reporter OTPL  _ number number number number -> number
+self                      reporter -TPL  _ -> agent
+# `(sentence)` reports [] (behavior).
+sentence se               reporter OTPL  _ anything* -> list  default:2 min:0
+set                       command  OTPL  _ variable anything
+set-current-directory     command  OTPL  _ string
+set-current-plot          command  OTPL  _ string
+set-current-plot-pen      command  OTPL  _ string
+# "The given breed must be either turtles, links, or the name of a breed."
+set-default-shape         command  O---  _ turtleset|linkset string   # observer only (behavior)
+set-histogram-num-bars    command  OTPL  _ number
+__set-line-thickness      command  -T--  _ number
+set-patch-size            command  O---  _ number   # observer only (behavior)
+set-plot-background-color command  OTPL  _ number|list
+set-plot-pen-color        command  OTPL  _ number|list
+set-plot-pen-interval     command  OTPL  _ number
+set-plot-pen-mode         command  OTPL  _ number
+setup-plots               command  OTPL  _
+set-plot-x-range          command  OTPL  _ number number
+set-plot-y-range          command  OTPL  _ number number
+set-topology              command  OTPL  _ boolean boolean
+setxy                     command  -T--  _ number number
+shade-of?                 reporter OTPL  _ number number -> boolean
+shapes                    reporter OTPL  _ -> list
+show                      command  OTPL  _ anything
+show-turtle st            command  -T--  _
+show-link                 command  ---L  _
+shuffle                   reporter OTPL  _ list -> list
+sin                       reporter OTPL  _ number -> number
+sort                      reporter OTPL  _ list|agentset -> list
+sort-by                   reporter OTPL  _ reporter list|agentset -> list
+sort-on                   reporter OTPL  _ [reporter] agentset -> list  block:?
+# The Dictionary's examples include `sprout 5`, without a block.
+sprout                    command  --P-  _ number [commands]?  block:-T--
+sqrt                      reporter OTPL  _ number -> number
+stamp                     command  -T-L  _
+stamp-erase               command  -T-L  _
+standard-deviation        reporter OTPL  _ list -> number
+stop                      command  OTPL  _
+stop-inspecting           command  OTPL  _ agent
+stop-inspecting-dead-agents command OTPL _
+subject                   reporter OTPL  _ -> agent
+sublist                   reporter OTPL  _ list number number -> list
+substring                 reporter OTPL  _ string number number -> string
+subtract-headings         reporter OTPL  _ number number -> number
+sum                       reporter OTPL  _ list -> number
+tan                       reporter OTPL  _ number -> number
+tick                      command  O---  _   # observer only (behavior)
+tick-advance              command  O---  _ number   # observer only (behavior)
+ticks                     reporter OTPL  _ -> number
+tie                       command  ---L  _
+timer                     reporter OTPL  _ -> number
+towards                   reporter -TP-  _ turtle|patch -> number   # as face (behavior)
+towardsxy                 reporter -TP-  _ number number -> number
+turtle                    reporter OTPL  _ number -> turtle
+# As link-set; `(turtle-set)` compiles (behavior).
+turtle-set                reporter OTPL  _ turtle|turtleset|list* -> turtleset  default:1 min:0
+turtles                   reporter OTPL  _ -> turtleset
+turtles-at                reporter -TP-  _ number number -> turtleset
+turtles-here              reporter -TP-  _ -> turtleset
+# "turtles-on turtle or patch", "turtles-on turtleset or patchset"; the observer may use it
+# too (behavior).
+turtles-on                reporter OTPL  _ turtle|patch|turtleset|patchset -> turtleset
+type                      command  OTPL  _ anything
+untie                     command  ---L  _
+up-to-n-of                reporter OTPL  _ number agentset|list -> agentset|list
+update-plots              command  OTPL  _
+uphill                    command  -T--  _ variable
+uphill4                   command  -T--  _ variable
+# "It reports a string ... or false if the user cancels."
+user-directory            reporter OTPL  _ -> string|boolean
+user-file                 reporter OTPL  _ -> string|boolean
+user-new-file             reporter OTPL  _ -> string|boolean
+# The Dictionary shows one input; `(user-input "a" "b" "c")` compiles, and
+# `(user-input 1 2)` "expected this input to be a string" (behavior).
+user-input                reporter OTPL  _ anything string* -> string  default:1
+user-message              command  OTPL  _ anything
+user-one-of               reporter OTPL  _ anything list -> anything
+user-yes-or-no?           reporter OTPL  _ anything -> boolean
+variance                  reporter OTPL  _ list -> number
+wait                      command  OTPL  _ number
+watch                     command  O---  _ agent   # observer only (behavior)
+watch-me                  command  -TPL  _
+while                     command  OTPL  _ [boolean] [commands]
+who-are-not               reporter OTPL  agentset _ agent|agentset -> agentset  prec:who-are-not
+# "On the right, a boolean reporter."
+with                      reporter OTPL  agentset _ [boolean] -> agentset  prec:with block:?
+link-with                 reporter -T--  _ agent -> link
+with-max                  reporter OTPL  agentset _ [number] -> agentset  prec:with block:?
+with-min                  reporter OTPL  agentset _ [number] -> agentset  prec:with block:?
+with-local-randomness     command  OTPL  _ [commands]  context
+without-interruption      command  OTPL  _ [commands]  context
+# `(word)` reports "" (behavior).
+word                      reporter OTPL  _ anything* -> string  default:2 min:0
+world-width               reporter OTPL  _ -> number
+world-height              reporter OTPL  _ -> number
+wrap-color                reporter OTPL  _ number -> number
+# "value, which can be a number, string, list, boolean, or nobody"
+write                     command  OTPL  _ number|boolean|string|list|nobody
+xor                       reporter OTPL  boolean _ boolean -> boolean  prec:logic
+
+[breeds]
+
+# The primitives NetLogo makes for each breed: <breeds> is the breed's plural name and
+# <breed> its singular. A line starts with the kind of breed it is for: turtle,
+# directed-link, undirected-link, or link for both kinds of link breed. Each is written as
+# the entry it appears in.
+
+# "The first input defines the name of the agentset associated with the breed."
+turtle          <breeds>                  reporter OTPL  _ -> turtleset
+link            <breeds>                  reporter OTPL  _ -> linkset
+# turtle: "<breed> number"; link: "<breed> end1 end2"
+turtle          <breed>                   reporter OTPL  _ number -> turtle
+link            <breed>                   reporter OTPL  _ number number -> link
+turtle          create-<breeds>           command  O---  _ number [commands]?  block:-T--   # observer only (behavior)
+turtle          create-ordered-<breeds>   command  O---  _ number [commands]?  block:-T--   # observer only (behavior)
+turtle          hatch-<breeds>            command  -T--  _ number [commands]?  block:-T--
+turtle          sprout-<breeds>           command  --P-  _ number [commands]?  block:-T--
+turtle          <breeds>-at               reporter -TP-  _ number number -> turtleset
+turtle          <breeds>-here             reporter -TP-  _ -> turtleset
+turtle          <breeds>-on               reporter OTPL  _ turtle|patch|turtleset|patchset -> turtleset
+turtle          is-<breed>?               reporter OTPL  _ anything -> boolean
+link            is-<breed>?               reporter OTPL  _ anything -> boolean
+directed-link   create-<breed>-to         command  -T--  _ turtle [commands]?  block:---L
+directed-link   create-<breeds>-to        command  -T--  _ turtleset [commands]?  block:---L
+directed-link   create-<breed>-from       command  -T--  _ turtle [commands]?  block:---L
+directed-link   create-<breeds>-from      command  -T--  _ turtleset [commands]?  block:---L
+undirected-link create-<breed>-with       command  -T--  _ turtle [commands]?  block:---L
+undirected-link create-<breeds>-with      command  -T--  _ turtleset [commands]?  block:---L
+# The Dictionary's in- and out- entries count undirected links too ("a directed link going
+# from turtle to the caller or an undirected link"), and their breed forms compile for both
+# kinds of link breed (behavior).
+link            in-<breed>-neighbor?      reporter -T--  _ agent -> boolean
+link            in-<breed>-neighbors      reporter -T--  _ -> agentset
+link            in-<breed>-from           reporter -T--  _ agent -> agent
+link            out-<breed>-neighbor?     reporter -T--  _ agent -> boolean
+link            out-<breed>-neighbors     reporter -T--  _ -> agentset
+link            out-<breed>-to            reporter -T--  _ agent -> agent
+link            my-<breeds>               reporter -T--  _ -> linkset
+link            my-in-<breeds>            reporter -T--  _ -> linkset
+link            my-out-<breeds>           reporter -T--  _ -> linkset
+link            <breed>-neighbors         reporter -T--  _ -> agentset
+link            <breed>-neighbor?         reporter -T--  _ agent -> boolean
+link            <breed>-with              reporter -T--  _ agent -> link
+
+[variables]
+
+# Built-in agent variables, from the Dictionary's entries for each one. The Dictionary lists
+# them alphabetically; they are written here in NetLogo's order, the order of the columns
+# `export-world` writes (behavior). The observer has none. Where a type differs from the
+# entry's words, NetLogo's compiler names it so (behavior: `ask turtles [ file-open
+# label-color ]` "got a number or list"; `file-open breed` "got an agentset").
+turtle who          number
+# "Color can be represented either as a NetLogo color (a single number), or an RGB color"
+turtle color        number|list
+turtle heading      number
+turtle xcor         number
+turtle ycor         number
+turtle shape        string
+# "It may hold a value of any type."
+turtle label        anything
+turtle label-color  number|list
+# "It holds the agentset of all turtles or links of the same breed"
+turtle breed        agentset
+turtle hidden?      boolean
+turtle size         number
+turtle pen-size     number
+turtle pen-mode     string
+patch pxcor         number
+patch pycor         number
+patch pcolor        number|list
+patch plabel        anything
+patch plabel-color  number|list
+link end1           turtle
+link end2           turtle
+link color          number|list
+link label          anything
+link label-color    number|list
+link hidden?        boolean
+link breed          agentset
+link thickness      number
+link shape          string
+link tie-mode       string
+
+[constants]
+
+# The Dictionary's Constants. `nobody` has an entry of its own as "a special value"; it is a
+# constant too, since `[nobody]` reads as a literal list (behavior).
+e          2.718281828459045
+pi         3.141592653589793
+false      false
+true       true
+black      0
+gray       5
+# Not in the Dictionary; the Models Library uses it and `grey = gray` (behavior).
+grey       5
+white      9.9
+red        15
+orange     25
+brown      35
+yellow     45
+green      55
+lime       65
+turquoise  75
+cyan       85
+sky        95
+blue       105
+violet     115
+magenta    125
+pink       135
+nobody     nobody
+
+[keywords]
+
+# The Dictionary's Keywords, but `breed`: it is also a turtle and link variable, and code
+# uses it as one (behavior: `ask turtles [ set breed turtles ]` compiles). A name ending in
+# -own (turtles-own, <breeds>-own) is a keyword too.
+directed-link-breed end extensions globals __includes links-own patches-own to to-report
+turtles-own undirected-link-breed

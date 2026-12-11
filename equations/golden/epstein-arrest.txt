@@ -1,0 +1,30 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: epstein-arrest
+# file: eq-sociology.nls
+# reporter: epstein-arrest-probability
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+2.3 | 1 | 1 => 0x3feccaadf7226cd0
+2.3 | 2 | 1 => 0x3fefada7c5c6c8fe
+2.3 | 1 | 2 => 0x3fe5de1c90d9c9b4
+2.3 | 5 | 20 => 0x3fdbfca4b7cb255a
+2.3 | 0 | 4 => 0x0000000000000000
+2.3 | 4 | 0 => error: Division by zero.
+2.3 | 4 | 4 => 0x3feccaadf7226cd0
+2.3 | 40 | 1 => 0x3ff0000000000000
+2.3 | 100 | 1 => 0x3ff0000000000000
+2.3 | 1000 | 1 => 0x3ff0000000000000
+0 | 3 | 2 => 0x0000000000000000
+-2.3 | 1 | 1 => 0xc021f2c80aef884d
+-2.3 | 3 | 1 => 0xc08efa329e185a47
+1 | 2.5 | 7 => 0x3fd33890ad842068
+0.1 | 1 | 1000 => 0x3f1a368d059c6000
+1e-300 | 1 | 1 => 0x0000000000000000
+4.9e-324 | 1 | 1 => 0x0000000000000000
+2.3 | 1e-300 | 1 => 0x0000000000000000
+2.3 | 4.9e-324 | 1 => 0x0000000000000000
+2.3 | 1 | 1e300 => 0x0000000000000000
+1e300 | 1 | 1 => 0x3ff0000000000000
+2.3 | 1e300 | 1 => 0x3ff0000000000000
+2.3 | -1 | 2 => 0xc00143faa4ec9cf2
+2.3 | 1 | -2 => 0xc00143faa4ec9cf2

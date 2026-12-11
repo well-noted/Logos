@@ -11,7 +11,7 @@ import org.nlogo.headless.HeadlessWorkspace;
 
 /**
  * {@code workspace.check}: compiles a version of the model's code the way opening the model
- * would, without installing it in the workspace, and returns NetLogo's compile errors (D-07).
+ * would, without installing it in the workspace, and returns NetLogo's compile errors.
  * Editors call it as the user types.
  */
 final class Check {

@@ -1,5 +1,5 @@
 //! A results folder: everything one `logos run` of an experiment writes, kept so that an
-//! interrupted experiment can be resumed (E4).
+//! interrupted experiment can be resumed.
 //!
 //! ```text
 //! experiment.json     what was run: experiment, model, setup file, engine, number of runs
@@ -50,6 +50,37 @@ fn io(path: &Path) -> impl FnOnce(std::io::Error) -> ResultsError + '_ {
     }
 }
 
+/// The newest results folder of `experiment` under `project_dir/results`, by the time each
+/// was created: the one to resume.
+pub fn newest(project_dir: &Path, experiment: &str) -> Option<PathBuf> {
+    let mut found: Vec<(String, PathBuf)> = std::fs::read_dir(project_dir.join("results"))
+        .ok()?
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            let r = ResultsDir::open(&e.path()).ok()?;
+            (r.meta.experiment == experiment).then(|| (r.meta.created.clone(), e.path()))
+        })
+        .collect();
+    found.sort();
+    found.pop().map(|(_, p)| p)
+}
+
+/// `path`, or when something is already there (a folder named by the second, made twice in
+/// the same second), the first of `path-2`, `path-3`, ... that isn't.
+pub fn unused_path(path: PathBuf) -> PathBuf {
+    if !path.exists() {
+        return path;
+    }
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    (2..)
+        .map(|i| path.with_file_name(format!("{name}-{i}")))
+        .find(|p| !p.exists())
+        .expect("some name is free")
+}
+
 /// What was run, saved in `experiment.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,6 +92,9 @@ pub struct RunMeta {
     pub project: PathBuf,
     /// The separate experiments file, if the experiment isn't stored in the model.
     pub setup_file: Option<PathBuf>,
+    /// NetLogo's version, or the native engine's label (`engineVersion` in the file), as in
+    /// [`Provenance::netlogo_version`].
+    #[serde(flatten, with = "crate::provenance::version_key")]
     pub netlogo_version: String,
     pub run_count: u64,
     pub variables: Vec<String>,
@@ -68,9 +102,12 @@ pub struct RunMeta {
     pub update_plots: bool,
     /// When the folder was created (local time, RFC 3339).
     pub created: String,
-    /// The engine and files the experiment started with (E3).
+    /// The engine and files the experiment started with.
     #[serde(default)]
     pub provenance: Option<Provenance>,
+    /// Whether measuring changes a run, checked before the experiment started.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measuring: Option<crate::measuring::MeasuringCheck>,
 }
 
 impl RunMeta {
@@ -102,7 +139,7 @@ impl RunMeta {
     }
 }
 
-/// A saved run: the bridge's result and, for runs saved since run records exist, the record.
+/// A saved run: the bridge's result and, when the run has one, its record.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SavedRun {
     pub result: LabRunResult,
@@ -198,7 +235,7 @@ impl ResultsDir {
                 ),
                 None => None,
             };
-            // Files written before run records existed hold only the result.
+            // A file without a run record holds only the result.
             let result = json.get("result").unwrap_or(&json);
             let run = LabRunResult::from_json(result).map_err(|e| format(e.to_string()))?;
             out.push(SavedRun {
@@ -233,6 +270,15 @@ impl ResultsDir {
         Ok(w)
     }
 
+    /// The engine and tool these results name: from the provenance they were started with,
+    /// else from the version recorded (results that don't record the engine).
+    pub fn identity(&self) -> crate::provenance::EngineIdentity {
+        match &self.meta.provenance {
+            Some(p) => p.engine_identity(),
+            None => crate::provenance::EngineIdentity::from_label(&self.meta.netlogo_version),
+        }
+    }
+
     /// Writes `results.parquet` from the saved runs.
     pub fn write_parquet(&self, experiment: &LoadedExperiment) -> Result<PathBuf, ResultsError> {
         let runs = self.saved_runs()?;
@@ -246,6 +292,7 @@ impl ResultsDir {
             &FileInfo {
                 model_path: &model,
                 netlogo_version: &self.meta.netlogo_version,
+                identity: &self.identity(),
             },
         )?;
         Ok(path)
@@ -305,6 +352,7 @@ mod tests {
             update_plots: false,
             created: "2026-10-11T09:00:00-07:00".into(),
             provenance: None,
+            measuring: None,
         }
     }
 
@@ -328,9 +376,15 @@ mod tests {
             ended: "2026-10-11T09:00:01-07:00".into(),
             worker: 0,
             random_seed: None,
+            seed: None,
+            llm: None,
+            design: None,
             provenance: Provenance {
                 logos_version: "0.0.0".into(),
                 netlogo_version: "7.0.4".into(),
+                engine: None,
+                tool: None,
+                tool_version: None,
                 bridge_version: "0.0.0".into(),
                 java_version: "17".into(),
                 java_vendor: "x".into(),
@@ -366,7 +420,7 @@ mod tests {
         let table = std::fs::read_to_string(dir.join(TABLE_FILE)).unwrap();
         assert!(table.contains("\"2\",\"1\",\"3\",\"2.5\""));
 
-        // A run file written before run records existed.
+        // A run file without a run record.
         std::fs::write(
             dir.join(RUNS_DIR).join("000001.json"),
             serde_json::to_vec(&run(1, "completed").raw).unwrap(),

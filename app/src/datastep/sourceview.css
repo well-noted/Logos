@@ -1,0 +1,147 @@
+/* The Source view (SourceView.tsx). Only the app's theme variables and the data panel's ds- parts. Prefix: sv-.
+   The body is a size container: below 560 px of its own width the rows stack (the phone, or a narrow side panel). */
+
+.sv { color: var(--text); font-size: 13px; line-height: 1.4; }
+.sv-body { container-type: inline-size; container-name: sv; }
+.sv .muted { color: var(--text-muted); }
+.sv .small { font-size: 12px; }
+.sv .grow { flex: 1; }
+.sv code { font-family: var(--code-font); font-size: 12px; }
+
+/* ---- head ---- */
+.sv-head { display: flex; gap: 12px; align-items: flex-start; padding: 2px 0 6px; }
+.sv-head .t { flex: 1; min-width: 0; }
+.sv-head h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.sv-head .sub { margin: 2px 0 0; color: var(--text-muted); font-size: 12.5px; }
+.sv-head .corner { display: flex; gap: 8px; align-items: center; flex: none; }
+.sv-x { border: 0; background: transparent; color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 8px; border-radius: 4px; }
+.sv-x:hover { background: var(--bg-hover); }
+.sv-i { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1px solid currentColor; border-radius: 50%; font-size: 10px; font-style: italic; font-weight: 600; flex: none; }
+.sv-catalog { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0 8px; color: var(--text-muted); font-size: 12.5px; }
+.sv-catalog .sv-i { margin-top: 2px; }
+
+.sv-banner {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--warning);
+  border-radius: 6px; background: color-mix(in srgb, var(--warning) 10%, var(--bg-panel));
+}
+.sv-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
+
+/* ---- rows: a tick, the words, the years on the shared axis, the size ---- */
+.sv-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(130px, 34%) 100px; gap: 4px 12px; padding: 9px 4px; border-top: 1px solid var(--border); align-items: start; }
+.sv-row.axisrow { border-top: 0; padding: 0 4px 2px; }
+.sv-row.ticked { background: color-mix(in srgb, var(--focus) 7%, transparent); }
+.sv-row.click { cursor: pointer; }
+.sv-row.click:hover { background: var(--bg-hover); }
+.sv-row .cb { display: flex; justify-content: center; padding-top: 1px; }
+.sv-row .nm { font-weight: 600; cursor: default; }
+.sv-row .nm .var { font-weight: 400; color: var(--text-muted); }
+.sv-row .src { color: var(--text); font-size: 12.5px; margin-top: 1px; }
+.sv-row .cred { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+.sv-row .cred.missing { font-style: italic; }
+.sv-row .lic-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 3px; }
+.sv-row .span { min-width: 0; padding-top: 4px; }
+.sv-row .ribtxt { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+.sv-size { text-align: end; font-size: 12.5px; }
+.sv-size b { display: block; font-weight: 600; }
+.sv-size .muted { display: block; font-size: 11.5px; }
+.sv-size .ok { color: var(--ok); }
+.sv-grp { margin: 16px 0 2px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+.sv-grp .cnt { margin-inline-start: 10px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.sv-empty { color: var(--text-muted); margin: 6px 4px; }
+.sv-link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--focus); font: inherit; font-size: 12px; cursor: pointer; padding: 1px 2px; text-decoration: underline; }
+.sv-warn { margin-top: 4px; color: var(--warning); font-size: 12px; }
+.sv-note { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 4px; padding: 8px 10px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--bg-hover); font-size: 12.5px; }
+.sv-note span { flex: 1 1 260px; }
+
+/* ---- the tick: a box (many) or a circle (the rain choice ticks like a radio button) ---- */
+.sv-cb { appearance: none; width: 18px; height: 18px; border: 1.5px solid var(--control-border); border-radius: 4px; background: var(--bg-panel); padding: 0; cursor: pointer; position: relative; flex: none; }
+.sv-cb.rd { border-radius: 50%; }
+.sv-cb.on { border-color: var(--focus); background: var(--focus); }
+.sv-cb.on::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--bg-panel); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.sv-cb.rd.on::after { left: 4px; top: 4px; width: 6px; height: 6px; border: 0; border-radius: 50%; background: var(--bg-panel); transform: none; }
+.sv-cb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sv-cb.off { display: inline-block; cursor: not-allowed; }
+.sv-check, .sv-plus { font-size: 15px; line-height: 18px; color: var(--ok); }
+.sv-plus { color: var(--text-muted); }
+
+/* ---- the years of a row on the shared axis ---- */
+.sv-axis { position: relative; height: 16px; font-size: 11.5px; color: var(--text-muted); }
+.sv-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.sv-axis span:first-child { transform: none; }
+.sv-axis span:last-child { transform: translateX(-100%); }
+.sv-spanbar { position: relative; height: 12px; }
+.sv-spanbar .ln { position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--border) 80%, transparent); }
+.sv-spanbar .fill { position: absolute; top: 2px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--focus) 55%, var(--text-muted)); }
+.sv-spanbar .fill.get { background: transparent; border: 2px solid var(--focus); box-sizing: border-box; }
+.sv-spanbar .nd, .sv-key i.nd { position: absolute; top: 1px; width: 10px; height: 10px; margin-inline-start: -5px; border-radius: 50%; box-sizing: border-box; background: var(--ok); }
+.sv-spanbar .nd.get, .sv-key i.nd.get { background: var(--bg-panel); border: 2px solid var(--focus); }
+.sv-spanbar .nd.user, .sv-key i.nd.user { background: var(--warning); }
+.sv-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 6px; font-size: 11.5px; color: var(--text-muted); }
+.sv-key i.nd { position: static; display: inline-block; margin: 0 5px 0 0; vertical-align: -1px; }
+.sv-era { position: absolute; top: 12px; bottom: -4px; width: 2px; margin-inline-start: -1px; background: var(--text); opacity: .55; }
+.sv-nodeline { margin-top: 3px; font-size: 12px; }
+.sv-nodeline .use { font-weight: 500; }
+.sv-nodeline .use.picked { color: var(--focus); }
+.sv-spanbar .tk { position: absolute; top: 0; width: 3px; height: 12px; margin-inline-start: -1.5px; border-radius: 1px; background: var(--focus); }
+
+/* ---- the window ---- */
+.sv-window { margin: 14px 0 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.sv-window .head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sv-window .yrs { display: inline-flex; gap: 6px; align-items: center; }
+.sv-year { width: 64px; font: inherit; padding: 2px 6px; border: 1px solid var(--control-border); border-radius: 4px; background: var(--bg-panel); color: var(--text); }
+.sv-year:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.sv-window .trk { position: relative; height: 22px; margin: 6px 0 2px; }
+.sv-window .trk .ln { position: absolute; left: 0; right: 0; top: 10px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--border) 80%, transparent); }
+.sv-window .trk .sel { position: absolute; top: 8px; height: 7px; border-radius: 3px; background: color-mix(in srgb, var(--focus) 55%, var(--text-muted)); }
+.sv-window .trk .th { position: absolute; top: 2px; width: 14px; height: 18px; margin-inline-start: -7px; border-radius: 4px; background: var(--bg-panel); border: 2px solid var(--focus); cursor: ew-resize; touch-action: none; box-sizing: border-box; }
+.sv-window .trk .th:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sv-window.off { opacity: .6; }
+.sv-window.off .trk .ln { opacity: .6; }
+
+/* ---- folds, foot ---- */
+.sv-fold { margin: 10px 0 0; border-top: 1px solid var(--border); padding-top: 6px; }
+.sv-fold summary { cursor: pointer; color: var(--text-muted); font-size: 12.5px; padding: 2px 0; }
+.sv-fold .fb { padding: 4px 0 4px 16px; color: var(--text-muted); display: grid; gap: 3px; }
+.sv-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 8px; }
+
+/* ---- the press ---- */
+.sv-press { margin-top: 10px; padding: 10px 4px 4px; border-top: 1px solid var(--border); background: var(--bg-panel); }
+.sv-totals { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.sv-totals b { font-weight: 600; }
+.sv-totals .small { padding: 2px 8px; }
+.sv-press .line { margin: 6px 0 0; color: var(--text-muted); font-size: 12.5px; }
+.sv-press .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; }
+.sv-always { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; }
+.sv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sv-press .ds-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.sv-press .ds-btn[aria-disabled="true"]:hover { background: var(--bg-panel); }
+.sv-press .ds-btn.primary { font-weight: 600; }
+
+/* ---- the terms sheet ---- */
+.sv-terms .sv-term { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.sv-terms .sv-term .hd { display: flex; gap: 8px; align-items: center; }
+.sv-terms .sv-term p { margin: 4px 0 0; }
+.sv-terms .grow { flex: 1; }
+.sv-terms .muted { color: var(--text-muted); }
+
+/* ---- narrow: rows stack, the press sticks to the bottom of the card ---- */
+@container sv (max-width: 559px) {
+  .sv-row { grid-template-columns: 28px minmax(0, 1fr); }
+  .sv-row .span, .sv-row .sv-size { grid-column: 2; }
+  .sv-row .sv-size { text-align: start; display: flex; gap: 8px; align-items: baseline; }
+  .sv-row .sv-size b { display: inline; }
+  .sv-row.axisrow .sv-size, .sv-row .sv-size.off { display: none; }
+  .sv-row.axisrow .sv-main { display: none; }
+  .sv-row.axisrow { grid-template-columns: 28px minmax(0, 1fr); }
+  .sv-row .cb .sv-cb { width: 22px; height: 22px; }
+  .sv-row .cb .sv-cb.on::after { left: 7px; top: 2px; }
+  .sv-row .cb .sv-cb.rd.on::after { left: 5px; top: 5px; }
+  .sv-head h2 { font-size: 16px; }
+  .sv-press { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 10px -8px rgba(0, 0, 0, .35); padding-bottom: 8px; }
+  .sv-press .row > .ds-btn, .sv-press .row > .ds-later { flex: 1 1 100%; justify-content: center; }
+  .sv-press .row .ds-btn { padding: 9px 12px; }
+  .sv-window .trk .th { width: 22px; height: 26px; margin-inline-start: -11px; top: -1px; }
+  .sv-window .trk { height: 26px; }
+  .sv-year { padding: 6px 8px; }
+  .sv-banner { flex-direction: column; align-items: stretch; }
+}

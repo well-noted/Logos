@@ -1,0 +1,32 @@
+description = "Object types of the fixture, in column order, with Level B values."
+source = "Constructed for the shared index definition (2026-11-15)."
+license = "CC0 1.0"
+format = "csv"
+
+[[column]]
+name = "type"
+type = "string"
+description = "Object type; the grave table's column is obj_<type>."
+[[column]]
+name = "material"
+type = "string"
+description = "ceramic, flint, stone, copper, gold, bone, shell, amber or other."
+[[column]]
+name = "category"
+type = "string"
+description = "vessel, tool, weapon, ornament, food_offering or other."
+[[column]]
+name = "skill_hours"
+type = "number"
+unit = "h"
+description = "Skill-weighted manufacturing hours per item."
+[[column]]
+name = "travel_hours"
+type = "number"
+unit = "h"
+description = "Weighted travel time from the raw-material source per item."
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Made up for testing the index; no real graves, sites or people (ruling of 2026-12-04 on the public-tree grep)."

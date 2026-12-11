@@ -1,8 +1,8 @@
-//! Part S checks over the corpus, with the primitive table from NetLogo 7.0.4 (needs the
+//! Checks over the corpus, with the primitive table from NetLogo 7.0.4 (needs the
 //! bridge):
 //!
-//! S2: the full parse reports no syntax errors for any corpus model that compiles in NetLogo.
-//! S6: the full tree is lossless: its text is the source, for every model.
+//! - The full parse reports no syntax errors for any corpus model that compiles in NetLogo.
+//! - The full tree is lossless: its text is the source, for every model.
 //!
 //! ```text
 //! cargo test -p logos-syntax --test full -- --ignored --nocapture
@@ -190,7 +190,7 @@ fn s2_s6_full_parse_over_the_corpus() {
                         .chain(prog.includes.iter().cloned())
                     {
                         let full = parse_with(&src, &ctx);
-                        // S6.
+                        // The tree is lossless.
                         assert_eq!(
                             full.parse.syntax().to_string(),
                             src,
@@ -212,7 +212,7 @@ fn s2_s6_full_parse_over_the_corpus() {
                     if errors.is_empty() {
                         continue;
                     }
-                    // Only models that compile in NetLogo count for S2.
+                    // Only models that compile in NetLogo count for the no-errors check.
                     let compiled = match bridge.open(path) {
                         Ok(o) => {
                             let _ = bridge.dispose(o.workspace);
@@ -426,7 +426,7 @@ fn netlogo_kind(t: &logos_syntax::Target) -> Option<&'static str> {
     })
 }
 
-/// S1: for every corpus model that compiles, every procedure call and variable reference
+/// For every corpus model that compiles, every procedure call and variable reference
 /// NetLogo's compiler resolves is found by the parser, at the same place and of the same kind.
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]

@@ -1,0 +1,12 @@
+*Network test
+*Vertices 4
+1 "Alpha" 0.1 0.2 0.5 ic Red
+2 "Beta"
+3 Gamma
+4
+*Arcs
+1 2 2.5
+2 3
+*Edges
+3 4 0.1
+4 1

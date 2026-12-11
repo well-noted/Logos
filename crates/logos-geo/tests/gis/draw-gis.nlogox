@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[; The gis extension's drawing into the drawing layer, for the native bridge's view test
+; (crates/logos-native-bridge/tests/view.rs): a raster painted half transparent, polygons
+; filled and outlined, lines and points, each in its own color.
+extensions [ gis ]
+globals [ polygons lines points elevation ]
+
+to setup
+  clear-all
+  gis:load-coordinate-system "data/utm33.prj"
+  set polygons gis:load-dataset "data/polygons.shp"
+  set lines gis:load-dataset "data/lines.shp"
+  set points gis:load-dataset "data/points.shp"
+  set elevation gis:load-dataset "data/elevation.asc"
+  gis:set-world-envelope gis:envelope-union-of (gis:envelope-of polygons) (gis:envelope-of elevation)
+  ask patches [ set pcolor blue - 3 ]
+  gis:paint elevation 60
+  gis:set-drawing-color [ 255 200 0 ]
+  gis:fill polygons 1
+  gis:set-drawing-color red
+  gis:draw polygons 2
+  gis:set-drawing-color green
+  gis:draw lines 3
+  gis:set-drawing-color white
+  gis:draw points 2
+  gis:set-drawing-color yellow
+  gis:fill item 0 gis:feature-list-of points 4
+  reset-ticks
+end
+
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="-16" height="335" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="false" width="335" tickCounterLabel="ticks" maxPycor="16" updateMode="1" maxPxcor="16" minPxcor="-16"></view>
+  </widgets>
+  <info></info>
+  <turtleShapes></turtleShapes>
+  <linkShapes></linkShapes>
+</model>

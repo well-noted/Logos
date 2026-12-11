@@ -1,4 +1,4 @@
-// Themes (D-32): several built-in themes and custom themes the user makes from them. Every
+// Themes: several built-in themes and custom themes the user makes from them. Every
 // color the interface uses is a token; a theme gives every token a value.
 
 export type Tokens = Record<TokenName, string>;
@@ -6,7 +6,7 @@ export type Tokens = Record<TokenName, string>;
 export const TOKEN_NAMES = [
   "bg", "bgSide", "bgPanel", "bgTitle", "bgInput", "bgHover", "bgSelected",
   "text", "textMuted", "border", "controlBorder", "focus",
-  "accent", "accentText", "statusBg", "statusText",
+  "accent", "accentText", "control", "statusBg", "statusText",
   "error", "warning", "ok",
   "widgetBg", "widgetText", "buttonBg", "buttonText", "buttonActive", "buttonActiveText",
   "gridDot", "codeBg", "codeText", "codeGutter",
@@ -34,6 +34,7 @@ export const TOKEN_LABELS: Record<TokenName, string> = {
   bgTitle: "Title bar", bgInput: "Input fields", bgHover: "Hovered item", bgSelected: "Selected item",
   text: "Text", textMuted: "Secondary text", border: "Separators", controlBorder: "Control borders",
   focus: "Keyboard focus", accent: "Primary buttons", accentText: "Primary button text",
+  control: "Sliders, switches, choosers and input boxes",
   statusBg: "Status bar", statusText: "Status bar text", error: "Errors", warning: "Warnings",
   ok: "Success", widgetBg: "Interface widgets", widgetText: "Widget text", buttonBg: "Model buttons",
   buttonText: "Model button text", buttonActive: "Running button", buttonActiveText: "Running button text",
@@ -44,7 +45,7 @@ export const TOKEN_LABELS: Record<TokenName, string> = {
 };
 
 /** Pairs that must be readable: [foreground, background, minimum ratio]. WCAG 2.2 AA asks
- * 4.5:1 for text and 3:1 for controls and focus indicators (A4). */
+ * 4.5:1 for text and 3:1 for controls and focus indicators. */
 export const CONTRAST_PAIRS: [TokenName, TokenName, number][] = [
   ["text", "bg", 4.5], ["text", "bgSide", 4.5], ["text", "bgPanel", 4.5], ["text", "bgTitle", 4.5],
   ["text", "bgInput", 4.5], ["text", "bgHover", 4.5], ["text", "bgSelected", 4.5],
@@ -58,6 +59,7 @@ export const CONTRAST_PAIRS: [TokenName, TokenName, number][] = [
   ["synNumber", "codeBg", 4.5], ["synProcedure", "codeBg", 4.5], ["synBracket", "codeBg", 4.5],
   ["synCommand", "codeBg", 4.5], ["synReporter", "codeBg", 4.5], ["synVariable", "codeBg", 4.5],
   ["controlBorder", "bgPanel", 3], ["controlBorder", "widgetBg", 3],
+  ["control", "widgetBg", 3], ["control", "bgPanel", 3],
   ["focus", "bgPanel", 3], ["focus", "bgSide", 3], ["focus", "codeBg", 3], ["focus", "widgetBg", 3],
 ];
 
@@ -65,7 +67,7 @@ const light: Tokens = {
   bg: "#f7f7f5", bgSide: "#f7f7f5", bgPanel: "#ffffff", bgTitle: "#dcdcd8", bgInput: "#ffffff",
   bgHover: "#ebebe7", bgSelected: "#dde3ec",
   text: "#1c1c1c", textMuted: "#55554f", border: "#d0d0cc", controlBorder: "#86867f", focus: "#1f5fbf",
-  accent: "#2b2b2b", accentText: "#ffffff", statusBg: "#2b2b2b", statusText: "#f2f2ef",
+  accent: "#2b2b2b", accentText: "#ffffff", control: "#2f7f78", statusBg: "#2b2b2b", statusText: "#f2f2ef",
   error: "#b3261e", warning: "#8a5a00", ok: "#2e6b30",
   widgetBg: "#ffffff", widgetText: "#1c1c1c", buttonBg: "#e3e3df", buttonText: "#1c1c1c",
   buttonActive: "#2b2b2b", buttonActiveText: "#ffffff",
@@ -79,7 +81,7 @@ const dark: Tokens = {
   bg: "#1e1f22", bgSide: "#232427", bgPanel: "#28292d", bgTitle: "#18191b", bgInput: "#1e1f22",
   bgHover: "#33353a", bgSelected: "#2f3b50",
   text: "#e6e6e3", textMuted: "#a9a9a3", border: "#3a3c41", controlBorder: "#7b7d83", focus: "#7fb0ff",
-  accent: "#e6e6e3", accentText: "#1e1f22", statusBg: "#111214", statusText: "#d8d8d4",
+  accent: "#e6e6e3", accentText: "#1e1f22", control: "#6cc4bb", statusBg: "#111214", statusText: "#d8d8d4",
   error: "#ff8a80", warning: "#f0c060", ok: "#8fd694",
   widgetBg: "#2f3034", widgetText: "#e6e6e3", buttonBg: "#3b3d42", buttonText: "#f0f0ec",
   buttonActive: "#e6e6e3", buttonActiveText: "#1e1f22",
@@ -93,7 +95,7 @@ const hcLight: Tokens = {
   bg: "#ffffff", bgSide: "#ffffff", bgPanel: "#ffffff", bgTitle: "#ffffff", bgInput: "#ffffff",
   bgHover: "#e8e8e8", bgSelected: "#d6e4ff",
   text: "#000000", textMuted: "#2a2a2a", border: "#000000", controlBorder: "#000000", focus: "#0030c0",
-  accent: "#000000", accentText: "#ffffff", statusBg: "#000000", statusText: "#ffffff",
+  accent: "#000000", accentText: "#ffffff", control: "#00308a", statusBg: "#000000", statusText: "#ffffff",
   error: "#a00000", warning: "#6a4000", ok: "#005a00",
   widgetBg: "#ffffff", widgetText: "#000000", buttonBg: "#ffffff", buttonText: "#000000",
   buttonActive: "#000000", buttonActiveText: "#ffffff",
@@ -107,7 +109,7 @@ const hcDark: Tokens = {
   bg: "#000000", bgSide: "#000000", bgPanel: "#000000", bgTitle: "#000000", bgInput: "#000000",
   bgHover: "#262626", bgSelected: "#16305c",
   text: "#ffffff", textMuted: "#e0e0e0", border: "#ffffff", controlBorder: "#ffffff", focus: "#ffd400",
-  accent: "#ffffff", accentText: "#000000", statusBg: "#000000", statusText: "#ffffff",
+  accent: "#ffffff", accentText: "#000000", control: "#9cc3ff", statusBg: "#000000", statusText: "#ffffff",
   error: "#ff9e9e", warning: "#ffd966", ok: "#9eff9e",
   widgetBg: "#000000", widgetText: "#ffffff", buttonBg: "#000000", buttonText: "#ffffff",
   buttonActive: "#ffffff", buttonActiveText: "#000000",
@@ -240,6 +242,9 @@ export function applyTheme(theme: Theme, fontSize: number, codeFontSize: number,
   root.style.setProperty("--font-size", `${fontSize || 13}px`);
   root.style.setProperty("--code-font-size", `${codeFontSize || 13}px`);
   root.dataset.theme = theme.id;
+  // For styles that follow light and dark, or high contrast, whatever the theme (the walkthroughs).
+  root.dataset.dark = theme.dark ? "1" : "0";
+  root.dataset.hc = theme.highContrast ? "1" : "0";
   root.style.colorScheme = theme.dark ? "dark" : "light";
 }
 

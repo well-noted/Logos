@@ -33,7 +33,7 @@ final class Primitives {
 
     static Map<String, Object> table(Map<String, Object> params) throws RpcException {
         List<String> extensions = params.get("extensions") == null ? List.of()
-                : Workspaces.stringList(params, "extensions");
+                : Params.stringList(params, "extensions");
         for (String e : extensions) {
             if (!EXTENSION_NAME.matcher(e).matches()) {
                 throw new RpcException(RpcException.INVALID_PARAMS,

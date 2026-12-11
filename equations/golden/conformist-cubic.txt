@@ -1,0 +1,23 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: conformist-cubic
+# file: eq-memetics.nls
+# reporter: conformist-cubic-step
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0.5 | 0.5 => 0x3fe0000000000000
+0.7 | 0.5 => 0x3fe7be76c8b43958
+0.3 | 0.5 => 0x3fd083126e978d50
+0.7 | -0.5 => 0x3fe50e5604189374
+0.9 | 1 => 0x3fef1a9fbe76c8b4
+0.1 | 1 => 0x3f9cac083126e978
+0 | 1 => 0x0000000000000000
+1 | 1 => 0x3ff0000000000000
+0.2 | 0 => 0x3fc999999999999a
+0.123456789 | 0.3333333333333333 => 0x3fb8a691e01a1831
+-0.5 | 1 => 0x3ff0000000000000
+1.5 | 1 => 0x0000000000000000
+1e-300 | 1 => 0x0000000000000000
+4.9e-324 | 1 => 0x0000000000000000
+1e300 | 1e-300 => error: math operation produced a number too large for NetLogo
+1e200 | 1e200 => error: math operation produced a number too large for NetLogo
+0.6 | -1e-10 => 0x3fe3333333328a50

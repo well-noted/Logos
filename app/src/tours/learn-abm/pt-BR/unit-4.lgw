@@ -1,0 +1,322 @@
+---
+title: Unidade 4. Aleatoriedade e sensibilidade
+for: student
+summary: Encontre cada sorteio aleatório de um modelo, meça quanto as execuções de uma mesma configuração diferem, decida pelos números quantas execuções bastam e varra as configurações que importam.
+time: cerca de 6 horas
+needs: Unidade 1 e Python para os passos do caderno
+format: 1
+---
+
+Execute duas vezes um modelo que usa o acaso e você terá duas respostas. Execute cem vezes e terá cem.
+
+Uma única execução mostra o que *pode* acontecer. Ela não mostra o que *costuma* acontecer, nem quanto uma configuração importa.
+
+Nesta unidade você usa um modelo, **Give and Take**, e faz três perguntas sobre ele. De onde vem o acaso? Quantas execuções uma configuração precisa para você confiar na média? Quais configurações mudam o resultado, sozinhas e em conjunto?
+
+No modelo, alguns agentes (ajudantes) dão energia a um vizinho com um custo para si; outros (guardiões) nunca fazem isso. Ajudar parece uma jogada perdedora. Será que ela vence alguma vez?
+
+**O que você será capaz de fazer depois**
+
+- Encontrar todos os lugares em que um modelo sorteia um número aleatório.
+- Executar uma configuração muitas vezes, ler a dispersão e dizer quantas execuções bastam a partir de onde o coeficiente de variação se estabiliza.
+- Varrer uma configuração com os Experimentos do Logos e ler os resultados como médias e dispersões, não como execuções isoladas.
+- Reconhecer, numa tabela de resultados, quando duas configurações atuam juntas (uma interação).
+
+# Conheça o modelo
+
+## Abra o modelo inicial
+open: starter give-and-take
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+O Logos salvou uma cópia pessoal de **Give and Take** na sua pasta Documents, em *Learn ABM / Unit 4*, e a abriu. Se a sua pasta Documents fica no OneDrive, a cópia também está no OneDrive, assim como os resultados dos experimentos que você executar.
+
+Você não vai mudar o código nesta unidade. Vai lê-lo com atenção e depois executar o modelo muitas e muitas vezes.
+
+Se você clicar fora da aba indicada em um passo, o cartão se dobra em uma pequena etiqueta com a palavra *Pausado*; clique em **Voltar ao passo** nela para retornar. **Esc** pausa o tour guiado do mesmo modo, e **Continuar** na etiqueta o retoma. O botão **Pausar** do cartão apenas dobra o cartão; ele não para o modelo.
+
+## Leia a aba Informações
+open: tab info
+point: tab.info
+focus: page.content
+
+Leia a aba Informações. Ela lista, em ordem, o que cada agente faz em um tick. Observe os quatro passos: forage, help, reproduce e die.
+
+## Execute uma vez
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% helpers
+check: ticks-since-setup >= 300 | O modelo foi executado por 300 ticks | Clique em setup, depois em go, e deixe o contador chegar a 300; o modelo para aí.
+write: Execute o modelo uma vez, com as configurações como estão. O que o gráfico faz e que porcentagem dos agentes são ajudantes no tick 300?
+model: A população sobe de 300 para mais de 1.000 agentes em cerca de 20 ticks (a grade tem 1.089 patches) e depois fica perto disso. A parcela de ajudantes começa perto de 50 por cento e cai devagar; no tick 300 ficou entre 20 e 30 por cento em cada uma de cinco execuções que testei (20, 20, 24, 23 e 30). Sua execução vai terminar em outro número, e essa diferença é o tema desta unidade.
+
+Clique em **setup** (o botão da Interface do modelo, não o menu superior) e depois em **go**.
+
+O modelo para sozinho em **300 ticks**, então toda execução tem a mesma duração. Observe o gráfico e o monitor **% helpers**.
+
+# Onde está a aleatoriedade
+
+## Procure cada sorteio aleatório
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | A aba Código está aberta | Abra a aba Código.
+write: Liste cada lugar do código em que o acaso decide algo e escreva o que cada um decide. (O botão Próximo fica disponível antes de você escrever; a resposta modelo é liberada depois de cerca de seis palavras.)
+model: São dez. No setup: (1) n-of escolhe quais patches recebem um agente; (2) random 100 < start-helpers decide se um agente começa como ajudante; (3) 5 + random 5 dá a cada agente sua energia inicial. A cada tick: (4) cada ask turtles visita os agentes em uma nova ordem aleatória, o que decide quem age primeiro; (5) random-float 2 em forage decide quanto alimento cada agente encontra; (6) one-of turtles-on neighbors escolhe o vizinho que um ajudante ajuda; (7) one-of neighbors escolhe o patch livre para um filho; (8) random-float 100 < mutation decide se um filho é do outro tipo; (9) random-float 100 < harshness decide se um agente morre em um ano duro; (10) random-float 100 < disease-chance * ... decide se um agente pega a doença.
+
+Abra a aba **Código**. Procure cada uso de `random`, `random-float`, `one-of` e `n-of`.
+
+Procure também cada `ask turtles`: ele visita os agentes em uma nova ordem aleatória a cada vez.
+
+...
+
+São dez. Achar todos é mais difícil do que parece, porque três dos dez (a ordem de `ask`, `one-of` e `n-of`) não contêm a palavra *random*.
+
+## Quais sorteios mais importam?
+open: tab code
+point: tab.code
+focus: page.content
+write: Dos dez, quais você acha que mudam mais o resultado e quais quase não importam? Dê um motivo. Você vai testar esse palpite no próximo capítulo.
+model: Qualquer palpite com um motivo serve. Por exemplo: a ordem de ask e a escolha do vizinho a ajudar mudam quem encontra quem em um tick, mas com mais de mil agentes e 300 ticks provavelmente se compensam; os sorteios que decidem quem começa como ajudante (2) e onde cada um fica (1) criam o padrão sobre o qual todo tick seguinte se constrói, então talvez importem mais. Você não pode desligar um sorteio para testá-lo, então vai medir o efeito combinado executando o modelo muitas vezes.
+
+Você não resolve isso só pensando. Mas pode dar um palpite, e um palpite errado que você escreveu ensina mais do que um palpite certo por sorte que você não escreveu.
+
+# Quantas execuções?
+
+## Uma configuração, muitas execuções
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | O formulário Nova varredura está aberto | Clique em Nova varredura… no painel Experimentos.
+
+Clique em **Nova varredura…** no painel **Experimentos**. Se o primeiro clique mostrar só uma dica, clique de novo.
+
+Você vai executar uma configuração muitas vezes, com uma segunda e uma terceira ao lado, para ter com o que comparar.
+
+## Preencha o formulário
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = benefit | Varie benefit | Você varia {value}; escolha benefit, a energia que um vizinho recebe.
+check: sweep.values = 3, 4, 6 | Valores 3, 4, 6 | Os valores são {value}; digite 3, 4, 6.
+check: sweep.runs = 40 | 40 execuções por valor | Você tem {value} execuções por valor; coloque 40.
+check: sweep.stop-tick = 300 | Cada execução para no tick 300 | Cada execução para no tick {value}; coloque 300.
+
+1. Varie **benefit** com os valores **3, 4, 6**.
+2. Defina **40** execuções por valor.
+3. Pare cada execução no tick **300**.
+4. Em **Registrar no fim de cada execução**, marque **% helpers** e **agents**. O formulário usa os nomes dos monitores do modelo; eles registram `percent-helpers` e `count turtles`.
+
+...
+
+Por que 40? Você ainda não sabe quantas execuções precisa, então começa com mais que o suficiente e lê os números. O formulário mostra *120 execuções*: 3 valores vezes 40.
+
+## Crie e execute
+point: sweep.create
+check: doc = experiment | A página do experimento está aberta | Clique em Criar o experimento.
+
+Clique em **Criar o experimento** e depois em **Executar** na página do experimento. Use o botão dentro da página, não o menu **Executar** no alto da janela.
+
+O Logos salva o experimento e seus resultados na pasta da sua cópia, em *results*. Cada execução leva cerca de um segundo, então as 120 execuções terminam em cerca de meio minuto.
+
+## Leia os resultados
+point: run.results
+check: run.progress shown | A página do lote está aberta | Clique em Executar na página do experimento.
+write: Abra a aba Resultados. Para percent-helpers com benefit 4, quais são a média, a dispersão (DP) e o menor e o maior valor das 40 execuções?
+model: Com benefit 4, a média é cerca de 23,7 por cento, o DP cerca de 5,0, e as execuções vão de cerca de 11,6 a 35,3 por cento. Com benefit 3 a média é cerca de 14,9 (DP 4,5); com 6, cerca de 30,2 (DP 6,1). As sementes são fixas, então os seus valores devem coincidir.
+
+Abra a aba **Resultados**. Para cada valor de **benefit**, a tabela mostra a média, o **desvio padrão** (DP, a distância típica das execuções à média) e a menor e a maior execução.
+
+...
+
+Compare a maior e a menor: em uma mesma configuração, uma execução pode terminar com o dobro de ajudantes de outra. Se você tivesse executado benefit 4 só uma vez e obtido 35, pensaria que ajudar tem muito mais sucesso do que tem.
+
+## Quantas bastam?
+point: run.next
+write: O Logos diz quantas execuções uma configuração precisa. O que ele diz e o que esse número significa?
+model: Ele diz cerca de 37 execuções por configuração. Esse é o número de execuções depois do qual o coeficiente de variação de cada medida (a dispersão do valor final em relação à média) deixa de mudar mais de 0,01 quando você acrescenta execuções. Com menos, a dispersão medida ainda oscila. As contagens de agentes se estabilizam antes; é a porcentagem de ajudantes, que varia mais de uma execução para outra, que precisa de cerca de 37.
+
+Abaixo dos gráficos, o Logos calcula quantas réplicas (execuções repetidas de uma configuração) uma configuração precisa, a partir de onde o coeficiente de variação de cada medida se estabiliza. Leia o que ele diz e explique o significado com suas palavras.
+
+...
+
+O **coeficiente de variação** (CV) é o desvio padrão dividido pela média: a dispersão em relação ao tamanho.
+
+O Logos o calcula para as 2 primeiras execuções, depois para as 3 primeiras, e assim até as 40. No início ele oscila; depois se estabiliza. O número de execuções a partir do qual ele deixa de se mover mais de 0,01 é o número de que você precisa.
+
+## Veja a estabilização
+open: panel results
+point: run.notebook
+check: doc = notebook | O caderno está aberto | Clique em Abrir em novo caderno.
+
+Este passo precisa de Python no seu computador. Se o Logos disser que não encontra o Python, pule este passo e continue.
+
+Clique em **Abrir em novo caderno** na página do lote. Um **caderno** é uma página de código com cada resultado mostrado abaixo do seu código. Este ainda não tem a análise de réplicas, então adicione-a:
+
+1. Clique em **Análise** e busque por *Replicates*.
+2. Escolha **Réplicas necessárias (coeficiente de variação)**.
+3. Defina **Variável que numera as réplicas** como **random-seed**. Se ficar em *Nenhuma*, a análise não sabe quais execuções são réplicas e imprime uma linha de reclamação para cada configuração em vez de uma resposta.
+4. Clique em **Inserir** e depois em **Executar tudo**.
+
+O caderno desenha o CV contra o número de execuções e marca onde ele se estabiliza. Se o cartão do tour guiado cobrir um botão, pressione **Esc**; o cartão se dobra em uma etiqueta no canto inferior esquerdo.
+
+## Diga quantas execuções você usará
+point: run.runs
+write: Escolha um número de execuções por configuração para o resto da unidade e justifique em duas frases, usando o CV, não uma regra prática.
+model: Por exemplo: 40 execuções por configuração, porque o coeficiente de variação se estabiliza após cerca de 37 execuções, então menos deixaria a dispersão ainda mudando; 40 é o número redondo mais próximo acima. Uma escolha mais barata, 20 execuções, basta para a média ficar a poucos pontos da verdade, mas não para dizer quanto as execuções diferem; para uma primeira olhada em uma nova configuração, 20 é razoável, e 40 fica para as que você vai relatar.
+
+O resto da unidade usa um número fixo de execuções por configuração. Escolha esse número a partir dos seus resultados.
+
+# Quais configurações importam?
+
+## Varredura 1: cost 0.5
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 0.5 | cost é 0.5 | cost é {value}; primeiro ajuste o controle deslizante na Interface do modelo para 0.5.
+check: sweep.vary = benefit | Varie benefit | Você varia {value}; escolha benefit.
+check: sweep.values = 2, 4, 6, 8 | Valores 2, 4, 6, 8 | Os valores são {value}; digite 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 execuções por valor | Você tem {value} execuções por valor; coloque 20.
+check: sweep.stop-tick = 300 | Cada execução para no tick 300 | Cada execução para no tick {value}; coloque 300.
+check: run.progress shown | O lote foi executado | Clique em Criar o experimento e depois em Executar na página do experimento.
+
+Você vai varrer **benefit** três vezes, cada uma com um **cost** diferente, para ver se o efeito de um depende do outro. Esta primeira varredura é com **cost 0.5**.
+
+1. Defina **cost** como **0.5** na Interface do modelo. Clique no controle deslizante e use as setas do teclado para passos pequenos.
+2. Clique em **Nova varredura…** no painel **Experimentos**.
+3. Varie **benefit** com os valores **2, 4, 6, 8**, com **20** execuções por valor, parando no tick **300**.
+4. Registre **% helpers**.
+5. Crie o experimento, clique em **Executar** e espere terminar.
+
+## Varredura 2: cost 1
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 1 | cost é 1 | cost é {value}; primeiro ajuste o controle deslizante na Interface do modelo para 1.
+check: sweep.vary = benefit | Varie benefit | Você varia {value}; escolha benefit.
+check: sweep.values = 2, 4, 6, 8 | Valores 2, 4, 6, 8 | Os valores são {value}; digite 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 execuções por valor | Você tem {value} execuções por valor; coloque 20.
+check: run.progress shown | O lote foi executado | Clique em Criar o experimento e depois em Executar na página do experimento.
+
+Execute a mesma varredura com **cost 1**:
+
+1. Defina **cost** como **1** e clique em **Nova varredura…**.
+2. Varie **benefit** em **2, 4, 6, 8**, com **20** execuções por valor, parando no tick **300**.
+3. Registre **% helpers**.
+4. Crie o experimento, clique em **Executar** e espere.
+
+## Varredura 3: cost 2
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 2 | cost é 2 | cost é {value}; primeiro ajuste o controle deslizante na Interface do modelo para 2.
+check: sweep.vary = benefit | Varie benefit | Você varia {value}; escolha benefit.
+check: sweep.values = 2, 4, 6, 8 | Valores 2, 4, 6, 8 | Os valores são {value}; digite 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 execuções por valor | Você tem {value} execuções por valor; coloque 20.
+check: run.progress shown | O lote foi executado | Clique em Criar o experimento e depois em Executar na página do experimento.
+
+Execute a terceira varredura com **cost 2**: a mesma varredura, com **cost** definido como **2**.
+
+## Compare as três
+point: run.results
+write: Preencha uma tabela com a média de percent-helpers, com linhas para benefit 2, 4, 6, 8 e colunas para cost 0.5, 1, 2. O que você vê?
+model: Média de percent helpers por benefit (linhas) e cost (colunas, 0.5, 1, 2): benefit 2: 29,0, 3,3, 1,1. Benefit 4: 40,8, 23,6, 0,9. Benefit 6: 44,0, 30,2, 6,7. Benefit 8: 47,0, 37,4, 16,4. Os ajudantes se saem melhor quando o benefício é grande e o custo é pequeno, como esperado. Mas compare benefit 4 com cost 1 e benefit 8 com cost 2, a mesma razão: 23,6 contra 16,4. Dobrar os dois não dá o mesmo resultado; ajudar é mais difícil quando os custos são grandes em si. O efeito do custo depende do benefício, e vice-versa: uma interação.
+
+Preencha a tabela de médias com as três páginas de Resultados. Use uma linha para cada benefit e uma coluna para cada cost, e mantenha esse formato sempre, para comparar a olho.
+
+## Harshness, doença desligada
+open: tab interface
+point: widget:harshness
+also: widget:disease?, widget:cost, widget:benefit
+check: widget:disease? = off | A doença está desligada | Desligue a chave disease?.
+check: widget:cost = 1 | cost é 1 | cost é {value}; volte para 1.
+check: widget:benefit = 4 | benefit é 4 | benefit é {value}; volte para 4.
+check: sweep.vary = harshness | Varie harshness | Você varia {value}; escolha harshness.
+check: sweep.values = 0, 1, 3 | Valores 0, 1, 3 | Os valores são {value}; digite 0, 1, 3.
+check: run.progress shown | O lote foi executado | Clique em Criar o experimento e depois em Executar na página do experimento.
+
+1. Volte **cost** para **1** e **benefit** para **4**, e confirme que a chave **disease?** está desligada.
+2. Varra **harshness** com os valores **0, 1, 3**, com **20** execuções por valor, parando no tick **300**.
+3. Registre **% helpers** e **agents**.
+4. Crie o experimento, clique em **Executar** e espere.
+
+## Harshness, doença ligada
+open: tab interface
+point: widget:disease?
+also: widget:harshness
+check: widget:disease? = on | A doença está ligada | Ligue a chave disease?.
+check: sweep.vary = harshness | Varie harshness | Você varia {value}; escolha harshness.
+check: sweep.values = 0, 1, 3 | Valores 0, 1, 3 | Os valores são {value}; digite 0, 1, 3.
+check: run.progress shown | O lote foi executado | Clique em Criar o experimento e depois em Executar na página do experimento.
+
+Ligue a chave **disease?** e execute a mesma varredura de novo.
+
+A doença mata agentes com uma chance que cresce com o número de vizinhos, então atinge mais as multidões.
+
+## Harshness prejudica os ajudantes?
+point: run.results
+write: Com a doença desligada e com ela ligada, o que mais harshness faz com a porcentagem de ajudantes e com o número de agentes? O efeito é o mesmo?
+model: Com a doença desligada, mais harshness prejudica os ajudantes: 33,1 por cento com harshness 0, 23,6 com 1, 19,3 com 3, e a população diminui de 1.085 para cerca de 670. Com a doença ligada, a mesma mudança os ajuda: 22,3 com harshness 0, 32,9 com 1, 38,5 com 3. A doença e harshness juntas mantêm a multidão rala, e numa multidão rala um ajudante tem menos vizinhos que o prejudiquem; assim o efeito de harshness tem sinal oposto conforme a doença. Uma varredura de um fator por vez não veria isso: é uma interação.
+
+Compare as duas varreduras. As médias não contam toda a história, então diga também o que acontece com o número de agentes.
+
+# Tarefa
+
+## Planeje seu próprio experimento
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+write: Escolha uma pergunta sobre o modelo que uma varredura possa responder (por exemplo: quanto a mutação importa?). Diga qual configuração você vai variar, os valores e o que vai medir.
+model: Por exemplo: "Quanto a taxa de mutação importa?" Varie mutation em 0, 1, 2, 5, 10 por cento, com cost 1 e benefit 4; meça percent-helpers e a contagem de turtles no tick 300. Um bom plano diz a configuração, os valores, o que fica fixo e o que é medido.
+
+Escolha sua própria pergunta. Ela deve poder ser respondida varrendo uma configuração em pelo menos quatro valores.
+
+## Execute
+point: sweep.form
+focus: sweep.form
+check: sweep.runs >= 20 | Pelo menos 20 execuções por valor | Você tem {value} execuções por valor; coloque pelo menos 20, ou o número que você escolheu antes.
+check: sweep.stop-tick >= 300 | Cada execução vai até o tick 300 ou mais | Cada execução para no tick {value}; coloque pelo menos 300.
+check: doc = experiment | A página do experimento está aberta | Clique em Criar o experimento.
+
+Monte a varredura a partir do seu plano, com pelo menos **20** execuções por valor, e pare cada execução no tick **300** ou depois. Crie e execute.
+
+## O que o experimento mede
+open: panel experiments
+point: experiments.metrics
+check: experiments.metrics has percent-helpers | percent-helpers é medido | Seu experimento deve medir percent-helpers; adicione-o às medidas.
+
+Seu experimento deve medir **percent-helpers**. Se não medir, adicione-o aos reporters medidos na página do experimento e execute o experimento de novo.
+
+## Escreva o relatório
+open: panel results
+point: run.notebook
+write: Escreva um relatório curto, com um parágrafo para cada item: quais elementos aleatórios o modelo tem e quais deles seu experimento testa; quantas execuções você usou e por quê; e o que os resultados dizem, com dois gráficos do caderno.
+model: Um bom relatório nomeia os dez sorteios aleatórios (ou pelo menos os que importam) e diz que o experimento varia uma configuração enquanto os dez sorteios continuam atuando em cada execução; justifica o número de execuções com a regra do CV (cerca de 37 para a porcentagem de ajudantes neste modelo, então 40); e diz o que as médias e as dispersões mostram, com a dispersão além da média. Dois gráficos bastam: o valor final por configuração e o CV por número de execuções. Não deve afirmar que uma configuração funciona com base em uma só execução.
+
+Abra um caderno a partir da página da sua execução e use dois dos gráficos dele. Seu relatório cobre os elementos aleatórios do modelo, quantas execuções você usou e por quê, e o que sua varredura mostra, com a dispersão além da média.
+
+# Finish
+
+Sua cópia do modelo e os resultados de cada experimento que você executou estão na sua pasta Documents, em *Learn ABM / Unit 4*. Se Documents fica no OneDrive, eles estão no OneDrive.
+
+Você encontrou os dez lugares em que este modelo usa o acaso. Viu que uma execução de uma configuração pode enganar por um fator de dois. Escolheu um número de execuções pelo coeficiente de variação e achou uma configuração cujo efeito se inverteu quando uma segunda mudou.
+
+É para isso que serve a análise de sensibilidade: um modelo é função de suas configurações e de sua sorte, e você precisa medir as duas.
+
+question: Uma varredura de uma configuração dá 35 por cento de ajudantes na primeira execução. O que você pode concluir?
+answer: Muito pouco: aqui as execuções de uma configuração vão de cerca de 12 a 35 por cento, então uma execução não diz o que a configuração faz em média.
+wrong: Que a configuração faz os ajudantes serem cerca de 35 por cento da população.
+wrong: Que o modelo tem um erro, porque as execuções deveriam dar sempre o mesmo número.
+why: Com 40 execuções em benefit 4, a média foi 23,7 e a maior execução 35,3. Uma execução é um sorteio dessa dispersão.
+
+question: O que significa o coeficiente de variação se estabilizar após cerca de 37 execuções?
+answer: Com menos execuções, a dispersão medida ainda muda, então o número de execuções usado poderia mudar suas conclusões.
+wrong: Que o modelo precisa de exatamente 37 execuções para terminar.
+wrong: Que cada execução tem 37 por cento de chance de ser igual à anterior.
+why: O CV é a dispersão relativa à média, calculada com as 2, 3, 4 ... primeiras execuções. Quando ele deixa de se mover mais de 0,01, mais execuções acrescentam pouco ao que você sabe sobre a dispersão.
+
+question: Com a doença desligada, mais harshness reduz a parcela de ajudantes; com ela ligada, mais harshness a aumenta. Como isso se chama?
+answer: Uma interação: o efeito de uma configuração depende do valor de outra.
+wrong: Um erro no gerador de números aleatórios.
+wrong: Uma coincidência: varrer uma configuração por vez sempre basta.
+why: Juntas, as duas configurações mantêm a população rala, o que protege os ajudantes de uma doença que se espalha em multidões; nenhuma varredura sozinha mostraria isso.

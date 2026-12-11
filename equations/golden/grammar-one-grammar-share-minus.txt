@@ -1,0 +1,14 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-one-grammar-share-minus
+# file: eq-memetics.nls
+# reporter: grammar-one-grammar-share-minus
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+2 | 0.9 | 0.3 | 0 => 0x3fc61a277d8695a9
+5 | 0.9 | 0.2 | 0.1 => 0x3fb2c9b741e4470e
+10 | 0.95 | 0 | 0 => 0x3f77f5ec4bc1c31c
+3 | 1 | 0.5 | 0 => 0x0000000000000000
+2 | 0.5 | 0.3 | 0 => error: The square root of -0.91 is an imaginary number.
+4 | 0.8 | 1 | 0 => error: Division by zero.
+3 | 0.9 | 0.5 | 0 => 0x3fc9999999999998
+1 | 0.9 | 0.3 | 0 => error: Division by zero.

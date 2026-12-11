@@ -1,0 +1,6 @@
+region,phase,adults,nonadults,mean,max,top10_share,top20_share,top30_share,bottom10_share,bottom30_share
+Bohemia,early,29,13,0.12,0.33,0.16,0.34,,0.035,0.14
+Bohemia,middle,40,12,0.26,0.74,0.22,0.38,,0.035,0.15
+Bohemia,late,77,40,0.31,1.14,0.25,0.41,,0.035,0.12
+Moravia,middle,26,12,0.97,4.41,0.29,,0.54,,
+Moravia,late,26,10,0.85,2.12,0.19,,0.51,,

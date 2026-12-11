@@ -1,0 +1,21 @@
+[package]
+name = "logos-protect"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Deterministic transforms that make shareable derivatives of protected data files"
+
+[dependencies]
+# The sensitivity vocabulary, its one strictness order and the defaults.
+logos-project = { path = "../logos-project" }
+# The pseudonym key: 32 bytes from the operating system's random source, once.
+getrandom = "0.3"
+# SHA-256 for the source fingerprint and, under HMAC (written out in `hmac.rs`), pseudonyms.
+sha2 = "0.10"
+# The dictionary reader and the derived dictionary's writer.
+toml_edit = "0.25"
+
+[dev-dependencies]
+tempfile = "3"

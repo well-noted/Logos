@@ -1,0 +1,4 @@
+year,farms,land_in_farms_acres,cropland_harvested_acres,crop_failure_acres,idle_fallow_acres,value_per_acre_dollars,county_land_acres,plowable_pasture_acres,land_use_year
+1930,393,304218,141259,6114,15841,21.85,459520,110788,1929
+1935,475,339818,75877,99936,46185,13.66,459520,76382,1934
+1940,334,295002,83054,93251,75195,8.10,464000,26752,1939

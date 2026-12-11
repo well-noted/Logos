@@ -1,0 +1,19 @@
+description = "Consumer Price Index for All Urban Consumers: All Items in U.S. City Average, monthly, not seasonally adjusted, index 1982-1984 = 100, January 1913 to September 2026. The model deflates the recent decade's Kansas wheat prices to 1930 dollars with it: a year's price times the 1930 annual average over that year's annual average."
+source = "U.S. Bureau of Labor Statistics, Consumer Price Index for All Urban Consumers: All Items in U.S. City Average [CPIAUCNS], retrieved from FRED, Federal Reserve Bank of St. Louis."
+url = "https://fred.stlouisfed.org/series/CPIAUCNS"
+retrieved = "2026-10-28"
+format = "csv"
+
+[[column]]
+name = "observation_date"
+type = "date"
+description = "First day of the month."
+
+[[column]]
+name = "CPIAUCNS"
+type = "number"
+unit = "index, 1982-1984 = 100"
+
+[sensitivity]
+class = "public"
+indigenous = false

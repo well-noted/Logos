@@ -1,0 +1,88 @@
+---
+title: The native engine and NetLogo
+for: researcher, instructor
+summary: What Logos's own engine is, when a model runs on NetLogo instead, and how to compare the two.
+time: 5 minutes
+needs: NetLogo 7, for the Models Library and the comparison
+format: 1
+---
+
+An engine is the part that runs a model's code. Logos has two. **NetLogo** is the original NetLogo program, which you install separately. Results on it match NetLogo's. The **native engine** is built into Logos. It needs neither NetLogo nor Java (the system NetLogo runs on), and it is usually much faster. But it can run only some models.
+
+You need NetLogo 7 installed. The sample model in this tour comes from NetLogo's Models Library, and comparing engines runs NetLogo.
+
+**What you will be able to do afterwards**
+
+- Tell which engine runs the open model.
+- Choose the engine, and say what happens when a model can't run natively.
+- Find where to compare the two engines on an experiment, and what the comparison does.
+
+# Engines
+
+## Which engine runs this model
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+point: status.engine
+
+Logos has opened Wolf Sheep Predation, a sample model from the Models Library (the models that come with NetLogo). Look at the **status bar**, the strip along the bottom of the window. The ringed part says which engine runs this model, and whether the native engine can run it.
+
+When you run an experiment, Logos saves the name of the engine with its results.
+
+## Choose the engine
+open: settings running
+point: settings.engine
+
+Logos has opened **Settings** at **Running models**. The ringed **Engine** setting decides which engine opens and runs models. You don't need to change it now. To find it later, open **Settings** and choose **Running models**.
+
+Models you open later use the new choice. If you change it while a model is open, Logos offers to reopen that model on the new engine at once.
+
+If you work in a project, the project can set its own engine on its **Project** page.
+
+Keep **Settings** open for now. The next step still points into it.
+
+## When a model can't run natively
+point: status.engine
+
+A primitive is one of NetLogo's built-in words, such as `forward`, `ask` or `count`. The native engine knows most of them, but not all. A model that uses only primitives it knows runs natively.
+
+If the model uses a primitive the native engine doesn't know, Logos opens and runs it on NetLogo instead, as long as NetLogo is installed. Logos lists the missing primitives, so you always know which engine gave which numbers.
+
+Now close **Settings**. Look at the ringed part of the status bar again. This is where Logos tells you a model runs on NetLogo because of missing primitives.
+
+# Compare
+
+## Now you try: open an experiment
+open: mode experiment
+open: panel experiments
+point: experiments.list or panel.experiments or mode.experiment
+check: doc = experiment | An experiment's page is open | Click one of the model's experiments in the list.
+
+An experiment runs the model many times with chosen settings and collects numbers from each run. The **Experiments** list shows the experiments saved with this model. Click one name to open its page.
+
+If the list is empty, make a new experiment. Models Library models are read-only, so Logos first asks you to save a copy of the model. Choose a folder you can find again, and press **Save**.
+
+## Compare the two engines
+point: experiments.compare
+
+A seed is the starting number for the model's random choices: the same seed gives the same run. **Compare engines** runs the experiment on NetLogo and on the native engine with the same seeds. Then it shows the results side by side.
+
+Find the section **Compare engines** (ringed) on this experiment's page. If you can't see it, scroll down.
+
+The first time, set **Seeds** to 2 or 3. Each seed adds one run on each engine, so fewer seeds finish sooner.
+
+You don't have to run it now. Running it needs NetLogo 7 installed.
+
+# Finish
+
+You saw which engine runs a model, how to choose one, and where to compare the two.
+
+question: A model uses a primitive the native engine lacks. What happens?
+answer: It opens and runs on NetLogo, if NetLogo is installed, and Logos names the primitive.
+wrong: It opens, and the native engine skips the primitive.
+wrong: It does not open at all.
+why: Logos always tells you which engine gave which numbers, so a fallback is never silent.
+
+question: What does Compare engines do?
+answer: It runs the experiment on both engines from the same seeds and compares the results.
+wrong: It runs the experiment once, on whichever engine is faster.
+wrong: It converts the model's code from NetLogo to the native engine.
+why: With the same seeds, the engines should agree. Where they differ, the comparison shows which reporters.

@@ -1,0 +1,62 @@
+[package]
+name = "logos-native-bridge"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "The bridge protocol (protocol/PROTOCOL.md) answered by the native engine, so models run without NetLogo"
+
+[features]
+default = ["server", "sound", "video"]
+# The bridge's server: workspaces on threads of their own, answering the protocol, and the
+# sweeps and tools built on it (coverage, equality, speed, labels). Without it the crate is the
+# view's drawing, the agent frames and the model file as a model exported as a web page needs
+# them (`logos-web`, built for `wasm32`).
+server = ["dep:logos-experiment", "dep:logos-hubnet"]
+# GPU diffusion in a workspace's runs (`workspace.engineOptions`); the app turns it on.
+gpu = ["logos-engine-native/gpu"]
+# The sound extension's notes and files played through the system's audio output
+# (`workspace.sound`); without it nothing sounds, as in NetLogo run headless.
+sound = ["server", "dep:logos-sound"]
+# The vid extension's movies and cameras read through the system's media framework
+# (`workspace.video`; Media Foundation, on Windows); without it there are none, as in NetLogo
+# run headless.
+video = ["server", "dep:logos-video", "logos-video/media"]
+# The speed tool's per-model profiles (`examples/speed.rs --profile`): the engine counts calls
+# and time per primitive and procedure, which slows it.
+profile = ["logos-engine-native/profile"]
+# The engine's `jit` feature: hot code compiled to machine code, on by default under x86-64
+# Windows and Linux and for a model that asks for it elsewhere. The programs turn it on.
+jit = ["logos-engine-native/jit"]
+
+[dependencies]
+logos-bridge-client = { path = "../logos-bridge-client" }
+logos-engine-native = { path = "../logos-engine-native" }
+logos-experiment = { path = "../logos-experiment", optional = true }
+logos-hubnet = { path = "../logos-hubnet", optional = true }
+logos-interface = { path = "../logos-interface" }
+logos-nlogox = { path = "../logos-nlogox" }
+logos-sound = { path = "../logos-sound", optional = true }
+logos-video = { path = "../logos-video", optional = true }
+logos-syntax = { path = "../logos-syntax" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# Engine labels: the conformance list and file hashes (label.rs).
+sha2 = "0.10"
+toml = "0.8"
+# Drawing the view (BSD-3-Clause) and its labels' text (Apache-2.0).
+tiny-skia = "0.12"
+ab_glyph = "0.2"
+# export-view's files (MIT OR Apache-2.0).
+png = "0.18"
+# The recorder's GIF files (gif_out.rs; MIT OR Apache-2.0) and their palettes (MIT).
+gif = "0.14"
+color_quant = "1"
+# The drawings in world files, read by the equality sweep (`equality.rs`) and
+# `tests/world_files.rs` (MIT OR Apache-2.0).
+base64 = "0.22"
+
+[dev-dependencies]
+# The speed tool's allocator, the one `logos` and the app use (MIT).
+mimalloc = { version = "=0.1.52", default-features = false }

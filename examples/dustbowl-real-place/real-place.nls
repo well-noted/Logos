@@ -1,0 +1,286 @@
+; Dust Bowl on a real place: what the real-place model adds to Dust-Bowl-fixed. The land is a 12-mile square of Morton County, Kansas, in
+; patches of a quarter of a quarter section (1/4 mile, 402.336 m); its soils, elevation and
+; survey grid are read from data/ at setup; homesteads claim whole quarter sections; and the
+; wind takes and lays down soil by the Revised Wind Erosion Equation carried along the wind
+; (wind-erosion.nls), with every kilogram accounted for.
+;
+; What is data and what is assumed is said at each procedure and in the Info tab. The farms
+; are drawn to fit the county's census, not copied from deeds: no family, farm or owner here is
+; a real one.
+
+; ---- the place -----------------------------------------------------------------------------------
+
+to read-place  ; observer procedure
+  ; The window's patches (data/morton-patches.csv; each column's source is in its dictionary):
+  ; elevation, the survey's section and quarter section, and the soil survey's dominant soil of
+  ; each patch: its wind erodibility, capability class, and its surface horizon and the one
+  ; below it.
+  let rows but-first csv:from-file "data/morton-patches.csv"
+  if length rows != count patches [
+    error (word "data/morton-patches.csv has " length rows " patches and the world has " count patches)
+  ]
+  foreach rows [ row ->
+    ask patch (item 0 row) (item 1 row) [
+      set elevation item 2 row
+      set section-id item 3 row
+      set quarter-id item 4 row
+      set soil-weg item 5 row
+      set soil-wei item 6 row
+      set cap-class item 7 row
+      set soil-depth item 8 row / 100
+      set soil-density item 9 row * 1000
+      set soil-awc item 10 row
+      set top-soil sublist row 11 16
+      set sub-soil sublist row 16 21
+      ; What a topsoil of 1 weighs: the surface horizon's depth times its bulk density, kg/m2.
+      set soil-mass soil-depth * soil-density
+    ]
+  ]
+  ; Each quarter section's patches, by its number, so that claiming land is quick.
+  let n 1 + max [ quarter-id ] of patches
+  set quarter-patches map [ q -> patches with [ quarter-id = q ] ] range n
+  ; The county at each Census of Agriculture (data/morton-county-census.csv): farms, their land
+  ; and cropland, and the value of land and buildings an acre.
+  set county-census but-first csv:from-file "data/morton-county-census.csv"
+  ; The wind of each calendar month (data/morton-wind-months.csv): its mean speed (m/s), the
+  ; shape of its distribution of speeds, and the share of its winds from each of eight headings.
+  ; It is Dodge City's modern wind carried to this place (the file's dictionary says how), since
+  ; no wind speeds were recorded here in the 1930s.
+  ; wind-record chooses the year: 2017, or what was recorded of 1935 (four observations a day).
+  let wind-rows but-first csv:from-file ifelse-value wind-record = "Dodge City 1935" [ "data/dodge-city-wind-1935-months.csv" ] [ "data/morton-wind-months.csv" ]
+  set wind-means map [ row -> item 1 row ] wind-rows
+  set wind-shapes map [ row -> item 2 row ] wind-rows
+  set wind-roses map [ row -> sublist row 3 11 ] wind-rows
+  ; How fast soil dries after rain (soil-drying): RWEQ's evaporation coefficient as Fryrear,
+  ; Chen and Lester (2001) print their equation 5, 0.00162, or ten times that, which may be
+  ; what was meant.
+  set evaporation-coefficient ifelse-value soil-drying = "ten times faster (0.0162)" [ 0.0162 ] [ 0.00162 ]
+  ; The mean days with rain in each calendar month, 1900 to 1929, and each month of the 1930s
+  ; (data/rain-days.csv, counted from the model's own daily weather files).
+  let rain-rows but-first csv:from-file "data/rain-days.csv"
+  set normal-rain-days map [ m -> mean map [ row -> item 2 row ] filter [ row -> item 0 row < 1930 and item 1 row = m + 1 ] rain-rows ] range 12
+  set period-rain-days rain-rows
+  ; Listing ridges run across the wind that does the damage: the pair of opposite headings from
+  ; which the most strong wind comes over the year (north and south, by Dodge City's record).
+  let by-axis map [ k -> sum map [ rose -> item k rose + item (k + 4) rose ] wind-roses ] range 4
+  set listing-across 45 * position (max by-axis) by-axis
+  ; The sun: the solar radiation that reaches the ground in each calendar month, MJ/m2 a day,
+  ; as 0.6 of what reaches the top of the air at this latitude (an assumption: the share for
+  ; clear, dry plains; no radiation was measured). RWEQ's soil wetness takes it.
+  set solar-by-month map [ m -> 0.6 * sun-above (15 + 30.4 * m) 37.2 ] range 12
+  set place-read? true
+end
+
+to-report sun-above [ day-of-year latitude ]
+  ; The sun's energy on a level surface at the top of the air over a day, MJ/m2, from the day of
+  ; the year and the latitude: the usual astronomy (as in FAO Irrigation and Drainage Paper 56,
+  ; equation 21), with the solar constant 0.0820 MJ/m2 a minute.
+  let dr 1 + 0.033 * cos (360 * day-of-year / 365)
+  let declination 23.45 * sin (360 * (284 + day-of-year) / 365)
+  let sunset acos (0 - tan latitude * tan declination)
+  report (24 * 60 / pi) * 0.0820 * dr * ((sunset * pi / 180) * sin latitude * sin declination + cos latitude * cos declination * sin sunset)
+end
+
+to-report census-of [ y column ]  ; observer reporter
+  ; A column of the county's census for year y (1: farms, 2: land in farms, 3: cropland
+  ; harvested, 4: crop failure, 5: idle or fallow cropland, 6: value of land and buildings an
+  ; acre, 7: the county's land area, all in acres or dollars), or false where it has none.
+  let row row-for county-census y
+  if row = false [ report false ]
+  report ifelse-value is-number? item column row [ item column row ] [ false ]
+end
+
+to-report window-share  ; observer reporter
+  ; The window's share of the county's land.
+  report count patches * acres-per-patch / census-of 1930 7
+end
+
+to-report census-homesteads  ; observer reporter
+  ; The farms the window holds if it has its share of the county's farms in 1930.
+  report round (census-of 1930 1 * window-share)
+end
+
+to-report census-farm-quarters  ; observer reporter
+  ; The cropland of the county's average farm in 1930, in quarter sections: what was harvested,
+  ; what failed and what lay idle or fallow, over the farms.
+  let cropland census-of 1930 3 + census-of 1930 4 + census-of 1930 5
+  report max (list 1 round (cropland / census-of 1930 1 / 160))
+end
+
+; ---- soil ----------------------------------------------------------------------------------------
+
+to-report soil-now [ i ]  ; patch reporter
+  ; A property of the soil at the surface now (0 sand, 1 silt, 2 clay, 3 organic matter, 4
+  ; calcium carbonate, percent): the surface horizon's while all of it is left, and more of the
+  ; next horizon's as it wears away, so that a sandy subsoil blows more as it comes up.
+  let t max (list 0 (min (list 1 topsoil)))
+  report t * item i top-soil + (1 - t) * item i sub-soil
+end
+
+to-report arable?  ; patch reporter
+  ; Whether the soil survey rates the land fit for crops without irrigation: land capability
+  ; classes 1 to 4.
+  report cap-class >= 1 and cap-class <= 4
+end
+
+; ---- claiming quarter sections -------------------------------------------------------------------
+
+to-report quarter-free? [ q ]  ; homestead reporter
+  ; Whether every patch of quarter section q is unclaimed prairie or this homestead's own
+  ; retired field.
+  report all? (item q quarter-patches) [ (land-use = "grass" and owner = nobody) or (land-use = "retired" and owner = myself) ]
+end
+
+to-report quarter-distance [ q ]  ; homestead reporter
+  ; From the house to the middle of quarter section q, in patches.
+  let its item q quarter-patches
+  report sqrt ((mean [ pxcor ] of its - xcor) ^ 2 + (mean [ pycor ] of its - ycor) ^ 2)
+end
+
+to-report claim-quarters [ n ]  ; homestead reporter (it plows): up to n quarter sections, nearest first
+  ; The nearest free quarter sections within farm-radius of the house, each plowed whole. A
+  ; quarter at the same distance as another goes by its number, so the same choice is made
+  ; every time. Reports the patches plowed.
+  let near remove-duplicates [ quarter-id ] of patches in-radius farm-radius
+  let free filter [ q -> quarter-free? q ] sort near
+  let ordered sort-by [ [ a b ] -> quarter-distance a < quarter-distance b ] free
+  let taken sublist ordered 0 (min (list n length ordered))
+  let plowed 0
+  foreach taken [ q ->
+    ask item q quarter-patches [
+      set land-use "field"
+      set owner myself
+      set grass 0
+      set cover 0
+      set spring-moisture 0
+    ]
+    set plowed plowed + count item q quarter-patches
+  ]
+  report plowed
+end
+
+to-report most-worn-quarter  ; homestead reporter
+  ; The quarter section, all of it this homestead's fields, whose topsoil is most worn; or -1.
+  let mine remove-duplicates [ quarter-id ] of fields-of-mine
+  let whole filter [ q -> all? (item q quarter-patches) [ owner = myself and land-use = "field" ] ] sort mine
+  if empty? whole [ report -1 ]
+  report first sort-by [ [ a b ] -> mean [ topsoil ] of item a quarter-patches < mean [ topsoil ] of item b quarter-patches ] whole
+end
+
+; ---- the wind ------------------------------------------------------------------------------------
+
+to-report month-wind-speed  ; observer reporter
+  ; This month's mean wind at 10 m, m/s: the calendar month's at this place (the data), as
+  ; windy as the model's month is against its normal (wind, which follows wind-source).
+  ; (Before the first month, as when the dust storm now button is pressed after setup, the
+  ; month's windiness is worked out here; a month whose season's slider is 0 has no usual
+  ; windiness to compare with, and blows at the data's mean.)
+  let m month - 1
+  let windy ifelse-value wind > 0 [ wind ] [ this-wind ]
+  let usual windiness-of m
+  report item m wind-means * ifelse-value usual > 0 [ windy / usual ] [ 1 ]
+end
+
+to-report month-rain  ; observer reporter
+  ; This month's rain for the soil's wetness, as [ mm days-with-rain ]: Elkhart's own month
+  ; where its record has it (rain-source "recorded (data)"), so that the rain and its days are
+  ; the same station's; otherwise the model's rain for the month, with the calendar month's
+  ; mean days with rain scaled with the rain against its normal.
+  let found filter [ row -> item 0 row = year and item 1 row = month ] period-rain-days
+  if rain-source = "recorded (data)" and not empty? found [ report (list item 4 first found item 2 first found) ]
+  report (list ((sum normal-rain / 12) * precipitation) min (list 30 (item (month - 1) normal-rain-days * last recent-rain)))
+end
+
+to wind-erosion [ days speed bins rose ]  ; observer procedure
+  ; (The month's ordinary wind takes its speeds from all the month's hours, the strongest
+  ; among them, and the storm days then blow a steady strong wind besides: the strong winds
+  ; are in both, which errs toward more erosion. Storm days are also given the month's average
+  ; soil wetness, though storms come on dry days, which errs toward less.)
+  ; days days of wind of mean speed speed (m/s at 10 m) over the whole area, its speeds spread
+  ; as bins says and its directions as rose says. The Revised Wind Erosion Equation gives each
+  ; patch the most soil the wind can carry over it and how fast it fills, from the month's
+  ; weather and the patch's soil, cover, ridges and shelter; the soil is then carried from
+  ; patch to patch along the wind (landscape-wind-sweep), picked up from bare ground and laid
+  ; down where cover or shelter slows the wind. Each patch's loss, deposit and dust are added
+  ; to wind-loss, wind-deposit and wind-dust (kg/m2); the account is added to wind-account.
+  if days <= 0 or speed <= 0 [ stop ]
+  ; RWEQ's periods are at most 15 days: a longer spell is so many equal periods.
+  let periods max (list 1 ceiling (days / 15))
+  let nd days / periods
+  let m month - 1
+  ; The soil's wetness in a period: the month's rain and rain days spread evenly over it.
+  let rain month-rain
+  let wetness landscape-wind-soil-wetness evaporation-coefficient (item 0 rain * nd / 30) (item 1 rain * nd / 30) month-temperature (item m solar-by-month * nd) nd
+  ask patches [
+    set wind-avail topsoil * soil-mass
+    set soil-ef landscape-wind-erodible-fraction (soil-now 0) (soil-now 1) (soil-now 2) (soil-now 3) (soil-now 4)
+    set soil-scf landscape-wind-crust-factor (soil-now 2) (soil-now 3)
+  ]
+  foreach range 8 [ k ->
+    let share item k rose
+    if share > 0 [
+      let from-heading k * 45
+      ; Listed ridges run across the wind that does the damage (listing-across, from the wind
+      ; data), so a wind from another heading meets them at an angle and they protect less.
+      let apart (abs (from-heading - (listing-across + 90))) mod 180
+      let between ifelse-value apart > 90 [ 180 - apart ] [ apart ]
+      ask patches [
+        let x landscape-wind-product (speed * (1 - shelter)) bins roughness-length 5 nd 1.225 wetness 0 soil-ef soil-scf (landscape-wind-roughness-factor (listing-height * ridge) 100 (90 - between) 0) (landscape-wind-crop-factor 0 0 cover)
+        set wind-qmax landscape-wind-qmax x
+        set wind-s landscape-wind-s x
+      ]
+      repeat periods [
+        let part landscape-wind-sweep from-heading share cell-meters 0 [ -> wind-qmax ] [ -> wind-s ] [ -> suspension-share / 100 ] [ -> wind-avail ] [ [ taken blown ] -> set wind-loss wind-loss + taken set wind-dust wind-dust + blown set wind-avail wind-avail - taken ] [ [ laid ] -> set wind-deposit wind-deposit + laid set wind-avail wind-avail + laid ]
+        set wind-account (map + wind-account part)
+      ]
+    ]
+  ]
+end
+
+to-report month-temperature  ; observer reporter
+  ; The month's mean temperature, C, for RWEQ's soil wetness: the data has each month's mean
+  ; daily maximum, and the mean is taken as 7 C below it (an assumption: half a daily range of
+  ; about 14 C on the dry plains).
+  report heat * mean normal-heat - 7
+end
+
+to settle-wind  ; observer procedure
+  ; What the wind took and laid down since the last settling becomes each patch's topsoil: the
+  ; loss comes off it and the deposit goes on, each as a share of what the patch's topsoil
+  ; weighs. Soil laid on a field buries its wheat (drift). The dust (what went into the air at
+  ; once) is left in wind-dust for the dust clouds, or carried off.
+  ask patches [
+    let gone wind-loss / soil-mass
+    let came wind-deposit / soil-mass
+    set topsoil max (list 0 (topsoil - gone + came))
+    set lost-year lost-year + gone
+    if land-use = "field" [ set drift drift + came ]
+    set wind-loss 0
+    set wind-deposit 0
+  ]
+end
+
+to-report rose-heading [ rose ]  ; observer reporter
+  ; A heading drawn from a rose, each of the eight by its share.
+  let draw random-float 1
+  let k 0
+  let below item 0 rose
+  while [ k < 7 and draw >= below ] [
+    set k k + 1
+    set below below + item k rose
+  ]
+  report k * 45
+end
+
+to-report soil-out  ; observer reporter
+  ; The topsoil the wind has carried out of the area, in patches' worth of topsoil: what blew
+  ; across its downwind edges along the ground and what left as dust, over what the mean
+  ; patch's topsoil weighs.
+  report (item 4 wind-account / (cell-meters * cell-meters) + soil-carried-off) / mean [ soil-mass ] of patches
+end
+
+to-report wind-balance  ; observer reporter
+  ; What is left of the wind's account, kg: entered + eroded - suspended - deposited - left.
+  ; Zero but for rounding.
+  report item 0 wind-account + item 1 wind-account - item 2 wind-account - item 3 wind-account - item 4 wind-account
+end

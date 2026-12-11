@@ -1,0 +1,304 @@
+; Wind erosion in plain NetLogo: the landscape extension's wind step (landscape:wind-factors and
+; landscape:wind-step, landscape/primitives.toml) as procedures a model includes, for running
+; without the extension. The same equations as crates/logos-landscape/src/wind.rs, which has
+; the sources and the reasoning; a check holds the two together to 1e-9
+; (crates/logos-landscape/tests/wind_nls.rs).
+;
+; The method is the Revised Wind Erosion Equation, RWEQ (Fryrear and others 1998; equations as
+; printed in Fryrear, D. W., Chen, W., & Lester, C. 2001, Revised wind erosion equation, Annals
+; of Arid Zone 40(3): 265-279). For a period of at most 15 days, a patch's weather, soil,
+; roughness and crop factors give x = WF EF SCF K' COG, the most soil the wind can carry across
+; a meter of width, Qmax = 109.8 x (kg/m), and a critical field length s = 150.71 x^-0.3711 (m).
+; The soil carried a distance d downwind of the edge of uniform ground is
+; Q = Qmax (1 - exp (-(d/s)^2)).
+;
+; Carrying the soil from patch to patch along the wind is this code's own extension, not
+; RWEQ's: where less arrives at a patch than its Qmax, the wind picks up along the patch's own
+; curve from the distance at which that curve would carry what arrives; where more arrives, the
+; excess is laid down. Over uniform ground this is RWEQ's curve exactly.
+;
+; Written from the papers. No program's source was read (not WEPS, SWEEP or RWEQ's own).
+;
+; Every input and local name in the code below starts lw-, so that none can clash with a
+; model's own names (a model may well have a patch variable qmax or s). The comments leave the
+; prefix out.
+;
+; A model uses it like this, for each period of at most 15 days and each heading the wind
+; blows from (0, 45, ..., 315) with its share of the period's wind:
+;
+;   ask patches [
+;     let x landscape-wind-product (mean-wind) bins z0 5 days 1.225 wetness snow ef scf k cog
+;     set qmax landscape-wind-qmax x
+;     set s landscape-wind-s x
+;   ]
+;   let account landscape-wind-sweep heading share cell-size 0
+;     [ -> qmax ] [ -> s ] [ -> 0 ] [ -> 1e300 ]
+;     [ [ loss dust ] -> set soil soil - loss ] [ [ laid ] -> set soil soil + laid ]
+;
+; The sweep reports the list [ entered eroded suspended deposited left capped ] in kilograms:
+; entered + eroded = suspended + deposited + left, to rounding.
+
+; ---- The factors, each from its equation ---------------------------------------------------------
+
+to-report landscape-wind-value [ lw-u2 lw-threshold ]
+  ; RWEQ's wind value U2 (U2 - Ut)^2 for a wind at 2 m above the threshold (equation 1).
+  if lw-u2 <= lw-threshold [ report 0 ]
+  report lw-u2 * (lw-u2 - lw-threshold) * (lw-u2 - lw-threshold)
+end
+
+to-report landscape-wind-to-two-meters [ lw-roughness-length ]
+  ; What a 10 m wind is multiplied by to give the wind at 2 m, by the logarithmic profile over
+  ; ground of this roughness length (m, kept within 0.000001 to 1).
+  let lw-z0 max (list 0.000001 (min (list 1 lw-roughness-length)))
+  report ln (2 / lw-z0) / ln (10 / lw-z0)
+end
+
+to-report landscape-wind-soil-wetness [ lw-coefficient lw-rain lw-rain-days lw-temperature lw-solar lw-days ]
+  ; RWEQ's soil wetness factor SW = (ETp - R Rd / Nd) / ETp within 0 to 1: 1 on soil the period
+  ; dries, 0 when more rain falls than can evaporate (equation 4), with ETp = coefficient
+  ; (SR / 58.5) (T + 17.8) (equation 5). The paper prints the coefficient as 0.00162, which may
+  ; be a misprint for 0.0162 (see wind.rs, ETP_COEFFICIENT). rain is the period's, in mm; solar
+  ; is the period's solar radiation in MJ/m2.
+  if lw-rain <= 0 [ report 1 ]
+  let lw-et lw-coefficient * ((lw-solar / 0.04184) / 58.5) * (lw-temperature + 17.8)
+  if lw-et <= 0 or lw-days <= 0 [ report 0 ]
+  report max (list 0 (min (list 1 ((lw-et - lw-rain * lw-rain-days / lw-days) / lw-et))))
+end
+
+to-report landscape-wind-erodible-fraction [ lw-sand lw-silt lw-clay lw-organic-matter lw-caco3 ]
+  ; RWEQ's erodible fraction from texture, each in percent (equation 6), within 0 to 1.
+  let lw-cl max (list 0.1 lw-clay)
+  let lw-ef (29.09 + 0.31 * lw-sand + 0.17 * lw-silt + 0.33 * lw-sand / lw-cl - 2.59 * lw-organic-matter - 0.95 * lw-caco3) / 100
+  report max (list 0 (min (list 1 lw-ef)))
+end
+
+to-report landscape-wind-crust-factor [ lw-clay lw-organic-matter ]
+  ; RWEQ's soil crust factor (equation 7); 1 where clay is under 5 percent.
+  if lw-clay < 5 [ report 1 ]
+  report 1 / (1 + 0.0066 * lw-clay * lw-clay + 0.021 * lw-organic-matter * lw-organic-matter)
+end
+
+to-report landscape-wind-roughness-factor [ lw-ridge-height lw-ridge-spacing lw-angle lw-random-roughness ]
+  ; RWEQ's soil roughness factor K' = exp (1.86 Krmod - 2.41 Krmod^0.934 - 0.124 Crr), with
+  ; Krmod = Rc Kr, Kr = 4 RH^2 / RS (cm) and Rc from the wind's angle to the ridges, 0 being
+  ; straight across them (equations 8, 10 and 11). Krmod past where the ridge term is least
+  ; (near 18) is held there, so that rougher ridges never protect less.
+  let lw-kr ifelse-value lw-ridge-spacing > 0 [ 4 * lw-ridge-height * lw-ridge-height / lw-ridge-spacing ] [ 0 ]
+  let lw-a max (list 0 (min (list 90 lw-angle)))
+  let lw-rc 1 - 0.00032 * lw-a - 0.000349 * lw-a * lw-a + 0.00000258 * lw-a * lw-a * lw-a
+  let lw-krm max (list 0 (lw-rc * lw-kr))
+  let lw-most (2.41 * 0.934 / 1.86) ^ (1 / (1 - 0.934))
+  if lw-krm > lw-most [ set lw-krm lw-most ]
+  let lw-ridges ifelse-value lw-krm > 0 [ lw-krm ^ 0.934 ] [ 0 ]
+  report exp (1.86 * lw-krm - 2.41 * lw-ridges - 0.124 * max (list 0 lw-random-roughness))
+end
+
+to-report landscape-wind-crop-factor [ lw-residue-cover lw-silhouette lw-canopy ]
+  ; RWEQ's crop factor: flat residue covering residue-cover percent of the ground, standing
+  ; residue of silhouette area silhouette (cm2/m2) and a canopy covering the share canopy
+  ; (equations 15, 16 and 18).
+  let lw-flat max (list 0 lw-residue-cover)
+  let lw-standing max (list 0 lw-silhouette)
+  let lw-cc max (list 0 (min (list 1 lw-canopy)))
+  let lw-standing-term ifelse-value lw-standing > 0 [ lw-standing ^ 0.6413 ] [ 0 ]
+  let lw-canopy-term ifelse-value lw-cc > 0 [ lw-cc ^ 0.7366 ] [ 0 ]
+  report exp (-0.0438 * lw-flat) * exp (-0.0344 * lw-standing-term) * exp (-5.614 * lw-canopy-term)
+end
+
+to-report landscape-wind-product [ lw-mean-wind lw-bins lw-roughness-length lw-threshold lw-days lw-air-density lw-wetness lw-snow lw-ef lw-scf lw-k lw-cog ]
+  ; RWEQ's product x = WF EF SCF K' COG for a period of days days: the weather factor
+  ; WF = Wf (rho / g) SW SD, Wf the mean wind value over the period's wind speeds times its
+  ; days (equations 2 and 3). bins is the list landscape-wind-bins gives; mean-wind is the mean
+  ; wind at 10 m after any shelter; snow is the share of the ground under snow.
+  let lw-lower landscape-wind-to-two-meters lw-roughness-length
+  let lw-values 0
+  foreach lw-bins [ lw-b -> set lw-values lw-values + landscape-wind-value (lw-mean-wind * lw-b * lw-lower) lw-threshold ]
+  let lw-sd 1 - max (list 0 (min (list 1 lw-snow)))
+  let lw-wf (lw-values / length lw-bins) * lw-days * (lw-air-density / 9.81) * lw-wetness * lw-sd
+  report lw-wf * lw-ef * lw-scf * lw-k * lw-cog
+end
+
+to-report landscape-wind-qmax [ lw-x ]
+  ; The most soil the wind can carry across a meter of width, kg/m (equation 23).
+  report ifelse-value lw-x > 0 [ 109.8 * lw-x ] [ 0 ]
+end
+
+to-report landscape-wind-s [ lw-x ]
+  ; The critical field length, m (equation 24); 0 where nothing can be carried.
+  report ifelse-value lw-x > 0 [ 150.71 * lw-x ^ -0.3711 ] [ 0 ]
+end
+
+to-report landscape-wind-transport-at [ lw-qmax lw-s lw-distance-downwind ]
+  ; The soil carried distance-downwind meters from the upwind edge of uniform ground, kg/m
+  ; (equation 22).
+  if lw-qmax <= 0 or lw-s <= 0 or lw-distance-downwind <= 0 [ report 0 ]
+  let lw-ratio lw-distance-downwind / lw-s
+  report lw-qmax * (1 - exp (0 - lw-ratio * lw-ratio))
+end
+
+to-report landscape-wind-shelter-cut [ lw-distance-in-heights lw-max-cut lw-reach ]
+  ; The share of the wind a barrier takes: max-cut beside it, falling in a straight line to
+  ; nothing at reach barrier heights (the Dust Bowl model's rule).
+  if lw-distance-in-heights < 0 or lw-distance-in-heights >= lw-reach or lw-reach <= 0 [ report 0 ]
+  report max (list 0 (min (list 1 lw-max-cut))) * (1 - lw-distance-in-heights / lw-reach)
+end
+
+to-report landscape-wind-barrier-wind [ lw-optical-density lw-distance-in-heights ]
+  ; The share of the upwind wind speed left behind a barrier of this optical density (percent):
+  ; exp (-OD^0.423 DD^-1.098), to 30 barrier heights (equation 19).
+  if lw-distance-in-heights < 0 or lw-distance-in-heights > 30 [ report 1 ]
+  let lw-od max (list 0 (min (list 100 lw-optical-density)))
+  if lw-distance-in-heights = 0 [ report ifelse-value lw-od > 0 [ 0 ] [ 1 ] ]
+  if lw-od = 0 [ report 1 ]
+  report max (list 0 (min (list 1 (exp (0 - (lw-od ^ 0.423) * lw-distance-in-heights ^ -1.098)))))
+end
+
+to-report landscape-wind-climatic-factor [ lw-mean-wind lw-pe-index ]
+  ; Chepil, Siddoway and Armbrust's (1962) climatic factor C = 34.483 V^3 / (P-E)^2, a percent
+  ; of Garden City, Kansas, for a mean wind in m/s and Thornthwaite's index.
+  let lw-v max (list 0 lw-mean-wind) * 2.23694
+  let lw-index max (list 1 lw-pe-index)
+  report 34.483 * lw-v * lw-v * lw-v / (lw-index * lw-index)
+end
+
+to-report landscape-wind-gamma [ lw-x ]
+  ; The gamma function for x >= 0.5 (the Lanczos approximation, g = 7, nine coefficients).
+  let lw-c [ 0.99999999999980993 676.5203681218851 -1259.1392167224028 771.32342877765313 -176.61502916214059 12.507343278686905 -0.13857109526572012 0.0000099843695780195716 0.00000015056327351493116 ]
+  let lw-y lw-x - 1
+  let lw-a first lw-c
+  foreach range 8 [ lw-i -> set lw-a lw-a + item (lw-i + 1) lw-c / (lw-y + lw-i + 1) ]
+  let lw-t lw-y + 7.5
+  report sqrt (2 * pi) * lw-t ^ (lw-y + 0.5) * exp (0 - lw-t) * lw-a
+end
+
+to-report landscape-wind-bins [ lw-bins lw-k ]
+  ; The winds of a step as multiples of its mean wind: the middles of bins equal-probability
+  ; bins of a Weibull distribution of shape k (at least 0.5), scaled so that the mean of their
+  ; cubes is the distribution's. One bin is steady wind, [ 1 ].
+  if lw-bins <= 1 [ report [ 1 ] ]
+  let lw-k-shape max (list 0.5 lw-k)
+  let lw-quantiles map [ lw-i -> (0 - ln (1 - (lw-i + 0.5) / lw-bins)) ^ (1 / lw-k-shape) ] range lw-bins
+  let lw-m (sum lw-quantiles) / lw-bins
+  let lw-unit-bins map [ lw-q -> lw-q / lw-m ] lw-quantiles
+  let lw-mean-of-gamma landscape-wind-gamma (1 + 1 / lw-k-shape)
+  let lw-cube (landscape-wind-gamma (1 + 3 / lw-k-shape)) / (lw-mean-of-gamma * lw-mean-of-gamma * lw-mean-of-gamma)
+  let lw-cubes sum map [ lw-u -> lw-u * lw-u * lw-u ] lw-unit-bins
+  let lw-scale (lw-cube / (lw-cubes / lw-bins)) ^ (1 / 3)
+  report map [ lw-u -> lw-u * lw-scale ] lw-unit-bins
+end
+
+to-report landscape-wind-rose-from [ lw-directions ]
+  ; The share of a list of wind directions (degrees, where each wind comes from) from each
+  ; heading 0, 45, ..., 315: each direction counts the same and is split between the two
+  ; headings beside it by the share of the angle.
+  if empty? lw-directions [ error "a wind rose needs at least one wind direction" ]
+  let lw-shares n-values 8 [ 0 ]
+  let lw-weight 1 / length lw-directions
+  foreach lw-directions [ lw-d ->
+    let lw-turned lw-d mod 360
+    let lw-sector floor (lw-turned / 45)
+    let lw-part lw-turned / 45 - lw-sector
+    let lw-k lw-sector mod 8
+    set lw-shares replace-item lw-k lw-shares (item lw-k lw-shares + lw-weight * (1 - lw-part))
+    let lw-after (lw-k + 1) mod 8
+    set lw-shares replace-item lw-after lw-shares (item lw-after lw-shares + lw-weight * lw-part)
+  ]
+  let lw-total sum lw-shares
+  report map [ lw-share -> lw-share / lw-total ] lw-shares
+end
+
+; ---- The sweep along the wind --------------------------------------------------------------------
+
+to-report landscape-wind-patch-number  ; patch reporter
+  ; The patch's number row by row from the top-left patch, as the extension counts patches.
+  report (max-pycor - pycor) * world-width + (pxcor - min-pxcor)
+end
+
+to-report landscape-wind-sweep [ lw-from-heading lw-share lw-cell-size lw-fetch lw-qmax-of lw-s-of lw-fine-of lw-available-of lw-take lw-lay ]
+  ; One sweep of the wind from from-heading (0, 45, ..., 315) over the patches, counting by
+  ; share (the heading's share of the period's wind). cell-size is the patch size in meters;
+  ; fetch is the length in meters of ground like the first patch's outside the upwind edge (0
+  ; for an open edge, where nothing comes in).
+  ;
+  ; The others are run by each patch: qmax-of and s-of report its transport capacity (kg/m,
+  ; below 0 for a patch outside the world) and critical length (m); fine-of the share of what
+  ; is lifted that goes into suspension; available-of the soil it can still lose (kg/m2; a
+  ; very large number for no limit); take is a command given the patch's loss and, of it, its
+  ; dust (kg/m2), which must lower what available-of reports; lay is a command given what is
+  ; laid down on it (kg/m2).
+  ;
+  ; Reports [ entered eroded suspended deposited left capped ], kg.
+  if lw-from-heading mod 45 != 0 [ error (word "a wind heading is 0, 45, ..., 315, not " lw-from-heading) ]
+  let lw-k (lw-from-heading / 45) mod 8
+  ; The upwind neighbor of a patch, as columns east and rows north.
+  let lw-east item lw-k [ 0 1 1 1 0 -1 -1 -1 ]
+  let lw-north item lw-k [ 1 1 0 -1 -1 -1 0 1 ]
+  let lw-wraps-x? [ patch-at 1 0 ] of patch max-pxcor max-pycor != nobody
+  let lw-wraps-y? [ patch-at 0 1 ] of patch max-pxcor max-pycor != nobody
+  if (lw-east = 0 or lw-wraps-x?) and (lw-north = 0 or lw-wraps-y?) [
+    error (word "the wind from heading " lw-from-heading " would blow round and round this world, which wraps that way: wind erosion needs a world that doesn't wrap along the wind")
+  ]
+  let lw-len ifelse-value lw-k mod 2 = 0 [ lw-cell-size ] [ lw-cell-size * sqrt 2 ]
+  let lw-area lw-cell-size * lw-cell-size
+  let lw-width lw-area / lw-len
+  let lw-entered 0
+  let lw-eroded 0
+  let lw-suspended 0
+  let lw-deposited 0
+  let lw-gone 0
+  let lw-capped 0
+  ; A line starts at a patch inside the world whose upwind neighbor is past an edge or outside.
+  let lw-starts sort-on [ landscape-wind-patch-number ] patches with [
+    (runresult lw-qmax-of) >= 0 and landscape-wind-outside? (patch-at lw-east lw-north) lw-qmax-of
+  ]
+  foreach lw-starts [ lw-start ->
+    let lw-q 0
+    if lw-fetch > 0 [
+      ask lw-start [ set lw-q landscape-wind-transport-at (runresult lw-qmax-of) (runresult lw-s-of) lw-fetch ]
+    ]
+    set lw-entered lw-entered + lw-share * lw-q * lw-width
+    let lw-here lw-start
+    while [ lw-here != nobody ] [
+      ask lw-here [
+        let lw-capacity runresult lw-qmax-of
+        ifelse lw-q >= lw-capacity [
+          ; More arrives than the wind can carry here: the excess is laid down.
+          let lw-excess lw-q - lw-capacity
+          if lw-excess > 0 [
+            (run lw-lay (lw-share * lw-excess / lw-len))
+            set lw-deposited lw-deposited + lw-share * lw-excess * lw-width
+          ]
+          set lw-q lw-capacity
+        ] [
+          ; The wind picks up: along this patch's own curve from where it carries q.
+          let lw-sc runresult lw-s-of
+          let lw-reach lw-sc * sqrt (0 - ln (1 - lw-q / lw-capacity))
+          let lw-carried landscape-wind-transport-at lw-capacity lw-sc (lw-reach + lw-len)
+          let lw-lifted ifelse-value lw-carried > lw-q [ lw-carried - lw-q ] [ 0 ]
+          let lw-loss lw-share * lw-lifted / lw-len
+          let lw-there runresult lw-available-of
+          if lw-there < lw-loss [
+            set lw-capped lw-capped + (lw-loss - lw-there) * lw-area
+            set lw-lifted ifelse-value lw-loss > 0 [ lw-lifted * (lw-there / lw-loss) ] [ 0 ]
+            set lw-loss lw-there
+          ]
+          let lw-fine max (list 0 (min (list 1 (runresult lw-fine-of))))
+          (run lw-take lw-loss (lw-fine * lw-loss))
+          set lw-eroded lw-eroded + lw-share * lw-lifted * lw-width
+          set lw-suspended lw-suspended + lw-fine * (lw-share * lw-lifted * lw-width)
+          set lw-q lw-q + (1 - lw-fine) * lw-lifted
+        ]
+      ]
+      let lw-next [ patch-at (0 - lw-east) (0 - lw-north) ] of lw-here
+      set lw-here ifelse-value landscape-wind-outside? lw-next lw-qmax-of [ nobody ] [ lw-next ]
+    ]
+    set lw-gone lw-gone + lw-share * lw-q * lw-width
+  ]
+  report (list lw-entered lw-eroded lw-suspended lw-deposited lw-gone lw-capped)
+end
+
+to-report landscape-wind-outside? [ lw-a-patch lw-qmax-of ]
+  ; Whether a patch is past the world's edge or outside the world (its capacity below 0).
+  if lw-a-patch = nobody [ report true ]
+  report [ (runresult lw-qmax-of) < 0 ] of lw-a-patch
+end

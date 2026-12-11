@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "noUnusedLocals": false, "moduleDetection": "force" },
+  "include": ["../src/globals.d.ts", "../src/three.d.ts", "./**/*"]
+}

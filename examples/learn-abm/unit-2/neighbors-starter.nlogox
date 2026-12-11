@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[; Neighbors: two kinds of households live on a grid. Each wants a share of its neighbors to be
+; of its own kind. A household that has less than it wants is unhappy and moves; the rest stay.
+;
+; Nobody wants a segregated town. Does it end up segregated anyway?
+
+globals [
+  percent-similar    ; of all the neighbors households have, the share that are of their own kind
+  percent-unhappy    ; the share of households that want to move
+]
+
+turtles-own [
+  happy?             ; true when enough neighbors are of my kind
+  similar-nearby     ; how many of my neighbors are of my kind
+  total-nearby       ; how many neighbors I have
+]
+
+to setup
+  clear-all
+  ask patches [
+    if random 100 < density [
+      sprout 1 [
+        set shape "square"
+        set color one-of [ orange sky ]
+      ]
+    ]
+  ]
+  update-households
+  update-totals
+  reset-ticks
+end
+
+to go
+  ; Look again first, so that a slider moved since the last tick counts.
+  update-households
+  update-totals
+  if all? turtles [ happy? ] [ stop ]
+  if ticks >= 500 [ stop ]            ; a town that has not settled by tick 500 is not going to
+  ask turtles with [ not happy? ] [ relocate ]
+  tick
+end
+
+; An unhappy household moves to a free patch chosen at random, wherever that is.
+to relocate
+  let spot one-of patches with [ not any? turtles-here ]
+  if spot != nobody [ move-to spot ]
+end
+
+; Each household counts its neighbors (the eight patches around it) and its own kind among them.
+to update-households
+  ask turtles [
+    set total-nearby count turtles-on neighbors
+    set similar-nearby count (turtles-on neighbors) with [ color = [ color ] of myself ]
+    set happy? similar-nearby >= similar-wanted * total-nearby / 100
+  ]
+end
+
+to update-totals
+  let all-neighbors sum [ total-nearby ] of turtles
+  ifelse all-neighbors > 0
+    [ set percent-similar 100 * sum [ similar-nearby ] of turtles / all-neighbors ]
+    [ set percent-similar 0 ]
+  set percent-unhappy 100 * count turtles with [ not happy? ] / count turtles
+end
+]]></code>
+  <widgets>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="100" display="setup">setup</button>
+    <button x="120" y="10" height="40" disableUntilTicks="true" forever="true" kind="Observer" width="105" display="go">go</button>
+    <slider x="10" step="1" y="60" max="99" width="215" display="density" height="50" min="10" direction="Horizontal" default="80" variable="density" units="%"></slider>
+    <slider x="10" step="1" y="115" max="100" width="215" display="similar-wanted" height="50" min="0" direction="Horizontal" default="30" variable="similar-wanted" units="%"></slider>
+    <view x="240" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-25" height="408" showTickCounter="true" patchSize="8.0" fontSize="10" wrappingAllowedY="true" width="408" tickCounterLabel="ticks" maxPycor="25" updateMode="1" maxPxcor="25" minPxcor="-25"></view>
+    <monitor x="240" precision="1" y="430" height="45" fontSize="11" width="120" display="percent-similar">percent-similar</monitor>
+    <monitor x="370" precision="1" y="430" height="45" fontSize="11" width="120" display="percent-unhappy">percent-unhappy</monitor>
+    <monitor x="500" precision="0" y="430" height="45" fontSize="11" width="100" display="households">count turtles</monitor>
+    <plot x="10" autoPlotX="true" yMax="100.0" autoPlotY="true" yAxis="percent" y="180" xMin="0.0" height="250" legend="true" xMax="100.0" yMin="0.0" width="215" xAxis="ticks" display="households and neighbors">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="similar" color="-11498296" legend="true">
+        <setup></setup>
+        <update>plot percent-similar</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="unhappy" color="-1670616" legend="true">
+        <setup></setup>
+        <update>plot percent-unhappy</update>
+      </pen>
+    </plot>
+  </widgets>
+  <info><![CDATA[## What is it?
+
+A small model of a town, built to ask a question about neighborhoods. Two kinds of households, orange and blue, live on a grid. Each household looks at its eight neighbors and wants some share of them to be its own kind. A household with less than it wants is **unhappy** and moves. The rest stay.
+
+Nobody in the model wants a segregated town. The wish can be as modest as "at least a third of my neighbors are like me". The question is what the town looks like once everyone who wants to move has moved.
+
+## How it works
+
+Each tick, every unhappy household moves to a free patch chosen at random, anywhere on the grid. Then every household counts its neighbors again. The model stops when nobody is unhappy, or at tick 500: a town that has not settled by then never will.
+
+A household with no neighbors at all is happy.
+
+<table>
+<tr><th style="background:#e8e8e8;color:#000000">Term</th><th style="background:#e8e8e8;color:#000000">Meaning</th></tr>
+<tr><td style="background:#f5f5f5;color:#000000">happy</td><td style="background:#f5f5f5;color:#000000">the share of my neighbors that are my kind is at least <b>similar-wanted</b></td></tr>
+<tr><td style="background:#ffffff;color:#000000">percent-similar</td><td style="background:#ffffff;color:#000000">over all households, the share of neighbors that are of the household's own kind</td></tr>
+<tr><td style="background:#f5f5f5;color:#000000">percent-unhappy</td><td style="background:#f5f5f5;color:#000000">the share of households that want to move</td></tr>
+</table>
+
+## Assumptions
+
+- There are two kinds of households, in equal numbers on average.
+
+- Everyone wants the same share of neighbors of their own kind.
+
+- Nobody thinks about where they are going: a mover takes a free patch at random, and may land among neighbors it likes less than the ones it left.
+
+- The grid wraps around, so it has no edges.
+
+## How to use it
+
+Press **setup**, then **go**.
+
+- **density** is the share of patches that hold a household. The rest are free.
+
+- **similar-wanted** is the share of neighbors, in percent, that a household wants to be its own kind.
+
+The monitors show **percent-similar** and **percent-unhappy**, and the plot draws both over time.
+
+## Things to try
+
+- Run the model three times at one setting. Do the runs end the same way?
+
+- Raise **similar-wanted** a little at a time, even while the model runs. At what value does the town change character?
+
+- Lower **density**. Does a town with more free patches end up more or less segregated?
+
+## How to cite
+
+Tuoti, T. (2026). *Neighbors* (version 1.0) [NetLogo model].
+
+## Credits and references
+
+*Sources for the model*
+
+Schelling, T. C. (1971). Dynamic models of segregation. *Journal of Mathematical Sociology*, 1(2), 143-186.
+
+*Software*
+
+Wilensky, U. (1999). NetLogo. http://ccl.northwestern.edu/netlogo/. Center for Connected Learning and Computer-Based Modeling, Northwestern University, Evanston, IL.
+
+## Copyright and license
+
+Copyright 2026 Thomas Tuoti.
+
+This model is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="square" rotatable="false" editableColorIndex="0">
+      <rectangle endX="270" startY="30" marked="true" color="-1920102913" endY="270" startX="30" filled="true"></rectangle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+</model>

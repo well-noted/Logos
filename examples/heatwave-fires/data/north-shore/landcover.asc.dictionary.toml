@@ -1,0 +1,44 @@
+description = "Land cover of the north-shore window: one ESA WorldCover 2021 class code per 100 m patch, the majority of the 10 m cells whose centers fall in the patch (ties to the lowest code). Patches per class: 10 tree cover 87407, 30 grassland 2591, 40 cropland 5, 50 built-up 4417, 60 bare / sparse vegetation 980, 70 snow and ice 15, 80 permanent water bodies 22109, 100 moss and lichen 298. Context only: the model's fuel layer is fuels.asc (the national FBP fuel type grid)."
+source = "ESA WorldCover 10 m 2021 v200 (Zanaga et al. 2022, doi:10.5281/zenodo.7254221)"
+format = "ESRI ASCII grid"
+crs = "WGS 84 / UTM zone 10N (EPSG:32610)"
+units = "class code"
+place = "WGS 84 / UTM zone 10N (EPSG:32610); patches of 100 m; envelope (xmin, xmax, ymin, ymax) = [478100, 521900, 5458500, 5485400] m; from the box 49.28 to 49.52 N, 123.3 to 122.7 W"
+license = "CC BY 4.0: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium"
+error = "WorldCover v200's reported global overall accuracy is about 77% (to verify against the v200 validation report); majority resampling to 100 m drops small patches of any class."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_world.py"
+resampling = "majority of source cells (pixel-is-area centers) inside each patch, ties to the lowest code"
+output_sha256 = "2a28b5626cf97939b9225fce5b3be36207ae92042940a0e03aa97083b2b37ba4"
+
+[[derived.sources]]
+file = "worldcover/ESA_WorldCover_10m_2021_v200_N48W123_Map.tif"
+url = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N48W123_Map.tif"
+retrieved = "2026-11-16T02:25:12+00:00"
+bytes = 74010155
+sha256 = "b3e12f393b1b8c4450d3f21ed677b1b1402d51dc5d3879b05e1eef4fdf919a2a"
+
+[[derived.sources]]
+file = "worldcover/ESA_WorldCover_10m_2021_v200_N48W126_Map.tif"
+url = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N48W126_Map.tif"
+retrieved = "2026-11-16T02:25:17+00:00"
+bytes = 50743200
+sha256 = "bb40cf48726615b29703c4f4bfaafdd73c8ab743e19809a20379838dbf58aa20"
+
+[classes]
+"10" = "tree cover"
+"20" = "shrubland"
+"30" = "grassland"
+"40" = "cropland"
+"50" = "built-up"
+"60" = "bare / sparse vegetation"
+"70" = "snow and ice"
+"80" = "permanent water bodies"
+"90" = "herbaceous wetland"
+"95" = "mangroves"
+"100" = "moss and lichen"
+
+[sensitivity]
+class = "public"
+indigenous = false

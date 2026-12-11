@@ -1,0 +1,81 @@
+{
+  "after-failed-open": [
+    {
+      "ok": null
+    },
+    {
+      "ok": null
+    },
+    {
+      "ok": null
+    }
+  ],
+  "close-not-open": {
+    "error": "bridge returned an error: Extension exception: Serial Port not Open (code 1002)"
+  },
+  "get-not-a-string": {
+    "error": "bridge returned an error: Extension exception: Expected this input to be a string but got the number 5 instead. (code 1002)"
+  },
+  "lists": [
+    {
+      "ok": [
+        "reporter:primitives",
+        "reporter:ports",
+        "reporter:get[Name:String(case-insensitive)]",
+        "reporter:is-open?",
+        "reporter:debug-to-arduino",
+        "reporter:debug-from-arduino",
+        "",
+        "command:open[Port:String]",
+        "command:close",
+        "command:write-string[Message:String]",
+        "command:write-int[Message:int]",
+        "command:write-byte[Message:byte]",
+        "",
+        "ALSO NOTE: Baud Rate of 9600 is expected"
+      ]
+    },
+    {
+      "ok": [
+        "COM3",
+        "COM4"
+      ]
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": []
+    },
+    {
+      "ok": []
+    }
+  ],
+  "not-open-before-input": {
+    "error": "bridge returned an error: Extension exception: Serial Port not Open (code 1002)"
+  },
+  "open-empty": [],
+  "open-missing": [],
+  "open-nonsense": [],
+  "open-not-a-string": {
+    "error": "bridge returned an error: Extension exception: Expected this input to be a string but got the number 5 instead. (code 1002)"
+  },
+  "write-byte-not-open": {
+    "error": "bridge returned an error: Extension exception: Serial Port not Open (code 1002)"
+  },
+  "write-int-not-open": {
+    "error": "bridge returned an error: Extension exception: Serial Port not Open (code 1002)"
+  },
+  "write-string-not-open": {
+    "error": "bridge returned an error: Extension exception: Serial Port not Open (code 1002)"
+  }
+}

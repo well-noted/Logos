@@ -1,0 +1,1152 @@
+{
+  "anchor": [
+    {
+      "ok": [
+        "{{time:logotime 2000-01-02 04:04:05.678}}",
+        "{{time:logotime 2000-01-04}}",
+        "{{time:logotime 04-02}}"
+      ]
+    },
+    {
+      "ok": [
+        "{{time:logotime 2000-01-02 05:34:05.678}}",
+        "{{time:logotime 2000-01-07}}",
+        "{{time:logotime 09-02}}",
+        "{{time:logotime 2000-01-04}}"
+      ]
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": 2.5
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": "{{time:logotime 2000-01-03 05:34:05.678}}"
+    }
+  ],
+  "anchor-before-ticks": [
+    {
+      "ok": "{{time:logotime 2000-01-02 02:04:05.678}}"
+    }
+  ],
+  "compare": [
+    {
+      "ok": true
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": true
+    },
+    {
+      "error": "Extension exception: time comparisons only work if the LogoTime's are the same variety, but you called with a Date and a DateTime"
+    },
+    {
+      "error": "Extension exception: time comparisons only work if the LogoTime's are the same variety, but you called with a DayDate and a Date"
+    }
+  ],
+  "create": [
+    {
+      "ok": "{{time:logotime 2000-01-02 03:04:05.678}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02}}"
+    },
+    {
+      "ok": "{{time:logotime 01-02}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02 03:04:05.678}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02 03:04:05.000}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02 03:04:00.000}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02 03:00:00.000}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02 03:04:05.678}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02 03:04:05.678}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02}}"
+    },
+    {
+      "ok": "{{time:logotime 01-02}}"
+    },
+    {
+      "ok": "{{time:logotime 01-02}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02 03:04:05.600}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-01-02 03:04:05.678}}"
+    },
+    {
+      "ok": "{{time:logotime 2000-02-29}}"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2000-02-30 and None"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2000-13-01 and None"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2000-01-01T25:00:00.000 and None"
+    },
+    {
+      "error": "Extension exception: Invalid string fragment: hello"
+    }
+  ],
+  "create-with-format": [
+    {
+      "ok": "{{time:logotime 01-02-2000 03:04:05.678}}"
+    },
+    {
+      "ok": "{{time:logotime 01/02/2000}}"
+    },
+    {
+      "ok": "{{time:logotime 01-02}}"
+    },
+    {
+      "ok": "{{time:logotime 2020/5/1 08:00:00}}"
+    },
+    {
+      "ok": "{{time:logotime 2020-05-02 08:00:00.000}}"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2020/13/1 08:00:00 and Some(yyyy/M/d HH:mm:ss)"
+    }
+  ],
+  "difference": [
+    {
+      "ok": 31.0
+    },
+    {
+      "ok": 397.0
+    },
+    {
+      "ok": -24.0
+    },
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": -1.0
+    },
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": 90.0
+    },
+    {
+      "ok": 1.5000002777777777
+    },
+    {
+      "ok": 1.4285714285714286
+    },
+    {
+      "ok": 322.0
+    },
+    {
+      "ok": 0.322
+    },
+    {
+      "ok": 2.0
+    },
+    {
+      "ok": 2.0
+    },
+    {
+      "error": "Extension exception: Year type is not supported by the time:difference-between primitive with LogoTimes of type DAY"
+    },
+    {
+      "error": "Extension exception: time comparisons only work if the LogoTimes are the same variety, but you called with a Date and a DateTime"
+    }
+  ],
+  "get": [
+    {
+      "ok": [
+        2000.0,
+        1.0,
+        2.0,
+        2.0,
+        7.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        678.0
+      ]
+    },
+    {
+      "ok": [
+        2000.0,
+        1.0,
+        2.0,
+        2.0,
+        7.0,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "ok": [
+        2000.0,
+        1.0,
+        2.0,
+        2.0,
+        7.0,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "ok": [
+        2000.0,
+        2.0,
+        2.0,
+        2.0,
+        7.0,
+        2.0
+      ]
+    }
+  ],
+  "go-until-not-anchored": {
+    "error": "bridge returned an error: Extension exception: time:go-until can only accept a LogoTime as a stopping time if the schedule is anchored\r\n         using time:anchor-schedule (code 1002)"
+  },
+  "plus": [
+    {
+      "ok": [
+        "{{time:logotime 2000-01-02 03:04:05.688}}",
+        "{{time:logotime 2000-01-02 03:04:06.678}}",
+        "{{time:logotime 2000-01-02 03:05:05.678}}",
+        "{{time:logotime 2000-01-03 03:04:05.678}}",
+        "{{time:logotime 2000-01-09 03:04:05.678}}",
+        "{{time:logotime 2000-01-12 15:04:05.678}}",
+        "{{time:logotime 2000-02-02 03:04:05.678}}",
+        "{{time:logotime 2000-03-02 03:04:05.678}}",
+        "{{time:logotime 2000-04-02 03:04:05.678}}",
+        "{{time:logotime 1999-11-02 03:04:05.678}}",
+        "{{time:logotime 2001-01-02 03:04:05.678}}",
+        "{{time:logotime 2000-01-04 10:16:05.677}}",
+        "{{time:logotime 1999-12-30 19:52:05.679}}",
+        "{{time:logotime 2000-01-02 03:04:05.678}}",
+        "{{time:logotime 2000-01-02 03:04:05.678}}",
+        "{{time:logotime 2000-01-02 04:46:05.678}}",
+        "{{time:logotime 2001-02-05 03:04:05.678}}"
+      ]
+    },
+    {
+      "ok": [
+        "{{time:logotime 2000-01-04}}",
+        "{{time:logotime 2000-01-01}}",
+        "{{time:logotime 2000-01-02}}",
+        "{{time:logotime 2000-01-03}}",
+        "{{time:logotime 2000-02-02}}",
+        "{{time:logotime 2001-02-02}}",
+        "{{time:logotime 2001-01-02}}"
+      ]
+    },
+    {
+      "ok": [
+        "{{time:logotime 02-28}}",
+        "{{time:logotime 02-02}}",
+        "{{time:logotime 01-01}}",
+        "{{time:logotime 01-03}}"
+      ]
+    },
+    {
+      "ok": "{{time:logotime 2000-02-29}}"
+    },
+    {
+      "ok": "{{time:logotime 2001-02-28}}"
+    },
+    {
+      "ok": "{{time:logotime 02-29}}"
+    },
+    {
+      "error": "Extension exception: DayOfWeek type is not supported by the time:plus primitive"
+    }
+  ],
+  "repeat-period-not-anchored": {
+    "error": "bridge returned an error: Extension exception: A LogoEvent can only be scheduled to repeat using a period type if the discrete\r\n              event schedule has been anchored to a LogoTime, see time:anchor-schedule (code 1002)"
+  },
+  "schedule-at-times": [
+    {
+      "ok": [
+        [
+          "a",
+          1.5
+        ],
+        [
+          "b",
+          2.0
+        ]
+      ]
+    },
+    {
+      "ok": 2.5
+    },
+    {
+      "ok": 1.0
+    }
+  ],
+  "schedule-date": [
+    {
+      "ok": [
+        [
+          "r",
+          1.0
+        ],
+        [
+          "a",
+          3.0
+        ],
+        [
+          "r",
+          8.0
+        ],
+        [
+          "r",
+          15.0
+        ]
+      ]
+    },
+    {
+      "ok": 20.0
+    }
+  ],
+  "schedule-month-period": [
+    {
+      "ok": [
+        [
+          "m",
+          0.0
+        ],
+        [
+          "m",
+          31.0
+        ],
+        [
+          "m",
+          60.0
+        ]
+      ]
+    },
+    {
+      "ok": 70.0
+    }
+  ],
+  "schedule-not-anchored": {
+    "error": "bridge returned an error: Extension exception: A LogoEvent can only be scheduled to occur at a LogoTime\r\n            if the discrete event schedule has been anchored to a LogoTime, see time:anchor-schedule (code 1002)"
+  },
+  "schedule-wrong-kind": {
+    "error": "bridge returned an error: Extension exception: Cannot schedule event to occur at a LogoTime of type Date because the schedule is anchored to a LogoTime of type DateTime.  Types must be consistent. (code 1002)"
+  },
+  "show": [
+    {
+      "ok": "Sunday, January 2, 2000"
+    },
+    {
+      "ok": "2000-01-02 03:04"
+    },
+    {
+      "ok": "3:04"
+    },
+    {
+      "ok": "1/2/2000 3:04:05"
+    },
+    {
+      "ok": "January"
+    },
+    {
+      "ok": "Jan Sun"
+    },
+    {
+      "ok": "03:04 AM"
+    },
+    {
+      "ok": "3 AM"
+    },
+    {
+      "ok": "2 00"
+    },
+    {
+      "ok": "05.678 6 67"
+    },
+    {
+      "ok": "at 03 o'clock"
+    },
+    {
+      "ok": "2000-01-02 00:00:00.000"
+    },
+    {
+      "ok": "01/02 2000 00"
+    },
+    {
+      "ok": "3:04 PM"
+    },
+    {
+      "ok": "12:04 AM 0 24"
+    }
+  ],
+  "text-for-times": [
+    {
+      "ok": "{{time:logotime 2020-01-02 12:00:00.000}}"
+    },
+    {
+      "ok": 2000.0
+    },
+    {
+      "ok": "{{time:logotime 2000-01-03}}"
+    },
+    {
+      "ok": 3.0
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": "03:04"
+    },
+    {
+      "ok": "{{time:logotime 01-02}}"
+    },
+    {
+      "error": "Extension exception: time was expecting a LogoTime object as argument 2, found this instead: 5.0"
+    },
+    {
+      "error": "Extension exception: Invalid string fragment: soon"
+    }
+  ],
+  "unit-error": [
+    {
+      "error": "Extension exception: DayOfWeek coding type is not supported by the time:difference-between primitive"
+    },
+    {
+      "error": "Extension exception: DayOfWeek type is not a supported tick type"
+    }
+  ],
+  "weeks-bad-00": {
+    "error": "Too many pattern letters: w"
+  },
+  "weeks-bad-01": {
+    "error": "Too many pattern letters: W"
+  },
+  "weeks-bad-02": {
+    "error": "Invalid pattern \"cc\""
+  },
+  "weeks-bad-03": {
+    "error": "Too many pattern letters: d"
+  },
+  "weeks-bad-04": {
+    "error": "Too many pattern letters: H"
+  },
+  "weeks-bad-05": {
+    "error": "Too many pattern letters: D"
+  },
+  "weeks-bad-06": {
+    "error": "Too many pattern letters: M"
+  },
+  "weeks-bad-07": {
+    "error": "Too many pattern letters: a"
+  },
+  "weeks-bad-08": {
+    "error": "Too many pattern letters: E"
+  },
+  "weeks-bad-09": {
+    "error": "Too many pattern letters: e"
+  },
+  "weeks-bad-10": {
+    "error": "Too many pattern letters: w"
+  },
+  "weeks-bad-11": {
+    "error": "Too many pattern letters: F"
+  },
+  "weeks-bad-12": {
+    "error": "Too many pattern letters: Q"
+  },
+  "weeks-bad-13": {
+    "error": "Minimum width must be from 0 to 9 inclusive but was 10"
+  },
+  "weeks-bad-14": {
+    "error": "Pattern letter count must be 2: V"
+  },
+  "weeks-bad-15": {
+    "error": "Unknown pattern letter: l"
+  },
+  "weeks-bad-16": {
+    "error": "Unable to extract ZoneId from temporal 2015-12-31T13:45:06.789"
+  },
+  "weeks-bad-17": {
+    "error": "Unsupported field: OffsetSeconds"
+  },
+  "weeks-get": [
+    {
+      "error": "There is already a global variable called D"
+    },
+    {
+      "error": "There is already a global variable called D"
+    },
+    {
+      "error": "There is already a global variable called D"
+    },
+    {
+      "ok": [
+        53.0,
+        53.0,
+        4.0,
+        4.0,
+        4.0
+      ]
+    }
+  ],
+  "weeks-parse": [
+    {
+      "ok": "{{time:logotime 2015-12-31 1}}"
+    },
+    {
+      "ok": "{{time:logotime 2016-01-01 1}}"
+    },
+    {
+      "ok": "{{time:logotime 2016-01-01}}"
+    },
+    {
+      "ok": "{{time:logotime 2015-12-31}}"
+    },
+    {
+      "ok": "{{time:logotime 2016-01-03}}"
+    },
+    {
+      "ok": "{{time:logotime 2015-12-31 5}}"
+    },
+    {
+      "ok": "{{time:logotime 2015-12-31 5}}"
+    },
+    {
+      "ok": "{{time:logotime 2016-01-01 6}}"
+    },
+    {
+      "ok": "{{time:logotime 2016-01-01 6}}"
+    },
+    {
+      "ok": "{{time:logotime 2015-12-31 AD}}"
+    },
+    {
+      "ok": "{{time:logotime 2015-12-31 01}}"
+    },
+    {
+      "ok": "{{time:logotime 2016-12-31 53}}"
+    },
+    {
+      "ok": "{{time:logotime 2015-12-31 3}}"
+    },
+    {
+      "ok": "{{time:logotime 2015-12-31 4}}"
+    },
+    {
+      "ok": "{{time:logotime Monday 4 Jan 2016}}"
+    },
+    {
+      "ok": "{{time:logotime Wed 6 Jan 2016}}"
+    },
+    {
+      "ok": "{{time:logotime 2016-01-01 10:00}}"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2016-01 and Some(YYYY-ww)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-53 and Some(YYYY-ww)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2016-01-1 and Some(YYYY-ww-e)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2016 01 7 and Some(YYYY ww e)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-12-31 53 and Some(yyyy-MM-dd ww)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-12-31 2016 and Some(yyyy-MM-dd YYYY)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-12-31 4 and Some(yyyy-MM-dd c)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-12-31 4 and Some(yyyy-MM-dd F)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-12-31 1 and Some(yyyy-MM-dd e)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2016 01 and Some(yyyy ww)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2016-01 5 and Some(YYYY-ww e)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 1 2016 and Some(w YYYY)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-12-31 3 and Some(yyyy-MM-dd q)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2016-01-01 10:00 and Some(yyyy-MM-dd'T'HH:mm)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input:  ue 5 Jan 2016 and Some(EEE d MMM yyyy)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-12-31 Wed and Some(yyyy-MM-dd EEE)"
+    },
+    {
+      "error": "Extension exception: Extension could not parse input: 2015-12-31  hursday and Some(yyyy-MM-dd eeee)"
+    }
+  ],
+  "weeks-show-2000-01-01": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "1",
+        "2000",
+        "00",
+        "2000",
+        "02000",
+        "7",
+        "07",
+        "Sat",
+        "Saturday",
+        "S",
+        "7",
+        "Sat",
+        "Saturday",
+        "1",
+        "AD",
+        "Anno Domini",
+        "1",
+        "01",
+        "Q1",
+        "1st quarter",
+        "1",
+        "2000-01",
+        "01/2000",
+        "2000 W01-7",
+        "2000-01",
+        "2000-01-01",
+        "1 7"
+      ]
+    }
+  ],
+  "weeks-show-2004-12-26": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "5",
+        "2005",
+        "05",
+        "2005",
+        "02005",
+        "1",
+        "01",
+        "Sun",
+        "Sunday",
+        "S",
+        "1",
+        "Sun",
+        "Sunday",
+        "5",
+        "AD",
+        "Anno Domini",
+        "4",
+        "04",
+        "Q4",
+        "4th quarter",
+        "4",
+        "2005-01",
+        "01/2005",
+        "2005 W01-1",
+        "2004-01",
+        "2005-12-26",
+        "1 1"
+      ]
+    }
+  ],
+  "weeks-show-2012-12-30": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "6",
+        "2013",
+        "13",
+        "2013",
+        "02013",
+        "1",
+        "01",
+        "Sun",
+        "Sunday",
+        "S",
+        "1",
+        "Sun",
+        "Sunday",
+        "2",
+        "AD",
+        "Anno Domini",
+        "4",
+        "04",
+        "Q4",
+        "4th quarter",
+        "4",
+        "2013-01",
+        "01/2013",
+        "2013 W01-1",
+        "2012-01",
+        "2013-12-30",
+        "1 1"
+      ]
+    }
+  ],
+  "weeks-show-2014-12-29": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "5",
+        "2015",
+        "15",
+        "2015",
+        "02015",
+        "2",
+        "02",
+        "Mon",
+        "Monday",
+        "M",
+        "2",
+        "Mon",
+        "Monday",
+        "1",
+        "AD",
+        "Anno Domini",
+        "4",
+        "04",
+        "Q4",
+        "4th quarter",
+        "4",
+        "2015-01",
+        "01/2015",
+        "2015 W01-2",
+        "2014-01",
+        "2015-12-29",
+        "1 2"
+      ]
+    }
+  ],
+  "weeks-show-2015-12-31": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "5",
+        "2016",
+        "16",
+        "2016",
+        "02016",
+        "5",
+        "05",
+        "Thu",
+        "Thursday",
+        "T",
+        "5",
+        "Thu",
+        "Thursday",
+        "3",
+        "AD",
+        "Anno Domini",
+        "4",
+        "04",
+        "Q4",
+        "4th quarter",
+        "4",
+        "2016-01",
+        "01/2016",
+        "2016 W01-5",
+        "2015-01",
+        "2016-12-31",
+        "1 5"
+      ]
+    }
+  ],
+  "weeks-show-2016-01-01": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "1",
+        "2016",
+        "16",
+        "2016",
+        "02016",
+        "6",
+        "06",
+        "Fri",
+        "Friday",
+        "F",
+        "6",
+        "Fri",
+        "Friday",
+        "1",
+        "AD",
+        "Anno Domini",
+        "1",
+        "01",
+        "Q1",
+        "1st quarter",
+        "1",
+        "2016-01",
+        "01/2016",
+        "2016 W01-6",
+        "2016-01",
+        "2016-01-01",
+        "1 6"
+      ]
+    }
+  ],
+  "weeks-show-2016-12-31": [
+    {
+      "ok": [
+        "53",
+        "53",
+        "5",
+        "2016",
+        "16",
+        "2016",
+        "02016",
+        "7",
+        "07",
+        "Sat",
+        "Saturday",
+        "S",
+        "7",
+        "Sat",
+        "Saturday",
+        "3",
+        "AD",
+        "Anno Domini",
+        "4",
+        "04",
+        "Q4",
+        "4th quarter",
+        "4",
+        "2016-53",
+        "53/2016",
+        "2016 W53-7",
+        "2016-53",
+        "2016-12-31",
+        "53 7"
+      ]
+    }
+  ],
+  "weeks-show-2017-01-01": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "1",
+        "2017",
+        "17",
+        "2017",
+        "02017",
+        "1",
+        "01",
+        "Sun",
+        "Sunday",
+        "S",
+        "1",
+        "Sun",
+        "Sunday",
+        "1",
+        "AD",
+        "Anno Domini",
+        "1",
+        "01",
+        "Q1",
+        "1st quarter",
+        "1",
+        "2017-01",
+        "01/2017",
+        "2017 W01-1",
+        "2017-01",
+        "2017-01-01",
+        "1 1"
+      ]
+    }
+  ],
+  "weeks-show-2018-12-31": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "6",
+        "2019",
+        "19",
+        "2019",
+        "02019",
+        "2",
+        "02",
+        "Mon",
+        "Monday",
+        "M",
+        "2",
+        "Mon",
+        "Monday",
+        "3",
+        "AD",
+        "Anno Domini",
+        "4",
+        "04",
+        "Q4",
+        "4th quarter",
+        "4",
+        "2019-01",
+        "01/2019",
+        "2019 W01-2",
+        "2018-01",
+        "2019-12-31",
+        "1 2"
+      ]
+    }
+  ],
+  "weeks-show-2021-01-03": [
+    {
+      "ok": [
+        "2",
+        "02",
+        "2",
+        "2021",
+        "21",
+        "2021",
+        "02021",
+        "1",
+        "01",
+        "Sun",
+        "Sunday",
+        "S",
+        "1",
+        "Sun",
+        "Sunday",
+        "3",
+        "AD",
+        "Anno Domini",
+        "1",
+        "01",
+        "Q1",
+        "1st quarter",
+        "1",
+        "2021-02",
+        "02/2021",
+        "2021 W02-1",
+        "2021-02",
+        "2021-01-03",
+        "2 1"
+      ]
+    }
+  ],
+  "weeks-show-2022-12-31": [
+    {
+      "ok": [
+        "53",
+        "53",
+        "5",
+        "2022",
+        "22",
+        "2022",
+        "02022",
+        "7",
+        "07",
+        "Sat",
+        "Saturday",
+        "S",
+        "7",
+        "Sat",
+        "Saturday",
+        "3",
+        "AD",
+        "Anno Domini",
+        "4",
+        "04",
+        "Q4",
+        "4th quarter",
+        "4",
+        "2022-53",
+        "53/2022",
+        "2022 W53-7",
+        "2022-53",
+        "2022-12-31",
+        "53 7"
+      ]
+    }
+  ],
+  "weeks-show-2025-12-28": [
+    {
+      "ok": [
+        "1",
+        "01",
+        "5",
+        "2026",
+        "26",
+        "2026",
+        "02026",
+        "1",
+        "01",
+        "Sun",
+        "Sunday",
+        "S",
+        "1",
+        "Sun",
+        "Sunday",
+        "7",
+        "AD",
+        "Anno Domini",
+        "4",
+        "04",
+        "Q4",
+        "4th quarter",
+        "4",
+        "2026-01",
+        "01/2026",
+        "2026 W01-1",
+        "2025-01",
+        "2026-12-28",
+        "1 1"
+      ]
+    }
+  ],
+  "weeks-show-kinds": [
+    {
+      "ok": [
+        "2016-01 5",
+        "1",
+        "5 3",
+        "49506789 789000000 49506789000000 57387"
+      ]
+    },
+    {
+      "ok": [
+        "1",
+        "2001",
+        "1",
+        "2001-01"
+      ]
+    },
+    {
+      "ok": [
+        "1",
+        "2000",
+        "7",
+        "2000-01"
+      ]
+    },
+    {
+      "ok": [
+        "in the afternoon",
+        "in the afternoon",
+        "in the afternoon"
+      ]
+    },
+    {
+      "ok": "midnight mi"
+    },
+    {
+      "ok": "midnight mi"
+    },
+    {
+      "ok": "at night at night"
+    },
+    {
+      "ok": "at night at night"
+    },
+    {
+      "ok": "in the morning in the morning"
+    },
+    {
+      "ok": "in the morning in the morning"
+    },
+    {
+      "ok": "noon n"
+    },
+    {
+      "ok": "noon n"
+    },
+    {
+      "ok": "in the afternoon in the afternoon"
+    },
+    {
+      "ok": "in the afternoon in the afternoon"
+    },
+    {
+      "ok": "in the evening in the evening"
+    },
+    {
+      "ok": "in the evening in the evening"
+    },
+    {
+      "ok": "at night at night"
+    },
+    {
+      "ok": "at night at night"
+    }
+  ]
+}

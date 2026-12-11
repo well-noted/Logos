@@ -1,0 +1,27 @@
+description = "Environmental history of Long House Valley by year: 1,118 rows of 15 numbers (years 382 to 1499), read as five zone groups of three values; the model takes the second value of each group as the zone's hydrology (items 1, 4, 7, 10 and 13: General, North, Mid, Natural and Uplands, Kinbiko). Holds the straight PDSI beside the hydrologic and aggradation curves."
+source = "NetLogo Models Library, Artificial Anasazi (Stonedahl, F. and Wilensky, U. (2010). NetLogo Artificial Anasazi model. http://ccl.northwestern.edu/netlogo/models/ArtificialAnasazi. Center for Connected Learning and Computer-Based Modeling, Northwestern University), a light adaptation of Marco Janssen's NetLogo replication (Janssen, M. A. (2009). Understanding Artificial Anasazi. Journal of Artificial Societies and Social Simulation 12(4) 13; codebase https://www.comses.net/codebases/2222/releases/1.1.0/) of the Artificial Anasazi model of Dean, Gumerman, Epstein, Axtell, Swedlund, Parker and McCarroll (Dean et al. 2000; see also Axtell et al. 2002). Copied into this repository unchanged."
+format = "whitespace-separated numbers in one line, 16,770 values (1,118 rows of 15)"
+license = "Creative Commons Attribution-NonCommercial-ShareAlike 3.0 (corpus/own/aa4-combined/LICENSE.md: the files in data/ were copied from the NetLogo 7.0.4 Models Library copy of Artificial Anasazi, Copyright 2010 Uri Wilensky; the model's Info tab carries the BSD notice of the original Ascape code and the full statement)."
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+sha256 = "fce1402be5b6e4a612e550874f3140989c4123b04c6aca777e3b3b2f687a5b53"
+
+[era]
+from = 382
+to = 1499
+basis = "reconstructed"
+
+[[column]]
+name = "values"
+type = "number"
+unit = "unitless index values"
+description = "15 values per year: for each of five zone groups a triple whose second value is the hydrology the model reads; the first and third values' roles are not confirmed in this tree (the survey notes say straight PDSI and an aggradation curve)."
+
+[known_gaps_and_cautions]
+source_gap = "The Info tab and LICENSE.md name the model and its authors but not the primary sources of this file (survey, tree-ring or hydrology publications); the full titles and venues of Dean et al. 2000 and Axtell et al. 2002 are not in this tree. UNKNOWN: primary source and any rights beyond the CC BY-NC-SA statement."
+indigenous = "A paleoenvironmental series for the valley; no human data. Marked indigenous = false as a default, for review. Long House Valley is in Arizona and was lived in by the people the model calls Anasazi; no source read here names the nations descended from them or the present-day authority over the land, so none is named. No permission or authority is recorded in this tree."
+columns = "Which of each triple is PDSI, hydrology and aggradation is read from the model's code (item 1, 4, ... = hydrology) and the survey notes, not from a source's description."
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Classed public on review of the data."

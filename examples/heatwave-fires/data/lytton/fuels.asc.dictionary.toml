@@ -1,0 +1,42 @@
+description = "FBP fuel type of the lytton window: one code of the national FBP fuel type grid per 100 m patch, the majority of the 30 m cells whose centers fall in the patch (9 to 13 cells; ties to the lowest code). The 2026 edition, which includes burned areas up to 2025: inside the Lytton Creek fire's perimeter it shows the land after the 2021 fire, not the fuels that burned (a pre-fire edition is not published as open data). Today's fuels stand in for 1941. Patches per code: 1 284, 2 10341, 3 109610, 4 1870, 5 19805, 7 2932, 11 670, 13 3889, 31 5979, 101 52405, 102 2088, 105 1631, 625 66506, 650 332, 675 62. As a check of the two projections, 1967 patches are water in both this grid and WorldCover."
+source = "Natural Resources Canada, Canadian Forest Service: Canadian National Fire Behaviour Prediction (FBP) Fuel Type (FT) Layer, 2026, 30 m (from SCANFI 2.0), WCS coverage fbp30m2026wcs"
+format = "ESRI ASCII grid"
+crs = "WGS 84 / UTM zone 10N (EPSG:32610)"
+units = "fuel code (see [codes])"
+place = "WGS 84 / UTM zone 10N (EPSG:32610); patches of 100 m; envelope (xmin, xmax, ymin, ymax) = [590800, 656000, 5550500, 5593200] m; from the box 50.1 to 50.47 N, 121.72 to 120.82 W"
+license = "Open Government Licence - Canada (https://open.canada.ca/en/open-government-licence-canada), per the open.canada.ca record 851e6a27-a250-41e6-9cd0-d7ff96455dd6"
+error = "Accuracy is not stated in the dataset record. The grid is a national product from forest inventory (SCANFI) and rules; slash (S-1 to S-3) and C-6 are not represented; code 13 is vegetation with no effective FBP match (see [codes]). EPSG:3978 (NAD83) was taken as WGS 84, about 1 m apart here. Majority resampling to 100 m drops small patches."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_world.py"
+resampling = "majority of source cells (pixel-is-area centers, EPSG:3978 to UTM 10N through lcc.py and utm.py) inside each patch, ties to the lowest code"
+output_sha256 = "6c860da1cb93773fec466e0800318da1793beae35ac4d83a67c8dd1eb82add4e"
+
+[[derived.sources]]
+file = "nrcan-fbp-fuels/fbp30m2026-lytton-envelope.tif"
+url = "https://ca.nfis.org/mapserver/cgi-bin/fbp_eng.cgi?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=fbp30m2026wcs&FORMAT=image%2Ftiff&SUBSET=x%28-1849350.000000%2C-1771950.000000%29&SUBSET=y%28488653.977367%2C555253.977367%29"
+retrieved = "2026-11-16T03:05:09+00:00"
+bytes = 11468938
+sha256 = "03dc7886c4f8467329b78dc2947f99fb3de284b6aa3b0fe27b9a4665b03204a4"
+
+[codes]
+"1" = { fbp = "C-1", percent_conifer = -1, burns = true, label = "C-1 Spruce-Lichen Woodland" }
+"2" = { fbp = "C-2", percent_conifer = -1, burns = true, label = "C-2 Boreal Spruce" }
+"3" = { fbp = "C-3", percent_conifer = -1, burns = true, label = "C-3 Mature Jack or Lodgepole Pine" }
+"4" = { fbp = "C-4", percent_conifer = -1, burns = true, label = "C-4 Immature Jack or Lodgepole Pine" }
+"5" = { fbp = "C-5", percent_conifer = -1, burns = true, label = "C-5 Red and White Pine" }
+"7" = { fbp = "C-7", percent_conifer = -1, burns = true, label = "C-7 Ponderosa Pine / Douglas Fir" }
+"11" = { fbp = "D-1", percent_conifer = -1, burns = true, label = "D-1 Leafless Aspen" }
+"13" = { fbp = "D-1", percent_conifer = -1, burns = true, label = "D-1/D-2 Aspen in the CWFIS legend; the 2026 record says value 13 is vegetated fuel with no effective FBP match. Mapped to D-1 here: a decision for the model" }
+"31" = { fbp = "O-1a", percent_conifer = -1, burns = true, label = "O-1a Matted Grass" }
+"101" = { fbp = "non-fuel", percent_conifer = -1, burns = false, label = "Non-fuel" }
+"102" = { fbp = "water", percent_conifer = -1, burns = false, label = "Water" }
+"105" = { fbp = "non-fuel", percent_conifer = -1, burns = false, label = "Vegetated Non-Fuel" }
+"415" = { fbp = "M-1", percent_conifer = 15, burns = true, label = "M-1 Boreal Mixedwood - Leafless (15% Conifer)" }
+"625" = { fbp = "M-1/M-2", percent_conifer = 25, burns = true, label = "M-1/M-2 Boreal Mixedwood - Green (25% Conifer)" }
+"650" = { fbp = "M-1/M-2", percent_conifer = 50, burns = true, label = "M-1/M-2 Boreal Mixedwood - Green (50% Conifer)" }
+"675" = { fbp = "M-1/M-2", percent_conifer = 75, burns = true, label = "M-1/M-2 Boreal Mixedwood - Green (75% Conifer)" }
+
+[sensitivity]
+class = "public"
+indigenous = false

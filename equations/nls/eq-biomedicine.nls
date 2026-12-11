@@ -1,0 +1,26 @@
+; eq-biomedicine.nls: biomedicine (epidemics, enzyme kinetics) as plain NetLogo reporters (Logos equation library).
+;
+; Plain NetLogo 7.0.4 only: NetLogo and Logos run this same file and give the same numbers, bit
+; for bit (equations/golden, tools/equations/golden.py). No globals, breeds or -own here; inputs
+; and locals use names a model is unlikely to use for a global (docs/equations-in-code.md).
+; Add a reporter by appending it at the end of the file.
+
+; Epidemic threshold (Kermack and McKendrick 1927, section on constant rates, eqs. 29 and 32): with
+; infectivity kappa and removal rate l held constant, no epidemic can occur unless the population
+; density exceeds the threshold N0 = l / kappa. Their symbols are kappa and l; the paper does not
+; print R0. infectivity-kappa: the infection rate per infected individual per susceptible one;
+; removal-l: the rate at which infected individuals are removed (recovery or death). Returns the
+; threshold density, in the units of the population count. Homogeneous population, complete
+; immunity after one infection, constant rates.
+to-report epidemic-threshold-density [ infectivity-kappa removal-l ]
+  report removal-l / infectivity-kappa
+end
+
+; Michaelis-Menten rate (Michaelis and Menten 1913): the initial reaction rate
+;   v = vmax [S] / ([S] + km)
+; where km is the dissociation constant of the enzyme-substrate complex (the substrate
+; concentration at which the rate is half of vmax). substrate-s: the substrate concentration;
+; rate-vmax: the maximum rate; half-saturation-km: the constant km, in the units of substrate-s.
+to-report michaelis-menten-rate [ substrate-s rate-vmax half-saturation-km ]
+  report rate-vmax * substrate-s / (substrate-s + half-saturation-km)
+end

@@ -1,4 +1,4 @@
-//! `logos secrets` (Phase 1, Part K).
+//! `logos secrets`.
 
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use logos_project::{PROJECT_FILE, Project, Secrets};
 use logos_secrets::{
     Scope, SecretStore, SecretValue, SecretsError, Source, check_name, dotenv, log_access,
-    open_store, resolve,
+    open_existing_store, open_store, resolve,
 };
 
 pub const USAGE: &str = "  logos secrets list [--project FOLDER]
@@ -75,6 +75,17 @@ fn passphrase(new_file: bool) -> Result<String, SecretsError> {
 
 pub fn store() -> Result<Box<dyn SecretStore>, String> {
     open_store(&passphrase).map_err(|e| e.to_string())
+}
+
+/// The store to read a run's secrets from. Where there is no credential store and no secrets
+/// file, and no one could type a passphrase for a new one, there is nothing stored to read:
+/// an empty store, so that secrets set in the environment still resolve.
+pub fn store_for_run() -> Result<Box<dyn SecretStore>, String> {
+    match open_existing_store(&passphrase, std::io::stdin().is_terminal()) {
+        Ok(Some(store)) => Ok(store),
+        Ok(None) => Ok(Box::new(logos_secrets::EmptyStore)),
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 struct Args {
@@ -260,7 +271,7 @@ fn scope_text(s: &Scope) -> &'static str {
 
 fn show(a: &Args) -> Result<(), String> {
     let name = a.name.as_deref().unwrap();
-    // Only a person at a terminal can unmask: scripts, agents and the API can't (Part K).
+    // Only a person at a terminal can unmask: scripts, agents and the API can't.
     if !interactive() {
         return Err("`secrets show` only works in an interactive terminal".into());
     }

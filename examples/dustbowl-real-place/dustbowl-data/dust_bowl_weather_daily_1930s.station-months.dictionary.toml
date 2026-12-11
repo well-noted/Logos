@@ -1,0 +1,46 @@
+# Made by Logos from the recipe for dustbowl-data/dust_bowl_weather_daily_1930s.station-months.csv in logos.toml (docs/derived-data.md).
+description = "Derived by Logos from dust_bowl_weather_daily_1930s.csv: by month and STATION_ID, PRCP_TOTAL = total of PRCP_MM (empty under 25 values). Each station's rain in each month, for the model's recorded rain. Made from the source by the recipe in logos.toml; edit the recipe, not this file."
+source = "Derived by Logos from dustbowl-data/dust_bowl_weather_daily_1930s.csv. That file's source: Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012). Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ. The station identifiers and the 0.1 scale factors in dust_bowl_data_dictionary.csv are GHCN-Daily's."
+retrieved = "2026-10-27"
+format = "csv"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Year."
+
+[[column]]
+name = "month"
+type = "integer"
+description = "Month, 1 to 12."
+
+[[column]]
+name = "STATION_ID"
+type = "string"
+description = "GHCN-Daily station identifier."
+
+[[column]]
+name = "PRCP_TOTAL"
+type = "number"
+unit = "mm"
+description = "total (sum scaled to the whole period) of PRCP_MM by month and STATION_ID; empty when fewer than 25 values were recorded."
+
+[derived]
+method = 1
+recipe = """{"output":"dustbowl-data/dust_bowl_weather_daily_1930s.station-months.csv","source":"dustbowl-data/dust_bowl_weather_daily_1930s.csv","description":"Each station's rain in each month, for the model's recorded rain","date":"DATE","period":"month","by":["STATION_ID"],"columns":[{"name":"PRCP_TOTAL","of":"PRCP_MM","stat":"total","min_count":25}]}"""
+recipe_sha256 = "73ad0cba881de0d5fb46d99b6e793c3c8c03e7e220ca8c55b8293063c0810301"
+made = "2026-10-29T02:54:40Z"
+rows = 476
+output_sha256 = "a4dec65565b69a8febcf37ea36dd43718a37d104e419bb120c140bc16bc19151"
+source_rows = 14423
+skipped_rows = 0
+not_numbers = 0
+
+[[derived.sources]]
+path = "dustbowl-data/dust_bowl_weather_daily_1930s.csv"
+bytes = 956603
+sha256 = "4f7e981002af1ad87d4f3c7adf0386b94be02643ecb43c7948f74600ad663ab0"
+
+[sensitivity]
+class = "public"
+indigenous = false

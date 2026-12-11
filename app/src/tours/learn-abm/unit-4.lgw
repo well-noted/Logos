@@ -1,0 +1,322 @@
+---
+title: Unit 4. Randomness and sensitivity
+for: student
+summary: Find every random draw in a model, measure how much runs of one setting differ, decide from the numbers how many runs are enough, and sweep the settings that matter.
+time: about 6 hours
+needs: Unit 1, and Python for the notebook steps
+format: 1
+---
+
+Run a model that uses chance twice, and you get two answers. Run it a hundred times, and you get a hundred.
+
+A single run tells you what *can* happen. It cannot tell you what *usually* happens, or how much a setting matters.
+
+In this unit you take one model, **Give and Take**, and ask three questions about it. Where does its chance come from? How many runs does a setting need before you can trust the average? Which settings change the result, alone and together?
+
+In the model, some agents (helpers) give energy to a neighbor at a cost to themselves; others (keepers) never do. Helping looks like a losing move. Does it ever win?
+
+**What you will be able to do afterwards**
+
+- Find every place a model draws a random number.
+- Run a setting many times, read the spread, and say how many runs are enough from where the coefficient of variation settles.
+- Sweep a setting with Logos's Experiments, and read the results as means and spreads, not single runs.
+- Recognize from a table of results when two settings work together (an interaction).
+
+# Meet the model
+
+## Open the starter
+open: starter give-and-take
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos has saved a personal copy of **Give and Take** to your Documents folder, under *Learn ABM / Unit 4*, and opened it. If your Documents folder lives in OneDrive, the copy is in OneDrive too, and so are the results of the experiments you run.
+
+You will not change the code in this unit. You will read it closely, and then run it a great many times.
+
+If you click away from the tab a step points at, the card folds into a small chip that says *Paused*; press **Take me back** on it to return. **Esc** pauses the walkthrough the same way, and **Go on** on the chip resumes it. The card's own **Pause** button only folds the card; it does not stop the model.
+
+## Read the Info tab
+open: tab info
+point: tab.info
+focus: page.content
+
+Read the Info tab. It lists, in order, what each agent does in a tick. Note the four steps: forage, help, reproduce, and die.
+
+## Run it once
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% helpers
+check: ticks-since-setup >= 300 | The model has run for 300 ticks | Press setup, then go, and let the counter reach 300; the model stops there.
+write: Run the model once with the settings as they are. What does the plot do, and what percent of agents are helpers at tick 300?
+model: The population climbs from 300 to over 1,000 agents within about 20 ticks (the grid has 1,089 patches), and then stays close to that. The share of helpers starts near 50 percent and falls slowly; at tick 300 it was between 20 and 30 percent in each of five runs I tried (20, 20, 24, 23, and 30). Your run will end at a different number, and that difference is what this unit is about.
+
+Press **setup** (the button on the model's Interface, not the top menu), then **go**.
+
+The model stops by itself at **300 ticks**, so every run is the same length. Watch the plot and the **% helpers** monitor.
+
+# Where the randomness is
+
+## Hunt for every random draw
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | The Code tab is open | Open the Code tab.
+write: List every place in the code where chance decides something, and write what each one decides. (Next is available before you write; the model answer unlocks after about six words.)
+model: There are ten. In setup: (1) n-of picks which patches get an agent; (2) random 100 < start-helpers decides whether an agent starts as a helper; (3) 5 + random 5 gives each agent its starting energy. Every tick: (4) each ask turtles visits the agents in a new random order, which decides who acts first; (5) random-float 2 in forage decides how much food each agent finds; (6) one-of turtles-on neighbors picks the neighbor a helper helps; (7) one-of neighbors picks the free patch for a child; (8) random-float 100 < mutation decides whether a child is the other kind; (9) random-float 100 < harshness decides whether an agent dies in a harsh year; (10) random-float 100 < disease-chance * ... decides whether an agent catches the disease.
+
+Open the **Code** tab. Look for every use of `random`, `random-float`, `one-of`, and `n-of`.
+
+Look also for every `ask turtles`: it visits the agents in a new random order each time.
+
+...
+
+There are ten. Finding them all is harder than it looks, because three of the ten (the order of `ask`, `one-of`, and `n-of`) do not contain the word *random*.
+
+## Which draws matter most?
+open: tab code
+point: tab.code
+focus: page.content
+write: Of the ten, which do you think change the result the most, and which hardly matter? Give a reason. You will test this guess in the next chapter.
+model: Any guess with a reason is fine. For example: the order of ask and the choice of which neighbor to help change who meets whom in a tick, but over a thousand agents and 300 ticks they probably average out; the draws that decide who starts as a helper (2) and where everyone stands (1) set up the pattern that every later tick builds on, so they may matter most. You cannot switch a draw off to test it, so you will measure their combined effect by running the model many times.
+
+You cannot work this out by thinking alone. You can guess, though, and a wrong guess you wrote down teaches you more than a lucky one you did not.
+
+# How many runs?
+
+## One setting, many runs
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | The New sweep form is open | Press New sweep… in the Experiments panel.
+
+Press **New sweep…** in the **Experiments** panel. If the first click only shows a tooltip, click again.
+
+You will run one setting many times, with a second and a third setting beside it, so you have something to compare.
+
+## Fill in the form
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = benefit | Vary benefit | You vary {value}; choose benefit, the energy a neighbor receives.
+check: sweep.values = 3, 4, 6 | Values 3, 4, 6 | The values are {value}; type 3, 4, 6.
+check: sweep.runs = 40 | 40 runs per value | You have {value} runs per value; make it 40.
+check: sweep.stop-tick = 300 | Each run stops at tick 300 | Each run stops at tick {value}; make it 300.
+
+1. Vary **benefit** with the values **3, 4, 6**.
+2. Set **40** runs per value.
+3. Stop each run at tick **300**.
+4. Under **Record at the end of each run**, tick **% helpers** and **agents**. The form uses the names of the model's monitors; they record `percent-helpers` and `count turtles`.
+
+...
+
+Why 40? You do not yet know how many runs you need, so you start with more than enough and read the numbers. The form says *120 runs*: 3 values times 40.
+
+## Create it and run it
+point: sweep.create
+check: doc = experiment | The experiment's page is open | Press Create the experiment.
+
+Press **Create the experiment**, then press **Run** on the experiment's page. Use the button inside the page, not the **Run** menu at the top of the window.
+
+Logos saves the experiment and its results in your copy's folder, under *results*. Each run takes a second or so, so the 120 runs finish in about half a minute.
+
+## Read the results
+point: run.results
+check: run.progress shown | The batch's page is open | Press Run on the experiment's page.
+write: Open the Results tab. For percent-helpers at benefit 4, what are the mean, the spread (SD), and the smallest and largest of the 40 runs?
+model: At benefit 4, the mean is about 23.7 percent, the SD about 5.0, and the runs range from about 11.6 to 35.3 percent. At benefit 3 the mean is about 14.9 (SD 4.5); at 6, about 30.2 (SD 6.1). The seeds are fixed, so yours should match.
+
+Open the **Results** tab. For each value of **benefit**, the table gives the mean, the **standard deviation** (SD, how far runs typically sit from the mean), and the smallest and largest run.
+
+...
+
+Compare the largest and smallest: at one setting, one run can end with twice the helpers of another. Had you run benefit 4 only once and got 35, you would think helping far more successful than it is.
+
+## How many is enough?
+point: run.next
+write: Logos says how many runs a setting needs. What does it say, and what does that number mean?
+model: It says about 37 runs per setting. That is the number of runs after which the coefficient of variation of every measure (the spread of the final value relative to its mean) stops changing by more than 0.01 when you add more. With fewer, the spread you measure is still wandering. The agent counts settle sooner; it is the helper percentage, which varies most from run to run, that needs about 37.
+
+Under the charts, Logos works out how many replicates (repeat runs of one setting) a setting needs, from where the coefficient of variation of each measure settles. Read what it says, and put its meaning in your own words.
+
+...
+
+The **coefficient of variation** (CV) is the standard deviation divided by the mean: the spread relative to size.
+
+Logos computes it for the first 2 runs, then the first 3, and so on up to all 40. At first it wanders; then it settles. The number of runs after which it stops moving by more than 0.01 is the number you need.
+
+## Look at it settle
+open: panel results
+point: run.notebook
+check: doc = notebook | The notebook is open | Press Open in new notebook.
+
+This step needs Python on your computer. If Logos says it cannot find Python, skip this step and go on.
+
+Press **Open in new notebook** on the batch's page. A **notebook** is a page of code with each result shown under its code. This one has no replicates analysis yet, so add it:
+
+1. Press **Analysis**, and search for *Replicates*.
+2. Choose **Replicates needed (coefficient of variation)**.
+3. Set **Variable that numbers the replicates** to **random-seed**. Left at *None*, the analysis cannot tell which runs are replicates, and prints a line of complaint for every setting instead of an answer.
+4. Press **Insert**, then **Run all**.
+
+The notebook draws the CV against the number of runs and marks where it settles. If the walkthrough card covers a button, press **Esc**; the card folds into a chip at the bottom left.
+
+## Say how many runs you will use
+point: run.runs
+write: Choose a number of runs per setting for the rest of the unit, and justify it in two sentences, using the CV, not a rule of thumb.
+model: For example: 40 runs per setting, because the coefficient of variation settles after about 37 runs, so fewer would leave the spread still changing; 40 is the nearest round number above it. A cheaper choice, 20 runs, is enough for the mean to be within a few points of the truth but not to say how much the runs differ; for a first look at a new setting, 20 is fair, and 40 is for the ones you will report.
+
+The rest of the unit uses a fixed number of runs per setting. Pick that number from your results.
+
+# Which settings matter?
+
+## Sweep 1: cost 0.5
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 0.5 | cost is 0.5 | cost is {value}; first set the slider on the model's Interface to 0.5.
+check: sweep.vary = benefit | Vary benefit | You vary {value}; choose benefit.
+check: sweep.values = 2, 4, 6, 8 | Values 2, 4, 6, 8 | The values are {value}; type 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 runs per value | You have {value} runs per value; make it 20.
+check: sweep.stop-tick = 300 | Each run stops at tick 300 | Each run stops at tick {value}; make it 300.
+check: run.progress shown | The batch has run | Press Create the experiment, then Run on the experiment's page.
+
+You will sweep **benefit** three times, each time at a different **cost**, to see whether the effect of one depends on the other. This first sweep is at **cost 0.5**.
+
+1. Set **cost** to **0.5** on the model's Interface. Click the slider and use the arrow keys for small steps.
+2. Press **New sweep…** in the **Experiments** panel.
+3. Vary **benefit** with the values **2, 4, 6, 8**, with **20** runs per value, stopping at tick **300**.
+4. Record **% helpers**.
+5. Create the experiment, press **Run**, and wait for it to finish.
+
+## Sweep 2: cost 1
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 1 | cost is 1 | cost is {value}; first set the slider on the model's Interface to 1.
+check: sweep.vary = benefit | Vary benefit | You vary {value}; choose benefit.
+check: sweep.values = 2, 4, 6, 8 | Values 2, 4, 6, 8 | The values are {value}; type 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 runs per value | You have {value} runs per value; make it 20.
+check: run.progress shown | The batch has run | Press Create the experiment, then Run on the experiment's page.
+
+Run the same sweep at **cost 1**:
+
+1. Set **cost** to **1**, and press **New sweep…**.
+2. Vary **benefit** over **2, 4, 6, 8**, with **20** runs per value, stopping at tick **300**.
+3. Record **% helpers**.
+4. Create it, press **Run**, and wait.
+
+## Sweep 3: cost 2
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 2 | cost is 2 | cost is {value}; first set the slider on the model's Interface to 2.
+check: sweep.vary = benefit | Vary benefit | You vary {value}; choose benefit.
+check: sweep.values = 2, 4, 6, 8 | Values 2, 4, 6, 8 | The values are {value}; type 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 runs per value | You have {value} runs per value; make it 20.
+check: run.progress shown | The batch has run | Press Create the experiment, then Run on the experiment's page.
+
+Run the third sweep at **cost 2**: the same sweep, with **cost** set to **2**.
+
+## Compare the three
+point: run.results
+write: Fill in a table of the mean percent-helpers, with rows for benefit 2, 4, 6, 8 and columns for cost 0.5, 1, 2. What do you see?
+model: Mean percent helpers by benefit (rows) and cost (columns, 0.5, 1, 2): benefit 2: 29.0, 3.3, 1.1. Benefit 4: 40.8, 23.6, 0.9. Benefit 6: 44.0, 30.2, 6.7. Benefit 8: 47.0, 37.4, 16.4. Helpers do better when the benefit is large and the cost is small, as expected. But compare benefit 4 at cost 1 with benefit 8 at cost 2, the same ratio: 23.6 against 16.4. Doubling both does not give the same result; helping is harder when costs are large in themselves. The effect of cost depends on the benefit, and the other way round: an interaction.
+
+Fill in the table of means from the three Results pages. Use one row for each benefit and one column for each cost, and keep that layout every time, so you can compare by eye.
+
+## Harshness, disease off
+open: tab interface
+point: widget:harshness
+also: widget:disease?, widget:cost, widget:benefit
+check: widget:disease? = off | The disease is off | Turn the disease? switch off.
+check: widget:cost = 1 | cost is 1 | cost is {value}; set it back to 1.
+check: widget:benefit = 4 | benefit is 4 | benefit is {value}; set it back to 4.
+check: sweep.vary = harshness | Vary harshness | You vary {value}; choose harshness.
+check: sweep.values = 0, 1, 3 | Values 0, 1, 3 | The values are {value}; type 0, 1, 3.
+check: run.progress shown | The batch has run | Press Create the experiment, then Run on the experiment's page.
+
+1. Set **cost** back to **1** and **benefit** to **4**, and make sure the **disease?** switch is off.
+2. Sweep **harshness** with the values **0, 1, 3**, with **20** runs per value, stopping at tick **300**.
+3. Record **% helpers** and **agents**.
+4. Create it, press **Run**, and wait.
+
+## Harshness, disease on
+open: tab interface
+point: widget:disease?
+also: widget:harshness
+check: widget:disease? = on | The disease is on | Turn the disease? switch on.
+check: sweep.vary = harshness | Vary harshness | You vary {value}; choose harshness.
+check: sweep.values = 0, 1, 3 | Values 0, 1, 3 | The values are {value}; type 0, 1, 3.
+check: run.progress shown | The batch has run | Press Create the experiment, then Run on the experiment's page.
+
+Turn the **disease?** switch on and run the same sweep again.
+
+The disease kills agents with a chance that grows with the number of neighbors, so it hits crowds hardest.
+
+## Does harshness hurt helpers?
+point: run.results
+write: With the disease off, and with it on, what does more harshness do to the percent of helpers and to the number of agents? Is the effect the same?
+model: With the disease off, more harshness hurts helpers: 33.1 percent at harshness 0, 23.6 at 1, 19.3 at 3, and the population shrinks from 1,085 to about 670. With the disease on, the same change helps them: 22.3 at harshness 0, 32.9 at 1, 38.5 at 3. The disease and harshness together keep the crowd thin, and in a thin crowd a helper has fewer neighbors to be hurt by; so the effect of harshness has the opposite sign depending on the disease. A one-at-a-time sweep would have missed that: it is an interaction.
+
+Compare the two sweeps. The means are not the whole story, so also say what happens to the number of agents.
+
+# Assignment
+
+## Plan your own experiment
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+write: Choose one question about the model that a sweep can answer (for example: how much does mutation matter?). Name the setting you will vary, the values, and what you will measure.
+model: For example: "How much does the mutation rate matter?" Vary mutation over 0, 1, 2, 5, 10 percent, with cost 1 and benefit 4; measure percent-helpers and count turtles at tick 300. A good plan names the setting, the values, what is held fixed, and what is measured.
+
+Pick your own question. It must be answerable by sweeping one setting over at least four values.
+
+## Run it
+point: sweep.form
+focus: sweep.form
+check: sweep.runs >= 20 | At least 20 runs per value | You have {value} runs per value; make it at least 20, or the number you chose earlier.
+check: sweep.stop-tick >= 300 | Each run goes to tick 300 or later | Each run stops at tick {value}; make it at least 300.
+check: doc = experiment | The experiment's page is open | Press Create the experiment.
+
+Build the sweep from your plan, with at least **20** runs per value, and stop each run at tick **300** or later. Create it and run it.
+
+## What the experiment measures
+open: panel experiments
+point: experiments.metrics
+check: experiments.metrics has percent-helpers | percent-helpers is measured | Your experiment must measure percent-helpers; add it to the measures.
+
+Your experiment should measure **percent-helpers**. If it does not, add it to the measured reporters on the experiment's page, and run the experiment again.
+
+## Write it up
+open: panel results
+point: run.notebook
+write: Write a short report, one paragraph for each: which random elements the model has, and which of them your experiment tests; how many runs you used, and why; and what the results say, with two charts from the notebook.
+model: A good report names the ten random draws (or at least the ones that matter), and says that the experiment varies one setting while all ten draws are still at work in every run; justifies the run count with the CV rule (about 37 for the helper percentage in this model, so 40); and says what the means and spreads show, with the spread as well as the mean. Two charts are enough: the final value by the setting, and the CV by number of runs. It should not claim that a setting works on the strength of one run.
+
+Open a notebook from your run's page, and use two of its charts. Your report covers the random elements of the model, how many runs you used and why, and what your sweep shows, giving the spread as well as the mean.
+
+# Finish
+
+Your copy of the model and the results of every experiment you ran are in your Documents folder, under *Learn ABM / Unit 4*. If Documents lives in OneDrive, they are in OneDrive.
+
+You found the ten places where this model uses chance. You saw that one run at one setting can mislead by a factor of two. You chose a number of runs from the coefficient of variation, and you found a setting whose effect reversed when a second one changed.
+
+That is what sensitivity analysis is for: a model is a function of its settings and of its luck, and you need to measure both.
+
+question: A sweep of one setting gives 35 percent helpers in its first run. What can you conclude?
+answer: Very little: runs of one setting here range from about 12 to 35 percent, so one run cannot tell you what the setting does on average.
+wrong: That the setting makes helpers about 35 percent of the population.
+wrong: That the model has a bug, because the runs should always give the same number.
+why: With 40 runs at benefit 4, the mean was 23.7 and the largest run 35.3. One run is one draw from that spread.
+
+question: What does it tell you that the coefficient of variation settles after about 37 runs?
+answer: Fewer runs than that leave the measured spread still changing, so the number of runs you used could change your conclusions.
+wrong: The model needs exactly 37 runs to finish.
+wrong: Each run has a 37 percent chance of being the same as the last one.
+why: The CV is the spread relative to the mean, computed from the first 2, 3, 4 ... runs. Once it stops moving by more than 0.01, more runs add little to what you know about the spread.
+
+question: With the disease off, more harshness lowers the share of helpers; with it on, more harshness raises the share. What is that called?
+answer: An interaction: the effect of one setting depends on the value of another.
+wrong: A bug in the random number generator.
+wrong: A coincidence: sweeping one setting at a time is always enough.
+why: Together the two settings keep the population thin, which protects helpers from a disease that spreads through crowds; neither sweep alone would show it.

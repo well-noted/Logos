@@ -5,8 +5,8 @@
 //! cargo test -p logos-lsp --release --test server -- --ignored --nocapture --test-threads=1
 //! ```
 //!
-//! `s5_responsiveness_on_aa4` measures S5: diagnostics after an edit to AA4 (target 500 ms),
-//! and the outline and go to definition (target 50 ms each).
+//! `s5_responsiveness_on_aa4` measures responsiveness: diagnostics after an edit to AA4 (target
+//! 500 ms), and the outline and go to definition (target 50 ms each).
 
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -589,5 +589,69 @@ fn starts_and_stops_without_netlogo() {
     }
     assert!(!last.is_empty());
     assert_eq!(last[0].source.as_deref(), Some("logos"));
+    e.stop();
+}
+
+/// The same code for the two tests below, with and without an extension.
+fn setup_code(extensions: &str) -> String {
+    format!("{extensions}to setup\n  clear-all\n  create-turtles rate [ fd 1 ]\n  tick-tock\nend\n")
+}
+
+/// The server's answer to hover at `offset` in `text`.
+fn hover_at(e: &mut Editor, u: &lsp::Uri, text: &str, offset: usize) -> Value {
+    let (v, _) = e.request::<lsp::request::HoverRequest>(lsp::HoverParams {
+        text_document_position_params: at(u, text, offset),
+        work_done_progress_params: Default::default(),
+    });
+    v
+}
+
+/// The messages of the last diagnostics published for `u`, once the server is quiet.
+fn last_messages(e: &mut Editor, u: &lsp::Uri) -> Vec<String> {
+    let mut last = Vec::new();
+    while let Some(d) = e.next_diagnostics(u, Duration::from_millis(500)) {
+        last = d;
+    }
+    last.into_iter().map(|d| d.message).collect()
+}
+
+/// Without NetLogo, code without extensions is parsed with Logos's own primitive table:
+/// hover describes primitives, and a name nothing defines is an error.
+#[test]
+fn without_netlogo_code_without_extensions_uses_logos_own_table() {
+    let mut e = Editor::start(None);
+    let text = model(&setup_code(""));
+    let u = lsp::Uri::from_str("untitled:Untitled-1.nlogox").unwrap();
+    e.open(&u, &text);
+    let fd = text.find("fd 1").unwrap();
+    wait_for_table(&mut e, &u, &text, fd + 1);
+    let v = hover_at(&mut e, &u, &text, fd + 1);
+    assert!(
+        v["contents"]["value"]
+            .as_str()
+            .is_some_and(|h| h.contains("fd number")),
+        "{v}"
+    );
+    assert_eq!(
+        last_messages(&mut e, &u),
+        ["Nothing named TICK-TOCK has been defined."]
+    );
+    e.stop();
+}
+
+/// Logos's own table has no extensions' primitives, so without NetLogo code with extensions
+/// is still parsed only for its declarations and procedures.
+#[test]
+fn without_netlogo_code_with_extensions_has_no_table() {
+    let mut e = Editor::start(None);
+    let text = model(&setup_code("extensions [ gis ]\n"));
+    let u = lsp::Uri::from_str("untitled:Untitled-2.nlogox").unwrap();
+    e.open(&u, &text);
+    // The worker answers at once without NetLogo; let the server take its answer.
+    e.settle(Duration::from_millis(500));
+    let fd = text.find("fd 1").unwrap();
+    let v = hover_at(&mut e, &u, &text, fd + 1);
+    assert!(v.is_null(), "{v}");
+    assert!(last_messages(&mut e, &u).is_empty());
     e.stop();
 }

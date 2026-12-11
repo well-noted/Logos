@@ -1,0 +1,113 @@
+# Data dictionary for determinism-2.csv
+file = "determinism-2.csv"
+title = "Determinism check: seeds 1 to 3 under AP and CP with the scripted cut, one of two identical repeats. One row per run (seeds), 1000 ticks, all other settings at their defaults."
+source = "BehaviorSpace headless runs of cap-theorem.nlogox in NetLogo 7.0.4 (run 2026-11-15)."
+license = "GPL-3.0-or-later, same as the model (Copyright 2026 Thomas Tuoti). No outside data."
+made_by = "tests/check_claims.py; copied unchanged from the run records"
+error = "none: saved model output, not measured or digitized. The same seed gives the same numbers on every run."
+format = "NetLogo BehaviorSpace table, version 2.0: six header lines, then a quoted CSV table whose header row starts with [run number]."
+
+[[column]]
+name = "[run number]"
+description = "Run index within the experiment"
+
+[[column]]
+name = "policy"
+description = "AP or CP"
+
+[[column]]
+name = "scripted-partition?"
+description = "Whether the scripted cut ran (true) or the network stayed whole (false)"
+
+[[column]]
+name = "seed"
+description = "Random seed (1 to 20)"
+
+[[column]]
+name = "[step]"
+description = "Ticks run (1000)"
+
+[[column]]
+name = "answered"
+description = "Requests answered (any answer, including stale ones)"
+
+[[column]]
+name = "refused"
+description = "Requests refused (CP only)"
+
+[[column]]
+name = "stale-reads"
+description = "Reads that returned something older than an already acknowledged write"
+
+[[column]]
+name = "reads-answered"
+description = "Reads answered"
+
+[[column]]
+name = "lost-writes"
+description = "Acknowledged writes overwritten by a writer who never saw them"
+
+[[column]]
+name = "refused-minority"
+description = "Refusals to clients of the cut-off (minority-side) replicas"
+
+[[column]]
+name = "refused-majority"
+description = "Refusals to clients on the majority side"
+
+[[column]]
+name = "answered-by-phase"
+description = "List of three: requests answered, by phase when sent (before the cut, during the cut, after the heal)"
+
+[[column]]
+name = "refused-by-phase"
+description = "Same, requests refused"
+
+[[column]]
+name = "reads-by-phase"
+description = "Same, reads answered"
+
+[[column]]
+name = "stale-by-phase"
+description = "Same, stale reads"
+
+[[column]]
+name = "partition-stale-fraction"
+description = "Stale reads divided by reads answered, for reads sent during the cut"
+
+[[column]]
+name = "window-reads"
+description = "Reads sent between ticks 300 and 700 (cut or not)"
+
+[[column]]
+name = "window-stale"
+description = "Stale reads among those"
+
+[[column]]
+name = "window-stale-fraction"
+description = "window-stale divided by window-reads"
+
+[[column]]
+name = "mean-response"
+description = "Mean ticks from sending a request to its answer"
+
+[[column]]
+name = "converge-ticks"
+description = "Ticks after the heal until every replica holds a version at least as new as the newest at the heal; -1 if never"
+
+[[column]]
+name = "length w-issued"
+description = "Number of writes issued in the run"
+
+[[column]]
+name = "replica-states"
+description = "Each replica's final state: version, version vector and counters"
+
+[[column]]
+name = "rng-probe"
+description = "Three draws from the random generator at tick 1000, used to compare engines exactly"
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Saved output of the model's own runs: simulated servers and messages, nothing about people or places."

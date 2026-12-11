@@ -1,4 +1,4 @@
-//! Parser tests, including the B6 error-recovery cases (docs/phase-0-spec.md).
+//! Parser tests, including the error-recovery cases.
 
 use logos_syntax::{Structure, SyntaxKind, parse};
 
@@ -91,7 +91,7 @@ fn reads_declarations_and_procedures() {
     assert_eq!(inner, [SyntaxKind::PAREN_GROUP, SyntaxKind::BRACKET_GROUP]);
 }
 
-// ---- B6: error recovery ---------------------------------------------------------------
+// ---- error recovery ---------------------------------------------------------------
 
 #[test]
 fn missing_end_is_reported_and_the_next_procedure_still_parses() {
@@ -108,12 +108,18 @@ fn missing_end_is_reported_and_the_next_procedure_still_parses() {
 }
 
 #[test]
-fn missing_end_before_a_declaration_and_at_the_end_of_the_file() {
+fn a_declaration_after_a_procedure_without_end_is_the_misplaced_keyword_and_the_file_end_is_a_missing_end()
+ {
     let src = "to a\n  set breed wolves\nglobals [ g ]\nto b\n  fd 1";
     assert_eq!(
         errors(src),
         [
-            ("missing END".to_owned(), "to a"),
+            // NetLogo 7.0.4 (recorded): a declaration after a procedure, even one with no
+            // `end`, is the misplaced keyword and not a missing END.
+            (
+                "Keyword GLOBALS cannot be used in this context.".to_owned(),
+                "globals"
+            ),
             ("missing END".to_owned(), "to b"),
         ]
     );
@@ -227,5 +233,58 @@ fn never_panics_on_fragments() {
         ";",
     ] {
         assert_lossless(s);
+    }
+}
+
+/// A full parse's errors, with the text each one points at.
+fn full_errors(src: &str) -> Vec<(String, String)> {
+    let language = logos_syntax::builtin::language();
+    let structure = logos_syntax::structure_of([src]);
+    let context = logos_syntax::Context {
+        language: &language,
+        structure: &structure,
+        interface_globals: &[],
+    };
+    let p = logos_syntax::parse_with(src, &context);
+    assert_eq!(p.parse.syntax().to_string(), src);
+    p.parse
+        .errors
+        .iter()
+        .map(|e| (e.message.clone(), src[e.span.clone()].to_string()))
+        .collect()
+}
+
+#[test]
+fn literal_lists_take_one_value_in_parentheses() {
+    // As NetLogo 7.0.4 reads them: each item may be one value in parentheses, nested or not.
+    for good in [
+        "[\"Red\" (red)]",
+        "[(1) 2]",
+        "[((1))]",
+        "[([1 (2)])]",
+        "[(nobody) (true) (\"a\")]",
+        "[1 [2 (3)] 4]",
+    ] {
+        let src = format!("to-report r\n  report {good}\nend\n");
+        assert_eq!(full_errors(&src), [], "{good}");
+    }
+    // NetLogo's message, at the token it points at.
+    for (bad, message, at) in [
+        ("[(1 2)]", "Expected a closing parenthesis.", "2"),
+        ("[(1 + 2)]", "Expected a closing parenthesis.", "+"),
+        ("[(1]", "Expected a closing parenthesis.", "]"),
+        ("[((1)]", "Expected a closing parenthesis.", "]"),
+        ("[()]", "Expected a literal value.", ")"),
+        ("[(]", "Expected a literal value.", "]"),
+        ("[1)]", "Expected a literal value.", ")"),
+        ("[(1))]", "Expected a literal value.", ")"),
+        ("[(foo)]", "Expected a literal value.", "foo"),
+    ] {
+        let src = format!("to-report r\n  report {bad}\nend\n");
+        assert_eq!(
+            full_errors(&src),
+            [(message.to_string(), at.to_string())],
+            "{bad}"
+        );
     }
 }

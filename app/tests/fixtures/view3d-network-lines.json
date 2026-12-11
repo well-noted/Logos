@@ -1,0 +1,31 @@
+{
+  "about": "Network and floor hint lines and what both readers (crates/logos-capabilities/src/view_hints.rs, app/src/hintdoc.ts) must make of each. `expect` is the one hint the line gives, or null when the line is kept as it is (not understood).",
+  "cases": [
+    { "line": "; @view3d off", "expect": { "kind": "off" } },
+    { "line": "; @logos:view3d OFF", "expect": { "kind": "off" } },
+    { "line": "; @view3d off height=x", "expect": null },
+    { "line": "; @view3d off extra", "expect": null },
+    { "line": "; @view3d-network", "expect": { "kind": "network", "of": null, "floors": null, "height": null, "weight": null, "size": null, "order": null, "top": null } },
+    { "line": "; @view3d-network floors=breed weight=pounds size=pounds-given", "expect": { "kind": "network", "of": null, "floors": "breed", "height": null, "weight": "pounds", "size": "pounds-given", "order": null, "top": null } },
+    { "line": ";; @logos:view3d-network of=households floors=year order=value top=80", "expect": { "kind": "network", "of": "households", "floors": "year", "height": null, "weight": null, "size": null, "order": "value", "top": 80 } },
+    { "line": "  ; @view3d-network height=pounds-given weight=pounds", "expect": { "kind": "network", "of": null, "floors": null, "height": "pounds-given", "weight": "pounds", "size": null, "order": null, "top": null } },
+    { "line": "; @view3d-network order=group top=5000", "expect": { "kind": "network", "of": null, "floors": null, "height": null, "weight": null, "size": null, "order": "group", "top": 5000 } },
+    { "line": "; @view3d-network height=die", "expect": null },
+    { "line": "; @view3d-network colour=x", "expect": null },
+    { "line": "; @view3d-network top=0", "expect": null },
+    { "line": "; @view3d-network top=5001", "expect": null },
+    { "line": "; @view3d-network top=+5", "expect": null },
+    { "line": "; @view3d-network top=many", "expect": null },
+    { "line": "; @view3d-network order=random", "expect": null },
+    { "line": "; @view3d-network floors=breed floors=year", "expect": null },
+    { "line": "; @view3d-network floors", "expect": null },
+    { "line": "; @view3d-network of=a;b", "expect": null },
+    { "line": "; @view3d-floor beluga-links \"Beluga\" #1B6FB0 marine", "expect": { "kind": "floor", "value": "beluga-links", "label": "Beluga", "color": "#1b6fb0", "group": "marine" } },
+    { "line": "; @view3d-floor help-links \"Cash & equipment\" help", "expect": { "kind": "floor", "value": "help-links", "label": "Cash & equipment", "color": null, "group": "help" } },
+    { "line": "; @view3d-floor 1998 \"1998\"", "expect": { "kind": "floor", "value": "1998", "label": "1998", "color": null, "group": null } },
+    { "line": "; @view3d-floor \"low tide\" \"Low\" #112233", "expect": { "kind": "floor", "value": "low tide", "label": "Low", "color": "#112233", "group": null } },
+    { "line": "; @view3d-floor x", "expect": null },
+    { "line": "; @view3d-floor x \"X\" #12", "expect": null },
+    { "line": "; @view3d-floor x \"X\" red grp", "expect": null }
+  ]
+}

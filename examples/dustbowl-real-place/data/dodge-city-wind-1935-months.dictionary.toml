@@ -1,0 +1,49 @@
+description = "Dodge City's wind of 1935 by calendar month, for comparison with the modern wind the model uses: what part of the Dust Bowl's own wind was recorded in a form that can be read. The record has about four observations a day, not one an hour; the observations column says how many clock hours each month has."
+source = "Menne, M.J., S. Noone, N.W. Casey, R.H. Dunn, S. McNeill, D. Kantor, P.W. Thorne, K. Orcutt, S. Cunningham, and N. Risavi (2023). Global Historical Climatology Network-Hourly (GHCNh). NOAA National Centers for Environmental Information."
+url = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/1935/psv/GHCNh_USW00013985_1935.psv"
+retrieved = "2026-11-11"
+format = "csv"
+license = "Public domain (a work of the U.S. government); NOAA asks to be cited"
+license_url = "https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly"
+
+
+[[column]]
+name = "month"
+type = "integer"
+description = "The calendar month, 1 to 12."
+
+[[column]]
+name = "mean_speed_ms"
+type = "number"
+unit = "m/s"
+description = "Mean wind speed 10 m above the ground over the month's observations: the first report of each clock hour that has one."
+
+[[column]]
+name = "weibull_k"
+type = "number"
+description = "The shape of the Weibull distribution with the observations' coefficient of variation (the method of moments); lower is gustier."
+
+[[column]]
+name = "rose_0"
+type = "number"
+description = "The share of the month's strong winds (6.5 m/s and more at 10 m, about RWEQ's 5 m/s at 2 m) from the north; the next seven columns are the shares from 45, 90, ..., 315 degrees."
+
+[[column]]
+name = "observations"
+type = "integer"
+description = "Clock hours with a wind speed."
+
+[[column]]
+name = "strong_winds"
+type = "integer"
+description = "Of those, the strong winds with a direction, which make the rose."
+
+[[fetched]]
+file = "wind_ghcnh_dodge-city_1935_1935.source.psv"
+url = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/1935/psv/GHCNh_USW00013985_1935.psv"
+bytes = 1143307
+sha256 = "5266fa957576648338aab18b52343fd6b0d49089efd79537ab16a2bc80565281"
+
+[sensitivity]
+class = "public"
+indigenous = false

@@ -1,0 +1,26 @@
+description = "The fixture's object types, in column order, with the level B values."
+source = "Constructed for the shared index definition (2026-11-15)."
+license = "CC0 1.0"
+format = "csv"
+error = "None: made-up test values, not measurements."
+
+[[column]]
+name = "type"
+type = "text"
+description = "Object type; the grave table's column is obj_<type>."
+
+[[column]]
+name = "skill_hours"
+type = "number"
+unit = "h"
+description = "Skill-weighted making time per item."
+
+[[column]]
+name = "travel_hours"
+type = "number"
+unit = "h"
+description = "Weighted travel time per item."
+
+[sensitivity]
+class = "public"
+indigenous = false

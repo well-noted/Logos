@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[; Rewire and Spread: an infection travels along the links of a network.
+;
+; The people sit on a ring and know their nearest neighbors. Rewiring replaces some of those
+; links with links to people anywhere on the ring. How much does the shape of the network
+; change how far, and how fast, an infection goes?
+
+globals [
+  rewired            ; how many links were replaced by the last setup
+]
+
+turtles-own [
+  infected?          ; true while I can pass the infection on
+  recovered?         ; true once I have been sick and am better: I cannot catch it again
+  sick-for           ; how many ticks I have been sick
+]
+
+to setup
+  clear-all
+  set rewired 0
+  create-turtles people [
+    set shape "circle"
+    set size 1.2
+    set infected? false
+    set recovered? false
+    set sick-for 0
+  ]
+  layout-circle turtles 14
+  make-network
+  ask n-of start-infected turtles [ get-sick ]
+  recolor
+  reset-ticks
+end
+
+to go
+  if not any? turtles with [ infected? ] [ stop ]
+  ask turtles with [ infected? ] [ pass-it-on ]
+  ask turtles with [ infected? ] [ heal-or-wait ]
+  recolor
+  tick
+end
+
+; The ring: every person is linked to the neighbors-each-side people on each side of them.
+; The network-type chooser is there, but only the ring is built so far.
+to make-network
+  let ids sort turtles
+  let n length ids
+  foreach range n [ i ->
+    foreach range neighbors-each-side [ j ->
+      ask item i ids [ create-link-with item ((i + j + 1) mod n) ids ]
+    ]
+  ]
+end
+
+; An infected person gives the infection to each person it is linked to, with infection-chance
+; percent each, unless that person has had it or has it.
+to pass-it-on
+  ask link-neighbors with [ not infected? and not recovered? ] [
+    if random-float 100 < infection-chance [ get-sick ]
+  ]
+end
+
+to get-sick
+  set infected? true
+  set sick-for 0
+end
+
+; After sick-days ticks of being sick, a person recovers.
+to heal-or-wait
+  set sick-for sick-for + 1
+  if sick-for >= sick-days [
+    set infected? false
+    set recovered? true
+  ]
+end
+
+to recolor
+  ask turtles [
+    ifelse infected? [ set color red ]
+    [ ifelse recovered? [ set color gray ] [ set color lime ] ]
+  ]
+end
+
+to-report percent-ever-infected
+  report 100 * count turtles with [ infected? or recovered? ] / count turtles
+end
+
+; Two measures of the network, to be written in the unit. For now they report 0.
+to-report average-path-length
+  report 0
+end
+
+to-report average-clustering
+  report 0
+end
+]]></code>
+  <widgets>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="100" display="setup">setup</button>
+    <button x="120" y="10" height="40" disableUntilTicks="true" forever="true" kind="Observer" width="105" display="go">go</button>
+    <slider x="10" step="10" y="60" max="300" width="215" display="people" height="50" min="20" direction="Horizontal" default="100" variable="people"></slider>
+    <slider x="10" step="1" y="115" max="6" width="215" display="neighbors-each-side" height="50" min="1" direction="Horizontal" default="2" variable="neighbors-each-side"></slider>
+    <slider x="10" step="1" y="170" max="10" width="215" display="start-infected" height="50" min="1" direction="Horizontal" default="1" variable="start-infected"></slider>
+    <slider x="10" step="1" y="225" max="100" width="215" display="infection-chance" height="50" min="0" direction="Horizontal" default="20" variable="infection-chance" units="%"></slider>
+    <slider x="10" step="1" y="280" max="20" width="215" display="sick-days" height="50" min="1" direction="Horizontal" default="5" variable="sick-days"></slider>
+    <chooser x="10" y="335" height="60" variable="network-type" current="0" width="215" display="network-type">
+      <choice type="string" value="ring"></choice>
+      <choice type="string" value="small world"></choice>
+      <choice type="string" value="random"></choice>
+    </chooser>
+    <slider x="10" step="1" y="400" max="100" width="215" display="rewire-percent" height="50" min="0" direction="Horizontal" default="10" variable="rewire-percent" units="%"></slider>
+    <view x="240" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="-16" height="396" showTickCounter="true" patchSize="12.0" fontSize="10" wrappingAllowedY="false" width="396" tickCounterLabel="ticks" maxPycor="16" updateMode="1" maxPxcor="16" minPxcor="-16"></view>
+    <monitor x="240" precision="0" y="420" height="45" fontSize="11" width="95" display="sick now">count turtles with [ infected? ]</monitor>
+    <monitor x="340" precision="0" y="420" height="45" fontSize="11" width="95" display="% ever sick">percent-ever-infected</monitor>
+    <monitor x="440" precision="0" y="420" height="45" fontSize="11" width="80" display="links">count links</monitor>
+    <monitor x="525" precision="0" y="420" height="45" fontSize="11" width="80" display="rewired">rewired</monitor>
+    <monitor x="240" precision="2" y="470" height="45" fontSize="11" width="130" display="path length">average-path-length</monitor>
+    <monitor x="380" precision="2" y="470" height="45" fontSize="11" width="130" display="clustering">average-clustering</monitor>
+    <plot x="240" autoPlotX="true" yMax="100.0" autoPlotY="true" yAxis="people" y="525" xMin="0.0" height="215" legend="true" xMax="100.0" yMin="0.0" width="400" xAxis="ticks" display="sick and recovered">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="sick" color="-2343886" legend="true">
+        <setup></setup>
+        <update>plot count turtles with [ infected? ]</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="recovered" color="-8224126" legend="true">
+        <setup></setup>
+        <update>plot count turtles with [ recovered? ]</update>
+      </pen>
+    </plot>
+  </widgets>
+  <info><![CDATA[## What is it?
+
+This is a model of an infection on a network. People sit on a ring, and each person is linked to the nearest few people on each side. One person, or a few, start out sick. Each tick, every sick person can pass the infection to each linked person. After a few ticks a sick person gets better and cannot catch it again.
+
+The links can be **rewired**: some of them are replaced by links to people anywhere on the ring. The question is how much the shape of the network changes the infection.
+
+## How it works
+
+Each tick:
+
+1. every sick person gives the infection to each linked person who has not had it, with a chance of **infection-chance** percent for each;
+
+2. every sick person gets a tick sicker, and recovers after **sick-days** ticks.
+
+The model stops when nobody is sick.
+
+The network is a ring. The **network-type** chooser and the **rewire-percent** slider are on the Interface, but nothing rewires yet.
+
+
+<table>
+<tr><th style="background:#dcdcdc;color:#000000">Color</th><th style="background:#dcdcdc;color:#000000">Meaning</th></tr>
+<tr><td style="background:#7ee05a;color:#000000">green</td><td style="background:#ffffff;color:#000000">has not had the infection</td></tr>
+<tr><td style="background:#ee5a50;color:#000000">red</td><td style="background:#ffffff;color:#000000">sick now</td></tr>
+<tr><td style="background:#b4b4b4;color:#000000">gray</td><td style="background:#ffffff;color:#000000">had it and recovered</td></tr>
+</table>
+
+
+## Assumptions
+
+- Everyone starts with the same number of links, and meets everyone they are linked to every tick.
+
+- Recovered people are immune for good.
+
+- Nobody changes their links during the infection.
+
+## How to use it
+
+Press **setup**, then **go**.
+
+- **people** sets how many people there are, and **neighbors-each-side** sets how many people on each side a person is linked to at the start.
+
+- **start-infected** sets how many people begin sick. **infection-chance** and **sick-days** set how catching the infection is.
+
+- **network-type** chooses the network. **rewire-percent** is the share of links replaced in a small world.
+
+The monitors **rewired**, **path length**, and **clustering** are on the Interface, but the two measures report 0 until their code is written.
+
+The monitors show how many people are sick now and the share of people who have ever been sick. The plot draws sick and recovered people over time.
+
+## Things to try
+
+- Run the ring a few times. How does the infection move?
+
+- Rewire 5 percent of the links. What changes?
+
+- Compare how long the infection lasts and how many people it reaches at different rewiring levels.
+
+## How to cite
+
+Tuoti, T. (2026). *Rewire and Spread* (version 1.0) [NetLogo model].
+
+## Credits and references
+
+*Sources for the model*
+
+Watts, D. J., and Strogatz, S. H. (1998). Collective dynamics of 'small-world' networks. *Nature*, 393, 440-442.
+
+*Further reading*
+
+Applegate, J. M. Virus Transmission with Superspreaders (version 1.0.0). CoMSES Net Computational Model Library. https://www.comses.net/codebases/6a29d3db-278e-4f73-bb13-0f4787fbea3d/releases/1.0.0/
+
+*Software*
+
+Wilensky, U. (1999). NetLogo. http://ccl.northwestern.edu/netlogo/. Center for Connected Learning and Computer-Based Modeling, Northwestern University, Evanston, IL.
+
+## Copyright and license
+
+Copyright 2026 Thomas Tuoti.
+
+This model is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+</model>

@@ -1,0 +1,2253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[__includes [ "behavior.nls" "wind-erosion.nls" "real-place.nls" ]
+
+; Dust Bowl on a real place: Morton County, Kansas. Thomas Tuoti's Dust Bowl homesteading model,
+; placed on real land.
+; The land is a 12-mile square of the county in patches of a quarter of a quarter section;
+; its soils, elevation and survey grid are data (data/, read by read-place in real-place.nls);
+; homesteads claim whole quarter sections; and the wind's erosion is the Revised Wind Erosion
+; Equation carried along the wind (wind-erosion.nls). The decisions, debts, prices, weather
+; and policies are the original's, as described below.
+
+; Dust Bowl: homesteads on the southern Great Plains, January 1930 to December 1939, with the
+; 1920s and 2013-2022 as control decades (data-period).
+; One tick is one month. One patch is 40 acres, a quarter of a quarter section.
+;
+; A first wave of homesteaders each claims land and plows it. After each July harvest a
+; homestead decides whether to plow another quarter section, borrowing to do it, keep what it
+; has, or let its most worn quarter go back to grass. How it decides is its behavior paradigm
+; (behavior.nls, made by Logos from behavior.toml). Income pays down debt; the more a
+; homestead owes against its land, the likelier it leaves, and the fields it leaves are no longer
+; tended. Dust storms come mostly in the windy months and take the most where the topsoil is
+; already worn.
+;
+; Rain, heat and wheat prices come from the data files in dustbowl-data, read at setup (each
+; file's source and retrieval date are in its .dictionary.toml beside it). Sliders can take
+; their place: rain-source "normal with drought (sliders)" uses the data's normal rain with the
+; drought sliders, and price-source "slider" uses fixed-wheat-price. Winds come from the
+; weather file's wind speeds where it has them, and otherwise from the seasons' storm sliders.
+;
+; While a dust storm blows, the wind field over the area (wind-x and wind-y, update-wind-field)
+; is drawn by Logos over the view as moving streaks of dust, with show-wind? on: from the
+; storm's first display to its last (blow-dust), while its dust clouds are in the air. The rest
+; of the month, and in a calm month, only the vane in the corner shows the wind. NetLogo reads
+; the line below as a comment; there the vane shows the wind's direction all the time.
+; @logos:overlay dust vector wind-x wind-y max=2 speed=9 particles=1.5 color=#c8a165 show=dust-wind?
+
+extensions [ csv ]
+
+breed [ homesteads homestead ]
+breed [ dust-clouds dust-cloud ]  ; soil in the air on a day of dust storm, blowing downwind
+breed [ vanes vane ]              ; a wind vane in a corner of the view, pointing downwind
+
+dust-clouds-own [
+  mass              ; the soil it carries, kg for each m2 of a patch
+]
+
+homesteads-own [
+  debt              ; dollars owed: the mortgage on its land and the loans to plow more
+  net-income        ; last year's income after the year's costs, in dollars
+  expected-yield    ; bushels an acre its fields gave at the last harvest, as the family remembers it
+  last-choice       ; what it chose last August: "expand", "hold", "retire" or "conserve"
+  base-acres        ; its wheat acres when the AAA began, the base of its allotment; 0 before
+  past-yields       ; bushels an acre its fields gave at each harvest, oldest first
+  aaa-yield         ; its average yield before the AAA began, on which its allotment is paid
+  belt?             ; whether it has planted a shelterbelt
+  refinanced?       ; whether its debt went to a Federal Land Bank (farm credit)
+  aaa-contract      ; "" until the AAA asks it, then "sign" or "decline"
+  aaa-told?         ; whether its AAA decision has learned from the year's income
+  action last-payoff logit-probs satisficing-aspiration satisficed? prospect-ref-point prospect-loss-domain? prospect-value q-action-index q-values imitated? consumat-satisfaction consumat-uncertainty consumat-mode tpb-intention 
+  aaa-contract-action aaa-contract-last-payoff aaa-contract-logit-probs aaa-contract-satisficing-aspiration aaa-contract-satisficed? aaa-contract-prospect-ref-point aaa-contract-prospect-loss-domain? aaa-contract-prospect-value aaa-contract-q-action-index aaa-contract-q-values aaa-contract-imitated? aaa-contract-consumat-satisfaction aaa-contract-consumat-uncertainty aaa-contract-consumat-mode aaa-contract-tpb-intention
+]
+
+patches-own [
+  land-use          ; "grass" (prairie), "field" (wheat), "retired" (going back to grass) or "abandoned"
+  owner             ; the homestead that farms it, or nobody
+  topsoil           ; 0 to 1: 1 is the prairie's original topsoil
+  soil-moisture     ; 0 to 1: water held in the soil
+  cover             ; 0 to 1: how much of the ground grass or wheat covers this month
+  grass             ; 0 to 1: how far grass has grown back on a retired field
+  spring-moisture   ; soil moisture added up over March to June, which sets the harvest
+  bushels           ; what the patch gave at the last harvest
+  drift             ; soil blown onto a field since the last harvest, burying its wheat
+  lost              ; the dust the patch sent into the air in today's dust storm, kg/m2
+  wind-x wind-y     ; this month's wind over the patch, east and north, in times the year's average wind
+  ridge             ; 0 to 1: what is left of the ridges it was listed with against the wind (soil conservation)
+  belt-year         ; when a shelterbelt to windward of it was planted, as a year of the 1930s; 0 for none
+  lost-year         ; topsoil the wind took from it over about the last twelve months
+  ; The place (data/morton-patches.csv, read-place):
+  elevation         ; meters above sea level
+  section-id        ; its section of the Public Land Survey: township, range and section as one number
+  quarter-id        ; its quarter section's number in the window, from 0
+  soil-weg soil-wei ; the soil survey's wind erodibility group and index (tons an acre a year)
+  cap-class         ; the soil survey's land capability class without irrigation, 1 to 8
+  soil-depth        ; the surface horizon's depth, m: what a topsoil of 1 is
+  soil-density      ; its bulk density, kg/m3
+  soil-awc          ; its available water capacity, cm of water a cm of soil
+  top-soil sub-soil ; sand, silt, clay, organic matter and calcium carbonate (%) of the surface horizon and the next
+  soil-mass         ; what a topsoil of 1 weighs, kg/m2
+  ; The wind's work (wind-erosion in real-place.nls):
+  soil-ef soil-scf  ; the soil's erodible fraction and crust factor this month (RWEQ)
+  wind-qmax wind-s  ; the most soil the wind can carry over the patch (kg/m) and how fast it fills (m)
+  wind-avail        ; the topsoil the patch can still lose in this spell of wind, kg/m2
+  wind-loss wind-deposit wind-dust  ; what the wind took, laid down and lifted as dust since the last settling, kg/m2
+  house-left        ; the year a family left its house on this patch (0: none); for the view only
+]
+
+globals [
+  month year                 ; the month this tick is, 1 (January) to 12, and its year
+  precipitation              ; this month's rain: 1 is a twelfth of a normal year's rain
+  heat                       ; how fast the soil dries this month: 1 is a normal year's average
+  wind                       ; how windy this month is: 1 is the year's average
+  wheat-price                ; dollars a bushel for this crop year
+  ; Read from the data files at setup.
+  start-year                 ; the first year of the data period
+  period-rain period-heat period-wind  ; each month of the data period: rain (mm), mean maximum temperature (C), mean wind speed (m/s); false where not recorded
+  normal-rain normal-heat    ; each calendar month's normal rain (mm) and maximum temperature (C), 1900 to 1929
+  normal-wind                ; each calendar month's mean wind speed at Dodge City (m/s), 2013 to 2022: the only wind record
+  kansas-wheat               ; [ crop-year price yield ] rows for Kansas, prices in the dollars of the time
+  cpi                        ; [ year annual-average ] rows of the Consumer Price Index
+  interest-rates             ; [ year rate land-bank-rate basis ] rows of farm mortgage interest rates (%)
+  recorded-dust             ; [ year dust-days ] rows for Dodge City
+  county-population          ; [ census-year population ] rows: Clark, Gray and Stevens counties together
+  wheat-cover-by-month       ; how much of a field winter wheat covers in each month
+  storm-seasons              ; each season's months and its dust storm conditions
+  recent-rain                ; the last three months' rain, each as a share of that month's normal
+  rain-36 normal-36          ; the last 36 months' rain and their normal rain (mm), for dust storms
+  prior-36                   ; the 36 months' rain before the data period, from the data
+  data-key                   ; the data-period the data was read for, to read it again only when it changes
+  dust-days-this-month       ; days with dust storms this month
+  storms-this-year storms-total  ; dust storm days this year, and since setup
+  last-yield                 ; the homesteads' mean yield at the last harvest, bushels an acre
+  wind-heading               ; where today's dust storm wind blows toward (a NetLogo heading)
+  soil-carried-off           ; dust the wind has carried out of the area, kg for each m2 of a patch (soil-out adds what left along the ground)
+  departures                 ; homesteads that have left
+  ; Farming around 1930, per acre where it scales with land: rough figures, change them to fit.
+  acres-per-patch base-yield field-cost living-cost land-cost target-income erosion-rate
+  policy-paid                ; dollars the New Deal programs paid the homesteads this year
+  ; The place and its wind (real-place.nls).
+  cell-meters                ; a patch's side, m: a quarter of a mile
+  quarter-patches            ; each quarter section's patches, by its number
+  county-census              ; the county at each Census of Agriculture
+  wind-means wind-shapes wind-roses  ; each calendar month's mean wind (m/s), Weibull shape and rose of eight headings
+  normal-rain-days period-rain-days  ; days with rain: each calendar month's mean, and each month of the 1930s
+  solar-by-month             ; each calendar month's solar radiation at the ground, MJ/m2 a day
+  place-read?                ; whether the place has been read
+  wind-account               ; what the wind has moved since setup, kg: entered, eroded, suspended, deposited, left, capped
+  storm-from                 ; where today's dust storm wind comes from (a heading)
+  listing-height             ; the height of listed ridges when new, cm
+  roughness-length           ; the roughness length that brings the 10 m wind to 2 m, m
+  evaporation-coefficient    ; the coefficient of RWEQ's potential evapotranspiration
+  wind-bins                  ; how many bins a month's wind speeds are taken in
+  listing-across             ; the heading of the wind that listing ridges are laid across
+]
+
+to setup
+  ; A policy's historical years are those of the data period's decade, so policy-years
+  ; "historical years" needs the run to end with the decade (end-with-period?).
+  if policy-years = "historical years" and not end-with-period? and (aaa? or farm-credit? or soil-conservation? or shelterbelts?) [
+    error "policy-years \"historical years\" needs end-with-period? on, so the run ends with its decade: turn end-with-period? on, or choose \"whole run\"."
+  ]
+  ; What was read from the data files is kept across setups (clear-all would clear it), and read
+  ; again only when data-period changes: reading them takes some seconds.
+  let kept (list data-key start-year period-rain period-heat period-wind normal-rain normal-heat normal-wind kansas-wheat cpi recorded-dust county-population prior-36)
+  clear-all
+  ifelse first kept = data-period [
+    set data-key item 0 kept
+    set start-year item 1 kept
+    set period-rain item 2 kept
+    set period-heat item 3 kept
+    set period-wind item 4 kept
+    set normal-rain item 5 kept
+    set normal-heat item 6 kept
+    set normal-wind item 7 kept
+    set kansas-wheat item 8 kept
+    set cpi item 9 kept
+    set recorded-dust item 10 kept
+    set county-population item 11 kept
+    set prior-36 item 12 kept
+  ] [
+    read-data
+  ]
+  set rain-36 prior-36
+  set normal-36 map [ k -> item (k mod 12) normal-rain ] range 36
+  ; Farm mortgage interest rates by year (interest-source; a small file, read every setup).
+  set interest-rates but-first csv:from-file "dustbowl-data/farm_mortgage_interest_rates.csv"
+  set acres-per-patch 40
+  set base-yield 15      ; bushels an acre on full topsoil with good spring moisture (western Kansas averaged 12 to 15)
+  set field-cost 2.5     ; dollars an acre a year to farm with the equipment a family has: seed, fuel and harvest
+  set living-cost 900    ; dollars a year a family needs to live, with the upkeep of its equipment
+  set land-cost 15       ; dollars an acre borrowed to buy or rent more land and the equipment to work it
+  set target-income 400  ; dollars a year beyond living costs that a family aims for
+  set erosion-rate 0.05  ; (the original's; not used here: the wind's erosion is RWEQ's)
+  set cell-meters 402.336
+  ; About 6 cm of ridge, a meter apart and straight across the wind, halves erosion by RWEQ's
+  ; roughness factor, as the original's listing does.
+  set listing-height 6
+  set roughness-length 0.01  ; open farmland (an assumption)
+  set wind-bins 12
+  set wind-account n-values 6 [ 0 ]
+  setup-calendar
+  read-place
+  ; What land and buildings were worth an acre in the county in 1930 (Census of Agriculture).
+  if census-of 1930 6 != false [ set land-cost census-of 1930 6 ]
+  ask patches [
+    set land-use "grass"
+    set owner nobody
+    set topsoil initial-topsoil
+    set soil-moisture initial-soil-moisture / 100
+    set grass 1
+    set cover 1
+  ]
+  ; The first wave of homesteaders: each claims land and plows it. By 1930 most wheat farms here
+  ; had grown to several quarter sections in the plow-up of the 1920s (initial-farm-size).
+  set-default-shape homesteads "house"
+  repeat initial-number-homesteads [
+    ; A family settles on land the soil survey rates fit for crops, while any is left.
+    let sites patches with [ land-use = "grass" and owner = nobody and arable? ]
+    if not any? sites [ set sites patches with [ land-use = "grass" and owner = nobody ] ]
+    ask one-of sites [
+      sprout-homesteads 1 [
+        set color white
+        set debt 800 * initial-farm-size  ; the mortgage on the land and the equipment, $5 an acre
+        set expected-yield base-yield
+        set past-yields []
+        set last-choice "hold"
+        set belt? false
+        set refinanced? false
+        set aaa-contract ""
+        set aaa-told? false
+        let plowed plow-patches (initial-farm-size * 4)
+        resize
+      ]
+    ]
+  ]
+  init-homesteads-behavior
+  set-default-shape dust-clouds "circle"
+  set-default-shape vanes "arrow"
+  create-vanes 1 [
+    setxy (min-pxcor + 1.5) (max-pycor - 1.5)
+    set color white
+    set heading (wind-from + 180) mod 360
+    set size 2.5
+  ]
+  set month 1
+  set year start-year
+  set recent-rain [ 1 1 1 ]
+  set-price
+  ask patches [ update-cover recolor ]
+  reset-ticks
+  update-wind-field
+end
+
+; ---- data ------------------------------------------------------------------------------------
+
+to read-data
+  ; The files are in dustbowl-data, next to the model; each one's source is in its dictionary.
+  ; Rain and heat of each month: the mean of the four stations' monthly totals (a station's month
+  ; counts with at least 25 days recorded, scaled to the whole month), and the mean daily maximum
+  ; temperature over all stations' recorded days; wind, the mean daily wind speed where recorded.
+  ; Logos adds up the daily files into small monthly files (derived data: the recipes are in
+  ; logos.toml, and each derived file's dictionary cites its daily file), which read-weather reads.
+  let b read-weather "ghcnd_baseline_1900_1929" 1900 30
+  let r read-weather "ghcnd_recent_2013_2022" 2013 10
+  ; Normal rain and heat of each calendar month: 1900 to 1929, before the drought. Normal wind:
+  ; Dodge City's monthly means, 2013 to 2022, since no earlier wind speeds were recorded.
+  set normal-rain map [ m -> mean-of-recorded every-12th (item 0 b) m ] range 12
+  set normal-heat map [ m -> mean-of-recorded every-12th (item 1 b) m ] range 12
+  set normal-wind map [ m -> mean-of-recorded every-12th (item 2 r) m ] range 12
+  ; The data period's months (data-period): the Dust Bowl decade, or a control decade.
+  ifelse data-period = "1920-29 (control)" [
+    set start-year 1920
+    set period-rain sublist (item 0 b) 240 360
+    set period-heat sublist (item 1 b) 240 360
+    set period-wind sublist (item 2 b) 240 360
+  ] [
+    ifelse data-period = "2013-22 (control)" [
+      set start-year 2013
+      set period-rain item 0 r
+      set period-heat item 1 r
+      set period-wind item 2 r
+    ] [
+      set start-year 1930
+      let w read-weather "dust_bowl_weather_daily_1930s" 1930 10
+      set period-rain item 0 w
+      set period-heat item 1 w
+      set period-wind item 2 w
+    ]
+  ]
+  ; The 36 months before the period: recorded where the 1900-1929 data has them (for the 1920s
+  ; and 1930s periods), otherwise normal.
+  let first-index (start-year - 1900) * 12 - 36
+  let window map [ k -> ifelse-value (first-index + k >= 0 and first-index + k < 360) [ item (first-index + k) (item 0 b) ] [ false ] ] range 36
+  set prior-36 (map [ [x k] -> ifelse-value x = false [ item (k mod 12) normal-rain ] [ x ] ] window range 36)
+  set data-key data-period
+  ; Kansas wheat by crop year: the price received and the yield (USDA NASS).
+  set kansas-wheat map [ row -> (list (item 0 row) (item 5 row) (item 3 row)) ] but-first csv:from-file "dustbowl-data/kansas_wheat_history_1866_2023.csv"
+  ; The Consumer Price Index's annual averages, to deflate modern prices.
+  let monthly map [ row -> (list (year-of item 0 row) (item 1 row)) ] but-first csv:from-file "dustbowl-data/fred_cpiaucns_1913_2026.csv"
+  let years remove-duplicates map [ row -> first row ] monthly
+  set cpi map [ y -> (list y mean map [ row -> item 1 row ] filter [ row -> first row = y ] monthly) ] years
+  ; Dust storm days recorded at Dodge City, for comparison.
+  set recorded-dust map [ row -> (list (item 0 row) (item 1 row)) ] but-first csv:from-file "dustbowl-data/dodge_city_dust_storms_1924_1961.csv"
+  ; The population of the rural counties around Dodge City at each census, to compare with the
+  ; families that stay: Clark, Gray and Stevens together (Ford County's count includes the town
+  ; of Dodge City). Population counts every resident, not only farm families.
+  let census csv:from-file "dustbowl-data/census_county_population_kansas_1900_1990.csv"
+  let counties filter [ row -> member? item 1 row [ "Morton County" ] ] but-first census
+  set county-population map [ c -> (list (read-from-string substring (item c first census) 3 7) sum map [ row -> item c row ] counties) ] (range 2 12)
+end
+
+to-report population-share [ y ]  ; observer reporter
+  ; The counties' population at the census of year y as a share of the census at the start of
+  ; the data period, or false where either census isn't in the data.
+  let now row-for county-population y
+  let before row-for county-population start-year
+  if now = false or before = false [ report false ]
+  report item 1 now / item 1 before
+end
+
+to-report row-for [ rows y ]
+  ; The row of a table whose first item is y, or false.
+  let found filter [ row -> first row = y ] rows
+  report ifelse-value empty? found [ false ] [ first found ]
+end
+
+to-report recorded-dust-days  ; observer reporter
+  ; Dust storm days recorded at Dodge City this year, or false where there is no record.
+  let row row-for recorded-dust year
+  report ifelse-value row = false [ false ] [ item 1 row ]
+end
+
+to-report recorded-yield  ; observer reporter
+  ; Kansas's yield of this year's crop (the last harvest from July), bushels an acre, or false.
+  let row row-for kansas-wheat (ifelse-value month >= 7 [ year ] [ year - 1 ])
+  report ifelse-value row = false [ false ] [ item 2 row ]
+end
+
+to-report read-weather [ name first-year years ]
+  ; Monthly rain (mm), mean maximum temperature (C) and mean wind (m/s): three lists of
+  ; years * 12 months, false where not recorded. From the two files Logos derives from the daily
+  ; observations in dustbowl-data/<name>.csv (their recipes are in logos.toml).
+  let n years * 12
+  ; Each station's rain in each month (its total scaled to the whole month, empty where it
+  ; recorded fewer than 25 days); a month's rain is the mean of its stations'.
+  let station-rain n-values n [ [] ]
+  foreach but-first csv:from-file (word "dustbowl-data/" name ".station-months.csv") [ row ->
+    let i (item 0 row - first-year) * 12 + item 1 row - 1
+    if i >= 0 and i < n and is-number? item 3 row [
+      set station-rain replace-item i station-rain lput (item 3 row) (item i station-rain)
+    ]
+  ]
+  let rain map [ xs -> ifelse-value empty? xs [ false ] [ mean xs ] ] station-rain
+  ; The stations' mean maximum temperature, and mean wind where the file has it, over all their
+  ; recorded days in each month.
+  let heats n-values n [ false ]
+  let winds n-values n [ false ]
+  foreach but-first csv:from-file (word "dustbowl-data/" name ".months.csv") [ row ->
+    let i (item 0 row - first-year) * 12 + item 1 row - 1
+    if i >= 0 and i < n [
+      if is-number? item 2 row [ set heats replace-item i heats item 2 row ]
+      if length row > 3 and is-number? item 3 row [ set winds replace-item i winds item 3 row ]
+    ]
+  ]
+  report (list rain heats winds)
+end
+
+to-report year-of [ d ]
+  ; The year of a date written YYYY-MM-DD.
+  report read-from-string substring d 0 4
+end
+
+to-report every-12th [ xs m ]
+  ; The values of calendar month m (0 is January) in a list of months.
+  report map [ i -> item i xs ] filter [ i -> i mod 12 = m ] range length xs
+end
+
+to-report mean-of-recorded [ xs ]
+  ; The mean of the values that were recorded, or false when none were.
+  let rec filter [ x -> x != false ] xs
+  report ifelse-value empty? rec [ false ] [ mean rec ]
+end
+
+to setup-calendar
+  ; How much of a field winter wheat covers: sown in September, grown by May, harvested in July,
+  ; and the stubble plowed under in August (the crop calendar; not data).
+  set wheat-cover-by-month [ 0.3 0.3 0.4 0.6 0.8 0.8 0.2 0 0.1 0.2 0.3 0.3 ]
+  ; The seasons. With wind-source "seasonal sliders", each season's storm-chance slider sets how
+  ; windy it is, which spreads the year's dust storm days over the months (see maybe-dust-storm).
+  ; Strength scales how much topsoil a day of dust storm takes here, the most on bare, dry, worn
+  ; ground: rough values, no data gives them. Chepil and others (1963) found about 80% of Dodge
+  ; City's dust storms from January through May, virtually none from June through September,
+  ; and that years with more dust storms had more severe ones. (The last column, a share of
+  ; normal rain, is no longer used.)
+  ;      season    months        strength  rain below
+  set storm-seasons [
+    [ "winter"   [ 12 1 2 ]    0.8       0.95 ]
+    [ "spring"   [ 3 4 5 ]     1.0       0.95 ]
+    [ "summer"   [ 6 7 8 ]     0.5       0.70 ]
+    [ "fall"     [ 9 10 11 ]   0.7       0.85 ]
+  ]
+end
+
+to go
+  ; With the end-with-period? switch on, the run ends with its data period: each period is ten
+  ; years (120 months), so the 1930s run's last month is December 1939 and it stops before
+  ; January 1940.
+  if end-with-period? and ticks >= 120 [ stop ]
+  set month (ticks mod 12) + 1
+  set year start-year + floor (ticks / 12)
+  if month = 1 [ set storms-this-year 0 set policy-paid 0 ]
+  set-price
+  weather
+  if month = 4 [ plant-shelterbelts ]
+  ask patches [
+    update-moisture
+    update-cover
+    erode-topsoil
+    restore-topsoil
+  ]
+  maybe-dust-storm
+  ordinary-wind
+  if month = 7 [
+    ask homesteads [ harvest-and-sell-wheat ]
+    let fields patches with [ land-use = "field" ]
+    if any? fields [ set last-yield sum [ bushels ] of fields / (acres-per-patch * count fields) ]
+    ask homesteads with [ debt-too-high? ] [ abandon-land ]
+  ]
+  if month = 8 [ ask homesteads [ plow-land ] ]
+  ask patches [ recolor ]
+  update-wind-field
+  tick
+end
+
+to update-wind-field  ; observer procedure
+  ; The wind over the area this month, for Logos's wind overlay: as windy as the month is (1 is
+  ; the year's average). In a month with dust storms it blows along the month's last storm, half
+  ; again as hard. Otherwise it blows from wind-from turned with the season, up to 40 degrees
+  ; toward the west in January and toward the south in July: a rough guess at the southern
+  ; Plains' northwesterly winters and southerly summers, not from the data, which has wind
+  ; speeds but no directions. Grass and wheat slow the wind near the ground, and the wind veers
+  ; a little across the area. It changes nothing else in the model: ask visits the patches in a
+  ; random order, which would draw on the model's random numbers, so it runs with local randomness
+  ; and the model's random numbers are as they were without it.
+  let w ifelse-value wind > 0 [ wind ] [ this-wind ]
+  let stormy? dust-days-this-month > 0
+  let blown-from wind-from + 40 * cos (30 * (month - 1))
+  let toward ifelse-value stormy? [ wind-heading ] [ (blown-from + 180) mod 360 ]
+  let gust ifelse-value stormy? [ 1.5 ] [ 1 ]
+  with-local-randomness [
+    ask patches [
+      let h toward + 20 * sin (6 * pycor + 30 * month) + 10 * sin (9 * pxcor)
+      let s w * gust * (1 - 0.4 * cover)
+      set wind-x s * sin h
+      set wind-y s * cos h
+    ]
+  ]
+end
+
+to-report dust-wind?  ; observer reporter
+  ; Logos draws the wind as streaks of dust only while a dust storm blows: while its dust clouds
+  ; are in the air, between the storm's first display and its last (blow-dust).
+  report show-wind? and any? dust-clouds
+end
+
+; ---- weather and prices ----------------------------------------------------------------------
+
+to set-price  ; observer procedure
+  ; Kansas's price received for the crop year. The Kansas marketing season begins in June, so
+  ; January to May still sell the last year's crop. control-prices picks whose prices: the data
+  ; period's own, or the 1930s' or 1920s' in the same year of the decade. Prices after 1941 are
+  ; deflated to 1930 dollars, since the model's costs are those of around 1930; the 1920s' and
+  ; 1930s' are kept as they were, as debts were owed in the dollars of the day. Where the data
+  ; has no price, the last one before it holds.
+  ifelse price-source = "slider" [
+    set wheat-price fixed-wheat-price
+  ] [
+    let crop-year ifelse-value month >= 6 [ year ] [ year - 1 ]
+    if control-prices = "1930-39" [ set crop-year 1930 + crop-year - start-year ]
+    if control-prices = "1920-29" [ set crop-year 1920 + crop-year - start-year ]
+    let known filter [ row -> first row <= crop-year and is-number? item 1 row ] kansas-wheat
+    let row last known
+    set wheat-price item 1 row
+    if first row > 1941 [ set wheat-price wheat-price * (cpi-of 1930) / (cpi-of first row) ]
+  ]
+end
+
+to-report cpi-of [ y ]
+  report item 1 row-for cpi y
+end
+
+to weather  ; observer procedure
+  ; This month's rain, heat and wind. With rain-source "recorded (data)", the month of the data
+  ; period as recorded; otherwise, or after the period or where a month wasn't recorded, the
+  ; month's normal (1900-1929), reduced by drought-severity and varied at random by
+  ; rain-variability.
+  let m month - 1
+  let normal-mm item m normal-rain
+  let rain-mm false
+  let t false
+  if rain-source = "recorded (data)" and ticks < length period-rain [
+    set rain-mm item ticks period-rain
+    set t item ticks period-heat
+  ]
+  if rain-mm = false [
+    let swing (rain-variability / 100) * (random-float 2 - 1)
+    set rain-mm max (list 0 (normal-mm * (1 - drought-severity / 100) * (1 + swing)))
+  ]
+  if t = false [ set t item m normal-heat ]
+  set precipitation rain-mm / (sum normal-rain / 12)
+  set heat max (list 0 t) / mean normal-heat
+  set recent-rain lput (rain-mm / normal-mm) but-first recent-rain
+  set rain-36 lput rain-mm but-first rain-36
+  set normal-36 lput normal-mm but-first normal-36
+  set wind this-wind
+end
+
+to-report this-wind  ; observer reporter
+  ; How windy this month is, 1 being the year's average. With wind-source "recorded (data)",
+  ; this month's mean wind speed where the data period recorded it (only 2013-2022 did), and
+  ; otherwise Dodge City's 2013-2022 mean for the calendar month, against the year's mean. With
+  ; "seasonal sliders", the season's storm-chance slider against the mean of the four.
+  ifelse wind-source = "recorded (data)" [
+    let v ifelse-value ticks < length period-wind [ item ticks period-wind ] [ false ]
+    if v = false [ set v item (month - 1) normal-wind ]
+    report v / mean normal-wind
+  ] [
+    let chances map [ s -> season-chance first s ] storm-seasons
+    if sum chances = 0 [ report 1 ]
+    report (season-chance first this-season) / mean chances
+  ]
+end
+
+to-report season-chance [ name ]
+  ; The storm-chance slider of a season.
+  if name = "winter" [ report storm-chance-winter ]
+  if name = "spring" [ report storm-chance-spring ]
+  if name = "summer" [ report storm-chance-summer ]
+  report storm-chance-fall
+end
+
+to update-moisture  ; patch procedure
+  ; Rain adds soil moisture; the heat dries it, and bare ground dries faster than covered ground.
+  let drying 0.2 * heat * (2 - cover) * soil-moisture
+  set soil-moisture max (list 0 (min (list 1 (soil-moisture + 0.1 * precipitation - drying))))
+  if land-use = "field" and member? month [ 3 4 5 6 ] [ set spring-moisture spring-moisture + soil-moisture ]
+end
+
+to update-cover  ; patch procedure
+  ; How much of the ground is covered this month. Prairie sod covers most of it even when the
+  ; grass is dormant in a drought; wheat on dry soil fails and leaves the ground bare; nobody
+  ; tends abandoned fields, so they lie bare.
+  let wet min (list 1 (soil-moisture / 0.3))
+  if land-use = "grass" [ set cover 0.8 + 0.2 * wet ]
+  if land-use = "field" [ set cover (item (month - 1) wheat-cover-by-month) * wet ]
+  if land-use = "retired" [ set cover grass * (0.8 + 0.2 * wet) ]
+  if land-use = "abandoned" [ set cover 0 ]
+end
+
+; ---- soil ------------------------------------------------------------------------------------
+
+to erode-topsoil  ; patch procedure
+  ; The wind's work is done for the whole area at once (ordinary-wind and dust-storms); here
+  ; the patch forgets a twelfth of what it lost over the year, and its ridges wear.
+  set lost-year lost-year * 11 / 12
+  ; Rain wears listed ridges down (Lyles and Tatarko): ridge-wear a normal month's rain.
+  if ridge > 0 [ set ridge ridge * max (list 0 (1 - ridge-wear / 100 * precipitation)) ]
+end
+
+to ordinary-wind  ; observer procedure
+  ; The month's wind on its days without a dust storm, with the calendar month's spread of
+  ; speeds and directions at this place (the wind data). The dust it lifts leaves as haze.
+  let m month - 1
+  wind-erosion (30 - min (list 30 dust-days-this-month)) month-wind-speed (landscape-wind-bins wind-bins (item m wind-shapes)) (item m wind-roses)
+  settle-wind
+  set soil-carried-off soil-carried-off + sum [ wind-dust ] of patches
+  ask patches [ set wind-dust 0 ]
+end
+
+to restore-topsoil  ; patch procedure
+  ; Grass grows back on a retired field, and grass slowly rebuilds topsoil where nobody plows.
+  ; Abandoned land has no grass coming back here and doesn't recover.
+  if land-use = "retired" [ set grass min (list 1 (grass + (1 / 36) * min (list 1 (soil-moisture / 0.3)))) ]
+  if land-use = "grass" or land-use = "retired" [
+    ; (Soil laid down by the wind can stand above the prairie's own topsoil; grass adds none there.)
+    if topsoil < 1 [ set topsoil min (list 1 (topsoil + (restore-rate / 100 / 12) * grass * (1 - topsoil))) ]
+  ]
+end
+
+to maybe-dust-storm  ; observer procedure
+  ; This month's dust storm days. Chepil, Siddoway and Armbrust (1963) found a year's dust storms
+  ; at Dodge City follow the climate of the three years before, not of the last few months. Fitted
+  ; to their counts (dodge_city_dust_storms_1924_1961.csv) against the four stations' rain, a
+  ; year's dust storm days come to about dust-scale times the square of the last 36 months' rain
+  ; shortfall (1 less their rain as a share of normal): near none in a normal decade, about 50 a
+  ; year a third below normal. The year's days are spread over the months by their windiness
+  ; cubed, as wind erosion grows with the cube of wind speed, and drawn at random around that.
+  ; dust-storm-intensity scales them: 50 is the fitted level.
+  set dust-days-this-month 0
+  let shortfall max (list 0 (1 - sum rain-36 / sum normal-36))
+  let year-days dust-scale * (dust-storm-intensity / 50) * shortfall ^ 2
+  let expected year-days * (wind ^ 3) / sum map [ m -> (windiness-of m) ^ 3 ] range 12
+  let days min (list 28 random-poisson expected)
+  if days > 0 [ dust-storms days ]
+end
+
+to-report dust-scale
+  ; Fitted to Dodge City's dust storm days, 1924-1939: annual days = 654 * shortfall ^ 2, where
+  ; shortfall is that of the 36 months ending each May (root mean square error about 22 days).
+  report 654
+end
+
+to-report windiness-of [ m ]  ; observer reporter: how windy calendar month m (0 is January) is, 1 being the year's average
+  ifelse wind-source = "recorded (data)" [
+    report item m normal-wind / mean normal-wind
+  ] [
+    let chances map [ s -> season-chance first s ] storm-seasons
+    if sum chances = 0 [ report 1 ]
+    let name first first filter [ s -> member? (m + 1) item 1 s ] storm-seasons
+    report season-chance name / mean chances
+  ]
+end
+
+to dust-storm  ; observer procedure
+  ; A day of dust storm now (the dust storm now button).
+  dust-storms 1
+end
+
+to dust-storms [ days ]  ; observer procedure
+  ; This month's days of dust storm, taken together (a field's cover, moisture and topsoil
+  ; change little within a month, and one storm is much quicker to run than many): the wind
+  ; strips topsoil from bare, dry ground, each day as much as the last, and the more worn the soil
+  ; already is, the more it loses. The soil goes up as dust clouds that blow downwind and settle
+  ; (blow-dust).
+  let strength item 2 this-season
+  set dust-days-this-month dust-days-this-month + days
+  set storms-this-year storms-this-year + days
+  set storms-total storms-total + days
+  ; The storm's wind: storm-wind-factor times the month's mean, steady, from one direction,
+  ; drawn from the month's wind rose (wind-source "recorded (data)") or wind-from. (The
+  ; seasons' strengths of the original are not used: the month's own wind carries the season.)
+  ; What it lifts into the air (the suspension-share of the loss, kg/m2) is the dust clouds';
+  ; the rest is carried along the ground and laid down where the wind slows, by the same
+  ; equation as the ordinary wind's.
+  set storm-from ifelse-value wind-source = "recorded (data)" [ rose-heading item (month - 1) wind-roses ] [ wind-from ]
+  wind-erosion days (storm-wind-factor * month-wind-speed) [ 1 ] (landscape-wind-rose-from (list storm-from))
+  settle-wind
+  ask patches [
+    set lost wind-dust
+    set wind-dust 0
+  ]
+  ; The soil of each block of 3 by 3 patches goes up as one cloud from the block's middle (fewer
+  ; clouds keep the model quick); a block losing very little loses it to the air.
+  ask patches with [ pxcor mod 3 = 1 and pycor mod 3 = 1 ] [
+    let m lost + sum [ lost ] of neighbors
+    ifelse m > 0.002 * soil-mass [
+      sprout-dust-clouds 1 [
+        set mass m
+        set color [ 150 110 70 150 ]
+        set size 0.6 + 4 * sqrt (m / [ soil-mass ] of patch-here)
+        if not show-wind? [ hide-turtle ]
+      ]
+    ] [
+      set soil-carried-off soil-carried-off + m
+    ]
+  ]
+  blow-dust
+end
+
+to blow-dust  ; observer procedure
+  ; Today's wind blows from wind-from, give or take, and carries the dust clouds downwind a patch
+  ; a step, farther on windier days. At each step a cloud drops part of its soil where it is,
+  ; most where grass or wheat covers the ground and slows the wind. Settled soil adds to the
+  ; patch's topsoil, and on a field it buries the wheat (drift). Dust blown past the edge of the
+  ; area, or still in the air at the end of the day, is carried off. With show-wind? on, the view
+  ; is redrawn at each step.
+  set wind-heading (storm-from + 180 + random-normal 0 20) mod 360
+  ask vanes [ set heading wind-heading set size 1.5 + wind ]
+  ; The storm's wind over the area, for Logos's streaks of dust while it blows (it draws on no
+  ; random numbers of the model's, so the run is the same with it).
+  update-wind-field
+  repeat max (list 1 round (8 * wind)) [
+    ask dust-clouds [
+      set heading wind-heading + random-normal 0 15
+      ifelse can-move? 1 [
+        fd 1
+        let settled mass * (0.05 + 0.35 * [ cover ] of patch-here)
+        ask patch-here [
+          set topsoil topsoil + settled / soil-mass
+          if land-use = "field" [ set drift drift + settled / soil-mass ]
+        ]
+        set mass mass - settled
+      ] [
+        set soil-carried-off soil-carried-off + mass
+        die
+      ]
+    ]
+    if show-wind? [ display ]
+  ]
+  set soil-carried-off soil-carried-off + sum [ mass ] of dust-clouds
+  ask dust-clouds [ die ]
+end
+
+to-report this-season  ; observer reporter
+  ; The row of storm-seasons for this month.
+  report first filter [ s -> member? month item 1 s ] storm-seasons
+end
+
+; ---- homesteads ------------------------------------------------------------------------------
+
+to harvest-and-sell-wheat  ; homestead procedure
+  ; In July each field gives wheat by its topsoil and its spring moisture; the crop sells at this
+  ; year's price, pays the year's costs, and what is left pays down debt (a loss adds to it).
+  let my-fields fields-of-mine
+  ask my-fields [
+    let moisture-factor min (list 1 ((spring-moisture / 4) / 0.25))
+    ; Wheat buried under drifted soil gives less: none under 0.1 of a patch's topsoil.
+    let buried min (list 1 (drift / 0.1))
+    set bushels base-yield * acres-per-patch * (min (list 1 topsoil)) * moisture-factor ^ 1.5 * (1 - buried)
+    set spring-moisture 0
+    set drift 0  ; plowed in after the harvest
+  ]
+  let crop sum [ bushels ] of my-fields
+  ; With the AAA (New Deal policies), its adjustment payment for keeping within its contract;
+  ; its base is the acres it farms at its first harvest under the program, at its own average
+  ; yield over the harvests before it (the AAA paid on each farm's 1928-32 production).
+  if aaa-on? and aaa-contract = "" [
+    set base-acres acres
+    set aaa-yield ifelse-value empty? past-yields [ expected-yield ] [ mean past-yields ]
+    decide-homesteads-aaa-contract
+    set aaa-contract aaa-contract-action
+  ]
+  let deciding? aaa-on? and aaa-contract != "" and aaa-told? = false
+  if any? my-fields [
+    set expected-yield crop / acres
+    set past-yields lput expected-yield past-yields
+  ]
+  if refinance? [ set refinanced? true ]
+  let paid ifelse-value under-contract? [ aaa-payment ] [ 0 ]
+  set policy-paid policy-paid + paid
+  set net-income crop * wheat-price - field-cost * acres - living-cost - debt * my-rate / 100 + paid
+  if deciding? [
+    observe-homesteads-aaa-contract-outcome net-income / 1000
+    set aaa-told? true
+  ]
+  set debt max (list 0 (debt - net-income))
+  observe-homesteads-outcome net-income / 1000
+end
+
+to-report debt-too-high?  ; homestead reporter
+  ; Whether the homestead gives up this year: a chance that rises with its debt against the
+  ; value of its land. At a debt-load of debt-tolerance, half would leave in a year.
+  report random-float 1 < leave-chance
+end
+
+to-report leave-chance  ; homestead reporter
+  report 1 / (1 + exp (-8 * (debt-load - debt-tolerance)))
+end
+
+to-report debt-load  ; homestead reporter
+  ; Debt against the value of the land it farms, at what land costs to add.
+  report debt / (max (list acres-per-patch acres) * land-cost)
+end
+
+to abandon-land  ; homestead procedure
+  ; The family leaves. Its fields are left plowed and untended: bare, and with no grass coming
+  ; back. A retired field stays as it is, going back to grass.
+  ask patches with [ owner = myself ] [
+    if land-use = "field" [ set land-use "abandoned" ]
+    set owner nobody
+  ]
+  ; Its house comes off the map; the patch where it stood is drawn dark from now on.
+  ask patch-here [ set house-left year ]
+  set departures departures + 1
+  die
+end
+
+to plow-land  ; homestead procedure
+  ; In August, after the harvest, the homestead chooses to plow another quarter section
+  ; ("expand"), keep its fields ("hold"), let its most worn quarter go back to grass
+  ; ("retire"), or, once the Soil Conservation Service offers it, keep its fields and work them
+  ; against the wind ("conserve"). Its behavior paradigm makes the choice from the utilities
+  ; below, or from what its choices earned before. Under an AAA contract it may not plow past its
+  ; limit, and its fields beyond the limit go back to grass.
+  decide-homesteads
+  set last-choice action
+  if last-choice = "expand" and under-contract? and acres + 160 > aaa-limit [ set last-choice "hold" ]
+  if last-choice = "conserve" and not conservation-offered? [ set last-choice "hold" ]
+  if last-choice = "expand" [ expand ]
+  if last-choice = "retire" [ retire-quarter ]
+  if last-choice = "conserve" [ conserve ]
+  if under-contract? [ keep-within-allotment ]
+end
+
+to expand  ; homestead procedure
+  ; Borrow to plow a quarter section more: the nearest unclaimed prairie within farm-radius, or
+  ; its own retired fields. With none left, it keeps what it has.
+  let n plow-patches 4
+  if n = 0 [ set last-choice "hold" stop ]
+  set debt debt + land-cost * acres-per-patch * n
+  resize
+end
+
+to-report plow-patches [ n ]  ; homestead reporter (it plows): n patches as whole quarter sections, nearest first
+  report claim-quarters (n / 4)
+end
+
+to retire-quarter  ; homestead procedure
+  ; Its most worn quarter section is left to grass: no more costs, and the grass slowly rebuilds
+  ; the soil. A homestead keeps at least a quarter section.
+  let q most-worn-quarter
+  if field-count <= 4 or q < 0 [ set last-choice "hold" stop ]
+  ask item q quarter-patches [
+    set land-use "retired"
+    set grass 0
+  ]
+  resize
+end
+
+to resize  ; homestead procedure
+  ; The house grows with the land it plows: its area is in proportion to its fields.
+  set size 0.5 + 0.25 * sqrt field-count
+end
+
+to-report fields-of-mine  ; homestead reporter
+  report patches with [ owner = myself and land-use = "field" ]
+end
+
+to-report field-count  ; homestead reporter
+  report count fields-of-mine
+end
+
+to-report acres  ; homestead reporter
+  report field-count * acres-per-patch
+end
+
+; The options' utilities, in thousands of dollars, for the behavior paradigms
+; (behavior.toml). An option's utility is next year's income with it, at this year's price
+; and the yields the family remembers, counted only up to the family's target (income beyond it
+; matters little); less debt-aversion times its debt against its land. When wheat is cheap, the
+; family falls short of its target, so more land is worth more to it; when wheat is dear, it
+; meets the target already, and the debt weighs more.
+
+to-report income-with [ farm-acres extra-debt ]  ; homestead reporter
+  let paid ifelse-value under-contract? [ aaa-payment ] [ 0 ]
+  report farm-acres * (expected-yield * wheat-price - field-cost) - living-cost - (debt + extra-debt) * my-rate / 100 + paid
+end
+
+to-report utility-of [ farm-acres extra-debt ]  ; homestead reporter
+  report utility-with farm-acres extra-debt 0
+end
+
+to-report utility-with [ farm-acres extra-debt extra-income ]  ; homestead reporter
+  let income min (list (income-with farm-acres extra-debt + extra-income) target-income)
+  let load (debt + extra-debt) / (max (list acres-per-patch farm-acres) * land-cost)
+  report income / 1000 - debt-aversion * load
+end
+
+to-report expand-utility  ; homestead reporter
+  ; Past its AAA limit it may not plow more.
+  if under-contract? and acres + 160 > aaa-limit [ report hold-utility - 10 ]
+  report utility-of (acres + 160) (160 * land-cost)
+end
+
+to-report hold-utility  ; homestead reporter
+  report utility-of acres 0
+end
+
+to-report retire-utility  ; homestead reporter
+  ; A homestead keeps at least a quarter section.
+  report ifelse-value acres > 160 [ utility-of (acres - 160) 0 ] [ hold-utility - 1 ]
+end
+
+to-report satisfaction  ; homestead reporter
+  ; For the consumat paradigm: 0 to 1, a half at an income that just covers living costs.
+  report 1 / (1 + exp (- net-income / 1000))
+end
+
+; ---- colors ----------------------------------------------------------------------------------
+
+to recolor  ; patch procedure
+  ; Prairie is green (duller in a drought); a field shows its soil, brown by its topsoil, under
+  ; wheat that greens over the winter and ripens to amber by July; a retired field greens as
+  ; the grass comes back; abandoned land is dark gray, bare soil nobody tends, and the patch
+  ; where a family that left had its house is near black.
+  let soil soil-color
+  if land-use = "grass" [ set pcolor blend soil grass-color cover ]
+  if land-use = "field" [ set pcolor blend (blend soil wheat-color cover) [ 215 195 150 ] min (list 0.8 (drift / 0.1)) ]  ; drifted soil shows sandy
+  if land-use = "retired" [ set pcolor blend soil grass-color cover ]
+  if land-use = "abandoned" [ set pcolor [ 86 86 94 ] ]  ; dark gray, #56565e, as abandoned land is drawn in every model
+  if house-left > 0 [ set pcolor [ 28 26 26 ] ]
+  ; In a month with dust storms the air is thick with dust: an amber haze over everything, the
+  ; thicker the more days of storm, up to 8 or more.
+  if dust-days-this-month > 0 and is-list? pcolor [
+    set pcolor blend pcolor [ 190 145 90 ] (0.45 * min (list 1 (dust-days-this-month / 8)))
+  ]
+end
+
+to-report soil-color  ; patch reporter
+  ; Rich dark brown on full topsoil, pale tan where it is worn away.
+  let worn 1 - min (list 1 topsoil)
+  report (list (70 + 140 * worn) (45 + 130 * worn) (25 + 110 * worn))
+end
+
+to-report grass-color  ; patch reporter
+  report blend [ 60 140 60 ] [ 150 150 90 ] (1 - min (list 1 (soil-moisture / 0.3)))
+end
+
+to-report wheat-color  ; patch reporter
+  ; Green over the winter, yellowing in April and May, amber in June and July.
+  if member? month [ 4 5 ] [ report [ 180 180 70 ] ]
+  if member? month [ 6 7 ] [ report [ 220 165 50 ] ]
+  report [ 110 170 70 ]
+end
+
+to-report blend [ a b t ]
+  report map [ i -> round ((item i a) + ((item i b) - (item i a)) * t) ] [ 0 1 2 ]
+end
+
+; ---- New Deal policies ------------------------------------------------------------------------
+; Four federal programs of the 1930s, each with a switch, so runs with and without each can be
+; compared (the experiment "New Deal policies"). With policy-years "historical years", each
+; begins in its historical month (in the control decades, data-period, as many years into the
+; decade as it did into the 1930s), and the run must end with the decade (end-with-period?);
+; with "whole run", each is in force from the run's first month to its last. A value with a
+; source says so; the others are sliders marked as assumptions on the
+; Interface. With every switch off, none of this changes a run.
+
+to-report policy-time  ; observer reporter
+  ; This month as a year of the 1930s with its fraction: 1933.33 is May 1933.
+  report 1930 + (year - start-year) + (month - 1) / 12
+end
+
+to-report policy-from? [ began ]  ; observer reporter
+  ; Whether a policy that began at policy-time `began` is in force now: with policy-years
+  ; "historical years", from then on; with "whole run", from the run's first month.
+  report policy-years = "whole run" or policy-time >= began
+end
+
+to-report aaa-on?  ; observer reporter
+  ; The Agricultural Adjustment Act, signed May 12, 1933.
+  report aaa? and policy-from? (1933 + 4 / 12)
+end
+
+to-report under-contract?  ; homestead reporter
+  ; Whether it signed an AAA wheat contract: paid on its base, and kept below its limit.
+  report aaa-on? and aaa-contract = "sign"
+end
+
+to-report sign-utility  ; homestead reporter
+  ; Signing: its wheat cut to its limit, with the year's adjustment payment on its base.
+  report utility-with aaa-limit 0 aaa-payment
+end
+
+to-report decline-utility  ; homestead reporter
+  ; Declining: farming on as it is, with no payment and no limit.
+  report hold-utility
+end
+
+to-report aaa-payment  ; homestead reporter
+  ; Its adjustment payment for a crop year: about 30 cents a bushel (aaa-rate) on 54% (aaa-share)
+  ; of its base production (USDA ERS, History of Agricultural Price-Support and Adjustment
+  ; Programs, 1933-84), its base being its acres at its first harvest under the program at its
+  ; own average yield before it (aaa-yield). From 1936, under the Soil Conservation and Domestic
+  ; Allotment Act, the payments go on as before: an assumption, as no rate for the Plains was
+  ; found.
+  report (aaa-rate / 100) * (aaa-share / 100) * base-acres * aaa-yield
+end
+
+to-report aaa-limit  ; homestead reporter
+  ; Its contract keeps its wheat acres aaa-cut below its base: the AAA sought a 20% cut for the
+  ; 1934 and 1935 crops (Hurt, Kansas History, 2000).
+  report base-acres * (1 - aaa-cut / 100)
+end
+
+to keep-within-allotment  ; homestead procedure
+  ; Its most worn quarter sections beyond its limit go back to grass, as land taken out of
+  ; wheat: whole quarters, so that the land stays in quarter sections.
+  let over field-count - floor (aaa-limit / acres-per-patch)
+  let changed? false
+  while [ over > 0 and most-worn-quarter >= 0 and field-count > 4 ] [
+    ask item most-worn-quarter quarter-patches [
+      set land-use "retired"
+      set grass 0
+    ]
+    set over over - 4
+    set changed? true
+  ]
+  if changed? [ resize ]
+end
+
+to-report interest-now  ; observer reporter
+  ; The interest on a private farm mortgage this year: with interest-source "recorded (data)",
+  ; the year's average farm mortgage rate (farm_mortgage_interest_rates.csv: the private lenders'
+  ; average in the 1920s and 1930s, Kansas's own rate in 2013-22); with "slider", interest-rate.
+  report ifelse-value interest-source = "recorded (data)" [ rate-in year 1 interest-rate ] [ interest-rate ]
+end
+
+to-report land-bank-rate  ; observer reporter
+  ; The Federal Land Bank rate: with the data, the land banks' average in the policy's year of
+  ; the 1930s (4.5% in 1934, 3.7% by 1938); with the slider, farm-credit-rate (4.5%; Federal
+  ; Reserve, FEDS 2013-33).
+  report ifelse-value interest-source = "recorded (data)" [ rate-in (floor policy-time) 2 farm-credit-rate ] [ farm-credit-rate ]
+end
+
+to-report land-bank-offered?  ; observer reporter
+  ; With farm-credit?, from May 1933 (the Emergency Farm Mortgage Act, part of the same law).
+  report farm-credit? and policy-from? (1933 + 4 / 12)
+end
+
+to-report land-bank-limit  ; observer reporter
+  ; The most a Federal Land Bank lent against a farm, as a share of its land's value: 50% (the
+  ; Federal Farm Loan Act of 1916, which the 1933 act kept; it also allowed 20% of insured
+  ; buildings, which the model doesn't have).
+  report 0.5
+end
+
+to-report refinance?  ; homestead reporter
+  ; Whether the homestead moves its debt to a Federal Land Bank this year: when the land banks
+  ; lend, their rate is below what it pays now, and its debt is within what they lend against
+  ; its land. Once it has, it pays the land bank's rate.
+  report land-bank-offered? and not refinanced? and debt > 0
+    and land-bank-rate < interest-now and debt-load <= land-bank-limit
+end
+
+to-report my-rate  ; homestead reporter
+  ; The interest the homestead pays this year: the land bank's once it refinanced.
+  report ifelse-value refinanced? [ land-bank-rate ] [ interest-now ]
+end
+
+to-report rate-in [ y column otherwise ]  ; observer reporter
+  ; The rate in a column of the interest rates for year y: the last year at or before y that has
+  ; one; before the first that has one, that first (the land banks' rate in 1930-32, with
+  ; policy-years "whole run"); or otherwise when none does.
+  let rows filter [ row -> is-number? item column row ] interest-rates
+  let known filter [ row -> first row <= y ] rows
+  if not empty? known [ report item column last known ]
+  report ifelse-value empty? rows [ otherwise ] [ item column first rows ]
+end
+
+to-report conservation-offered?  ; observer reporter
+  ; The Soil Conservation Service, from April 27, 1935.
+  report soil-conservation? and policy-from? (1935 + 3 / 12)
+end
+
+to-report conserve-utility  ; homestead reporter
+  ; Keeping its fields and listing them against the wind for the coming year: what it is paid
+  ; less what the work costs, and the wheat the topsoil it would keep is worth: half of what the
+  ; wind took from its fields in the last twelve months, at the model's base-yield and this year's
+  ; price (derived from the model's values).
+  if not conservation-offered? [ report hold-utility - 10 ]
+  let kept 0.5 * sum [ lost-year ] of fields-of-mine * acres-per-patch * base-yield * wheat-price
+  report hold-utility + ((listing-payment - listing-cost) * acres + kept) / 1000
+end
+
+to conserve  ; homestead procedure
+  ; Lists its fields: ridges across the wind, which halve what the wind takes from them (the wind
+  ; erosion equation's ridge roughness factor: about 6 cm of ridge halves erosion, and 0.5 is the
+  ; NRCS tool's factor for a rough field). The emergency wind erosion program paid for the work:
+  ; 20 cents an acre in 1936 (listing-payment; Arthur Rothstein's photograph at Liberal, Kansas,
+  ; for the Farm Security Administration). What the work costs a farm is an assumption.
+  ask fields-of-mine [ set ridge 1 ]
+  let paid listing-payment * acres
+  set policy-paid policy-paid + paid
+  set debt max (list 0 (debt - paid + listing-cost * acres))
+end
+
+to plant-shelterbelts  ; observer procedure
+  ; The Prairie States Forestry Project planted shelterbelts from 1935 to 1942, more than 18,500
+  ; miles of them (Encyclopedia of the Great Plains). Southwest Kansas lay near the western edge
+  ; of its zone, so few farms here had one: each April a homestead without a belt plants one to
+  ; windward of its fields with a chance of an eighth of shelterbelt-share (an assumption), so
+  ; over the eight years about shelterbelt-share of them do, even when there are only a few.
+  ; With policy-years "whole run", they plant every April of the run.
+  if not (shelterbelts? and policy-from? 1935 and (policy-years = "whole run" or policy-time < 1943)) [ stop ]
+  ask homesteads with [ belt? != true and random-float 100 < shelterbelt-share / 8 ] [
+    set belt? true
+    ask fields-of-mine [ if belt-year = 0 [ set belt-year policy-time ] ]
+  ]
+end
+
+to-report shelter  ; patch reporter
+  ; How much a shelterbelt cuts the wind over the patch: by up to belt-wind-cut beside it, less
+  ; with distance, to nothing at 20 times the trees' height (Agriculture and Agri-Food Canada's
+  ; field shelterbelt guidance). Over a patch a quarter mile (about 400 m) deep, that is half the
+  ; largest cut, on the share of it that 20 heights reach. The trees grow belt-growth meters a
+  ; year to belt-height (assumptions).
+  if belt-year = 0 [ report 0 ]
+  let h max (list 0 (min (list belt-height (belt-growth * (policy-time - belt-year)))))
+  report (belt-wind-cut / 100) / 2 * min (list 1 (20 * h / 400))
+end
+
+to-report wind-kept-off  ; patch reporter
+  ; What listing and shelterbelts leave of the wind's ordinary erosion: listed ridges halve it,
+  ; and a shelterbelt cuts it as it cuts the wind.
+  report (1 - 0.5 * ridge) * (1 - shelter)
+end
+
+to-report storm-kept-off  ; patch reporter
+  ; The same for a dust storm, whose erosion grows with the cube of the wind speed (as the
+  ; model's dust storm days do).
+  report (1 - 0.5 * ridge) * (1 - shelter) ^ 3
+end
+]]></code>
+  <widgets>
+    <view x="270" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="0" height="400" showTickCounter="true" patchSize="8.0" fontSize="10" wrappingAllowedY="false" width="400" tickCounterLabel="months" maxPycor="47" updateMode="1" maxPxcor="47" minPxcor="0"></view>
+    <button x="10" y="175" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="90">setup</button>
+    <button x="105" y="175" height="40" disableUntilTicks="true" forever="true" kind="Observer" width="90">go</button>
+    <button x="10" y="220" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="90" display="go once">go</button>
+    <button x="105" y="220" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="95" display="dust storm now">dust-storm</button>
+    <slider x="10" step="1" y="1230" max="150" width="190" display="initial-number-homesteads" height="50" min="0" direction="Horizontal" default="79" variable="initial-number-homesteads"></slider>
+    <slider x="10" step="1" y="1285" max="8" width="190" display="initial-farm-size" height="50" min="1" direction="Horizontal" default="3" variable="initial-farm-size" units="quarters"></slider>
+    <slider x="10" step="1" y="1340" max="12" width="190" display="farm-radius" height="50" min="2" direction="Horizontal" default="6" variable="farm-radius" units="patches"></slider>
+    <slider x="1100" step="0.05" y="1085" max="1" width="190" display="initial-topsoil" height="50" min="0" direction="Horizontal" default="1.0" variable="initial-topsoil"></slider>
+    <slider x="1100" step="1" y="1140" max="100" width="190" display="initial-soil-moisture" height="50" min="0" direction="Horizontal" default="45" variable="initial-soil-moisture" units="%"></slider>
+    <chooser x="10" y="640" height="45" variable="data-period" width="190" display="data-period" current="0">
+      <choice type="string" value="1930-39 (Dust Bowl)"></choice>
+      <choice type="string" value="1920-29 (control)"></choice>
+      <choice type="string" value="2013-22 (control)"></choice>
+    </chooser>
+    <chooser x="680" y="1245" height="45" variable="wind-source" width="190" display="wind-source" current="0">
+      <choice type="string" value="recorded (data)"></choice>
+      <choice type="string" value="seasonal sliders"></choice>
+    </chooser>
+    <switch x="10" y="995" height="40" on="true" variable="show-wind?" width="190" display="show-wind?"></switch>
+    <switch x="10" y="1040" height="40" on="true" variable="end-with-period?" width="200" display="end-with-period?"></switch>
+    <slider x="680" step="5" y="1295" max="359" width="190" display="wind-from" height="50" min="0" direction="Horizontal" default="225" variable="wind-from" units="deg (0 north)"></slider>
+    <chooser x="680" y="1085" height="45" variable="rain-source" width="190" display="rain-source" current="0">
+      <choice type="string" value="recorded (data)"></choice>
+      <choice type="string" value="normal with drought (sliders)"></choice>
+    </chooser>
+    <slider x="680" step="1" y="1135" max="60" width="190" display="drought-severity" height="50" min="0" direction="Horizontal" default="25" variable="drought-severity" units="% (sliders)"></slider>
+    <slider x="680" step="1" y="1190" max="100" width="190" display="rain-variability" height="50" min="0" direction="Horizontal" default="40" variable="rain-variability" units="% (sliders)"></slider>
+    <chooser x="10" y="1610" height="45" variable="price-source" width="190" display="price-source" current="0">
+      <choice type="string" value="recorded (data)"></choice>
+      <choice type="string" value="slider"></choice>
+    </chooser>
+    <chooser x="10" y="1660" height="45" variable="control-prices" width="190" display="control-prices" current="0">
+      <choice type="string" value="the period's own"></choice>
+      <choice type="string" value="1930-39"></choice>
+      <choice type="string" value="1920-29"></choice>
+    </chooser>
+    <slider x="10" step="0.01" y="1710" max="1.5" width="190" display="fixed-wheat-price" height="50" min="0.2" direction="Horizontal" default="0.66" variable="fixed-wheat-price" units="$/bu"></slider>
+    <slider x="890" step="1" y="1085" max="100" width="190" display="dust-storm-intensity" height="50" min="0" direction="Horizontal" default="50" variable="dust-storm-intensity"></slider>
+    <slider x="890" step="0.05" y="1140" max="1" width="190" display="storm-chance-winter" height="50" min="0" direction="Horizontal" default="0.8" variable="storm-chance-winter" units="Dec-Feb"></slider>
+    <slider x="890" step="0.05" y="1195" max="1" width="190" display="storm-chance-spring" height="50" min="0" direction="Horizontal" default="1.0" variable="storm-chance-spring" units="Mar-May"></slider>
+    <slider x="890" step="0.05" y="1250" max="1" width="190" display="storm-chance-summer" height="50" min="0" direction="Horizontal" default="0.2" variable="storm-chance-summer" units="Jun-Aug"></slider>
+    <slider x="890" step="0.05" y="1305" max="1" width="190" display="storm-chance-fall" height="50" min="0" direction="Horizontal" default="0.5" variable="storm-chance-fall" units="Sep-Nov"></slider>
+    <slider x="10" step="0.1" y="820" max="4" width="190" display="storm-wind-factor" height="50" min="1" direction="Horizontal" default="2" variable="storm-wind-factor" units="x the mean"></slider>
+    <slider x="10" step="5" y="875" max="80" width="190" display="suspension-share" height="50" min="0" direction="Horizontal" default="30" variable="suspension-share" units="% (assumed)"></slider>
+    <slider x="1100" step="0.5" y="1195" max="10" width="190" display="restore-rate" height="50" min="0" direction="Horizontal" default="2" variable="restore-rate" units="%/yr"></slider>
+    <slider x="10" step="0.5" y="1555" max="12" width="190" display="interest-rate" height="50" min="0" direction="Horizontal" default="6" variable="interest-rate" units="%"></slider>
+    <chooser x="10" y="1505" height="45" variable="interest-source" width="190" display="interest-source" current="0">
+      <choice type="string" value="recorded (data)"></choice>
+      <choice type="string" value="slider"></choice>
+    </chooser>
+    <slider x="10" step="0.1" y="1450" max="3" width="190" display="debt-aversion" height="50" min="0" direction="Horizontal" default="0.5" variable="debt-aversion"></slider>
+    <slider x="10" step="0.01" y="1395" max="3" width="190" display="debt-tolerance" height="50" min="0.2" direction="Horizontal" default="0.78" variable="debt-tolerance"></slider>
+    <monitor x="270" precision="2" y="525" height="50" fontSize="11" width="95" display="Month">word (item (month - 1) [ "Jan" "Feb" "Mar" "Apr" "May" "Jun" "Jul" "Aug" "Sep" "Oct" "Nov" "Dec" ]) " " year</monitor>
+    <monitor x="370" precision="0" y="525" height="50" fontSize="11" width="95" display="homesteads">count homesteads</monitor>
+    <monitor x="470" precision="0" y="525" height="50" fontSize="11" width="95" display="acres plowed">acres-per-patch * count patches with [ land-use = "field" ]</monitor>
+    <monitor x="570" precision="0" y="525" height="50" fontSize="11" width="100" display="abandoned">count patches with [ land-use = "abandoned" ]</monitor>
+    <monitor x="270" precision="2" y="580" height="50" fontSize="11" width="125" display="wheat price ($/bu)">wheat-price</monitor>
+    <monitor x="400" precision="0" y="580" height="50" fontSize="11" width="125" display="dust days this year">storms-this-year</monitor>
+    <monitor x="530" precision="0" y="580" height="50" fontSize="11" width="140" display="families left">departures</monitor>
+    <monitor x="270" precision="0" y="635" height="50" fontSize="11" width="200" display="dust days recorded this year">ifelse-value recorded-dust-days = false [ "no record" ] [ recorded-dust-days ]</monitor>
+    <monitor x="270" precision="2" y="690" height="50" fontSize="11" width="300" display="Morton County's population, end of period / start (census)">ifelse-value population-share (start-year + 10) = false [ "no census" ] [ population-share (start-year + 10) ]</monitor>
+    <monitor x="270" precision="2" y="745" height="50" fontSize="11" width="300" display="topsoil carried out of the area (patches' worth)">soil-out</monitor>
+    <monitor x="575" precision="2" y="690" height="50" fontSize="11" width="95" display="homesteads now / start">count homesteads / max (list 1 initial-number-homesteads)</monitor>
+    <monitor x="475" precision="1" y="635" height="50" fontSize="11" width="195" display="Kansas yield (bu/acre)">ifelse-value recorded-yield = false [ "no record" ] [ recorded-yield ]</monitor>
+    <plot x="680" autoPlotX="true" yMax="1.0" autoPlotY="true" y="85" xMin="0.0" height="170" legend="true" xMax="12.0" yMin="0.0" width="300" display="Weather" xAxis="months" yAxis="">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="precipitation" color="-13345367" legend="true">
+        <setup></setup>
+        <update>plot precipitation</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="soil moisture" color="-6459832" legend="true">
+        <setup></setup>
+        <update>plot mean [ soil-moisture ] of patches</update>
+      </pen>
+    </plot>
+    <plot x="990" autoPlotX="true" yMax="1.0" autoPlotY="true" y="85" xMin="0.0" height="170" legend="false" xMax="12.0" yMin="0.0" width="300" display="Wheat price" xAxis="months" yAxis="$ a bushel">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="price" color="-955883" legend="true">
+        <setup></setup>
+        <update>plot wheat-price</update>
+      </pen>
+    </plot>
+    <plot x="680" autoPlotX="true" yMax="1.0" autoPlotY="true" y="265" xMin="0.0" height="170" legend="true" xMax="12.0" yMin="0.0" width="300" display="Topsoil" xAxis="months" yAxis="0 to 1">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="all land" color="-7500403" legend="true">
+        <setup></setup>
+        <update>plot mean [ topsoil ] of patches</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="fields" color="-955883" legend="true">
+        <setup></setup>
+        <update>plot ifelse-value any? patches with [ land-use = "field" ] [ mean [ topsoil ] of patches with [ land-use = "field" ] ] [ 0 ]</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="abandoned" color="-16777216" legend="true">
+        <setup></setup>
+        <update>plot ifelse-value any? patches with [ land-use = "abandoned" ] [ mean [ topsoil ] of patches with [ land-use = "abandoned" ] ] [ 0 ]</update>
+      </pen>
+    </plot>
+    <plot x="990" autoPlotX="true" yMax="1.0" autoPlotY="true" y="265" xMin="0.0" height="170" legend="true" xMax="12.0" yMin="0.0" width="300" display="Land use" xAxis="months" yAxis="patches">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="fields" color="-955883" legend="true">
+        <setup></setup>
+        <update>plot count patches with [ land-use = "field" ]</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="retired" color="-10899396" legend="true">
+        <setup></setup>
+        <update>plot count patches with [ land-use = "retired" ]</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="abandoned" color="-16777216" legend="true">
+        <setup></setup>
+        <update>plot count patches with [ land-use = "abandoned" ]</update>
+      </pen>
+    </plot>
+    <plot x="680" autoPlotX="true" yMax="1.0" autoPlotY="true" y="445" xMin="0.0" height="170" legend="true" xMax="12.0" yMin="0.0" width="300" display="Homesteads" xAxis="months" yAxis="">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="homesteads" color="-13345367" legend="true">
+        <setup></setup>
+        <update>plot count homesteads</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="families left" color="-2674135" legend="true">
+        <setup></setup>
+        <update>plot departures</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="Morton County's population, as homesteads" color="-16777216" legend="true">
+        <setup></setup>
+        <update>if ticks = 0 or ticks = 120 [ let s population-share (start-year + ticks / 12) if s != false [ plotxy ticks s * initial-number-homesteads ] ]</update>
+      </pen>
+    </plot>
+    <plot x="990" autoPlotX="true" yMax="1.0" autoPlotY="true" y="445" xMin="0.0" height="170" legend="true" xMax="12.0" yMin="0.0" width="300" display="Debt and income" xAxis="months" yAxis="$1,000 a family">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="mean debt" color="-2674135" legend="true">
+        <setup></setup>
+        <update>plot ifelse-value any? homesteads [ mean [ debt ] of homesteads / 1000 ] [ 0 ]</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="mean income" color="-10899396" legend="true">
+        <setup></setup>
+        <update>plot ifelse-value any? homesteads [ mean [ net-income ] of homesteads / 1000 ] [ 0 ]</update>
+      </pen>
+    </plot>
+    <plot x="680" autoPlotX="true" yMax="1.0" autoPlotY="true" y="625" xMin="0.0" height="170" legend="true" xMax="12.0" yMin="0.0" width="300" display="Dust storm days" xAxis="months" yAxis="days">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="model, this year" color="-6459832" legend="true">
+        <setup></setup>
+        <update>plot storms-this-year</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="recorded at Dodge City" color="-16777216" legend="true">
+        <setup></setup>
+        <update>let r recorded-dust-days if r != false [ plotxy ticks r ]</update>
+      </pen>
+      <pen interval="1.0" mode="1" display="model, this month" color="-2674135" legend="true">
+        <setup></setup>
+        <update>plot dust-days-this-month</update>
+      </pen>
+    </plot>
+    <plot x="680" autoPlotX="true" yMax="1.0" autoPlotY="true" y="805" xMin="0.0" height="170" legend="true" xMax="12.0" yMin="0.0" width="300" display="Wheat yield" xAxis="months" yAxis="bushels an acre">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="model, last harvest" color="-955883" legend="true">
+        <setup></setup>
+        <update>if ticks > 6 [ plotxy ticks last-yield ]</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="Kansas, recorded" color="-16777216" legend="true">
+        <setup></setup>
+        <update>let r recorded-yield if r != false [ plotxy ticks r ]</update>
+      </pen>
+    </plot>
+    <plot x="990" autoPlotX="true" yMax="1.0" autoPlotY="true" y="625" xMin="0.0" height="170" legend="true" xMax="12.0" yMin="0.0" width="300" display="August choices" xAxis="months" yAxis="homesteads">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="expand" color="-955883" legend="true">
+        <setup></setup>
+        <update>plot count homesteads with [ last-choice = "expand" ]</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="hold" color="-7500403" legend="true">
+        <setup></setup>
+        <update>plot count homesteads with [ last-choice = "hold" ]</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="retire" color="-10899396" legend="true">
+        <setup></setup>
+        <update>plot count homesteads with [ last-choice = "retire" ]</update>
+      </pen>
+    </plot>
+    <chooser x="10" y="930" height="60" variable="homesteads-paradigm" current="0" width="150" display="homesteads-paradigm">
+      <choice type="string" value="random-utility"/>
+      <choice type="string" value="satisficing"/>
+      <choice type="string" value="prospect-theory"/>
+      <choice type="string" value="q-learning"/>
+      <choice type="string" value="cultural-imitation"/>
+      <choice type="string" value="consumat"/>
+      <choice type="string" value="planned-behavior"/>
+    </chooser>
+    <slider x="1300" step="0.1" y="190" max="10" width="170" display="logit-beta" height="50" min="0" direction="Horizontal" default="5" variable="logit-beta"></slider>
+    <slider x="1300" step="0.5" y="245" max="100" width="170" display="satisficing-init-aspiration" height="50" min="0" direction="Horizontal" default="5" variable="satisficing-init-aspiration"></slider>
+    <slider x="1300" step="0.05" y="300" max="1" width="170" display="satisficing-adaptation-rate" height="50" min="0" direction="Horizontal" default="0.2" variable="satisficing-adaptation-rate"></slider>
+    <slider x="1300" step="0.05" y="355" max="5" width="170" display="prospect-loss-lambda" height="50" min="1" direction="Horizontal" default="2.25" variable="prospect-loss-lambda"></slider>
+    <slider x="1300" step="0.02" y="410" max="1" width="170" display="prospect-alpha-gain" height="50" min="0.1" direction="Horizontal" default="0.88" variable="prospect-alpha-gain"></slider>
+    <slider x="1300" step="0.02" y="465" max="1" width="170" display="prospect-alpha-loss" height="50" min="0.1" direction="Horizontal" default="0.88" variable="prospect-alpha-loss"></slider>
+    <slider x="1300" step="0.05" y="520" max="1" width="170" display="prospect-prelec-gamma" height="50" min="0.1" direction="Horizontal" default="0.65" variable="prospect-prelec-gamma"></slider>
+    <slider x="1300" step="0.05" y="575" max="1" width="170" display="q-learning-rate" height="50" min="0" direction="Horizontal" default="0.2" variable="q-learning-rate"></slider>
+    <slider x="1300" step="0.05" y="630" max="1" width="170" display="q-discount-gamma" height="50" min="0" direction="Horizontal" default="0" variable="q-discount-gamma"></slider>
+    <slider x="1300" step="0.05" y="685" max="1" width="170" display="q-epsilon" height="50" min="0" direction="Horizontal" default="0.1" variable="q-epsilon"></slider>
+    <slider x="1300" step="0.1" y="740" max="10" width="170" display="imitation-beta" height="50" min="0" direction="Horizontal" default="1.5" variable="imitation-beta"></slider>
+    <slider x="1300" step="0.05" y="795" max="2" width="170" display="imitation-conformism-d" height="50" min="-1" direction="Horizontal" default="0.2" variable="imitation-conformism-d"></slider>
+    <slider x="1300" step="0.05" y="850" max="1" width="170" display="consumat-satisfaction-min" height="50" min="0" direction="Horizontal" default="0.5" variable="consumat-satisfaction-min"></slider>
+    <slider x="1300" step="0.05" y="905" max="1" width="170" display="consumat-uncertainty-max" height="50" min="0" direction="Horizontal" default="0.5" variable="consumat-uncertainty-max"></slider>
+    <slider x="1300" step="0.05" y="960" max="1" width="170" display="tpb-attitude-weight" height="50" min="0" direction="Horizontal" default="0.4" variable="tpb-attitude-weight"></slider>
+    <slider x="1300" step="0.05" y="1015" max="1" width="170" display="tpb-norm-weight" height="50" min="0" direction="Horizontal" default="0.3" variable="tpb-norm-weight"></slider>
+    <slider x="1300" step="0.05" y="1070" max="1" width="170" display="tpb-control-weight" height="50" min="0" direction="Horizontal" default="0.3" variable="tpb-control-weight"></slider>
+    <slider x="1300" step="1" y="1125" max="10" width="170" display="peer-radius" height="50" min="1" direction="Horizontal" default="3" variable="peer-radius"></slider>
+    <switch x="270" y="935" height="40" on="false" variable="aaa?" width="190" display="aaa?"></switch>
+    <switch x="270" y="980" height="40" on="false" variable="farm-credit?" width="190" display="farm-credit?"></switch>
+    <switch x="270" y="1025" height="40" on="false" variable="soil-conservation?" width="190" display="soil-conservation?"></switch>
+    <switch x="270" y="1070" height="40" on="false" variable="shelterbelts?" width="190" display="shelterbelts?"></switch>
+    <chooser x="270" y="1115" height="45" variable="policy-years" width="190" display="policy-years" current="0">
+      <choice type="string" value="historical years"></choice>
+      <choice type="string" value="whole run"></choice>
+    </chooser>
+    <slider x="470" step="1" y="935" max="60" width="200" display="aaa-rate" height="50" min="0" direction="Horizontal" default="30" variable="aaa-rate" units="cents/bu"></slider>
+    <slider x="470" step="1" y="990" max="100" width="200" display="aaa-share" height="50" min="0" direction="Horizontal" default="54" variable="aaa-share" units="%"></slider>
+    <slider x="470" step="1" y="1045" max="50" width="200" display="aaa-cut" height="50" min="0" direction="Horizontal" default="20" variable="aaa-cut" units="%"></slider>
+    <slider x="470" step="0.5" y="1100" max="8" width="200" display="farm-credit-rate" height="50" min="0" direction="Horizontal" default="4.5" variable="farm-credit-rate" units="%"></slider>
+    <slider x="470" step="0.05" y="1155" max="1" width="200" display="listing-payment" height="50" min="0" direction="Horizontal" default="0.2" variable="listing-payment" units="$/acre"></slider>
+    <slider x="470" step="0.05" y="1210" max="1" width="200" display="listing-cost" height="50" min="0" direction="Horizontal" default="0.2" variable="listing-cost" units="$/acre (assumption)"></slider>
+    <slider x="470" step="1" y="1265" max="50" width="200" display="ridge-wear" height="50" min="0" direction="Horizontal" default="10" variable="ridge-wear" units="%/month (assumption)"></slider>
+    <slider x="470" step="1" y="1320" max="100" width="200" display="shelterbelt-share" height="50" min="0" direction="Horizontal" default="10" variable="shelterbelt-share" units="% (assumption)"></slider>
+    <slider x="470" step="0.1" y="1375" max="3" width="200" display="belt-growth" height="50" min="0" direction="Horizontal" default="1" variable="belt-growth" units="m/yr (assumption)"></slider>
+    <slider x="470" step="1" y="1430" max="25" width="200" display="belt-height" height="50" min="0" direction="Horizontal" default="12" variable="belt-height" units="m (assumption)"></slider>
+    <slider x="470" step="5" y="1485" max="90" width="200" display="belt-wind-cut" height="50" min="0" direction="Horizontal" default="50" variable="belt-wind-cut" units="% (assumption)"></slider>
+    <monitor x="270" precision="0" y="1170" height="50" fontSize="11" width="190" display="policy payments this year ($)">policy-paid</monitor>
+    <monitor x="270" precision="0" y="1225" height="50" fontSize="11" width="190" display="fields listed">count patches with [ ridge > 0.05 ]</monitor>
+    <monitor x="270" precision="0" y="1280" height="50" fontSize="11" width="190" display="fields behind shelterbelts">count patches with [ belt-year > 0 ]</monitor>
+    <monitor x="270" precision="0" y="1335" height="50" fontSize="11" width="190" display="homesteads conserving">count homesteads with [ last-choice = "conserve" ]</monitor>
+    <monitor x="270" precision="0" y="1390" height="50" fontSize="11" width="190" display="homesteads refinanced">count homesteads with [ refinanced? ]</monitor>
+    <monitor x="270" precision="0" y="1445" height="50" fontSize="11" width="190" display="homesteads under AAA contract">count homesteads with [ aaa-contract = "sign" ]</monitor>
+    <chooser x="10" y="690" height="60" variable="wind-record" current="1" width="190" display="wind-record">
+      <choice type="string" value="Dodge City 2017"></choice>
+      <choice type="string" value="Dodge City 1935"></choice>
+    </chooser>
+    <chooser x="10" y="755" height="60" variable="soil-drying" current="1" width="250" display="soil-drying">
+      <choice type="string" value="as printed (0.00162)"></choice>
+      <choice type="string" value="ten times faster (0.0162)"></choice>
+    </chooser>
+    <note x="10" y="10" backgroundDark="0" fontSize="11" width="250" markdown="false" height="155" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">START HERE
+
+1. Press setup. It lays out a 12-mile square of Morton County, Kansas, with its real soils and 79 farm families (the white houses).
+
+2. Press go. A tick is a month, from January of the decade's first year; the run stops in December ten years on.</note>
+    <note x="10" y="270" backgroundDark="0" fontSize="11" width="250" markdown="false" height="170" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">TRY THIS
+
+- Run the 1930s, then set data-period to the 1920s and run again. How many families leave?
+
+- Turn on soil-conservation? and shelterbelts?, run, and compare the Topsoil plot.
+
+- Set storm-wind-factor to 1.5, then 2.5.</note>
+    <note x="10" y="450" backgroundDark="0" fontSize="11" width="250" markdown="false" height="185" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">THE MAIN SETTINGS (press setup after changing them)
+
+data-period: the Dust Bowl decade, or a decade without drought to compare.
+wind-record: whose wind blows, Dodge City's of 2017 or of 1935.
+soil-drying, storm-wind-factor: raise them and more soil blows away.
+suspension-share: how much of it rises as dust.
+homesteads-paradigm: how families choose.</note>
+    <note x="10" y="1100" backgroundDark="0" fontSize="11" width="250" markdown="false" height="125" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">FARMS, LAND AND MONEY
+
+How many farms, how big, and how much debt a family bears before it leaves: lower debt-tolerance and more families leave. Prices and interest come from the records unless you switch them to the sliders.</note>
+    <note x="270" y="420" backgroundDark="0" fontSize="11" width="400" markdown="false" height="95" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">THE MAP: green is prairie grass; a plowed field shows its soil, brown, paler where the topsoil has blown away, under wheat that greens and turns gold. Dark gray is land a family abandoned when it left; the near-black square is where its house stood. Amber haze: a month of dust storms. The arrow shows the wind.</note>
+    <note x="270" y="815" backgroundDark="0" fontSize="11" width="400" markdown="false" height="110" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">THE NEW DEAL PROGRAMS: turn one on before setup and compare runs. aaa? pays farmers to plow less; farm-credit? refinances their debt for less; soil-conservation? pays them to list their fields against the wind; shelterbelts? plants rows of trees. policy-years: from each program's historical date, or the whole run. The sliders beside the switches set how each works; the monitors below count who takes part.</note>
+    <note x="680" y="10" backgroundDark="0" fontSize="11" width="610" markdown="false" height="70" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">WHERE TO LOOK: Topsoil and Land use show the soil blowing away and the fields abandoned; Homesteads, Debt and income and August choices show the families. Dust storm days and Wheat yield set the model beside the record: Dodge City's storm days and Kansas's yields.</note>
+    <note x="680" y="1000" backgroundDark="0" fontSize="11" width="610" markdown="false" height="80" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">WEATHER AND SOIL (for later): the runs follow the recorded rain, heat and wind. Switch rain-source or wind-source to the sliders to make a weather of your own. dust-storm-intensity scales the storm days (50 is the level fitted to Dodge City's record); the last three set the soil at the start and how fast grass rebuilds it.</note>
+    <note x="1300" y="10" backgroundDark="0" fontSize="11" width="200" markdown="false" height="170" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">HOW FAMILIES DECIDE (for later): each August a family plows more, holds, lets a worn quarter section go back to grass, or lists its fields. homesteads-paradigm (with the main settings) picks how it chooses. These sliders tune each way of choosing; only the chosen one's sliders matter.</note>
+  </widgets>
+  <info><![CDATA[# DUST BOWL ON A REAL PLACE: MORTON COUNTY, KANSAS
+
+Wheat farm families on the High Plains in the 1930s: drought, dust storms, debt and the New Deal programs, on a real 12-mile square of Morton County, in the southwest corner of Kansas. The land, its soils and the farms' numbers come from the records. The wind takes soil from the plowed fields and lays it down downwind, and families that can no longer carry their debt leave.
+
+## WHAT IS IT?
+
+The 1930s on the Plains are remembered as the Dirty Thirties, the decade of the Dust Bowl. The model asks what the wind took from the plowed land of the High Plains in those years, where it went, and how that, with drought, wheat prices, debt and the New Deal programs, drove families to hold on, plow more, conserve or leave.
+
+One tick is a month. One patch is a quarter of a quarter section of the Public Land Survey: 40 acres, a quarter of a mile on a side.
+
+## HOW TO USE IT
+
+1. Press `setup`. The county's land and soils are read, and 79 farm families (the white houses) claim and plow their first quarter sections.
+
+2. Press `go`. The months run from January 1930; the run stops at December 1939 (`end-with-period?`).
+
+3. Watch the map turn brown in the dry years, and the **Topsoil**, **Land use** and **Homesteads** plots.
+
+The notes on the Interface say what each group of settings does. The main settings:
+
+- **`data-period`**: the Dust Bowl decade (1930-39), or a decade without its drought to compare: the 1920s, or 2013-22.
+
+- **`wind-record`**: whose wind blows: Dodge City's record of 1935, the Dust Bowl's own (the default), or of 2017.
+
+- **`storm-wind-factor`**: how hard the wind blows on dust storm days, as a multiple of the month's mean wind. Raise it and more soil blows away.
+
+- **`suspension-share`**: the share of the soil the wind lifts that rises as dust and leaves; the rest moves along the ground.
+
+- **`soil-drying`**: how fast the soil dries after rain: by default with the coefficient every printing of the equation gives but one (see "How fast soil dries after rain" below).
+
+- **`homesteads-paradigm`**: how families choose each August: by utility, satisficing, prospect theory, Q-learning, imitation of neighbors, the consumat approach or planned behavior.
+
+- **The New Deal programs**: `aaa?`, `farm-credit?`, `soil-conservation?` and `shelterbelts?`, with `policy-years`.
+
+## THINGS TO NOTICE
+
+**The map.** Green is prairie grass. A plowed field shows its soil, dark brown on full topsoil and pale where it has blown away, under wheat that greens over the winter and turns gold by July. In a month of dust storms an amber haze lies over everything.
+
+**When a family leaves.** Its house comes off the map. Its plowed fields are left untended: they turn **dark gray**, bare soil that nobody tends, and the patch where the house stood turns **near black**. The monitors count `homesteads` still farming and the `families left`.
+
+![The map at the start and at the end of one run: 79 white houses at month 0; at month 120 the houses of the families that left are gone, their land dark gray and their house sites near black.](file:info/families-leave.png)
+
+*Month 0 (left) and month 120 (right) of one run, in NetLogo's own view.*
+
+**Settings.** `random-seed 1935`; every setting at its default (`wind-record` "Dodge City 1935", `soil-drying` "ten times faster (0.0162)", `end-with-period?` on); `show-wind?` off, since it only draws.
+
+**What happened to the families.** Nine families left: three in 1934, one in 1935, three in 1937 and two in 1938. Their houses are gone from the month-120 map.
+
+**What the colors mean.**
+
+<table>
+<tr><th style="background-color:#e8e8e8;color:#111111">On the map</th><th style="background-color:#e8e8e8;color:#111111">Means</th></tr>
+<tr><td style="background-color:#f4f4f4;color:#111111">White house</td><td style="background-color:#f4f4f4;color:#111111">A family still farming</td></tr>
+<tr><td style="background-color:#c9dfb4;color:#111111">Green</td><td style="background-color:#c9dfb4;color:#111111">Prairie grass</td></tr>
+<tr><td style="background-color:#f0d9a0;color:#111111">Brown, gold</td><td style="background-color:#f0d9a0;color:#111111">A plowed field: its soil, under wheat</td></tr>
+<tr><td style="background-color:#56565e;color:#ffffff">Dark gray</td><td style="background-color:#56565e;color:#ffffff">Abandoned land: the fields a family left</td></tr>
+<tr><td style="background-color:#1c1a1a;color:#ffffff">Near black</td><td style="background-color:#1c1a1a;color:#ffffff">Where a family that left had its house</td></tr>
+</table>
+
+December 1939 had dust storms; their amber haze is left off the month-120 picture so that the colors read as this key gives them.
+
+**The wind.** The arrow in the corner shows the wind.
+
+**The plots.** **Dust storm days** sets the model's storm days beside Dodge City's record, and **Wheat yield** its harvests beside Kansas's. **August choices** shows what the families chose each year.
+
+## THINGS TO TRY
+
+- Run the 1930s, then set `data-period` to "1920-29 (control)" and run again. How many families leave, and how much soil blows?
+
+- Turn on `soil-conservation?` and `shelterbelts?`, run the 1930s again with the same seed, and compare the **Topsoil** plot.
+
+- Set `storm-wind-factor` to 1.5, then to 2.5. Nothing in the record says how hard the storms blew; this is the setting that moves the result most.
+
+- Change `homesteads-paradigm` and see whether families who learn from their own harvests leave sooner than families who copy their neighbors.
+
+## PICTURES
+
+![The Morton County window over ten years: six frames, month 0 to month 120, from a run of this model. Native grass is green, plowed wheat gold, fields going back to grass pale green, abandoned bare soil dark gray, and the patches where a family that left had its house near black.](file:info/ten-years.gif)
+
+*Ten model years from one run of this model in NetLogo 7.0.4, headless: `random-seed 1935`, every setting at its default (`wind-record` "Dodge City 1935", `soil-drying` "ten times faster (0.0162)", `end-with-period?` on), `show-wind?` off (it only draws), `soil-conservation?` and `shelterbelts?` off, 120 months. Each frame is the land use at that month (0, 24, 48, 72, 96 and 120), in the classes of the 3D view; the hills are shaded from the USGS elevation.*
+
+![Two maps of the window at month 120 side by side: this run with the model's default settings, and a run with soil conservation and shelterbelts on. The legend is the same as above.](file:info/without-and-with-conservation.png)
+
+*Month 120 of two NetLogo runs, both `random-seed 1935`, every setting at its default (`wind-record` "Dodge City 1935", `soil-drying` "ten times faster (0.0162)", `end-with-period?` on), `show-wind?` off (it only draws). Left: `soil-conservation?` and `shelterbelts?` off (the run above). Right: the same with both on. The two differ in those two switches only. In both runs 70 of the 79 families are still farming at the end.*
+
+![The same land at month 120 drawn as a tilted surface with the elevation exaggerated, colored by land use.](file:info/tilt-3d.png)
+
+*The month-120 land of the run above (switches off), tilted with the relief exaggerated.*
+
+**The land in three dimensions**
+
+![The land at month 0 (January 1930), month 60 (December 1934) and month 120 (December 1939): random-seed 1935, every other setting at its default, 3D view colored by land use.](file:info/dust-bowl-3d-over-time.png)
+
+*Rendered by Logos modeling software*
+
+![The month-120 land of that run seen from three sides by turning the 3D view: random-seed 1935, every other setting at its default.](file:info/dust-bowl-3d-angles.png)
+
+*Rendered by Logos modeling software*
+
+![A month with dust storms (December 1934, 8 days; the amber haze is on) beside a month without (August 1931): random-seed 1935, every other setting at its default.](file:info/dust-bowl-3d-storm-haze.png)
+
+*Rendered by Logos modeling software*
+
+## WHAT IS REAL
+
+- **The land.** A 12-mile square of Morton County: townships 32 and 33 south, ranges 41 and 42 west of the sixth principal meridian, north of the Cimarron River around Richfield. A section is 4 by 4 patches and a quarter section 2 by 2. The survey is not quite square, so the patches are 38.6 to 40.5 real acres (`data/morton-plss.csv` names each patch's township, range, section and quarter).
+
+- **Elevation**, from the U.S. Geological Survey's 3D Elevation Program: 998 to 1,089 m.
+
+- **The soils**, from the Natural Resources Conservation Service's soil survey: for each patch the main soil at its middle, with its wind erodibility group and index, its land capability class, and the texture, organic matter, carbonate, depth and density of its surface horizon and of the horizon below. The commonest are Wagonbed, Richfield, Atchison and Ulysses.
+
+- **The county's farms**, from the Censuses of Agriculture of 1930, 1935 and 1940: 393 farms in 1930, 475 in 1935 and 334 in 1940; land and buildings worth $21.85 an acre in 1930 and $8.10 in 1940; in 1934 more cropland failed (99,936 acres) than was harvested (75,877).
+
+- **The days with rain** in each month at Elkhart, the weather station in the county, 1900 to 1939.
+
+Each file in `data/` has a `.dictionary.toml` beside it with its source, the day it was fetched and its license. All of it is the work of U.S. government agencies and in the public domain.
+
+## WHAT IS DRAWN, NOT RECORDED
+
+- **The farms.** Who owned which quarter section in 1930 is not public data, so the families are drawn to fit the census: as many as the window's share of the county's farms (79), each with the county's average cropland (3 quarter sections), sited at random on land the soil survey rates fit for crops. **No family, farm or owner in this model is a real one.**
+
+- **The wind.** No wind speeds were recorded in Morton County in the 1930s. The wind here is Dodge City's, about 180 km to the northeast: each calendar month's mean speed, the spread of its speeds and the directions of its strong winds. `wind-record` picks the record of 1935 (the default; about four observations a day, so its counts of strong winds are small) or of 2017 (one an hour). *This wind was recorded at Dodge City. It shows what the wind did there, not what it did here.* Dodge City's spring of 1935 was windier than its spring of 2017: April's mean wind was 7.9 m/s against 6.8.
+
+- **The dust storm days**: a year's count follows the rain of the three years before (Chepil, Siddoway and Armbrust 1963, fitted to Dodge City's record). What a storm day does to the land is worked out on the patches.
+
+## HOW THE WIND TAKES AND LAYS DOWN SOIL
+
+The wind's work is the **Revised Wind Erosion Equation** (RWEQ: Fryrear and others 1998; equations as in Fryrear, Chen and Lester 2001), written from the papers.
+
+For each patch RWEQ gives the most soil the wind can carry over it and how quickly the wind fills, from the month's wind, rain and warmth, and from the patch's soil (its erodible fraction and crust, from texture), its cover (grass and wheat protect it), its ridges (listing) and its shelter (shelterbelts).
+
+In symbols, for one patch and a period of at most 15 days. The most soil the wind can carry over a meter of width comes from the product of five factors:
+
+![latex: x = \mathrm{WF}\cdot \mathrm{EF}\cdot \mathrm{SCF}\cdot K^{\prime}\cdot \mathrm{COG}](file:info/eq-rweq-x.png)
+
+Here WF is the weather factor (wind, air density, soil wetness, snow cover), EF the erodible fraction of the soil, SCF its crust factor, K′ its roughness (ridges) and COG the crop and cover factor. Then:
+
+![latex: Q_{\max} = 109.8\\,x, \qquad s = 150.71\\,x^{-0.3711}](file:info/eq-rweq-qmax.png)
+
+Here Qmax is the most soil the wind can carry, in kg per meter of width, and `s` is the critical field length in meters. Over uniform ground, the soil carried a distance `d` downwind of the field's edge is:
+
+![latex: Q(d) = Q_{\max}\left(1 - e^{-(d/s)^{2}}\right)](file:info/eq-rweq-q.png)
+
+The model then carries the soil from patch to patch along the wind. Over bare ground the wind picks soil up until it is full; where it reaches grass, wheat or shelter it can carry less and lays the rest down. So a plowed field loses soil and the grass downwind of it gains it, and a field that gains soil has its wheat buried (`drift`). Carrying the soil from patch to patch is this model's own extension of RWEQ, which is published for one field of uniform ground.
+
+- Each month the ordinary wind blows on the days without a dust storm, with the month's spread of speeds and directions.
+
+- On dust storm days the wind is `storm-wind-factor` times the month's mean, from one direction drawn from the month's wind rose.
+
+- A share of what the wind lifts (`suspension-share`, an assumption) goes into the air as dust: the dust clouds. The rest moves along the ground.
+
+- `topsoil` is the share of the surface horizon that is left, from 0 to 1. A topsoil of 1 weighs the horizon's depth times its density: 110 to 500 kg for each square meter, about 220 on average (surface horizons here are 13 to 20 cm thick). As it wears away, the soil at the surface becomes more like the horizon below. Where soil is laid down, `topsoil` can pass 1.
+
+- Every kilogram is accounted for: what the wind took is laid down on another patch, carried out of the area, or lifted as dust (`wind-account`, and the reporter `wind-balance`, which stays at zero but for rounding).
+
+Worn soil blows more because its subsoil comes up, and abandoned fields blow because they are bare.
+
+## HOW FAST SOIL DRIES AFTER RAIN
+
+RWEQ sets how wet the soil is by how much of a period's rain the sun can evaporate again (its equations 4 and 5). Fryrear, Chen and Lester (2001), the paper this model takes its equations from, print the coefficient of that evaporation as 0.00162. The model uses 0.0162 by default, ten times more, so soil dries ten times faster after rain; `soil-drying` "as printed (0.00162)" is the other choice.
+
+- **Every other printing gives 0.0162.** Jarrah, Mayel, Tatarko, Funk and Kuka (2020), a review of wind erosion models with an author from the USDA's wind erosion unit, and the RWEQ studies since print the same equation with 0.0162. None but the 2001 paper prints 0.00162.
+
+- **The physics gives about 0.0162.** The equation has the form of Hargreaves's radiation formula, whose coefficient is 0.0135: 0.0162 is that times 1.2, and 0.00162 is a tenth of it.
+
+- **The check against the weather here agrees.** At Garden City, Kansas, the equation evaporates 130 mm in April and 183 mm in May with 0.0162, and 13 and 18 mm with 0.00162. A pan of water there loses 208 and 268 mm in those months, and land loses roughly half to most of what a pan does.
+
+- **The original was not checked.** Samani and Pessarakli (1986), where the equation comes from, was not available, so whether its coefficient is 0.0162 or 0.0135 is not settled. Either is about ten times the printed one.
+
+The sources are in the references below; the full evidence is in the model's ODD description (Soil drying).
+
+## THINGS TO KNOW
+
+- **The storm days' wind is counted twice over, a little.** The month's ordinary wind takes its speeds from all the month's hours, the strongest among them; the storm days then blow a steady strong wind besides.
+
+- **Listing ridges** are laid across the wind that does the damage by the wind data (north and south). Against a wind from another heading they protect less than half.
+
+- **`debt-tolerance`** was fitted before the model was placed here, on 25 farms with land at $15 an acre, so that about 80% of the families stay. That fit is not this place's: land here is worth what the census says ($21.85 an acre), so the same debt weighs less, and there are 79 farms.
+
+- **The AAA's allotment** takes whole quarter sections out of wheat, so up to three patches more than the limit asks.
+
+- **The numbers are not calibrated.** RWEQ was fitted to fields in the 1990s; how much soil a 1930s storm took from Morton County's fields is not known well enough to check it against. The model's README says what was compared and what came out.
+
+# HOW THE FAMILIES, THE MONEY AND THE PROGRAMS WORK
+
+These rules were written first for a homestead on an abstract grid of 40-acre patches, then placed the model on Morton County. Where this part and the part above differ, the part above rules: it says what the real place changes.
+
+## Background
+
+Most homesteaders of the time farmed under the belief that "rain follows the plow". A drought in the 1890s was followed by a wet period into the 1920s; then drought hit the region in the 1930s.
+
+- **Wheat farms** spread over the grassland in "the great plow-up".
+
+- **Rain** fell 15 to 25% short of normal and stayed below average for almost a decade, and varied from year to year.
+
+- **Dust storms** eroded the soil and covered everything; farm animals suffocated, and people died of "dust pneumonia". In 1934 one storm carried dust as far as New York and Washington, DC, 2,000 miles away.
+
+- **Wheat prices** doubled during the First World War and fell afterward, from about $1.00 a bushel in 1930 to $0.25 in 1931.
+
+- **Debts** grew, and as people moved away the banks left the land unmanaged.
+
+Regular rain returned by the end of 1939. For more, see Ken Burns's documentary *The Dust Bowl* (PBS, 2012).
+
+## One month, step by step
+
+![One month, step by step: the model's go procedure drawn as a flowchart from its code. Settings: model defaults (the flowchart is the same for any seed).](file:info/dust-bowl-one-month-flowchart.png)
+
+*Rendered by Logos modeling software*
+
+### Setup
+
+The first wave of homesteaders: each claims land and plows it, `initial-farm-size` quarter sections (3 here, 480 acres, as wheat farms had grown to by 1930 in the plow-up of the 1920s), with a mortgage of $800 a quarter. Prairie is green.
+
+### Data
+
+The model reads its data at setup from the files in `dustbowl-data`, by their paths relative to the model, with NetLogo's own `csv` extension. Setup keeps what it read and reads the files again only when `data-period` changes. Each file's citation and retrieval date are in its `.dictionary.toml`.
+
+- `dust_bowl_weather_daily_1930s.csv`: daily rain and maximum temperature, 1930-1939, at Dodge City, Ashland, Cimarron and Hugoton (NOAA GHCN-Daily, retrieved 2026-10-27).
+
+- `ghcnd_baseline_1900_1929.csv`: the same stations, 1900-1929 (NOAA GHCN-Daily, retrieved 2026-10-28): the normal rain and heat of each month before the drought, and the 1920s.
+
+- `ghcnd_recent_2013_2022.csv`: the same stations, 2013-2022, with Dodge City's wind speeds (NOAA GHCN-Daily, retrieved 2026-10-28).
+
+- Each daily weather file has two monthly files beside it, which the model reads: `<file>.station-months.csv` (each station's rain in each month) and `<file>.months.csv` (the stations' mean maximum temperature, and wind where recorded). Each one's dictionary cites its daily file and says how it was summed.
+
+- `kansas_wheat_history_1866_2023.csv`: Kansas's acres planted and harvested, yield and price received each crop year (USDA NASS Kansas Field Office, *Kansas Wheat History*, 2023).
+
+- `dodge_city_dust_storms_1924_1961.csv`: dust storm days at Dodge City each year (Chepil, Siddoway and Armbrust 1963, Table 1).
+
+- `fred_cpiaucns_1913_2026.csv`: the Consumer Price Index (BLS, via FRED), to deflate modern prices.
+
+- `census_county_population_kansas_1900_1990.csv`: every Kansas county's population at each census (U.S. Census Bureau), to compare with the families that stay.
+
+- `farm_mortgage_interest_rates.csv`: the average interest rate on farm mortgages each year, and the Federal Land Banks' from 1933 (Federal Reserve FEDS 2013-33; Federal Reserve Bank of Kansas City, Agricultural Credit Survey, for Kansas in 2013-22; earlier years from three documented averages, interpolated; the file's dictionary gives each year's basis).
+
+### The decade
+
+`data-period` picks the decade whose recorded weather drives the model: the Dust Bowl, "1930-39 (Dust Bowl)", or a control, "1920-29 (control)" (the decade before, from the 1900-1929 file) or "2013-22 (control)" (the latest complete decade). The years shown follow it.
+
+### Weather
+
+With `rain-source` at "recorded (data)" (the default), each month's rain is the period's recorded rain (the mean of the stations' monthly totals) and its heat the recorded mean daily maximum temperature. With "normal with drought (sliders)", and after the period, each month gets its 1900-1929 normal rain, reduced by `drought-severity` and varied at random by `rain-variability`, and its normal heat.
+
+With `wind-source` at "recorded (data)" (the default), each month's windiness is its measured mean wind speed against the year's mean: the month itself in the 2013-22 period, and otherwise Dodge City's 2013-2022 mean for that calendar month, since no wind speeds were recorded here before. With "seasonal sliders", `storm-chance-winter`, `storm-chance-spring`, `storm-chance-summer` and `storm-chance-fall` set each season's windiness instead. The windiness spreads the year's dust storm days over its months and scales the month's wind.
+
+### Wheat
+
+Winter wheat is sown in September, greens over the winter, ripens to amber by June and is harvested in July. A field's harvest follows its topsoil and its spring (March to June) moisture, and a field buried by drifting soil gives less.
+
+### Money
+
+The crop sells at Kansas's price received for its crop year (the Kansas marketing season begins in June), or at `fixed-wheat-price` with `price-source` at "slider". `control-prices` picks whose prices: "the period's own", or the 1930s' or the 1920s' for the same year of the decade.
+
+Prices after 1941 are deflated to 1930 dollars with the Consumer Price Index, since the model's costs are those of around 1930. Modern yields and costs are not modeled, so modern prices alone leave 1930s farms far short.
+
+The crop pays the year's costs (each acre farmed, the family's living, interest on debt), and the rest pays down debt. Interest, with `interest-source` at "recorded (data)" (the default), is the year's average farm mortgage rate: 6.1% to 6.4% in the 1920s, falling from 6.1% in 1933 to 5.4% in 1939 (the private lenders' average), and Kansas's own 4.5% to 5.8% in 2013-22; or `interest-rate` with "slider". The rates are of their own time, not deflated, so in the 2013-22 control they are charged on debts in 1930 dollars, an approximation.
+
+### Plowing more, or less
+
+Every August each family chooses:
+
+- **expand**: borrow to plow another quarter section within `farm-radius` patches of its house;
+
+- **hold**: keep its fields;
+
+- **retire**: let its most worn quarter section go back to grass;
+
+- **conserve**: once the Soil Conservation Service offers it, keep its fields and list them against the wind.
+
+Its behavior paradigm (`homesteads-paradigm`) makes the choice: from the options' utilities (next year's income counted up to the family's target, less `debt-aversion` times its debt against its land), by learning from what its choices earned, or by copying neighbors. Cheap wheat leaves families short of their target, so more land is worth more to them. A house's size shows how much land it plows.
+
+### Leaving
+
+After the harvest, the chance that a family leaves rises with its debt against the value of its land: half would leave in a year at a debt load of `debt-tolerance`. When a family leaves, its house comes off the map, its plowed fields are left untended (bare, with no grass coming back: dark gray on the map), and the patch where its house stood is drawn near black. A field it had already retired goes on going back to grass. No new family takes its place.
+
+### Soil
+
+The wind's work is described above. Grass rebuilds topsoil slowly where nobody plows (`restore-rate`, a percent of the missing topsoil a year).
+
+### Dust storms
+
+Counted in days, as the Weather Bureau did. Chepil, Siddoway and Armbrust (1963) found that a year's dust storms at Dodge City follow the climate of the three years before. Fitted to their counts against the stations' rain, a year's dust storm days are about 654 times the square of the last 36 months' rain shortfall (1 less their rain as a share of normal): near none in a normal decade, about 50 a year a third below normal. The days are spread over the months by windiness cubed, as wind erosion grows with the cube of the wind's speed. `dust-storm-intensity` scales the days: 50 is the fitted level.
+
+In a month with dust storms, the storm days run together as one storm. The wind blows from a direction drawn from the month's wind rose (or from `wind-from`, in degrees, 0 from the north, with `wind-source` at "seasonal sliders"), give or take 20 degrees, shown by the vane in the view's corner. Patches send what the storm lifts up as dust clouds, which blow downwind a patch at a time, dropping part of their soil at each step, most where grass or wheat slows the wind. Soil that settles on a field buries the wheat (sandy on the map) until it is plowed in after the harvest. Dust blown past the edge, or still in the air at the end of the day, is carried off (a monitor counts it).
+
+With `show-wind?` on, the view is redrawn at each step of the wind so the dust can be watched; it slows the model, and BehaviorSpace runs ignore it. Each patch's `wind-x` and `wind-y` hold the storm's wind there, for drawing it; they change nothing in the model's results.
+
+### Checking against the record
+
+The **Dust storm days** plot shows Dodge City's recorded days beside the model's (1924-1961), and the **Wheat yield** plot Kansas's recorded yield beside the model's. Kansas's yields are statewide, the wetter east included, so the southwest's were lower. The **Homesteads** plot shows Morton County's population at the censuses at the start and end of the period, scaled to the families at the start; population counts every resident, not only farm families.
+
+### Comparing paradigms
+
+The experiment "Homesteads paradigm tournament" runs every paradigm with matched seeds, so their trajectories can be compared.
+
+### Values to check
+
+- The dust storm fit uses 1924-1939, the same years the 1930s and 1920s periods run, so it is a calibration, not a test; 1940-1961 in the record could test it with more weather data. The 2013-22 period starts with normal rain before it, as the data has no earlier months.
+
+- The farm economics (yield, costs, land and loan, living costs) are round figures for western Kansas around 1930, set at the top of `setup`.
+
+## THE NEW DEAL PROGRAMS
+
+Four federal programs of the 1930s, each with its own switch, all off to begin with, so runs with and without each can be compared. The experiment "New Deal policies" runs every combination of the four on the same ten seeds.
+
+`policy-years` says when they apply:
+
+- **"historical years"** (the default): each from its historical month (in the control decades, as many years into the decade as it began into the 1930s), with shelterbelts planted only through 1942. This needs `end-with-period?` on, so the run ends with its decade (setup stops with a message otherwise).
+
+- **"whole run"**: each from the run's first month to its last, with or without `end-with-period?`.
+
+`interest-source` picks interest on debt, and farm credit's rate, from `farm_mortgage_interest_rates.csv` ("recorded (data)", the default) or from `interest-rate` and `farm-credit-rate` ("slider").
+
+### The Agricultural Adjustment Act: `aaa?`
+
+**In force:** from May 1933. The Supreme Court struck it down in January 1936 (*United States v. Butler*); the Soil Conservation and Domestic Allotment Act (1936) and the AAA of 1938 followed.
+
+**What it did:** paid wheat farmers about 30 cents a bushel on 54% of their 1928-32 production for cutting their acreage 20%.
+
+**In the model:** each family's base is the acres it farms at its first harvest under the program. Then it decides, once, whether to sign a contract, by its behavior paradigm (the same one it follows in August), from two utilities: signing (its wheat cut to its limit, plus the payment) and declining (farming on as it is). That year's income is what the decision learns from. One that declines is not paid and has no limit; the monitor "homesteads under AAA contract" counts those that signed.
+
+Each July a family under contract is paid `aaa-rate` (30 cents a bushel) on `aaa-share` (54%) of its base production (USDA ERS): its base acres at its own average yield over its harvests before the program, as the AAA paid on each farm's 1928-32 production. In return it keeps its wheat acres `aaa-cut` (20%) below its base (Hurt), so it can't expand past that, and fields beyond it go back to grass.
+
+After 1936 the model carries on the same payments and limit, which is an assumption, as no rate for the Plains was found.
+
+### Farm credit: `farm-credit?`
+
+**In force:** from May 1933 (Emergency Farm Mortgage Act).
+
+**What it did:** the Federal Land Banks and the Land Bank Commissioner refinanced farm mortgages at lower rates.
+
+**In the model:** each July, before the year's interest, a family decides whether to refinance with a Federal Land Bank. It does when the land banks' rate is below what it pays and its debt is at most half the value of its land, the most a land bank lent (Federal Farm Loan Act of 1916). From then on it pays the land banks' rate: with `interest-source` at "recorded (data)", the land banks' and the Land Bank Commissioner's average each year (4.5% in 1934, 3.7% from 1938; Federal Reserve), and with "slider", `farm-credit-rate` (4.5%). The monitor "homesteads refinanced" counts them. The Land Bank Commissioner's second mortgages and the foreclosure moratoriums are not modeled.
+
+### Soil conservation: `soil-conservation?`
+
+**In force:** from April 1935 (Soil Conservation Service).
+
+**What it did:** emergency wind erosion programs paid farmers to list their fields against the wind, 20 cents an acre in 1936.
+
+**In the model:** each August a family may choose a fourth option of its behavior paradigm, **conserve**: keep its fields and list them against the wind for the coming year. Its utility is what the program pays, `listing-payment` (20 cents an acre in 1936; Rothstein), less what the work costs, `listing-cost` (an assumption), plus the wheat that the topsoil it would keep is worth: half of what the wind took from its fields over the last twelve months, at the base yield and this year's price.
+
+The imitation and social paradigms spread the practice from neighbor to neighbor, as the demonstration farms and the soil conservation districts did (Hansen and Libecap). Listed ridges cut what the wind takes from a field by RWEQ's roughness factor (about 6 cm of ridge across the wind halves it). Rain wears them down (Lyles and Tatarko), by `ridge-wear` (an assumption) for each normal month's rain.
+
+### Shelterbelts: `shelterbelts?`
+
+**In force:** planted each April, 1935 to 1942 (Prairie States Forestry Project).
+
+**What it did:** planted more than 18,500 miles of tree rows across the Plains to break the wind.
+
+**In the model:** each spring a family without a belt plants one to windward of its fields, with a chance of an eighth of `shelterbelt-share`, so that over the eight years about that share of them do. A belt cuts the wind by up to `belt-wind-cut` beside it, and by less farther off, to nothing at 20 times the trees' height (Agriculture and Agri-Food Canada). The trees grow `belt-growth` a year to `belt-height`. Southwest Kansas lay near the western edge of the Prairie States Forestry Project's zone, so `shelterbelt-share` is small (all four are assumptions).
+
+### What the programs change
+
+Monitors show what the programs paid this year, the fields listed and behind shelterbelts, and the families that chose to conserve last August. With every switch off, none of the programs acts, but the paradigms still have the fourth option: when conservation isn't offered, a family that picks it holds its fields instead, and the extra option can still change which random numbers a paradigm draws.
+
+The model's README gives a run of the 1930s with soil conservation and shelterbelts on against one with them off, over 30 seeds each.
+
+#
+
+# MORTON COUNTY BACKGROUND
+
+The Dirty Thirties are the years when drought, dust storms and the Depression together drove farm families off the High Plains. This part of the Info tells how Morton County, Kansas, came to that decade, and what came after. Each section ends with a line on what the model takes from it.
+
+![A windmill in blowing dust, a frame from the 1936 film Dust Storm.](file:info/dust-storm-1936-windmill.png)
+
+*A windmill in blowing dust: a frame from the film "Dust Storm" (1936), Internet Archive item CEP526, public domain. The full film (2 minutes 22 seconds) is at https://www.archive.org/details/CEP526 (NetLogo's Info cannot play video).*
+
+![Sand drifted against a fence, a frame from the 1936 film Dust Storm.](file:info/dust-storm-1936-drifted-sand.png)
+
+*Sand drifted against a fence: a frame from the same film, "Dust Storm" (1936), Internet Archive item CEP526, public domain.*
+
+## The place
+
+Morton County is in the far southwest corner of Kansas, where Kansas, Colorado and Oklahoma meet.
+It was established on February 20, 1886 and organized on November 18, 1886, and the Cimarron Route of
+the Santa Fe Trail crosses it [1]. The natural vegetation is short-grass prairie of blue grama and
+buffalograss, with sand sagebrush and prickly pear in the sandy country along the Cimarron River [2].
+
+**In the model:** the grass patches are this prairie; "topsoil" is the surface layer the grass held.
+
+## Settlement and the wheat boom
+
+Richfield, a trading post, was the first county seat; railroad building around 1913 led to the
+founding of Elkhart, and a long dispute over the seat ended with Elkhart winning [1]. Across western Kansas, wartime demand for wheat, mechanized farm
+machinery and, in the 1920s, falling wheat prices led to "millions of acres" of native grass being plowed [3].
+Hurt's history of Kansas wheat farmers counts the change statewide: wheat grew from about 3.8 million acres in 1899 to 13.1 million
+planted in 1929, and farmers in the southwestern counties "particularly contributed to the great plow up"
+(Morton is one of the 25 counties of the survey he draws on); farms there averaged 283 acres by 1930 across Kansas, and the farm tractors and combines
+that made it possible grew from 286 tractors in 1915 to 9,727 in 1930 in the survey area [15, pp. 72-73].
+The county's own counts show the boom: 304 people in 1900, 1,333 in 1910, 3,177 in 1920 and 4,092 in
+1930 [4]. Morton's own farm numbers, land in farms and farm values for 1930, 1935 and 1940 are in the
+Censuses of Agriculture; the model's `data/morton-county-census.csv` was read by hand from the 1935 and
+1940 volumes' county tables (its dictionary gives the pages). The NASS archive page for the 1935 Kansas
+volume lists six county tables (farms, land use, crops, farm size) [16].
+
+**In the model:** the first wave of homesteads plows land in the 1920s' plow-up (`initial-farm-size`);
+the price file is Kansas wheat's, not Morton's.
+
+## The drought and the storms, 1931 to 1939
+
+Western Kansas had known dry spells, but the drought that began in 1931 was worse than anyone could
+remember, and four dry years left loose topsoil exposed to the wind [3]. On Black Sunday, April 14,
+1935, a front with winds of about 60 miles per hour lifted topsoil into dust clouds hundreds of feet
+high, and transport, schools, mills and hospitals stopped [3]. A Kansas Historical Society archivist
+writes that twenty deaths in Kansas were attributed to dust pneumonia and suffocation [5]. A National
+Register nomination, citing Worster, says the most severe erosion in Morton County came between 1935
+and 1938 [2].
+The Dodge City record of dust-storm days (123 in 1937 in the model's file, from Chepil and others 1963)
+is 100 miles from Morton, so it is a regional check, not Morton's own record [6].
+Hurt reports that federal officials judged 78 percent of Morton County's land "highly susceptible" to wind
+erosion in the early 1930s [15, pp. 74-75]; the model's soil-erodibility layer (the wind erodibility group) is the modern
+counterpart of that judgment.
+
+**In the model:** monthly rain and heat from the weather stations; dust-storm days from the three-year
+rain shortfall; Black Sunday is not a scripted event, the model has no single day.
+
+## Elkhart and Rolla
+
+Elkhart, founded about 1913 with the railroad, is today's county seat [1]. Rolla's first post office opened in 1907
+and the town was laid out in 1913; its population was 437 in 1930 and 284 in 1940, a 35% loss, a little smaller than the county's [17]
+(Wikipedia's summary of the census and of Kansas Historical Society sources; the underlying sources were
+not opened, so treat as to verify). Rolla appears in the Kansas Historical Society's Black Sunday
+commentary only as the place in a photograph's caption [5]. Beyond that, what
+happened in each town (businesses, schools, who left) was not sourced (to verify; the Morton County
+Historical Museum in Elkhart exists [7], its holdings were not checked).
+
+**In the model:** towns do not exist; families are the only people.
+
+## Population loss
+
+The Kansas census counts for Morton County fall from 4,092 in 1930 to 2,186 in 1940, 47% fewer, the largest drop
+among Clark, Gray, Stevens, Haskell and Morton counties in the file (the other four fell 15 to 31%) [4].
+Kansas as a whole lost about 80,000 people over the decade, and 61% of its 1,851,024 people in 1930
+lived on family farms [8]. Morton's count recovered to 2,610 in 1950 and 3,354 in 1960 [4]. Counts are
+all residents, not farm families.
+
+**In the model:** families leave when debt outgrows their land (`leave-chance`); the model's
+departures are compared with the census change in relative terms, not as totals.
+
+## The federal response
+
+- **Land purchase.** Congress passed laws from 1932 allowing the government to buy land from farmers who "wanted out" [9].
+  Under the National Industrial Recovery Act (1933) and the Emergency Relief Appropriations Act (1935)
+  the purchases were first called Land Utilization Projects; the Bankhead-Jones Act of 1937 gave
+  the Department of Agriculture custody [10][11]. In all about 11.3 million acres were held by the program, bought
+  at an average of $4.40 an acre [12]; the Department of Agriculture's counsel adds that the Soil Conservation Service ran it
+  from 1938 to 1954, that 2.6 million acres were acquired between 1938 and 1946, and that the whole cost $47.5 million [18].
+
+- **Soil Conservation Service.** It managed the projects from 1938; the Secretary of Agriculture
+  transferred them to the Forest Service in 1954 (19 Fed. Reg. 74, January 6, 1954, as the USDA counsel's primer cites it), and in 1960 about
+  3.8 million acres, mostly on the Great Plains, were designated national grasslands (25 Fed. Reg. 5845, June 24, 1960) [18]. This settles
+  1954 (one encyclopedia says 1953 [12]); the 1960 day is given as June 20 [10][12] and June 23 [19], so "June 1960" is used here. On the Cimarron grassland, the
+  Tunnerville Work Center was the SCS's base for revegetating the "denuded prairie" [9]. Its advice
+  to Kansas farmers: strip and contour farming, restored pasture and windbreaks [3].
+  The Soil Conservation Act followed Black Sunday in Kansas accounts [5]
+  (its date, April 27, 1935, is from NRCS pages seen only as search results: to verify).
+
+- **Agricultural Adjustment Administration.** The Agricultural Adjustment Act was approved May 12, 1933 [13][15].
+  For wheat, Hurt describes a benefit payment of about 30 cents a bushel on 54 percent of a farm's 1928-32
+  base production, paid for by a 30-cent processing tax announced July 9, 1933, in return for a pledge to reduce
+  acreage by up to 20 percent, a cut not imposed in 1933 because drought ruined the crop [15, pp. 74-77]. Kansas wheat farmers had received
+  $7.4 million in benefit checks by the end of 1933 and more than $93.1 million before the Supreme Court
+  struck the Act down on January 6, 1936 (as a production control disguised as a tax); the Soil Conservation
+  and Domestic Allotment Act, law on February 29, 1936, then paid farmers for planting soil-conserving crops [15, pp. 80-83]. The ERS history
+  gives the same Act's May 12, 1933 approval and the 1936 Act's purpose [13]. These are the numbers behind
+  the model's `aaa-rate` (30), `aaa-share` (54) and `aaa-cut` (20).
+
+- **Listing and shelterbelts.** The model's listing payment and shelterbelts (the Prairie States
+  Forestry Project) are from its own sources; their reach in Morton County is unknown (to verify).
+
+**In the model:** switches for the AAA, farm credit, soil conservation and shelterbelts; homesteads that
+leave abandon their fields, and the model does **not** buy land: the buy-out is outside it.
+
+## The Cimarron National Grassland
+
+The Cimarron National Grassland, about 108,175 acres, is the only land in Kansas managed by the Forest Service,
+and lies in Morton and Stevens counties [19] (the split between the two was not found). Its land is the land the federal government bought from failed farms
+and rebuilt as grass; the National Grasslands were set up on June 20, 1960 from about 3.8 million acres
+of former Land Utilization Projects [10][12]. The Forest Service's brochure records that the purchased
+lands were "rejuvenated" by "the hard work of thousands" [9].
+
+**In the model:** a later version can mark the buy-out with a land class "federal grass" (to verify the
+parcel boundaries from the Forest Service's data before use).
+
+## Recovery since
+
+Kansas Historical Society: with effort and favorable weather the land recovered and Kansas again
+became a major producer of food [3]. The Grassland is now managed by the Forest Service for wildlife, water conservation, livestock grazing, recreation and
+mineral production [19]. Natural gas was found in the county in the 1950s [1].
+Later farming change: in the 1950s and 1960s large-scale pumping and center-pivot irrigation opened new land
+in southwest Kansas, and water-table declines of 100 feet or more followed in parts of it [20]
+(not specific to Morton County: to verify county well records). The Conservation Reserve Program, created by the Food Security Act of 1985 and
+enrolling farmland from 1986, aimed first at reducing erosion on highly erodible cropland [21]; Morton County's
+enrollment is not sourced.
+
+## What the model leaves out
+
+Black Sunday as an event; people moving to other places and where they went (McLeman and others
+review the evidence [14]); the Resettlement Administration's and Land Utilization Program's buying;
+the Santa Fe Trail and the Ogallala; towns, schools and railroads; cattle; the farms' real owners
+and borders (starting farms are drawn to fit the census); and every personal story.
+
+# HOW TO CITE
+
+Tuoti, T. (2026). *Dust Bowl on a Real Place: Morton County, Kansas* (version 1.0) [NetLogo model].
+
+# CREDITS AND REFERENCES
+
+## Sources for the model
+
+**The wind's equations**
+
+Fryrear, D.W., C.L. Chen and C. Lester (2001). Revised Wind Erosion Equation. *Annals of Arid Zone* 40(3): 265-279.
+
+Fryrear, D.W., A. Saleh, J.D. Bilbro, H.M. Schomberg, J.E. Stout and T.M. Zobeck (1998). *Revised Wind Erosion Equation (RWEQ).* Technical Bulletin No. 1, USDA Agricultural Research Service.
+
+**How fast soil dries**
+
+Jarrah, M., S. Mayel, J. Tatarko, R. Funk and K. Kuka (2020). A review of wind erosion models: data requirements, processes, and validity. *Catena* 187: 104388. doi:10.1016/j.catena.2019.104388 (its equation 12).
+
+Samani, Z.A., and M. Pessarakli (1986). Estimating potential crop evapotranspiration with minimum data in Arizona. *Transactions of the ASAE* 29(2): 522-524 (not seen).
+
+Shahidian, S., R. Serralheiro, J. Serrano, J. Teixeira, N. Haie and F. Santos (2012). Hargreaves and other reduced-set methods for calculating evapotranspiration. In *Evapotranspiration: Remote Sensing and Modeling*, InTech (its equation 5).
+
+McElroy, C. (2025). Weather Information for Garden City, 2024. *Kansas Agricultural Experiment Station Research Reports* 11(4). doi:10.4148/2378-5977.8710 (its Table 1: pan evaporation, 1991-2020 averages).
+
+**Literature behind the model's rules**
+
+- Chepil, Siddoway and Armbrust (1963), listed under Data: dust storms follow the climate of the three years before; wind erosion grows with the cube of wind speed; about 80% of Dodge City's dust storms come from January through May.
+
+- Forman, S.L., M. Sweeney, and L. Marin (2026). A review of the causes and consequences of the 1930s Dust Bowl Drought, Southern Great Plains, U.S.A. *Frontiers in Earth Science* 14. doi:10.3389/feart.2026.1879741.
+
+**New Deal programs**
+
+- Hurt, R.D. (2000). Kansas wheat farmers and the AAA. *Kansas History* 23(1-2): 72-87. https://www.kansashistory.gov/publicat/history/2000springsummer_hurt.pdf, retrieved 2026-10-29. The AAA sought a 20% acreage cut for the 1934 and 1935 crops; Kansas signed 97,812 wheat allotment contracts by the end of 1933.
+
+- U.S. Department of Agriculture, Economic Research Service (1984). *History of Agricultural Price-Support and Adjustment Programs, 1933-84*. Agriculture Information Bulletin 485. https://ers.usda.gov/sites/default/files/_laserfiche/publications/41988/50846_aib485a.pdf, retrieved 2026-10-29. Wheat adjustment payments of about 30 cents a bushel on 54% of a farm's 1928-32 production, for the 1933, 1934 and 1935 crops.
+
+- Board of Governors of the Federal Reserve System, Finance and Economics Discussion Series 2013-33. https://www.federalreserve.gov/pubs/feds/2013/201333/index.html, retrieved 2026-10-29. Federal Land Bank rates of 4.5% to 5%, 1933-35, and the lenders' average rates (figure 4, listed under Data).
+
+- Federal Farm Loan Act (July 17, 1916): a Federal Land Bank loan could not exceed 50% of the value of the land mortgaged and 20% of its permanent insured improvements. https://en.wikipedia.org/wiki/Federal_Farm_Loan_Act, retrieved 2026-10-30.
+
+- *United States v. Butler*, 297 U.S. 1 (1936): the Supreme Court held the AAA's processing tax unconstitutional, January 6, 1936.
+
+- Kansas State University Cooperative Extension Service. *Kansas Cooperative Extension History, 1914-1989*, chapter 3. https://extension.k-state.edu/historicpublications/pubs/Ext_Hist_Ch_3_p91-132.pdf, retrieved 2026-10-29. Wheat adjustment payments in Kansas of $35,416,227 by November 30, 1934, on 97,357 contracts with 12,396,345 base acres.
+
+- Hansen, Z.K., and G.D. Libecap (2004). Small farms, externalities, and the Dust Bowl of the 1930s. *Journal of Political Economy* 112(3): 665-694. doi:10.1086/383102.
+
+- Woodruff, N.P., and F.H. Siddoway (1965). A wind erosion equation. *Soil Science Society of America Proceedings* 29(5): 602-608. The ridge roughness factor K; the USDA ARS wind erosion publications, https://infosys.ars.usda.gov/WindErosion/, retrieved 2026-10-29. Lyles, L., and J. Tatarko, on the persistence of ridges under rain.
+
+- Rothstein, A. (1936). Farmer listing his field under the wind erosion control program, 20 cents an acre for his work, Liberal, Kansas. Farm Security Administration photograph, March 1936. https://photo12.com/en/image/gls18a10_027, retrieved 2026-10-29.
+
+- Agriculture and Agri-Food Canada, Prairie Farm Rehabilitation Administration. Field shelterbelts. https://bac-lac.wayback.archive-it.org/web/20061210072616/http:/agr.gc.ca/pfra/shelterbelt/fieldbelts_e.htm, retrieved 2026-10-29. Wind is reduced up to 20 times a belt's height downwind.
+
+- *Encyclopedia of the Great Plains*, Prairie States Forestry Project. https://plainshumanities.unl.edu/encyclopedia/doc/egp.pe.055.html, retrieved 2026-10-29. Planting 1935-1942, more than 18,500 miles of shelterbelts.
+
+**Behavior paradigms** (from the Module Library of Logos modeling software, `behavior.nls`; each paradigm's source)
+
+- Random utility: McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior. In P. Zarembka (ed.), *Frontiers in Econometrics*. Academic Press.
+
+- Satisficing: Simon, H.A. (1955). A behavioral model of rational choice. *Quarterly Journal of Economics* 69(1): 99-118.
+
+- Prospect theory: Kahneman, D., and A. Tversky (1979). Prospect theory: an analysis of decision under risk. *Econometrica* 47: 263-291; Prelec, D. (1998). The probability weighting function. *Econometrica* 66: 497-527.
+
+- Q-learning: Watkins, C.J.C.H., and P. Dayan (1992). Q-learning. *Machine Learning* 8: 279-292.
+
+- Cultural imitation: Boyd, R., and P.J. Richerson (1985). *Culture and the Evolutionary Process*. University of Chicago Press.
+
+- Consumat: Jager, W., and M.A. Janssen (2000). An institutional framework for modelling consumptive behaviour (the consumat approach). (Title as published.)
+
+- Planned behavior: Ajzen, I. (1991). The theory of planned behavior. *Organizational Behavior and Human Decision Processes* 50(2): 179-211.
+
+**Morton County background** (numbered as cited in that section)
+
+1. Kansas Historical Society. "Morton County, Kansas." Kansapedia, created Feb 2010, modified Aug 2023. https://www.kansashistory.gov/kansapedia/morton-county-kansas/15320
+
+2. Barry, John R., and Amanda K. Loughlin. National Register of Historic Places Registration Form, "Santa Fe Trail, Cimarron National Grassland Segment 3," listed April 3, 2013; cites Worster, *Dust Bowl: The Southern Plains in the 1930s* (Oxford University Press, 2004), 28 and 30. https://www.kansashistory.gov/resource/national_register/nominationsNRDB/Morton_sft_cimarron_national_grassland_segment3_NR.pdf
+
+3. Kansas Historical Society. "Dust Bowl." Kansapedia, created June 2003, modified March 2016. https://www.kansashistory.gov/kansapedia/dust-bowl/12040
+
+4. Forstall, Richard L. 1995. *Kansas: Population of Counties by Decennial Census, 1900 to 1990.* U.S. Bureau of the Census, March 27, 1995 (the project's file `census_county_population_kansas_1900_1990.csv`, from the Internet Archive's copy; read locally, not re-fetched).
+
+5. Keckeisen, Katie. "Remembering Black Sunday, April 14, 1935." Kansas Public Radio, April 14, 2023. https://kansaspublicradio.org/commentaries/2023-04-14/remembering-black-sunday-april-14-1935
+
+6. Chepil, W.S., F.H. Siddoway and D.V. Armbrust. 1963. Climatic index of wind erosion conditions in the Great Plains. *Soil Science Society of America Proceedings* 27(4): 449-452 (the project's file `dodge_city_dust_storms_1924_1961.csv`, from its dictionary).
+
+7. USDA Forest Service. *The Sea of Grass Auto Tour*, Cimarron National Grassland brochure (names the Morton County Historical Museum, Elkhart). https://www.fs.usda.gov/media/260131
+
+8. Kansas Historical Society. "Kansas - 1930s." Kansapedia, created March 2009, modified July 2017. https://www.kansashistory.gov/kansapedia/kansas-1930s/11961
+
+9. USDA Forest Service, as 7 (history section; Tunnerville Work Center).
+
+10. Putz, Michelle. "More than meets the eye." USDA Forest Service, Rocky Mountain Region, August 16, 2024. https://www.fs.usda.gov/about-agency/features/more-meets-eye
+
+11. USDA Forest Service. *National Grasslands Management: A Primer*, Appendix I, "Legislative History, Public Law 210, 75th Cong." (Bankhead-Jones Farm Tenant Act; the digest was read to Title I only). https://fs.usda.gov/grasslands/documents/primer/App_I_Pos_Legis_History.pdf
+
+12. Moul, Francis. "National Grasslands." *Encyclopedia of the Great Plains*, University of Nebraska-Lincoln (no entry date shown). https://plainshumanities.unl.edu/encyclopedia/doc/egp.sr.039.html
+
+13. Bowers, Douglas, Wayne D. Rasmussen and Gladys L. Baker. 1984. *History of Agricultural Price-Support and Adjustment Programs, 1933-84.* USDA Economic Research Service, AIB-485 (catalog page only). https://www.ers.usda.gov/publications/41994
+
+14. McLeman, Robert A., Juliette Dupre, Lea Berrang Ford, James Ford, Konrad Gajewski and Gregory Marchildon. 2014. What we learned from the Dust Bowl: lessons in science, policy, and adaptation. *Population and Environment* 35(4): 417-440. https://doi.org/10.1007/s11111-013-0190-z (the project's copy; cited for the topic only, no page numbers).
+
+15. Hurt, R. Douglas. "Prices, Payments, & Production: Kansas Wheat Farmers and the Agricultural Adjustment Administration, 1933-1939." *Kansas History* (Spring/Summer 2000), beginning p. 72 (pages as the spreads' headers number them; volume and issue not shown in the file read; page numbers of individual points are to the nearest two-page spread). https://www.kansashistory.gov/publicat/history/2000springsummer_hurt.pdf
+
+16. USDA NASS. "1935 - Kansas - AgCensus," Census of Agriculture historical archive (page listing six county tables; the table PDFs were not opened). https://www.nass.usda.gov/publications/agcensus/archive/census-parts/1935-kansas
+
+17. "Rolla, Kansas." Wikipedia (secondary; opened 2026-11-11). https://en.wikipedia.org/wiki/Rolla,_Kansas
+
+18. Olson, Eric. *National Grasslands Management: A Primer.* USDA Office of the General Counsel, November 1997, pp. 6-7 and notes 10, 14, 15. https://www.fs.usda.gov/grasslands/documents/primer/NG_Primer.pdf
+
+19. USDA Forest Service. "Cimarron National Grassland," Pike-San Isabel National Forests and Cimarron and Comanche National Grasslands, and "The National Grasslands Story." https://www.fs.usda.gov/r02/psicc/about-area/cimarron-national-grassland and https://www.fs.usda.gov/managing-land/national-forests-grasslands/national-grasslands/about-us
+
+20. Buchanan, Rex C., B. Brownie Wilson, Robert R. Buddemeier and James J. Butler, Jr. "The High Plains Aquifer." Kansas Geological Survey Public Information Circular 18, revised January 2015. https://www.kgs.ku.edu/Publications/pic18/
+
+21. USDA Economic Research Service. *The Conservation Reserve Program: Economic Implications for Rural America*, AER-834 (year and authors not shown in the text read). https://ers.usda.gov/sites/default/files/_laserfiche/publications/41665/18594_aer834a_1_.pdf
+
+Books named but **not used for any claim above** (catalog records only, via Open Library): Donald Worster, *Dust Bowl* (Oxford University Press, first published 1979); R. Douglas Hurt, *The Dust Bowl* (Nelson-Hall, 1981); Timothy Egan, *The Worst Hard Time* (Houghton Mifflin, 2006).
+
+## Data
+
+**The place, the wind and the rain** (each file in `data/` has a `.dictionary.toml` with its source, the day it was fetched and its license; all of it is the work of U.S. government agencies and in the public domain)
+
+- Elevation courtesy of the U.S. Geological Survey, 3D Elevation Program.
+
+- Soils: Soil Survey Staff, Natural Resources Conservation Service, United States Department of Agriculture, Soil Survey Geographic (SSURGO) Database.
+
+- Survey grid: Bureau of Land Management, National Public Land Survey System (provided as is; not a legal survey).
+
+- Wind: NOAA National Centers for Environmental Information, Global Historical Climatology Network hourly.
+
+- Rain: NOAA, Global Historical Climatology Network - Daily.
+
+- Farms: U.S. Bureau of the Census, Census of Agriculture, 1935 and 1940.
+
+**What the model reads at setup** (in `dustbowl-data`; each file has a `.dictionary.toml` with its citation and retrieval date)
+
+- Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012). Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ. Stations Dodge City (USW00013985), Ashland (USC00140365), Cimarron (USC00141522) and Hugoton (USC00143855): 1930-1939 (`dust_bowl_weather_daily_1930s.csv`, retrieved 2026-10-27); 1900-1929 (`ghcnd_baseline_1900_1929.csv`) and 2013-2022 (`ghcnd_recent_2013_2022.csv`), through NOAA NCEI's Access Data Service, retrieved 2026-10-28.
+
+- USDA National Agricultural Statistics Service, Kansas Field Office (2023). *Kansas Wheat History*. Manhattan, Kansas, October 2023. Table of acres planted and harvested, yield, production, price and farm value, 1866-2023 (`kansas_wheat_history_1866_2023.csv`). https://www.nass.usda.gov/Statistics_by_State/Kansas/Publications/Cooperative_Projects/KS-wheat-history23.pdf, retrieved 2026-10-28.
+
+- Chepil, W.S., F.H. Siddoway, and D.V. Armbrust (1963). Climatic index of wind erosion conditions in the Great Plains. *Soil Science Society of America Proceedings* 27(4): 449-452. Table 1 (`dodge_city_dust_storms_1924_1961.csv`). https://infosys.ars.usda.gov/WindErosion/publications/Andrew_pdf/793.pdf, retrieved 2026-10-28.
+
+- Forstall, R.L. (1995). *Kansas: Population of Counties by Decennial Census, 1900 to 1990*. Population Division, U.S. Bureau of the Census (`census_county_population_kansas_1900_1990.csv`). Internet Archive copy of http://www.census.gov/population/cencounts/ks190090.txt, captured 2011-05-13, retrieved 2026-10-28.
+
+- U.S. Bureau of Labor Statistics. Consumer Price Index for All Urban Consumers: All Items in U.S. City Average [CPIAUCNS], retrieved from FRED, Federal Reserve Bank of St. Louis (`fred_cpiaucns_1913_2026.csv`). https://fred.stlouisfed.org/series/CPIAUCNS, retrieved 2026-10-28.
+
+- Farm mortgage interest rates (`farm_mortgage_interest_rates.csv`; its dictionary gives each year's basis), retrieved 2026-10-29:
+
+  - Board of Governors of the Federal Reserve System, Finance and Economics Discussion Series 2013-33, *A Primer on Farm Mortgage Debt Relief Programs during the 1930s*, figure 4: average interest rates on outstanding loans by lender group, 1933-1946. https://www.federalreserve.gov/pubs/feds/2013/201333/table_data.html
+
+  - Federal Reserve Bank of Kansas City, Agricultural Credit Survey: fixed interest rates on farm real estate loans, Kansas, by quarter (2013-2022 used). https://www.kansascityfed.org/documents/7621/Q226-fixedinterestrates.xlsx
+
+  - Kansas State College Agricultural Experiment Station (1948). Circular 246: the average rate on farm mortgages, 6% in 1910 and 6.4% at its peak in 1923. https://extension.k-state.edu/historicpublications/pubs/SC246.pdf
+
+  - Wickens, D.L. (1932), p. 63, as cited in FEDS 2013-33: 6.1% in 1928.
+
+  - U.S. Bureau of the Census, Census of Agriculture 1940, Farm Mortgages and Farm Taxes, table 27: full owners' farms by rate of interest, 1940 and 1920, by state (Kansas's averages, about 6.1% and 5.1%, a cross-check). https://www.nass.usda.gov/AgCensus/archive/files/1940-Farm_Mortgages_and_Farm_Taxes-TABLES_FOR_THE_GEOGRAPHIC_DIVISIONS_AND_STATES-1288-Table-27.pdf
+
+## Software
+
+- Wilensky, U. (1999). NetLogo. Center for Connected Learning and Computer-Based Modeling, Northwestern University, Evanston, IL. http://ccl.northwestern.edu/netlogo/
+
+- Logos modeling software, for the pictures rendered in it and for the Module Library. GitHub: https://github.com/well-noted/Logos
+
+# COPYRIGHT AND LICENSE
+
+Copyright 2026 Thomas Tuoti.
+
+This model is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. https://www.gnu.org/licenses/gpl-3.0.html
+
+The data files keep their own terms, listed under Data.
+]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="house" rotatable="false" editableColorIndex="0">
+      <rectangle endX="255" startY="120" marked="true" color="-1920102913" endY="285" startX="45" filled="true"></rectangle>
+      <rectangle endX="180" startY="210" marked="false" color="255" endY="285" startX="120" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="15" y="120"></point>
+        <point x="150" y="15"></point>
+        <point x="285" y="120"></point>
+      </polygon>
+      <line endX="270" startY="120" marked="false" color="255" endY="120" startX="30"></line>
+    </shape>
+    <shape name="arrow" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="0"></point>
+        <point x="0" y="150"></point>
+        <point x="105" y="150"></point>
+        <point x="105" y="293"></point>
+        <point x="195" y="293"></point>
+        <point x="195" y="150"></point>
+        <point x="300" y="150"></point>
+      </polygon>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+        <line x="0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <experiments>
+    <experiment name="real place decade" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="120">
+      <setup>random-seed 11 setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>count homesteads</metric>
+        <metric>departures</metric>
+        <metric>storms-total</metric>
+        <metric>soil-out</metric>
+        <metric>wind-balance</metric>
+        <metric>item 1 wind-account</metric>
+        <metric>item 3 wind-account</metric>
+        <metric>item 4 wind-account</metric>
+        <metric>item 5 wind-account</metric>
+        <metric>mean [ topsoil ] of patches</metric>
+        <metric>min [ topsoil ] of patches</metric>
+        <metric>max [ topsoil ] of patches</metric>
+        <metric>count patches with [ land-use = "field" ]</metric>
+        <metric>count patches with [ land-use = "abandoned" ]</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="show-wind?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="end-with-period?"><value value="true"></value></enumeratedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="Homesteads paradigm tournament" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="120">
+      <setup>random-seed (1000 + replicate)
+setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>count homesteads</metric>
+        <metric>departures</metric>
+        <metric>count patches with [ land-use = "field" ]</metric>
+        <metric>count patches with [ land-use = "retired" ]</metric>
+        <metric>count patches with [ land-use = "abandoned" ]</metric>
+        <metric>mean [ topsoil ] of patches</metric>
+        <metric>ifelse-value any? patches with [ land-use = "field" ] [ mean [ topsoil ] of patches with [ land-use = "field" ] ] [ 0 ]</metric>
+        <metric>storms-total</metric>
+        <metric>ifelse-value any? homesteads [ mean [ debt ] of homesteads ] [ 0 ]</metric>
+        <metric>wheat-price</metric>
+        <metric>precipitation</metric>
+        <metric>homesteads-share-expand</metric>
+        <metric>homesteads-share-hold</metric>
+        <metric>homesteads-share-retire</metric>
+        <metric>homesteads-choice-entropy</metric>
+        <metric>homesteads-search-rate</metric>
+        <metric>homesteads-mean-aspiration</metric>
+        <metric>homesteads-loss-domain-fraction</metric>
+        <metric>homesteads-mean-prospect-val</metric>
+        <metric>homesteads-policy-entropy</metric>
+        <metric>homesteads-mean-max-q</metric>
+        <metric>homesteads-imitation-rate</metric>
+        <metric>homesteads-action-herfindahl</metric>
+        <metric>homesteads-mode-repetition</metric>
+        <metric>homesteads-mode-imitation</metric>
+        <metric>homesteads-mode-deliberation</metric>
+        <metric>homesteads-mode-social-comparison</metric>
+        <metric>homesteads-mean-intention</metric>
+        <metric>homesteads-paradigm-share-random-utility</metric>
+        <metric>homesteads-paradigm-share-satisficing</metric>
+        <metric>homesteads-paradigm-share-prospect-theory</metric>
+        <metric>homesteads-paradigm-share-q-learning</metric>
+        <metric>homesteads-paradigm-share-cultural-imitation</metric>
+        <metric>homesteads-paradigm-share-consumat</metric>
+        <metric>homesteads-paradigm-share-planned-behavior</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="homesteads-paradigm">
+          <value value="&quot;random-utility&quot;"></value>
+          <value value="&quot;satisficing&quot;"></value>
+          <value value="&quot;prospect-theory&quot;"></value>
+          <value value="&quot;q-learning&quot;"></value>
+          <value value="&quot;cultural-imitation&quot;"></value>
+          <value value="&quot;consumat&quot;"></value>
+          <value value="&quot;planned-behavior&quot;"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="replicate">
+          <value value="1"></value>
+          <value value="2"></value>
+          <value value="3"></value>
+          <value value="4"></value>
+          <value value="5"></value>
+          <value value="6"></value>
+          <value value="7"></value>
+          <value value="8"></value>
+          <value value="9"></value>
+          <value value="10"></value>
+        </enumeratedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="New Deal policies" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="120">
+      <setup>random-seed (1000 + replicate)
+setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>count homesteads</metric>
+        <metric>departures</metric>
+        <metric>mean [ topsoil ] of patches</metric>
+        <metric>soil-out</metric>
+        <metric>storms-total</metric>
+        <metric>count patches with [ land-use = "field" ]</metric>
+        <metric>count patches with [ land-use = "abandoned" ]</metric>
+        <metric>ifelse-value any? homesteads [ mean [ debt ] of homesteads ] [ 0 ]</metric>
+        <metric>policy-paid</metric>
+        <metric>count homesteads with [ last-choice = "conserve" ]</metric>
+        <metric>count homesteads with [ refinanced? ]</metric>
+        <metric>count homesteads with [ aaa-contract = "sign" ]</metric>
+        <metric>count homesteads with [ aaa-contract = "decline" ]</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="data-period">
+          <value value="&quot;1930-39 (Dust Bowl)&quot;"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="end-with-period?">
+          <value value="true"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="policy-years">
+          <value value="&quot;historical years&quot;"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="aaa?">
+          <value value="false"></value>
+          <value value="true"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="farm-credit?">
+          <value value="false"></value>
+          <value value="true"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="soil-conservation?">
+          <value value="false"></value>
+          <value value="true"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="shelterbelts?">
+          <value value="false"></value>
+          <value value="true"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="replicate">
+          <value value="1"></value>
+          <value value="2"></value>
+          <value value="3"></value>
+          <value value="4"></value>
+          <value value="5"></value>
+          <value value="6"></value>
+          <value value="7"></value>
+          <value value="8"></value>
+          <value value="9"></value>
+          <value value="10"></value>
+        </enumeratedValueSet>
+      </constants>
+    </experiment>
+  </experiments>
+</model>

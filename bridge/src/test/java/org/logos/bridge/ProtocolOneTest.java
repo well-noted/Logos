@@ -14,8 +14,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Protocol 1: commands during a run (G1, B2), snapshots (G15), stop conditions (G6), run
- * settings and speed (G2), on-ticks streams, and the agents hook (D-26).
+ * Protocol 1: commands during a run, snapshots, stop conditions, run
+ * settings and speed, on-ticks streams, and the agents hook.
  */
 class ProtocolOneTest {
     private static final Path AA4 = Path.of(System.getProperty("logos.corpus"),
@@ -63,7 +63,7 @@ class ProtocolOneTest {
     }
 
     /**
-     * B2: commands queued during a run run between two iterations on the main generator, so
+     * Commands queued during a run run between two iterations on the main generator, so
      * the run ends in the same world as the same commands sent between `repeat 1` runs.
      */
     @Test
@@ -268,6 +268,35 @@ class ProtocolOneTest {
         }
     }
 
+    /** Reporters observed before Apply are compiled again after it: the variables' places
+     *  change with the declarations, and a reporter compiled for the old code read another
+     *  global's value (for example a removed slider's). */
+    @Test
+    @SuppressWarnings("unchecked")
+    void observedReportersFollowTheNewCode() throws Exception {
+        try (TestClient c = new TestClient()) {
+            long ws = openCode(c, """
+                    globals [ a b ]
+                    to setup set a 1 set b 2 end
+                    """);
+            command(c, ws, "setup");
+            assertEquals(2.0, ((Map<String, Object>) observe(c, ws, "b").get(0)).get("ok"));
+            assertEquals(1.0, ((Map<String, Object>) observe(c, ws, "a").get(0)).get("ok"));
+            Map<String, Object> done = TestClient.result(c.call("workspace.recompile",
+                    params("workspace", ws, "source", "globals [ x b ]\nto setup set b 2 end")));
+            assertEquals(true, done.get("applied"));
+            // b moved; its value is kept by name, and the reporter reads it there.
+            assertEquals(2.0, ((Map<String, Object>) observe(c, ws, "b").get(0)).get("ok"));
+            // a is gone: observing it is an error, not another global's value.
+            Map<String, Object> a = (Map<String, Object>) observe(c, ws, "a").get(0);
+            assertTrue(a.containsKey("error") && !a.containsKey("ok"), a.toString());
+            // A dry run installs nothing, so what was compiled stays right.
+            TestClient.result(c.call("workspace.recompile",
+                    params("workspace", ws, "source", "globals [ b ]", "dryRun", true)));
+            assertEquals(2.0, ((Map<String, Object>) observe(c, ws, "b").get(0)).get("ok"));
+        }
+    }
+
     /** A model with one plot whose pen plots a random number on each tick. */
     private static String plotModel(String code) {
         return WorkspaceTest.model(code).replace("</widgets>", """
@@ -351,7 +380,7 @@ class ProtocolOneTest {
     }
 
     /**
-     * B3: observing a run (plots, snapshots, view and agent frames every iteration, an observe
+     * Observing a run (plots, snapshots, view and agent frames every iteration, an observe
      * stream and a stop condition that never fires) gives the same world as a run with none of
      * them. Plots update in both, as in NetLogo's GUI.
      */
@@ -398,7 +427,7 @@ class ProtocolOneTest {
     }
 
     /**
-     * B4: the points a client has after 100 iterations (the first workspace.plots and then
+     * The points a client has after 100 iterations (the first workspace.plots and then
      * every run.plots) equal NetLogo's export-all-plots from the same workspace, for AA4 and
      * three Models Library models with several pens.
      */

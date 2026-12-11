@@ -11,6 +11,16 @@ pub const NETLOGO_HOME_ENV: &str = "LOGOS_NETLOGO_HOME";
 /// the bridge runs on the Java runtime bundled with NetLogo.
 pub const JAVA_ENV: &str = "LOGOS_JAVA";
 
+/// Environment variable that, when set to anything but an empty string, makes Logos act as if
+/// NetLogo were not installed: no install is found. For trying Logos as a machine without
+/// NetLogo would run it; the native engine needs neither NetLogo nor Java.
+pub const NO_NETLOGO_ENV: &str = "LOGOS_NO_NETLOGO";
+
+/// Whether [`NO_NETLOGO_ENV`] hides NetLogo from this process.
+pub fn netlogo_hidden() -> bool {
+    std::env::var_os(NO_NETLOGO_ENV).is_some_and(|v| !v.is_empty())
+}
+
 #[derive(Debug, Clone)]
 pub struct BridgeConfig {
     /// NetLogo install folder, for example `C:\Program Files\NetLogo 7.0.4`.
@@ -24,7 +34,7 @@ pub struct BridgeConfig {
     /// Extra JVM options, added after the defaults.
     pub extra_jvm_args: Vec<String>,
     /// Environment variables for the bridge process, on top of the inherited environment:
-    /// the project's secrets (Part K). NetLogo's `py` extension passes them on to Python.
+    /// the project's secrets. NetLogo's `py` extension passes them on to Python.
     pub env: Vec<(String, EnvValue)>,
 }
 
@@ -147,17 +157,195 @@ fn natives_folder() -> &'static str {
     }
 }
 
+/// A folder of a NetLogo install: `app` and `runtime` sit in the install's top folder on
+/// Windows and macOS, and under `lib` in NetLogo's Linux tarball.
+fn install_dir(home: &Path, name: &str) -> PathBuf {
+    let top = home.join(name);
+    if top.is_dir() {
+        return top;
+    }
+    let lib = home.join("lib").join(name);
+    if lib.is_dir() { lib } else { top }
+}
+
+/// The folder with the install's jars (`app`, or `lib/app` on Linux).
+pub fn app_dir(home: &Path) -> PathBuf {
+    install_dir(home, "app")
+}
+
 pub fn netlogo_jar(home: &Path, version: &str) -> PathBuf {
-    home.join("app").join(format!("netlogo-{version}.jar"))
+    app_dir(home).join(format!("netlogo-{version}.jar"))
 }
 
 pub fn bundled_java(home: &Path) -> PathBuf {
     let exe = if cfg!(windows) { "java.exe" } else { "java" };
-    home.join("runtime").join("bin").join(exe)
+    install_dir(home, "runtime").join("bin").join(exe)
+}
+
+/// Environment variable naming the bridge jar.
+pub const BRIDGE_JAR_ENV: &str = "LOGOS_BRIDGE_JAR";
+
+const BRIDGE_JAR: &str = "logos-bridge-0.0.0.jar";
+
+/// Folders an installed program keeps its resources in, relative to the folder of its
+/// executable: beside it (Windows installer), `resources`, `../Resources` (a macOS app
+/// bundle) and `../lib/Logos` (a Linux package).
+pub fn resource_dirs_near(exe: &Path) -> Vec<PathBuf> {
+    let Some(dir) = exe.parent() else {
+        return Vec::new();
+    };
+    let mut dirs = vec![dir.to_path_buf(), dir.join("resources")];
+    if let Some(up) = dir.parent() {
+        dirs.push(up.join("Resources"));
+        dirs.push(up.join("lib").join("Logos"));
+    }
+    dirs
+}
+
+/// Places a Logos install usually is, for a program that was started from somewhere else
+/// (a copy of the executable, a shortcut to a build folder).
+pub fn known_install_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if cfg!(windows) {
+        for var in ["LOCALAPPDATA", "ProgramFiles", "ProgramW6432"] {
+            if let Some(base) = std::env::var_os(var).map(PathBuf::from) {
+                dirs.push(base.join("Logos"));
+                if var == "LOCALAPPDATA" {
+                    dirs.push(base.join("Programs").join("Logos"));
+                }
+            }
+        }
+    } else if cfg!(target_os = "macos") {
+        dirs.push(PathBuf::from("/Applications/Logos.app/Contents/Resources"));
+        if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+            dirs.push(home.join("Applications/Logos.app/Contents/Resources"));
+        }
+    } else {
+        dirs.push(PathBuf::from("/usr/lib/Logos"));
+        dirs.push(PathBuf::from("/usr/lib/logos"));
+        dirs.push(PathBuf::from("/usr/share/logos"));
+        dirs.push(PathBuf::from("/opt/Logos"));
+    }
+    dirs
+}
+
+/// The bridge jar was not found anywhere. Its message names every place that was looked at,
+/// and says what the jar needs on the machine.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BridgeJarNotFound {
+    /// The places looked at, in the order they were tried.
+    pub looked: Vec<PathBuf>,
+    /// `LOGOS_BRIDGE_JAR` was set, to this, but there is no file there.
+    pub env_pointed_at: Option<PathBuf>,
+}
+
+impl std::fmt::Display for BridgeJarNotFound {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "The NetLogo bridge jar ({BRIDGE_JAR}) wasn't found.")?;
+        if let Some(p) = &self.env_pointed_at {
+            write!(
+                f,
+                " {BRIDGE_JAR_ENV} is set to {}, which isn't a file.",
+                p.display()
+            )?;
+        }
+        write!(f, " Looked in:")?;
+        for p in &self.looked {
+            write!(f, "\n  {}", p.display())?;
+        }
+        write!(
+            f,
+            "\nTo fix it: reinstall Logos (the installer puts the jar beside the program), or \
+             build it with `cd bridge; gradlew jar` (needs a JDK 17 or later), or set \
+             {BRIDGE_JAR_ENV} to the jar's path. The bridge runs on the Java runtime of NetLogo \
+             7.0.4, which must be installed (or set {JAVA_ENV} to a Java 17 or later); the native \
+             engine needs neither."
+        )
+    }
+}
+
+impl std::error::Error for BridgeJarNotFound {}
+
+/// The bridge jar, as [`locate_bridge_jar`], without the reason it wasn't found.
+pub fn find_bridge_jar() -> Option<PathBuf> {
+    locate_bridge_jar().ok()
+}
+
+/// The bridge jar, looked for without any setting: `LOGOS_BRIDGE_JAR` first (when it names a
+/// file), then the program's own resource folders ([`resource_dirs_near`]), then a checkout
+/// the program was built in or sits under (`bridge/build/libs`), then the known install
+/// folders ([`known_install_dirs`]).
+pub fn locate_bridge_jar() -> Result<PathBuf, BridgeJarNotFound> {
+    let env = std::env::var_os(BRIDGE_JAR_ENV).map(PathBuf::from);
+    let exe = std::env::current_exe().ok();
+    let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bridge/build/libs");
+    search_bridge_jar(
+        env.as_deref(),
+        exe.as_deref(),
+        std::slice::from_ref(&built),
+        &known_install_dirs(),
+    )
+}
+
+/// The lookup behind [`locate_bridge_jar`], with its places given: `env` is the override,
+/// `exe` the running program, `checkout_libs` folders where a build leaves the jar, and
+/// `installs` the known install folders.
+pub fn search_bridge_jar(
+    env: Option<&Path>,
+    exe: Option<&Path>,
+    checkout_libs: &[PathBuf],
+    installs: &[PathBuf],
+) -> Result<PathBuf, BridgeJarNotFound> {
+    let mut looked = Vec::new();
+    let mut env_pointed_at = None;
+    if let Some(p) = env.filter(|p| !p.as_os_str().is_empty()) {
+        if p.is_file() {
+            return Ok(p.to_path_buf());
+        }
+        looked.push(p.to_path_buf());
+        env_pointed_at = Some(p.to_path_buf());
+    }
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(exe) = exe {
+        candidates.extend(
+            resource_dirs_near(exe)
+                .into_iter()
+                .map(|d| d.join(BRIDGE_JAR)),
+        );
+        // A build in another checkout's `target` folder (`CARGO_TARGET_DIR`) finds that
+        // checkout's jar.
+        candidates.extend(
+            exe.ancestors()
+                .skip(1)
+                .map(|a| a.join("bridge/build/libs").join(BRIDGE_JAR)),
+        );
+    }
+    candidates.extend(checkout_libs.iter().map(|d| d.join(BRIDGE_JAR)));
+    candidates.extend(installs.iter().map(|d| d.join(BRIDGE_JAR)));
+    for p in candidates {
+        if p.is_file() {
+            return Ok(p);
+        }
+        if !looked.contains(&p) {
+            looked.push(p);
+        }
+    }
+    Err(BridgeJarNotFound {
+        looked,
+        env_pointed_at,
+    })
+}
+
+/// The jar beside `exe` (an installed app), or in `bridge/build/libs` of a checkout above it.
+pub fn bridge_jar_near(exe: &Path) -> Option<PathBuf> {
+    search_bridge_jar(None, Some(exe), &[], &[]).ok()
 }
 
 /// Finds an install of `version`: `LOGOS_NETLOGO_HOME` first, then the default folders.
 pub fn find_netlogo_home(version: &str) -> Option<PathBuf> {
+    if netlogo_hidden() {
+        return None;
+    }
     let is_install = |p: &Path| netlogo_jar(p, version).is_file();
     if let Some(home) = std::env::var_os(NETLOGO_HOME_ENV).map(PathBuf::from)
         && is_install(&home)
@@ -238,6 +426,97 @@ mod tests {
             && v.map(|v| v == "sk-secret-value").unwrap_or(false)));
         let shown = format!("{c:?}");
         assert!(shown.contains("ANTHROPIC_API_KEY") && !shown.contains("sk-secret-value"));
+    }
+
+    #[test]
+    fn the_bridge_jar_is_found_beside_the_program_or_in_a_checkout_above_it() {
+        let root = std::env::temp_dir().join(format!("logos-jar-{}", std::process::id()));
+        let exe = root.join("repo/target/release/logos-app.exe");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        assert_eq!(bridge_jar_near(&exe), None);
+        let libs = root.join("repo/bridge/build/libs");
+        std::fs::create_dir_all(&libs).unwrap();
+        std::fs::write(libs.join(BRIDGE_JAR), "").unwrap();
+        assert_eq!(bridge_jar_near(&exe), Some(libs.join(BRIDGE_JAR)));
+        // An installed app's own copy comes first.
+        std::fs::write(exe.with_file_name(BRIDGE_JAR), "").unwrap();
+        assert_eq!(bridge_jar_near(&exe), Some(exe.with_file_name(BRIDGE_JAR)));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    fn touch(p: &Path) {
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, "").unwrap();
+    }
+
+    #[test]
+    fn the_jar_lookup_order_is_env_then_program_then_checkout_then_installs() {
+        let root = std::env::temp_dir().join(format!("logos-order-{}", std::process::id()));
+        let exe = root.join("app/Logos.exe");
+        let env_jar = root.join("elsewhere/mine.jar");
+        let libs = root.join("checkout/bridge/build/libs");
+        let installs = vec![root.join("installA"), root.join("installB")];
+        let find = |env: Option<&Path>| {
+            search_bridge_jar(env, Some(&exe), std::slice::from_ref(&libs), &installs)
+        };
+        // Nothing anywhere: the error names every place.
+        let err = find(Some(&env_jar)).unwrap_err();
+        assert_eq!(err.env_pointed_at, Some(env_jar.clone()));
+        assert_eq!(err.looked[0], env_jar);
+        for place in [
+            exe.with_file_name(BRIDGE_JAR),
+            exe.parent().unwrap().join("resources").join(BRIDGE_JAR),
+            libs.join(BRIDGE_JAR),
+            installs[0].join(BRIDGE_JAR),
+            installs[1].join(BRIDGE_JAR),
+        ] {
+            assert!(err.looked.contains(&place), "{place:?} not listed");
+        }
+        let shown = err.to_string();
+        assert!(
+            shown.contains(BRIDGE_JAR_ENV) && shown.contains("Java") && shown.contains("installB")
+        );
+        // Last: an install folder.
+        touch(&installs[1].join(BRIDGE_JAR));
+        assert_eq!(find(None).unwrap(), installs[1].join(BRIDGE_JAR));
+        touch(&installs[0].join(BRIDGE_JAR));
+        assert_eq!(find(None).unwrap(), installs[0].join(BRIDGE_JAR));
+        // A checkout beats an install.
+        touch(&libs.join(BRIDGE_JAR));
+        assert_eq!(find(None).unwrap(), libs.join(BRIDGE_JAR));
+        // The program's resources folder beats the checkout.
+        touch(&exe.parent().unwrap().join("resources").join(BRIDGE_JAR));
+        assert_eq!(
+            find(None).unwrap(),
+            exe.parent().unwrap().join("resources").join(BRIDGE_JAR)
+        );
+        // Beside the program beats resources.
+        touch(&exe.with_file_name(BRIDGE_JAR));
+        assert_eq!(find(None).unwrap(), exe.with_file_name(BRIDGE_JAR));
+        // The override beats everything, but only when it is a file.
+        assert_eq!(
+            find(Some(&env_jar)).unwrap(),
+            exe.with_file_name(BRIDGE_JAR)
+        );
+        touch(&env_jar);
+        assert_eq!(find(Some(&env_jar)).unwrap(), env_jar);
+        assert_eq!(
+            find(Some(Path::new(""))).unwrap(),
+            exe.with_file_name(BRIDGE_JAR)
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_macos_bundle_keeps_the_jar_in_resources() {
+        let root = std::env::temp_dir().join(format!("logos-mac-{}", std::process::id()));
+        let exe = root.join("Logos.app/Contents/MacOS/Logos");
+        touch(&root.join("Logos.app/Contents/Resources").join(BRIDGE_JAR));
+        assert_eq!(
+            bridge_jar_near(&exe),
+            Some(root.join("Logos.app/Contents/Resources").join(BRIDGE_JAR))
+        );
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

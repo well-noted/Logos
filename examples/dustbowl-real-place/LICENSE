@@ -1,0 +1,33 @@
+GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+Dust Bowl on a real place: Morton County, Kansas
+
+Copyright 2026 Thomas Tuoti
+
+This model (its code, its Info tab, its notes, its pictures and its documentation) is free software: you
+can redistribute it and modify it under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+more details: https://www.gnu.org/licenses/gpl-3.0.html
+
+The two stills in info/ from the 1936 film "Dust Storm" (Internet Archive item CEP526) are in the public
+domain, as that item's metadata states.
+
+Data under their own terms
+
+The data files in this folder are not covered by this license. Each keeps its own terms, which its
+.dictionary.toml beside it states with its source:
+
+- data/: works of U.S. government agencies (the U.S. Geological Survey, the USDA Natural Resources
+  Conservation Service, the Bureau of Land Management, NOAA and the U.S. Bureau of the Census), in the
+  public domain. NOAA asks to be cited.
+
+- dustbowl-data/: weather from NOAA's Global Historical Climatology Network (public domain; NOAA asks to
+  be cited), Kansas wheat statistics from the USDA National Agricultural Statistics Service and county
+  populations from the U.S. Bureau of the Census (public domain), the Consumer Price Index of the U.S.
+  Bureau of Labor Statistics (public domain), farm mortgage interest rates compiled from the Federal
+  Reserve Board, the Federal Reserve Bank of Kansas City and the other sources its dictionary names, and
+  Dodge City's dust storm days from Chepil, Siddoway and Armbrust (1963), Table 1. Each is credited as
+  its dictionary says and is not relicensed here.

@@ -1,0 +1,37 @@
+description = "Land cover of the lytton window: one ESA WorldCover 2021 class code per 100 m patch, the majority of the 10 m cells whose centers fall in the patch (ties to the lowest code). Patches per class: 10 tree cover 228274, 30 grassland 39836, 40 cropland 1006, 50 built-up 147, 60 bare / sparse vegetation 5555, 70 snow and ice 26, 80 permanent water bodies 2829, 100 moss and lichen 731. Context only: the model's fuel layer is fuels.asc (the national FBP fuel type grid)."
+source = "ESA WorldCover 10 m 2021 v200 (Zanaga et al. 2022, doi:10.5281/zenodo.7254221)"
+format = "ESRI ASCII grid"
+crs = "WGS 84 / UTM zone 10N (EPSG:32610)"
+units = "class code"
+place = "WGS 84 / UTM zone 10N (EPSG:32610); patches of 100 m; envelope (xmin, xmax, ymin, ymax) = [590800, 656000, 5550500, 5593200] m; from the box 50.1 to 50.47 N, 121.72 to 120.82 W"
+license = "CC BY 4.0: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium"
+error = "WorldCover v200's reported global overall accuracy is about 77% (to verify against the v200 validation report); majority resampling to 100 m drops small patches of any class."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_world.py"
+resampling = "majority of source cells (pixel-is-area centers) inside each patch, ties to the lowest code"
+output_sha256 = "42e4ce3c2c5cfa24e75282769e1c34606665e73f744a745feb063f1b35727b8c"
+
+[[derived.sources]]
+file = "worldcover/ESA_WorldCover_10m_2021_v200_N48W123_Map.tif"
+url = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N48W123_Map.tif"
+retrieved = "2026-11-16T02:25:12+00:00"
+bytes = 74010155
+sha256 = "b3e12f393b1b8c4450d3f21ed677b1b1402d51dc5d3879b05e1eef4fdf919a2a"
+
+[classes]
+"10" = "tree cover"
+"20" = "shrubland"
+"30" = "grassland"
+"40" = "cropland"
+"50" = "built-up"
+"60" = "bare / sparse vegetation"
+"70" = "snow and ice"
+"80" = "permanent water bodies"
+"90" = "herbaceous wetland"
+"95" = "mangroves"
+"100" = "moss and lichen"
+
+[sensitivity]
+class = "public"
+indigenous = false

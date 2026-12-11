@@ -1,0 +1,302 @@
+{
+ "blocks": [
+  {
+   "id": "agent:OBSERVER",
+   "kind": "agent",
+   "name": "globals",
+   "detail": "globals",
+   "state": "bound",
+   "x": 900.0,
+   "y": 130.0,
+   "width": 180.0,
+   "height": 76.0
+  },
+  {
+   "id": "var:OBSERVER:INITIAL-TREES",
+   "kind": "variable",
+   "name": "initial-trees",
+   "owner": "agent:OBSERVER",
+   "location": {
+    "start": 12,
+    "end": 25
+   },
+   "state": "bound",
+   "x": 900.0,
+   "y": 184.0,
+   "width": 180.0,
+   "height": 22.0,
+   "container": "agent:OBSERVER"
+  },
+  {
+   "id": "var:OBSERVER:BURNED-TREES",
+   "kind": "variable",
+   "name": "burned-trees",
+   "owner": "agent:OBSERVER",
+   "location": {
+    "start": 80,
+    "end": 92
+   },
+   "state": "bound",
+   "x": 900.0,
+   "y": 162.0,
+   "width": 180.0,
+   "height": 22.0,
+   "container": "agent:OBSERVER"
+  },
+  {
+   "id": "agent:PATCHES",
+   "kind": "agent",
+   "name": "patches",
+   "detail": "all patches",
+   "state": "bound",
+   "x": 900.0,
+   "y": 2.0,
+   "width": 180.0,
+   "height": 32.0
+  },
+  {
+   "id": "agent:FIRES",
+   "kind": "agent",
+   "name": "fires",
+   "detail": "breed of turtles",
+   "location": {
+    "start": 137,
+    "end": 142
+   },
+   "state": "bound",
+   "x": 900.0,
+   "y": 66.0,
+   "width": 180.0,
+   "height": 32.0
+  },
+  {
+   "id": "agent:EMBERS",
+   "kind": "agent",
+   "name": "embers",
+   "detail": "breed of turtles",
+   "location": {
+    "start": 213,
+    "end": 219
+   },
+   "state": "bound",
+   "x": 900.0,
+   "y": 238.0,
+   "width": 180.0,
+   "height": 32.0
+  },
+  {
+   "id": "param:DENSITY",
+   "kind": "parameter",
+   "name": "density",
+   "detail": "slider 0.0 to 99.0",
+   "state": "bound",
+   "x": 0.0,
+   "y": 52.0,
+   "width": 180.0,
+   "height": 36.0
+  },
+  {
+   "id": "proc:SETUP",
+   "kind": "process",
+   "name": "setup",
+   "owner": "agent:OBSERVER",
+   "location": {
+    "start": 283,
+    "end": 288
+   },
+   "entry": "button",
+   "state": "bound",
+   "x": 270.0,
+   "y": 52.0,
+   "width": 180.0,
+   "height": 36.0
+  },
+  {
+   "id": "proc:GO",
+   "kind": "process",
+   "name": "go",
+   "owner": "agent:OBSERVER",
+   "location": {
+    "start": 650,
+    "end": 652
+   },
+   "entry": "forever button",
+   "state": "bound",
+   "x": 270.0,
+   "y": 0.0,
+   "width": 180.0,
+   "height": 36.0
+  },
+  {
+   "id": "proc:IGNITE",
+   "kind": "process",
+   "name": "ignite",
+   "owner": "agent:PATCHES",
+   "location": {
+    "start": 871,
+    "end": 877
+   },
+   "state": "bound",
+   "x": 540.0,
+   "y": 0.0,
+   "width": 180.0,
+   "height": 36.0
+  },
+  {
+   "id": "proc:FADE-EMBERS",
+   "kind": "process",
+   "name": "fade-embers",
+   "owner": "agent:OBSERVER",
+   "location": {
+    "start": 1056,
+    "end": 1067
+   },
+   "state": "bound",
+   "x": 540.0,
+   "y": 52.0,
+   "width": 180.0,
+   "height": 36.0
+  },
+  {
+   "id": "metric:monitor:(burned-trees / initial-trees)\n* 100",
+   "kind": "metric",
+   "name": "percent burned",
+   "detail": "monitor",
+   "state": "bound",
+   "x": 1170.0,
+   "y": 166.0,
+   "width": 180.0,
+   "height": 36.0
+  }
+ ],
+ "edges": [
+  {
+   "from": "proc:SETUP",
+   "to": "param:DENSITY",
+   "kind": "reads",
+   "count": 1,
+   "context": "agent:PATCHES"
+  },
+  {
+   "from": "proc:SETUP",
+   "to": "proc:IGNITE",
+   "kind": "calls",
+   "count": 1,
+   "context": "agent:PATCHES"
+  },
+  {
+   "from": "proc:SETUP",
+   "to": "var:OBSERVER:INITIAL-TREES",
+   "kind": "writes",
+   "count": 1
+  },
+  {
+   "from": "proc:SETUP",
+   "to": "var:OBSERVER:BURNED-TREES",
+   "kind": "writes",
+   "count": 1
+  },
+  {
+   "from": "proc:GO",
+   "to": "proc:IGNITE",
+   "kind": "calls",
+   "count": 1,
+   "context": "agent:PATCHES"
+  },
+  {
+   "from": "proc:GO",
+   "to": "proc:FADE-EMBERS",
+   "kind": "calls",
+   "count": 1
+  },
+  {
+   "from": "proc:IGNITE",
+   "to": "agent:FIRES",
+   "kind": "creates",
+   "count": 1
+  },
+  {
+   "from": "proc:IGNITE",
+   "to": "var:OBSERVER:BURNED-TREES",
+   "kind": "writes",
+   "count": 1
+  },
+  {
+   "from": "proc:IGNITE",
+   "to": "var:OBSERVER:BURNED-TREES",
+   "kind": "reads",
+   "count": 1
+  },
+  {
+   "from": "proc:FADE-EMBERS",
+   "to": "agent:EMBERS",
+   "kind": "removes",
+   "count": 1
+  },
+  {
+   "from": "metric:monitor:(burned-trees / initial-trees)\n* 100",
+   "to": "var:OBSERVER:BURNED-TREES",
+   "kind": "reads",
+   "count": 1
+  },
+  {
+   "from": "metric:monitor:(burned-trees / initial-trees)\n* 100",
+   "to": "var:OBSERVER:INITIAL-TREES",
+   "kind": "reads",
+   "count": 1
+  },
+  {
+   "from": "proc:IGNITE",
+   "to": "proc:FADE-EMBERS",
+   "kind": "runsAfter",
+   "count": 1
+  }
+ ],
+ "schedules": [
+  {
+   "entry": "proc:GO",
+   "steps": [
+    {
+     "block": "proc:IGNITE",
+     "context": "agent:PATCHES"
+    },
+    {
+     "block": "proc:FADE-EMBERS"
+    }
+   ]
+  },
+  {
+   "entry": "proc:SETUP",
+   "steps": [
+    {
+     "block": "proc:IGNITE",
+     "context": "agent:PATCHES"
+    }
+   ]
+  }
+ ],
+ "missing": [],
+ "ends": [
+  {
+   "by": "go",
+   "condition": "not any? turtles"
+  }
+ ],
+ "setup": {
+  "starts": [
+   {
+    "owner": "agent:OBSERVER",
+    "variable": "initial-trees",
+    "source": "formula",
+    "value": "count patches with [pcolor = green]",
+    "note": "set tree counts"
+   },
+   {
+    "owner": "agent:OBSERVER",
+    "variable": "burned-trees",
+    "source": "value",
+    "value": "0"
+   }
+  ]
+ }
+}

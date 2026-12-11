@@ -1,0 +1,192 @@
+/* The walkthrough player (card.tsx): a card that moves to where it covers nothing the step is
+   about. Colors and type sizes are defined as custom properties below. Above dialogs (80) so a step can point inside Settings;
+   below toasts (90). Only the cards take the pointer: the dimming lets clicks through, so each
+   step can be done for real. */
+
+:root {
+  --wt: #2f6b4a; --wt-strong: #24573b; --wt-text: #f6f3ea; --wt-soft: #e3efe7; --wt-soft-text: #1f4d34; --wt-ring: rgba(47, 107, 74, .28);
+  --wt-card: #ffffff; --wt-card-2: #f6f6f3; --wt-line: #e2e2dd; --wt-dim: rgba(20, 24, 22, .22);
+  --wt-amber: #8a5a00; --wt-amber-soft: #fbf0d9;
+  --wt-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12), 0 24px 60px rgba(0, 0, 0, .10);
+  --wt-edge: 0 0 0 1px var(--wt-line);
+  --wt-fs-hero: 30px; --wt-fs-title: 19px; --wt-fs-body: 14px; --wt-fs-ui: 13px; --wt-fs-small: 12.5px; --wt-fs-eyebrow: 12px;
+  --wt-ease: cubic-bezier(.2, .7, .2, 1);
+}
+:root[data-dark="1"] {
+  --wt: #6cc196; --wt-strong: #86d3ab; --wt-text: #0f1a14; --wt-soft: #20362a; --wt-soft-text: #a9e2c4; --wt-ring: rgba(108, 193, 150, .30);
+  --wt-card: #2b2c31; --wt-card-2: #232428; --wt-line: #3c3e44; --wt-dim: rgba(0, 0, 0, .40);
+  --wt-amber: #f0c060; --wt-amber-soft: #3a3020;
+  --wt-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 30px 70px rgba(0, 0, 0, .35);
+  --wt-edge: 0 0 0 1px rgba(255, 255, 255, .09);
+}
+/* High contrast: the theme's own accent and panel, a 2 px border, no shadows. */
+:root[data-hc="1"] {
+  --wt: var(--accent); --wt-strong: var(--accent); --wt-text: var(--accent-text, var(--bg)); --wt-soft: var(--bg-panel); --wt-soft-text: var(--text);
+  --wt-card: var(--bg-panel); --wt-card-2: var(--bg-panel); --wt-line: var(--text); --wt-shadow: none; --wt-edge: 0 0 0 2px var(--text);
+}
+
+.tour-layer { position: fixed; inset: 0; z-index: 85; pointer-events: none; font-family: var(--font); }
+.wt-measure { position: fixed; left: -5000px; top: 0; visibility: hidden; pointer-events: none; }
+.wt-measure > * { position: absolute; left: 0; top: 0; }
+
+/* The dim and the spotlight: light, never blurred, so the app stays readable. */
+.wt-dim { position: fixed; inset: 0; background: var(--wt-dim); }
+.wt-spot { position: fixed; border-radius: 9px; box-shadow: 0 0 0 2px var(--wt), 0 0 0 7px var(--wt-ring), 0 0 0 9999px var(--wt-dim);
+  transition: left 260ms var(--wt-ease), top 260ms var(--wt-ease), width 260ms var(--wt-ease), height 260ms var(--wt-ease); }
+.wt-spot.act::after { content: ""; position: absolute; inset: -2px; border-radius: 11px; border: 2px solid var(--wt); animation: wt-pulse 1.8s ease-out infinite; }
+/*
+ * The pulse grows by the same few pixels on a button and on a whole form (a scale would make a big
+ * target's pulse a second frame far off it).
+ */
+@keyframes wt-pulse { 0% { opacity: .9; inset: -2px; } 100% { opacity: 0; inset: -14px; border-radius: 16px; } }
+.wt-lit { position: fixed; border-radius: 9px; box-shadow: 0 0 0 2px var(--wt), 0 0 0 7px var(--wt-ring); }
+/* A step that names several controls rings each one, numbered in the order its text uses them, and
+   leaves the window undimmed so none of them looks switched off. */
+.wt-spot.multi { box-shadow: 0 0 0 2px var(--wt), 0 0 0 7px var(--wt-ring); }
+.wt-spot2 { position: fixed; border-radius: 9px; box-shadow: 0 0 0 2px var(--wt), 0 0 0 7px var(--wt-ring); }
+.wt-badge { position: fixed; width: 24px; height: 24px; border-radius: 50%; background: var(--wt); color: var(--wt-text); display: grid; place-items: center;
+  font: 700 12.5px var(--font); box-shadow: 0 0 0 3px var(--wt-card), 0 2px 6px rgba(0, 0, 0, .25); }
+.wt-badge svg { width: 13px; height: 13px; }
+
+/* The studio card. */
+.wt-studio { position: fixed; width: 400px; max-width: calc(100vw - 24px); pointer-events: auto; background: var(--wt-card); color: var(--text);
+  border-radius: 14px; box-shadow: var(--wt-edge), var(--wt-shadow); padding: 12px 16px; font-size: var(--wt-fs-body); line-height: 1.5;
+  transition: opacity 170ms ease; }
+/* A card never outgrows the window: long code scrolls inside its block, and the card itself scrolls as a last resort. */
+.wt-studio:not(.room) { max-height: min(60vh, calc(100vh - 24px)); overflow-y: auto; overscroll-behavior: contain; }
+/* The buttons stay in view when the card scrolls: Back, Skip step and Next never sit below the part of the card that shows. */
+.wt-studio:not(.room) .wt-nav { position: sticky; bottom: 0; z-index: 1; background: var(--wt-card); margin-bottom: -12px; padding-bottom: 12px; }
+/* The strip card is capped too, so a long step in a short window scrolls instead of running off it. */
+.wt-studio.room { max-height: 45vh; overflow-y: auto; overscroll-behavior: contain; }
+.wt-studio.gliding { transition: left var(--wt-glide, 260ms) var(--wt-ease), top var(--wt-glide, 260ms) var(--wt-ease), opacity 170ms ease; }
+.wt-studio.compact { width: 340px; }
+.wt-studio.inset { box-shadow: 0 0 0 1px var(--wt-line), var(--wt-shadow); }
+.wt-studio.room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); grid-template-areas: "top top" "bar bar" "h checks" "body nav";
+  column-gap: 28px; max-width: none; padding: 10px 18px; }
+.wt-studio.room .wt-top { grid-area: top; } .wt-studio.room .wt-progress { grid-area: bar; } .wt-studio.room h2 { grid-area: h; }
+.wt-studio.room .wt-text { grid-area: body; } .wt-studio.room .wt-checks, .wt-studio.room .wt-checked, .wt-studio.room .wt-warn { grid-area: checks; }
+.wt-studio.room .wt-nav { grid-area: nav; margin: 0; padding: 0; border: 0; align-self: end; }
+.wt-arrow { position: absolute; width: 14px; height: 14px; background: var(--wt-card); transform: rotate(45deg); border-radius: 2px; }
+.wt-arrow.top { top: -6px; } .wt-arrow.bottom { bottom: -6px; } .wt-arrow.left { left: -6px; } .wt-arrow.right { right: -6px; }
+
+.wt-top { display: flex; align-items: center; gap: 4px; margin: -2px -6px 6px 0; }
+.wt-where { font-size: var(--wt-fs-ui); color: var(--text-muted); }
+.wt-where b { color: var(--text); font-weight: 600; }
+.wt-sp { flex: 1; }
+.wt-progress { display: flex; gap: 3px; height: 4px; margin: 0 0 10px; }
+.wt-progress span { background: var(--wt-line); border-radius: 2px; overflow: hidden; }
+.wt-progress i { display: block; height: 100%; background: var(--wt); }
+.wt-studio h2 { font-size: var(--wt-fs-title); line-height: 1.28; margin: 0 0 8px; font-weight: 600; outline: none; }
+.wt-studio.compact h2 { font-size: 17px; margin-bottom: 4px; }
+.wt-text p { margin: 0 0 8px; }
+.wt-text ul { margin: 0 0 8px; padding-inline-start: 20px; }
+.wt-text code, .wt-splash code { font-family: var(--code-font); font-size: 0.92em; background: var(--code-bg); padding: 0 3px; border-radius: 3px; }
+.wt-more, .wt-link { border: 0; background: none; padding: 0; color: var(--wt-soft-text); font: 600 var(--wt-fs-ui) var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.wt-note { margin: 0 0 8px; font-size: var(--wt-fs-small); color: var(--text-muted); }
+.wt-note.err { color: var(--error); }
+.wt-figs { display: grid; gap: 8px; margin: 4px 0 8px; }
+.wt-figs img, .wt-figs video { max-width: 100%; max-height: 220px; object-fit: contain; justify-self: start; border-radius: 10px; background: var(--wt-card-2); }
+/* In the strip the app made room for, a picture stays small, so the strip stays short. */
+.wt-studio.room .wt-figs img, .wt-studio.room .wt-figs video { max-height: 96px; }
+
+/* "Now you try": the checklist, folded to a line once it has passed. */
+.wt-checks { list-style: none; margin: 6px 0 4px; padding: 8px 10px; display: grid; gap: 5px; background: var(--wt-card-2); border-radius: 10px; font-size: var(--wt-fs-ui); }
+.wt-checks li { display: flex; gap: 8px; align-items: center; }
+.wt-checks .box { width: 16px; height: 16px; flex: none; border-radius: 4px; border: 1.5px solid var(--text-muted); display: grid; place-items: center; }
+.wt-checks li.met .box { background: var(--wt); border-color: var(--wt); color: var(--wt-text); }
+.wt-checks li.met { color: var(--text-muted); }
+.wt-checks .box svg { width: 11px; height: 11px; }
+.wt-checked { display: inline-flex; gap: 6px; align-items: center; border: 0; background: var(--wt-soft); color: var(--wt-soft-text); border-radius: 8px; padding: 4px 10px; font: 500 var(--wt-fs-ui) var(--font); cursor: pointer; margin: 4px 0; }
+.wt-checked svg { width: 13px; height: 13px; }
+.wt-good, .wt-warn { border-radius: 10px; padding: 8px 11px; margin: 6px 0; font-size: var(--wt-fs-ui); }
+.wt-good { background: var(--wt-soft); color: var(--wt-soft-text); border: 1px solid color-mix(in srgb, var(--wt) 35%, transparent); }
+.wt-warn { background: var(--wt-amber-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--wt-amber) 40%, transparent); }
+.wt-good svg { width: 13px; height: 13px; vertical-align: -2px; }
+
+.wt-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--wt-line); }
+.wt-count { font-size: var(--wt-fs-ui); color: var(--text-muted); padding: 0 4px; }
+.wt-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--wt-line); background: var(--wt-card); color: var(--text);
+  font: 500 var(--wt-fs-ui) var(--font); cursor: pointer; }
+.wt-btn:hover { background: var(--bg-hover); }
+.wt-btn:focus-visible, .wt-more:focus-visible, .wt-link:focus-visible, .wt-checked:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wt-btn.go { background: var(--wt); border-color: var(--wt); color: var(--wt-text); font-weight: 600; }
+.wt-btn.go:hover { background: var(--wt-strong); }
+.wt-btn.ghost { border-color: transparent; background: transparent; }
+.wt-btn.sm { height: 28px; padding: 0 9px; }
+.wt-btn.big { height: 40px; padding: 0 20px; font-size: var(--wt-fs-body); }
+.wt-btn svg { width: 14px; height: 14px; }
+.wt-skip { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Wandering off, or paused: a chip by the way back. */
+.wt-chip { position: fixed; pointer-events: auto; display: flex; align-items: flex-start; gap: 12px; background: var(--wt-card); border-radius: 24px; padding: 8px 14px 8px 8px;
+  box-shadow: var(--wt-edge), var(--wt-shadow); max-width: 360px; }
+.wt-chip.open { border-radius: 16px; padding: 10px 14px 10px 10px; }
+.wt-chip-ic { width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--wt-amber-soft); color: var(--wt-amber); display: grid; place-items: center; }
+.wt-chip-ic svg { width: 16px; height: 16px; }
+.wt-chip-t { display: grid; gap: 1px; line-height: 1.3; }
+.wt-chip-t b { font-size: var(--wt-fs-ui); }
+.wt-chip-t > span { font-size: var(--wt-fs-small); color: var(--text-muted); }
+.wt-chip-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* The goal and finish cards: moments of their own, centered. */
+.wt-splash-wrap { position: fixed; inset: 0; background: var(--wt-dim); display: grid; place-items: center; padding: 24px; pointer-events: auto; }
+.wt-splash { width: min(760px, 100%); max-height: calc(100vh - 48px); overflow: auto; background: var(--wt-card); color: var(--text); border-radius: 22px;
+  box-shadow: var(--wt-edge), var(--wt-shadow); padding: 28px 32px 22px; font-size: var(--wt-fs-body); line-height: 1.5; }
+.wt-eyebrow { font: 600 var(--wt-fs-eyebrow) var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.wt-splash h1 { font-size: var(--wt-fs-hero); line-height: 1.15; margin: 6px 0 8px; font-weight: 600; outline: none; display: flex; align-items: center; gap: 12px; }
+.wt-lede { font-size: 16px; color: var(--text-muted); margin: 0 0 16px; }
+.wt-splash-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; }
+.wt-chapters { list-style: none; margin: 0; padding: 12px 14px; background: var(--wt-card-2); border-radius: 12px; display: grid; gap: 7px; align-content: start; font-size: var(--wt-fs-ui); }
+.wt-chapters li { display: flex; align-items: center; gap: 9px; }
+.wt-chapters .n { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--wt-soft); color: var(--wt-soft-text); display: grid; place-items: center; font-weight: 600; font-size: 12px; }
+.wt-needs { margin: 14px 0 0; font-size: var(--wt-fs-ui); color: var(--text-muted); }
+.wt-needs b { color: var(--text); }
+.wt-done { width: 36px; height: 36px; border-radius: 50%; background: var(--wt); color: var(--wt-text); display: inline-grid; place-items: center; flex: none; }
+.wt-done svg { width: 20px; height: 20px; }
+.wt-quiz { margin: 16px 0 0; padding: 14px 16px; background: var(--wt-card-2); border-radius: 12px; }
+.wt-quiz .q { font-weight: 600; margin: 6px 0 10px; }
+.wt-answers { display: grid; gap: 6px; margin-bottom: 8px; }
+.wt-answers button { text-align: start; border: 1px solid var(--wt-line); background: var(--wt-card); color: var(--text); border-radius: 9px; padding: 8px 12px; font: var(--wt-fs-ui) var(--font); cursor: pointer; }
+.wt-answers button[disabled] { cursor: default; }
+.wt-answers button.right { border-color: var(--wt); background: var(--wt-soft); color: var(--wt-soft-text); font-weight: 600; }
+.wt-answers button.wrong { border-color: var(--wt-amber); background: var(--wt-amber-soft); }
+@media (max-width: 700px) { .wt-splash-cols { grid-template-columns: 1fr; } .wt-splash { padding: 22px 20px 18px; } .wt-splash h1 { font-size: 23px; } }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-spot, .wt-studio, .wt-studio.gliding { transition: none; }
+  .wt-spot.act::after { animation: none; }
+}
+
+/* Settings › Roles and walkthroughs: the walkthroughs the user added. */
+.tour-added { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tour-added li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.tour-added li .mono { overflow-wrap: anywhere; }
+
+/* The Welcome page's walkthroughs (firstrun/launcher.tsx): continue where you left off, then each one with
+   its time, chapters and whether it is done. */
+.walk-continue { border-color: color-mix(in srgb, var(--wt) 55%, transparent); background: var(--wt-soft); }
+.walk-continue:hover { background: color-mix(in srgb, var(--wt-soft) 80%, var(--bg-hover)); }
+.walk-continue .walk-num { background: var(--wt); color: var(--wt-text); font-size: 11px; }
+.walk-eyebrow { display: block; font: 600 11px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--wt-soft-text); }
+.walk-bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--wt-line); overflow: hidden; }
+.walk-bar i { display: block; height: 100%; background: var(--wt); }
+.walk-meta { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.walk-card.done .walk-num { background: var(--wt); color: var(--wt-text); }
+
+/* A written answer (Learn ABM): a box on the card, and the model answer after. */
+.wt-write { margin: 8px 0 2px; display: grid; gap: 6px; }
+.wt-write-l { font-weight: 600; }
+.wt-write textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; color: var(--text); background: var(--bg-inset, rgba(127,127,127,.12));
+  border: 1px solid var(--border, rgba(127,127,127,.4)); border-radius: 8px; padding: 6px 8px; }
+.wt-model { border-inline-start: 3px solid var(--wt); padding: 2px 10px; background: var(--wt-ring, rgba(127,127,127,.1)); border-radius: 0 8px 8px 0; }
+.wt-model p { margin: 4px 0; }
+.wt-muted { opacity: .75; font-size: .92em; }
+
+/* Code a step asks for (Learn ABM): as typed, in a box with a Copy button. */
+.wt-code { position: relative; margin: 6px 0; }
+.wt-code pre { max-height: 32vh; overflow-y: auto; margin: 0; padding: 8px 10px; padding-inline-end: 64px; overflow-x: auto; font: 12.5px/1.45 var(--mono, ui-monospace, monospace); color: var(--text);
+  background: var(--bg-inset, rgba(127,127,127,.14)); border-radius: 8px; border: 1px solid var(--border, rgba(127,127,127,.35)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.wt-code .wt-btn { position: absolute; top: 4px; right: 4px; }
+.learn-units { list-style: none; padding: 0; margin: 0; }

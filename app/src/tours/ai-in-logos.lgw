@@ -1,0 +1,174 @@
+---
+title: AI in Logos
+for: researcher, instructor
+summary: What the assistant, models whose agents ask a language model, record and replay, and outside AI apps over MCP each do, what stays under your control, and what a provider adds.
+time: 20 to 30 minutes
+needs: NetLogo 7, for the Models Library. No account, provider or key: the walkthrough says what a provider adds where one would answer.
+format: 1
+---
+
+Logos can use *language models* (the kind of AI behind chat assistants) in three places: an **assistant** that reads your model and proposes changes, **models whose agents ask a language model** what to do, and **outside AI apps** that work on a model through Logos. All three are off until you turn them on. By default, every change waits for your approval; a later step shows the setting that changes this. Each question a model sends to a language model, with its reply, is called a *call*. Calls can be recorded so a result can be repeated. A language model can also be confidently wrong, so everything it says about a model is to be checked.
+
+An agent-based model is a simulation built from many small actors, called agents (sheep, wolves, voters), each following simple rules. In this walkthrough, model alone means such a NetLogo model. The AI is always called a language model.
+
+This walkthrough needs no account and no key, and sends nothing anywhere. Where a provider would answer, the card says what you would see; steps marked *Read* have nothing to click. With a provider set up, you can do those steps for real.
+
+**What you will be able to do afterwards**
+
+- Turn AI features on and off, and say what a provider and a key are.
+- Say how the assistant answers questions and drafts changes, and how you approve or reject them.
+- Say what the LLM bridge adds to a model (LLM means large language model), and why recording its calls makes a result repeatable.
+- Say how an outside AI app connects over MCP, and see and revoke which apps may work on which project.
+
+# Turn it on
+
+## AI is a switch
+open: settings ai
+point: settings.ai-features
+
+Logos's AI features are off unless you turn them on, at the first launch or here. Make sure **AI features** (1) is on. If it is off, turn it on. The assistant then appears, and outside apps may ask to connect. (The check The assistant is open, in the step Open the assistant, confirms it worked.) Logos still sends nothing to any AI service until you add a provider. A later step says what a provider is; you don't need one for this walkthrough.
+
+## Models that call language models
+open: settings ai
+point: settings.gabm-features
+
+Turn on **Models that call language models** (2). You need it for the LLM panel in the step The LLM panel.
+
+## Providers and keys
+open: settings providers
+point: settings.chat-models
+
+A *provider* is the company or program that runs the language model. The ringed list is where providers are set up. **Anthropic** and **OpenAI** run it on their servers: you need an account and a *key*, a long password that lets Logos use your account, which is billed per use, and what you send leaves your computer. **Ollama** runs a model on your own computer, free and with no key; you install it and download a model first.
+
+Whatever you type to the assistant goes to the provider. Don't paste data you may not share, and follow your course's rules on using AI.
+
+...
+
+The *model name* says which of the provider's language models to use. In this walkthrough, model alone always means your NetLogo model. Logos keeps keys in your system's password store (on Windows, the Credential Manager), never in a model file. Further down this page is **Decision APIs**: outside services that choose among options for the agents in a model. This walkthrough doesn't use them.
+
+You don't need a provider for this walkthrough. Don't change anything, keep Settings open, and press **Next**. If you close Settings, the card folds to a small Paused chip.
+
+# The assistant
+
+## Open the assistant
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: assistant.open or assistant.ask
+check: assistant.panel shown | The assistant is open | Press **Assistant** (or **Ask**) at the foot of the activity bar on the left.
+
+Logos opened Wolf Sheep Predation from the Models Library, which comes with NetLogo 7: wolves eat sheep, sheep eat grass. If no model opened, NetLogo 7 is not installed. Install it, or press **Leave**. Press **Assistant** at the bottom of the narrow column of icons on the far left (the activity bar). If your window uses the Modern interface, the button is called **Ask** instead. The chat opens on the right. The assistant reads the model that is open now: its code, its buttons, sliders and plots (widgets), its **Info** tab (the written description of the model) and any experiments (saved sets of runs with chosen settings). It reads other files in the model's folder only if you grant them with the **Data** button at the top of the chat.
+
+## Ask about the model
+point: assistant.input
+near: assistant.panel
+
+Click the message box at the foot of the chat, type `What does the go procedure do?` and press Enter. (A procedure is a named block of code. `go` is the one the **go** button runs again and again.)
+
+With no provider, a red line appears above the message box: *Set a model name for Anthropic in Settings or the Assistant panel*. A box for the model name, next to the word Anthropic, turns red too. That is expected: nothing was sent. With a provider, the answer explains `go` in plain words: the sheep and wolves move, lose energy, eat, die and reproduce, and the grass grows back. Check such an answer against the **Code** tab: a language model can be wrong, and sounds just as sure when it is.
+
+## Check what it tells you
+open: tab code
+point: tab.code
+focus: page.content
+
+An answer from a language model is a claim to check. Here is one to check yourself: *each wolf loses one unit of energy every tick*. (A tick is one step of the model's clock: each time `go` runs, the model moves on one tick.) In the **Code** tab, press Ctrl+F and find `to go`. Below it you first see `ask sheep [`, then `ask wolves [`. Under `ask wolves [`, the line `set energy energy - 1` confirms it. Now check a claim of your own: does a sheep lose energy every tick? Look under `ask sheep [`. The line `set energy energy - 1` sits inside `if model-version = "sheep-wolves-grass" [`. So sheep lose energy only when the **model-version** chooser on the Interface is set to sheep-wolves-grass. A confident answer that skipped that condition would be wrong. Do this with every answer you build on.
+
+## Choose how much it may do
+point: assistant.mode
+
+The **mode** under the message box sets what the assistant may do. If you don't see the chat, press **Assistant** (or **Ask**) on the activity bar again. Leave it on **Ask before edits**, the default: it shows every change and waits for you. **Edit freely** applies changes at once, without a card; you can undo them with Edit › Undo. **Read only** answers questions and changes nothing. Separately, the **Run freely** box, when checked, lets it run the model without asking. An instructor who sets work for students in Logos (an assignment) can turn the assistant off for it, in **Make a Logos assignment**, under **More**. This holds whatever the students' own setting is.
+
+## Approve or reject a change
+point: assistant.input
+near: assistant.panel
+image: media/ai-approval.png | The card a drafted change comes in: The assistant wants to, Replaced text in the code, the new reporter wolf-sheep-ratio in green, and Approve, Reject and Always allow for this session
+
+*Read*: without a provider, there is nothing to click. The picture on this card shows what you would see. With a provider, type `Write a reporter for the ratio of wolves to sheep.` in the ringed message box and press Enter.
+
+With a provider, and the mode on **Ask before edits**, the reply comes with a card above the message box, like the one in the picture: *The assistant wants to:* and the change in one line, *Replaced text in the code*. **Show change** shows the new lines, here a reporter `wolf-sheep-ratio` (a reporter is a procedure that works out a value and hands it back) that reports 0 when there are no sheep. Nothing changes until you press **Approve**; **Reject** drops it, and **Always allow for this session** stops asking until Logos closes. An approved change is one step in Edit › Undo, like your own. This card is how every change from the assistant reaches you, and Approve is the only way it gets into your model; before you press it, read the change.
+
+# Agents that ask a language model
+
+## The LLM panel
+point: menu.view
+check: panel = llm | The LLM panel is open | Choose View › Layout › Layout: GABM.
+
+Some models let their agents ask a language model what to do: a farmer choosing what to plant, a voter explaining a choice. These are *generative agent-based models* (GABM). Choose **View › Layout › Layout: GABM (Interface, call log and inspector)**. If you don't see that item, **Models that call language models** is off. Press **Back** to the step Models that call language models and turn it on. It opens the **LLM** panel on the left and the inspector on the right. Click a sheep or wolf in the view (the picture of the world), and the inspector shows its variables: the values it keeps, such as its energy.
+
+## What the bridge adds
+point: llm.add
+
+Press **Add LLM bridge…** (ringed). A dialog opens. Read it, then press **Cancel**. Don't press **Add** in the dialog: it would change the model.
+
+Adding the bridge would change this model so that it needs Python (a programming language you install separately) and NetLogo's `py` extension (the add-on that lets NetLogo run Python). In the dialog, a prompt is the text an agent sends to the language model, and an agent type is a kind of agent, such as sheep or wolves. Models Library models are read-only: to add the bridge, you would first save a copy in a folder of your own.
+
+The dialog lists the three files it would write beside the model and the two lines it would add to the code; **Provider** and **Model** say which language model the agents ask, and **First agent type** which agents get a prompt first.
+
+...
+
+The **Logos LLM bridge** gives a model procedures such as `llm-ask` (a question, a reply in words) and `llm-choose` (pick one of a list). They are plain NetLogo that call a small Python program, which talks to the provider, so the model still runs in NetLogo. On a model of your own, with a provider, the bridge's page lets you design each agent type's prompt, and **Test one call** shows one real reply.
+
+## Record and replay
+
+*Read*. A language model's replies change with its version, its randomness and the day, so the same seed (the number that fixes a run's random choices) can give different results. Logos makes such results repeatable. On a model with the bridge, each experiment (a saved set of runs with chosen settings, in the Experiments panel) has a **Language model calls** section. Check **Recording**, and every call is stored with its run, agent and step, the question and the reply, and each run gets a seed; keys are never stored. **Token budget** and **Cost budget** stop new runs once that much has been used (a *token* is a few letters of text, what providers bill by). A cache keeps replies, so a question asked again is answered from it instead of the provider.
+
+...
+
+**Replay** runs the experiment again from the recording, with no network, no key and no cost. It refuses to start if your NetLogo model changed since the recording, and it stops at the first call that differs from the recording. The command `logos replies export`, typed in a terminal (Command Prompt on Windows), writes the replies into one file to publish with the model, so anyone can replay your results exactly. A provider is needed only to record.
+
+# Outside AI apps
+
+## Connect an outside app over MCP
+image: media/ai-mcp-connect.png | The card Logos shows the first time an app connects: Example AI app wants to work on a folder as an agent (MCP), with Allow and Don't allow
+
+*Read*, unless you use an AI app that supports MCP. The *Model Context Protocol* (MCP) is a standard way for an AI app, such as a coding assistant, to use another program's tools. In the app's MCP settings, add a new server (a program the AI app starts and talks to). Use the command `logos`, the arguments `mcp --app`, and your model's folder as the working folder. Logos must be open.
+
+The first time the app connects, Logos shows a card on the right, like the one below: *(the app) wants to work on (the folder) as an agent (MCP)*, with **Allow** and **Don't allow**, remembered for that folder. On the card, agent means the AI app working on its own, not an agent in your model. Allow an app only on a folder you want it to work in.
+
+## What an outside app may change
+image: media/ai-mcp-change.png | A change an outside app asks for: Example AI app, model.replace_in_code, the new lines, and Approve, Reject and the ways to allow it
+
+*Read*. Once an app is allowed, it can read the model, and every change it asks for comes to you as a card on the right, like the one below, with **Approve** and **Reject**. A rejected change tells the app that you refused. The status bar along the bottom of the window shows how many programs are connected, with a **Disconnect** button.
+
+## Programs allowed to use Logos
+open: settings programs
+point: settings.allowed-programs
+
+Settings › **Programs and agents** lists every program you allowed, with its folder and whether it asks before every change. **Forget** one, and it has to ask again. If you never allowed an app, the list is empty; that is fine. Press **Next**. (**Local agents**, below, are for AI programs that run entirely on your computer; skip them for now.)
+
+## Turning it off
+open: settings ai
+point: settings.ai-features
+also: settings.gabm-features
+check: assistant.open gone | AI features are off | Turn off AI features.
+check: settings.gabm-features = off | Models that call language models is off | Turn off Models that call language models.
+
+Turn **AI features** (1) off, and **Models that call language models** (2) too. The **Assistant** (or **Ask**) button disappears from the activity bar, outside apps are refused, and nothing is sent to any provider. If you want to keep using AI features, press **Skip step** instead. Logos stays like this until you turn them on again, here, whenever you want them.
+
+# Finish
+
+You saw where Logos uses language models and how each part keeps you in control. With a provider, ask the assistant this walkthrough's question and request, check its answer in the Code tab, and on a model of your own with the bridge, record an experiment and replay it. Help › Walkthroughs › **Decision rules and tournaments** shows decision rules that need no language model at all. **Save a completion record…** below writes a file of your steps and answers for an instructor.
+
+question: The assistant drafts a change to your code. What happens to the model?
+answer: Nothing, until you press Approve on its card; then it is one step in Edit › Undo.
+wrong: The code changes at once, and Undo is the only way back.
+wrong: The model is saved with the change.
+why: In Ask before edits, the default mode, every change is a card you approve or reject.
+
+question: An outside AI app asks to change your model. What do you do before pressing Approve?
+answer: Read the change on its card, and approve only if you would have written it yourself.
+wrong: Nothing: an app you allowed can be trusted with every change.
+wrong: Save the model first, so the change is kept.
+why: Allowing an app lets it ask; each change is still yours to read and decide on, and Approve is the only way it gets in.
+
+question: Why record a model's language model calls?
+answer: So the experiment can be replayed exactly, with no network, key or cost.
+wrong: So the provider bills you less.
+wrong: Because a recording makes the replies better.
+why: Replies change with the provider's version and randomness. A recording keeps the replies the results came from, so anyone can repeat them.
+
+question: An outside AI app you allowed last month should no longer touch a project. What do you do?
+answer: Forget it in Settings › Programs and agents.
+wrong: Delete the model's folder.
+wrong: Nothing: an app is allowed only once.
+why: Allowing is remembered per folder. Forget makes the app ask again; turning AI features off refuses every connection.

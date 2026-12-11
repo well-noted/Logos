@@ -1,0 +1,24 @@
+; The procedure a model gets when it uses the wind step "in my code" (landscape/nls/wind-erosion.nls,
+; the Revised Wind Erosion Equation, Fryrear and others 1998). It is the same shape as the seven in
+; update-procedures.nls: it reads one patch variable and writes one. It runs the library's sweep
+; for one heading and the share of the period's wind that blows from it, so a model calls it once
+; for each heading (0, 45, ..., 315) and then reads the patch variable. The sweep carries soil
+; along the wind from patch to patch and lays down what the wind cannot carry; this adds each
+; patch's net loss (loss minus what was laid down on it, kg per square meter) to `soil-loss`,
+; so the model sets `soil-loss` to 0 before the first heading of each period.
+;
+; The model declares the variables it uses:
+;   patches-own [ wind-product soil-loss ]
+; `wind-product` is x = WF EF SCF K' COG of the period (kg per meter, from the library's
+; landscape-wind-product; 0 or less where nothing can be carried). The model fills it in from
+; its own weather, soil, roughness and crop, as wind-erosion.nls's header shows. All the library's
+; names start landscape-wind- or lw-, so they cannot clash with the model's.
+
+; The wind from `wind-from` degrees (0, 45, ..., 315) with `share` of the period's wind (the shares
+; of the eight headings add to 1): adds each patch's net soil loss in kg per square meter to
+; soil-loss. `cell-size` is the patch size in meters.
+to update-wind-erosion [ cell-size wind-from share ]
+  let account landscape-wind-sweep wind-from share cell-size 0
+    [ -> landscape-wind-qmax wind-product ] [ -> landscape-wind-s wind-product ] [ -> 0 ] [ -> 1e300 ]
+    [ [ loss dust ] -> set soil-loss soil-loss + loss ] [ [ laid ] -> set soil-loss soil-loss - laid ]
+end

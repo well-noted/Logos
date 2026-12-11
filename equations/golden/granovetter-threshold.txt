@@ -1,0 +1,21 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: granovetter-threshold
+# file: eq-sociology.nls
+# reporter: granovetter-next-share
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0 | [0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9] => 0x3fb999999999999a
+0.1 | [0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9] => 0x3fc999999999999a
+0.5 | [0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9] => 0x3fe3333333333333
+1 | [0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9] => 0x3ff0000000000000
+0.3 | [0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9] => 0x3fd999999999999a
+0.4 | [0.1 0.1 0.4 0.4 0.4 0.9 1] => 0x3fe6db6db6db6db7
+0.3 | [0.3 0.3 0.3] => 0x3ff0000000000000
+0 | [0] => 0x3ff0000000000000
+-0.5 | [0.2 0.4] => 0x0000000000000000
+1.5 | [0.2 0.4 1.2 2] => 0x3fe8000000000000
+0.5 | [-1 -0.5 0.5 1] => 0x3fe8000000000000
+0.5 | [] => error: Division by zero.
+1e-300 | [0 1e-300 1e300] => 0x3fe5555555555555
+4.9e-324 | [0 4.9e-324 1e-300] => 0x3fe5555555555555
+1e300 | [0 1e299 1e301] => 0x3fe5555555555555

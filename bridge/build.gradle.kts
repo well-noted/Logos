@@ -1,4 +1,4 @@
-// Logos JVM bridge. GPL-3.0-or-later (see LICENSE and docs/decisions.md D-01).
+// Logos JVM bridge. GPL-3.0-or-later (see LICENSE).
 
 plugins {
     java
@@ -17,7 +17,10 @@ repositories {
 // "Finding NetLogo"). Search order: -PnetlogoHome=..., LOGOS_NETLOGO_HOME, default locations.
 val netlogoVersion = "7.0.4"
 
-fun isNetlogoHome(dir: File) = dir.resolve("app/netlogo-$netlogoVersion.jar").isFile
+// `app` is under `lib` in NetLogo's Linux tarball.
+fun appDir(dir: File) = listOf("app", "lib/app").map(dir::resolve).firstOrNull { it.isDirectory } ?: dir.resolve("app")
+
+fun isNetlogoHome(dir: File) = appDir(dir).resolve("netlogo-$netlogoVersion.jar").isFile
 
 val netlogoHome: File = run {
     val explicit = providers.gradleProperty("netlogoHome").orNull
@@ -39,7 +42,7 @@ val netlogoHome: File = run {
     )
 }
 
-val netlogoJars = fileTree(netlogoHome.resolve("app")) { include("*.jar") }
+val netlogoJars = fileTree(appDir(netlogoHome)) { include("*.jar") }
 
 dependencies {
     // Provided at run time by the NetLogo install; never bundled into the bridge jar.
@@ -54,7 +57,7 @@ dependencies {
 // ---------------------------------------------------------------- compile
 
 tasks.withType<JavaCompile>().configureEach {
-    // Runs on the Java 17 runtime bundled with NetLogo 7.0.4 (D-05).
+    // Runs on the Java 17 runtime bundled with NetLogo 7.0.4.
     // Any JDK 17 or newer can build it.
     options.release = 17
     options.encoding = "UTF-8"

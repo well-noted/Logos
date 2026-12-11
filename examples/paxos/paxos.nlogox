@@ -1,0 +1,1788 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="false">
+  <code><![CDATA[; Paxos, played with: friends choosing a restaurant by message, when messages get lost and phones die.
+; Proposers suggest, acceptors vote, learners find out. Ballots, promises, and a value that can never change once chosen.
+; Author: Thomas Tuoti. See the Info tab.
+
+breed [ proposers proposer ]   ; the organizers: each would like its own restaurant chosen
+breed [ acceptors acceptor ]   ; the voters: each keeps a ledger of what it promised and accepted
+breed [ learners learner ]     ; the friends who only want to know where to go
+breed [ msgs msg ]             ; messages on their way along a link
+breed [ puffs puff ]           ; a short red mark where a message was lost (drawing only)
+breed [ markers marker ]       ; the two ends of a cut line being dragged (drawing only)
+breed [ tags tag ]             ; invisible points that carry text under the machines (drawing only)
+
+undirected-link-breed [ netlinks netlink ]   ; every link between machines: these can be cut
+undirected-link-breed [ cutlines cutline ]   ; the line being dragged (drawing only)
+
+globals [
+  last-msg dragging? net-drop-chance net-delay-chance net-max-extra   ; the shared network's (see network.nls)
+  majority              ; how many acceptors make a majority
+  value-names           ; the restaurants, one per proposer
+  value-colors          ; and their colors
+  names                 ; "A" "B" "C"
+  ; the referee: what the acceptors have accepted, seen from above (no machine sees this)
+  acc-ballots           ; every ballot some acceptor has accepted
+  acc-who               ; for each, the acceptors that have ever accepted it
+  chosen-ballots        ; [ ballot value tick ] for each ballot accepted by a majority
+  decision-tick         ; tick of the first chosen ballot, -1 if none
+  ; the measures
+  msgs-sent msgs-delivered
+  rounds-started rounds-started-by rounds-won
+  snap-round            ; the highest round at tick restart-at (scenario "no majority")
+  side-cut?             ; the minority cut is in force
+  mouse-was-down?       ; for the click-to-crash button
+  banner                ; the turtle that shows what has been chosen
+]
+
+turtles-own [ idx up? down-until side tag1 tag2 ]
+proposers-own [ name pvalue pround seen-round ballot state promisers best-abal best-aval carry acked started next-start heard ]
+acceptors-own [ promised abal aval ]
+learners-own [ tally-b tally-who learned learn-tick ]
+msgs-own [ kind src dst lnk t-left t-total x0 y0 x1 y1 held? drop-at bal abal-m aval-m ]
+puffs-own [ life ]
+netlinks-own [ cut? ]
+
+;; ---------------------------------------------------------------- setup
+
+to setup
+  clear-all
+  random-seed seed
+  set dragging? false
+  set mouse-was-down? false
+  set side-cut? false
+  set net-drop-chance drop-chance
+  set net-delay-chance delay-chance
+  set net-max-extra max-extra-delay
+  set value-names [ "tacos" "pho" "pizza" ]
+  set value-colors [ 45 135 115 ]
+  set names [ "A" "B" "C" ]
+  set majority floor (num-acceptors / 2) + 1
+  set acc-ballots [] set acc-who [] set chosen-ballots []
+  set decision-tick -1
+  set rounds-started-by [ 0 0 0 ]
+  set snap-round -1
+  ask patches [ set pcolor 1 ]
+  ; three rows: proposers on top, acceptors in the middle, learners at the bottom
+  make-row num-proposers 11 "proposers"
+  make-row num-acceptors 0 "acceptors"
+  make-row num-learners -11 "learners"
+  ask proposers [
+    set shape "person" set size 3
+    set name item (idx - 1) names set pvalue item (idx - 1) value-names
+    set pround 0 set seen-round 0 set ballot 0 set state "idle"
+    set promisers [] set acked [] set best-abal 0 set best-aval "" set carry pvalue
+    set heard n-values 4 [ 0 ]
+  ]
+  foreach sort proposers [ p -> ask p [ set next-start 1 + random (start-spread + 1) ] ]
+  ask acceptors [ set shape "ledger" set size 3.2 set promised 0 set abal 0 set aval "" ]
+  ask learners [ set shape "person" set size 2.2 set tally-b [] set tally-who [] set learned "" set learn-tick -1 ]
+  ; the links: proposer to acceptor, acceptor to learner, proposer to proposer
+  ask proposers [ create-netlinks-with acceptors create-netlinks-with other proposers with [ idx > [ idx ] of myself ] ]
+  ask acceptors [ create-netlinks-with learners ]
+  ask netlinks [ set cut? false net-style-link ]
+  ; the row names and the banner
+  foreach [ [ "proposers" 13.4 ] [ "acceptors" 2.6 ] [ "learners" -8.4 ] ] [ r ->
+    create-tags 1 [ set shape "none" set label-color grey + 1 set label item 0 r setxy -16 + 0.42 * length item 0 r item 1 r ]
+  ]
+  create-tags 1 [ set shape "none" set label "" set banner self setxy 0 15.6 ]
+  paint
+  reset-ticks
+end
+
+to make-row [ n y role ]
+  let made nobody
+  if role = "proposers" [ create-proposers n [ set made (turtle-set made self) ] ]
+  if role = "acceptors" [ create-acceptors n [ set made (turtle-set made self) ] ]
+  if role = "learners" [ create-learners n [ set made (turtle-set made self) ] ]
+  let k 1
+  foreach sort made [ t ->
+    ask t [
+      set idx k
+      set up? true set down-until -1 set side 0
+      set heading 0 set label ""
+      setxy (-13 + 26 * (k - 0.5) / n) y
+      hatch-tags 1 [ set shape "none" set size 1 set label "" set label-color white ask myself [ set tag1 myself ] ]
+      hatch-tags 1 [ set shape "none" set size 1 set label "" set label-color grey + 2 ask myself [ set tag2 myself ] ]
+    ]
+    set k k + 1
+  ]
+end
+
+;; ---------------------------------------------------------------- go
+
+to go
+  run-scenario
+  restart-due
+  random-crashes
+  ask proposers [ proposer-step ]
+  net-move
+  paint
+  tick
+end
+
+;; ---------------------------------------------------------------- proposers
+
+to proposer-step  ; proposer
+  if not up? [ stop ]
+  if stable-leader? and ticks mod heartbeat-every = 0 [
+    foreach sort other proposers [ p -> send-to "heartbeat" p 0 ]
+  ]
+  if state = "done" [ stop ]
+  if stable-leader? and not i-lead? [
+    if state != "idle" [ set state "idle" ]
+    if next-start < ticks [ set next-start ticks ]
+    stop
+  ]
+  ifelse state = "idle" [
+    if ticks >= next-start [ start-round ]
+  ] [
+    if ticks - started > retry-timeout [ start-round ]
+  ]
+end
+
+; In leader mode a proposer leads when no proposer with an earlier name has been heard from lately.
+to-report i-lead?  ; proposer
+  let me idx
+  report not any? other proposers with [ idx < me and ticks - item idx [ heard ] of myself <= leader-timeout ]
+end
+
+; Phase 1: a new ballot, higher than any this proposer has used or seen, and a prepare to every acceptor.
+to start-round  ; proposer
+  set pround (max (list pround seen-round)) + 1
+  set ballot pround * 10 + idx
+  set state "preparing"
+  set promisers [] set acked [] set best-abal 0 set best-aval "" set carry pvalue
+  set started ticks
+  set rounds-started rounds-started + 1
+  set rounds-started-by replace-item (idx - 1) rounds-started-by (item (idx - 1) rounds-started-by + 1)
+  foreach sort acceptors [ a -> send-to "prepare" a ballot ]
+end
+
+to proposer-receive [ m ]  ; proposer
+  let k [ kind ] of m
+  let b [ bal ] of m
+  let a [ src ] of m
+  if k = "heartbeat" [ set heard replace-item ([ idx ] of a) heard ticks stop ]
+  if k = "promise" [
+    if state = "preparing" and b = ballot and not member? a promisers [
+      set promisers lput a promisers
+      if [ abal-m ] of m > best-abal [ set best-abal [ abal-m ] of m set best-aval [ aval-m ] of m ]
+      if length promisers >= majority [
+        ; Phase 2: the value of the highest-numbered proposal the promises reported, or our own if none
+        set carry ifelse-value best-abal > 0 [ best-aval ] [ pvalue ]
+        set state "accepting"
+        foreach promisers [ p -> send-to "accept" p ballot ]
+      ]
+    ]
+    if state = "accepting" and b = ballot and not member? a promisers [
+      ; a late promise: ask that acceptor too
+      set promisers lput a promisers
+      send-to "accept" a ballot
+    ]
+    stop
+  ]
+  if k = "accepted" [
+    if state = "accepting" and b = ballot and not member? a acked [
+      set acked lput a acked
+      if length acked >= majority [ set state "done" set rounds-won rounds-won + 1 ]
+    ]
+    stop
+  ]
+  if k = "rejected" [
+    ; the acceptor has promised a higher ballot: remember it, and give up this ballot at once
+    set seen-round max (list seen-round floor ([ abal-m ] of m / 10))
+    if (state = "preparing" or state = "accepting") and b = ballot [ start-round ]
+  ]
+end
+
+;; ---------------------------------------------------------------- acceptors
+
+to acceptor-receive [ m ]  ; acceptor
+  let k [ kind ] of m
+  let b [ bal ] of m
+  let p [ src ] of m
+  if k = "prepare" [
+    ifelse b > promised [
+      set promised b
+      send-to "promise" p b
+      ask last-msg [ set abal-m [ abal ] of myself set aval-m [ aval ] of myself ]
+    ] [
+      reject p b
+    ]
+  ]
+  if k = "accept" [
+    ifelse b >= promised [
+      ; the unlucky network: hold this accept at the door while a rival proposer is still trying
+      if unlucky-timing? and rival-active? p [ ask m [ set held? true ] stop ]
+      set promised b set abal b set aval [ aval-m ] of m
+      record-acceptance
+      send-to "accepted" p b
+      foreach sort learners [ l -> send-to "accepted" l b ask last-msg [ set aval-m [ aval ] of myself ] ]
+    ] [
+      reject p b
+    ]
+  ]
+end
+
+to reject [ p b ]  ; acceptor
+  send-to "rejected" p b
+  ask last-msg [ set abal-m [ promised ] of myself ]
+end
+
+to-report rival-active? [ p ]
+  report any? proposers with [ self != p and up? and (state = "preparing" or state = "accepting") ]
+end
+
+; The referee writes down that this acceptor accepted its ballot; a majority makes the ballot chosen.
+to record-acceptance  ; acceptor
+  let i position abal acc-ballots
+  if i = false [
+    set acc-ballots lput abal acc-ballots
+    set acc-who lput [] acc-who
+    set i length acc-ballots - 1
+  ]
+  let who-list item i acc-who
+  if not member? idx who-list [
+    set who-list lput idx who-list
+    set acc-who replace-item i acc-who who-list
+    if length who-list = majority [
+      set chosen-ballots lput (list abal aval ticks) chosen-ballots
+      if decision-tick < 0 [ set decision-tick ticks ]
+    ]
+  ]
+end
+
+;; ---------------------------------------------------------------- learners
+
+to learner-receive [ m ]  ; learner
+  if learned != "" [ stop ]
+  let b [ bal ] of m
+  let a [ idx ] of [ src ] of m
+  let i position b tally-b
+  if i = false [
+    set tally-b lput b tally-b
+    set tally-who lput [] tally-who
+    set i length tally-b - 1
+  ]
+  let who-list item i tally-who
+  if not member? a who-list [
+    set who-list lput a who-list
+    set tally-who replace-item i tally-who who-list
+    if length who-list >= majority [ set learned [ aval-m ] of m set learn-tick ticks ]
+  ]
+end
+
+;; ---------------------------------------------------------------- messages (the shared network does the moving)
+
+; The caller sends a message of kind k, about ballot b, to agent a. An accept carries the proposer's value.
+to send-to [ k a b ]
+  net-send k a
+  let v ifelse-value is-proposer? self [ carry ] [ "" ]
+  ask last-msg [
+    set bal b set abal-m 0 set aval-m v
+    if show-ballots-on-dots? and b > 0 [ set label bname b set label-color white ]
+  ]
+  set msgs-sent msgs-sent + 1
+end
+
+to-report net-hop-ticks [ b ]
+  report link-delay
+end
+
+to-report net-link-to [ b ]
+  report netlink-with b
+end
+
+; A message reaches its machine. A crashed machine hears nothing: the message is lost at its door.
+to net-deliver [ m ]  ; msg
+  ifelse [ up? ] of dst [
+    set msgs-delivered msgs-delivered + 1
+    if is-proposer? dst [ ask dst [ proposer-receive m ] ]
+    if is-acceptor? dst [ ask dst [ acceptor-receive m ] ]
+    if is-learner? dst [ ask dst [ learner-receive m ] ]
+    if held? [ set msgs-delivered msgs-delivered - 1 ]
+  ] [
+    net-puff
+  ]
+end
+
+to-report msg-color [ k ]
+  if k = "prepare" [ report sky ]
+  if k = "promise" [ report turquoise ]
+  if k = "accept" [ report orange ]
+  if k = "accepted" [ report lime ]
+  if k = "rejected" [ report red ]
+  report grey - 1   ; heartbeat
+end
+
+;; ---------------------------------------------------------------- crashes and restarts
+
+; down-until: the tick a crashed machine comes back by itself, or -1 to stay down until restarted by hand.
+to crash [ until-tick ]  ; any machine
+  if not up? [ stop ]
+  set up? false
+  set down-until until-tick
+  if is-proposer? self [ set state "idle" set promisers [] set acked [] ]
+end
+
+to restart  ; any machine
+  if up? [ stop ]
+  set up? true
+  set down-until -1
+  if is-acceptor? self and acceptors-forget? [ set promised 0 set abal 0 set aval "" ]   ; a broken acceptor, to show why it mustn't
+  if is-learner? self [ set tally-b [] set tally-who [] ]   ; it keeps what it learned, and forgets its counting
+  if is-proposer? self [
+    ; it keeps only its highest round
+    set state "idle" set next-start ticks set heard n-values 4 [ ticks ]
+  ]
+end
+
+to restart-due
+  ask turtles with [ (is-proposer? self or is-acceptor? self or is-learner? self) and not up? and down-until >= 0 and down-until <= ticks ] [ restart ]
+end
+
+to random-crashes
+  if crash-chance > 0 [
+    foreach sort machines [ t ->
+      ask t [ if up? and random-float 1 < crash-chance [ crash ticks + down-ticks ] ]
+    ]
+  ]
+end
+
+to-report machines
+  report (turtle-set proposers acceptors learners)
+end
+
+to restart-all
+  ask machines [ restart ]
+  paint
+end
+
+to crash-leader
+  let live proposers with [ up? ]
+  if not any? live [ stop ]
+  let leaders live with [ (not stable-leader?) or i-lead? ]
+  if not any? leaders [ set leaders live ]
+  ask min-one-of leaders [ idx ] [ crash -1 ]
+  paint
+end
+
+; A forever button: click a machine to crash it, click again to restart it.
+to click-crash
+  ifelse mouse-down? [
+    if not mouse-was-down? [
+      set mouse-was-down? true
+      let t min-one-of machines [ distancexy mouse-xcor mouse-ycor ]
+      if t != nobody and [ distancexy mouse-xcor mouse-ycor ] of t < 2.5 [
+        ask t [ ifelse up? [ crash -1 ] [ restart ] ]
+      ]
+      paint
+    ]
+  ] [
+    set mouse-was-down? false
+  ]
+  display
+end
+
+;; ---------------------------------------------------------------- the network
+
+; Split the world: the rightmost minority-size acceptors, and the last proposer and learner (when there are two or more), lose their links to the rest.
+to cut-network
+  if not any? acceptors [ stop ]
+  let m max (list 1 min (list minority-size (num-acceptors - majority)))
+  ask machines [ set side 0 ]
+  ask acceptors with [ idx > num-acceptors - m ] [ set side 1 ]
+  if num-proposers > 1 [ ask proposers with [ idx = num-proposers ] [ set side 1 ] ]
+  if num-learners > 1 [ ask learners with [ idx = num-learners ] [ set side 1 ] ]
+  ask netlinks [ if [ side ] of end1 != [ side ] of end2 [ set cut? true net-style-link ] ]
+  set side-cut? true
+  paint
+end
+
+to heal-network
+  net-heal-all
+  set side-cut? false
+  paint
+end
+
+to net-after-drag-cut
+  paint
+end
+
+;; ---------------------------------------------------------------- scripted scenarios
+
+to run-scenario
+  if scenario = "no majority" [
+    if ticks = 0 [
+      ask acceptors with [ idx <= 3 ] [ crash ifelse-value idx = 3 [ restart-at ] [ -1 ] ]
+    ]
+    if ticks = restart-at [ set snap-round max-round ]
+  ]
+  if scenario = "minority cut" [
+    if ticks = 0 [ cut-network ]
+    if ticks = heal-at [ heal-network ]
+  ]
+  if scenario = "leader crash" [
+    if ticks = crash-at [ ask proposers with [ idx = 1 ] [ crash 400 ] ]
+  ]
+  if scenario = "amnesia" [
+    if ticks = 0 [
+      ask proposers with [ idx = 2 ] [ set next-start 220 ]
+      ask proposers with [ idx = 1 ] [
+        ask acceptors with [ idx > 3 ] [ ask netlink-with myself [ set cut? true net-style-link ] ]
+      ]
+    ]
+    if ticks = 200 [ ask acceptors with [ idx <= 3 ] [ crash ifelse-value idx = 3 [ -1 ] [ 210 ] ] ]
+    if ticks = 210 [ net-heal-all ]
+  ]
+end
+
+;; ---------------------------------------------------------------- drawing
+
+to paint
+  ask proposers [
+    let txt (word name ": " carry)
+    set color ifelse-value up? [ vcolor carry ] [ grey - 3 ]
+    put-tags txt (ifelse-value up? [ (word bname ballot "  " state-word) ] [ "" ]) 2.4
+  ]
+  ask acceptors [
+    set color ifelse-value up? [ vcolor aval ] [ grey - 3 ]
+    put-tags (word "promised " bname promised) (word "accepted " bname abal) 2.4
+  ]
+  ask learners [
+    set color ifelse-value up? [ ifelse-value learned = "" [ grey + 1 ] [ vcolor learned ] ] [ grey - 3 ]
+    put-tags (ifelse-value learned = "" [ "knows nothing yet" ] [ (word "knows: " learned) ]) "" 1.9
+  ]
+  ask machines [ set label ifelse-value up? [ "" ] [ "crashed" ] set label-color red + 1 ]
+  ask banner [
+    let vs distinct-values
+    ifelse length vs > 1 [
+      set label (word "TWO VALUES CHOSEN: " item 0 vs " and " item 1 vs) set label-color red
+    ] [
+      set label ifelse-value empty? chosen-ballots [ "nothing chosen yet" ] [ (word "chosen: " item 1 first chosen-ballots " (ballot " bname item 0 first chosen-ballots ")") ]
+      set label-color ifelse-value empty? chosen-ballots [ grey + 2 ] [ vcolor item 1 first chosen-ballots ]
+    ]
+    set xcor min (list 16.4 (0.21 * length label))
+  ]
+  net-age-puffs
+end
+
+; Two lines of text, centered under the caller, the first d patches below it.
+to put-tags [ t1 t2 d ]
+  let x xcor let y ycor
+  ask tag1 [ set label t1 setxy min (list 16.4 (x + 0.21 * length t1)) (y - d) ]
+  ask tag2 [ set label t2 setxy min (list 16.4 (x + 0.21 * length t2)) (y - d - 1.3) ]
+end
+
+to-report state-word  ; proposer
+  if state = "preparing" [ report "phase 1" ]
+  if state = "accepting" [ report "phase 2" ]
+  if state = "done" [ report "done" ]
+  report "waiting"
+end
+
+to-report vcolor [ v ]
+  report ifelse-value member? v value-names [ item (position v value-names) value-colors ] [ grey ]
+end
+
+; A ballot as people read it: round, then proposer, so 3A is proposer A's third round.
+to-report bname [ b ]
+  if b <= 0 [ report "--" ]
+  report (word floor (b / 10) item (b mod 10 - 1) names)
+end
+
+;; ---------------------------------------------------------------- reporters for monitors, plots and experiments
+
+to-report distinct-values
+  report remove-duplicates map [ c -> item 1 c ] chosen-ballots
+end
+
+to-report values-chosen
+  report length distinct-values
+end
+
+to-report chosen-text
+  if empty? chosen-ballots [ report "nothing yet" ]
+  let c first chosen-ballots
+  report (word item 1 c ", ballot " bname item 0 c ", tick " item 2 c)
+end
+
+to-report decided-at
+  report ifelse-value decision-tick < 0 [ "--" ] [ decision-tick ]
+end
+
+to-report learners-who-know
+  report (word count learners with [ learned != "" ] " of " count learners)
+end
+
+to-report max-round
+  report max (fput 0 [ pround ] of proposers)
+end
+
+to-report highest-ballot
+  report bname max (fput 0 [ ballot ] of proposers)
+end
+
+to-report messages-lost
+  report msgs-sent - msgs-delivered - count msgs
+end
+
+to-report leader-name
+  if not stable-leader? [ report "(no leader mode)" ]
+  let l proposers with [ up? and i-lead? ]
+  if not any? l [ report "none" ]
+  report reduce word map [ p -> [ name ] of p ] sort-on [ idx ] l
+end
+
+to-report round-of [ i ]
+  let p proposers with [ idx = i ]
+  report ifelse-value any? p [ [ pround ] of one-of p ] [ 0 ]
+end
+
+to-report holding [ v ]
+  report count acceptors with [ aval = v ]
+end
+
+to-report in-flight [ k ]
+  report count msgs with [ kind = k ]
+end
+
+; learners whose value differs from the first chosen value, or who learned when nothing was chosen
+to-report learner-mismatches
+  report count learners with [ learned != "" and (empty? chosen-ballots or learned != item 1 first chosen-ballots) ]
+end
+
+to-report chosen-list
+  report map [ c -> (list bname item 0 c item 1 c item 2 c) ] chosen-ballots
+end
+
+; the minority cut's measures: B is proposer 2, the small-side learner is the last one
+to-report b-chosen-before-heal?
+  report not empty? filter [ c -> item 0 c mod 10 = 2 and item 2 c < heal-at ] chosen-ballots
+end
+
+to-report a-value-chosen-before-heal?
+  report not empty? filter [ c -> item 1 c = item 0 value-names and item 2 c < heal-at ] chosen-ballots
+end
+
+to-report b-value-chosen?
+  report member? item 1 value-names distinct-values
+end
+
+to-report small-learner-learned
+  report [ learned ] of one-of learners with [ idx = num-learners ]
+end
+
+to-report small-learner-tick
+  report [ learn-tick ] of one-of learners with [ idx = num-learners ]
+end
+
+to-report machine-states
+  report (list
+    map [ p -> [ (list name pround ballot state carry up?) ] of p ] sort proposers
+    map [ a -> [ (list promised abal aval up?) ] of a ] sort acceptors
+    map [ l -> [ (list learned learn-tick up?) ] of l ] sort learners)
+end
+
+to-report rng-probe
+  report (list random-float 1 random-float 1 random 1000000)
+end
+
+; The network code, shared with the other distributed-systems models, follows.
+;; ---- shared: network.nls, do not edit here ----
+; The network of the distributed-systems teaching models: links that can be cut, messages that move along
+; them as dots, lost and delayed messages, and a cut line dragged with the mouse.
+; It is shared, byte for byte, by the distributed-systems teaching models: each model's build script pastes it
+; in, and a check confirms that the copies are identical.
+;
+; The model must declare:
+;   breeds msgs, puffs and markers; link breeds netlinks (the links that can be cut) and cutlines;
+;   msgs-own [ kind src dst lnk t-left t-total x0 y0 x1 y1 held? drop-at ... ]  (and its own fields after these)
+;   netlinks-own [ cut? ]   puffs-own [ life ]
+;   globals last-msg dragging? net-drop-chance net-delay-chance net-max-extra
+; and define:
+;   to-report net-hop-ticks [ b ]   ticks for a message from the caller to b
+;   to-report net-link-to [ b ]     the netlink a message to b travels on, or nobody if it can't be cut
+;   to net-deliver [ m ]            a message m has arrived (run by m); set held? true to keep it waiting at the door
+;   to-report msg-color [ k ]       the color of a message of kind k
+;   to net-after-drag-cut           run once links have been cut with the mouse
+;
+; Random draws are made only when a setting asks for them: no draw for a lost message unless
+; net-drop-chance > 0, none for a delay unless net-delay-chance > 0.
+
+; The caller sends a message of kind k to agent b. The message is left in last-msg for the model to fill in.
+to net-send [ k b ]
+  let d net-hop-ticks b
+  let l net-link-to b
+  if net-delay-chance > 0 [
+    if random-float 1 < net-delay-chance [ set d d + 1 + random net-max-extra ]
+  ]
+  let doom -1
+  if net-drop-chance > 0 [
+    if random-float 1 < net-drop-chance [ set doom ceiling (d / 2) ]
+  ]
+  hatch-msgs 1 [
+    set kind k set src myself set dst b set lnk l
+    set t-total d set t-left d
+    set x0 xcor set y0 ycor set x1 [ xcor ] of b set y1 [ ycor ] of b
+    set shape "dot" set size 0.9 set label "" set hidden? false set heading 0
+    set color msg-color k
+    set held? false set drop-at doom
+    set last-msg self
+  ]
+end
+
+; Messages move one tick along their link. One on a cut link is lost, and so is one that was doomed when sent
+; (halfway). Then the ones that have arrived are delivered, in random order; one the model holds stays at the door.
+to net-move
+  ask msgs [
+    ifelse (lnk != nobody and [ cut? ] of lnk) or t-left = drop-at [
+      net-puff
+      die
+    ] [
+      if t-left > 0 [
+        set t-left t-left - 1
+        let f 1 - t-left / t-total
+        setxy (x0 + f * (x1 - x0)) (y0 + f * (y1 - y0))
+      ]
+    ]
+  ]
+  let arrived msgs with [ t-left <= 0 ]
+  ask arrived [
+    set held? false
+    net-deliver self
+    if not held? [ die ]
+  ]
+end
+
+; A small red x where a message was lost (run by the message or by the agent it was lost at).
+to net-puff
+  hatch-puffs 1 [ set shape "x" set color red set size 1.1 set life 6 set label "" set hidden? false ]
+end
+
+to net-age-puffs
+  ask puffs [ set life life - 1 if life <= 0 [ die ] ]
+end
+
+to net-style-link  ; netlink
+  ifelse cut? [ set color red - 1 set shape "cut" set thickness 0.12 ] [ set color grey - 1 set shape "default" set thickness 0 ]
+end
+
+to net-heal-all
+  ask netlinks with [ cut? ] [ set cut? false net-style-link ]
+end
+
+; Drag across the view to cut every link the line crosses (a forever button).
+to net-draw-cut
+  ifelse mouse-down? [
+    ifelse not dragging? [
+      set dragging? true
+      create-markers 2 [ set shape "dot" set color red set size 0.6 set label "" setxy mouse-xcor mouse-ycor ]
+      ask min-one-of markers [ who ] [ create-cutline-with max-one-of markers [ who ] [ set color red set thickness 0.2 set shape "cut" ] ]
+    ] [
+      ask max-one-of markers [ who ] [ setxy mouse-xcor mouse-ycor ]
+    ]
+  ] [
+    if dragging? [
+      set dragging? false
+      let a min-one-of markers [ who ]
+      let b max-one-of markers [ who ]
+      let ax [ xcor ] of a let ay [ ycor ] of a let bx [ xcor ] of b let by [ ycor ] of b
+      ask markers [ die ]
+      ask netlinks [
+        if net-crosses? ax ay bx by ([ xcor ] of end1) ([ ycor ] of end1) ([ xcor ] of end2) ([ ycor ] of end2) [
+          set cut? true net-style-link
+        ]
+      ]
+      net-after-drag-cut
+    ]
+  ]
+  display
+end
+
+; Does the segment a-b cross the segment c-e?
+to-report net-crosses? [ ax ay bx by cx cy ex ey ]
+  let d1 net-orient cx cy ex ey ax ay
+  let d2 net-orient cx cy ex ey bx by
+  let d3 net-orient ax ay bx by cx cy
+  let d4 net-orient ax ay bx by ex ey
+  report d1 * d2 < 0 and d3 * d4 < 0
+end
+
+to-report net-orient [ px py qx qy rx ry ]
+  report (qx - px) * (ry - py) - (qy - py) * (rx - px)
+end
+;; ---- end of shared: network.nls ----
+]]></code>
+  <widgets>
+    <note x="10" y="10" backgroundDark="0" fontSize="12" width="230" markdown="false" height="150" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">START HERE. Friends are choosing a restaurant by message. The organizers at the top (proposers) suggest one; the friends in the middle (acceptors) vote; the friends at the bottom (learners) just want to know where to go. The moving dots are messages.
+Press setup, then go. Then follow TRY THIS under the picture.</note>
+    <button x="10" y="165" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="73" display="setup">setup</button>
+    <button x="88" y="165" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="73" display="go">go</button>
+    <button x="166" y="165" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="74" display="go once">go</button>
+    <note x="10" y="215" backgroundDark="0" fontSize="11" width="230" markdown="false" height="35" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">1. THE MACHINES
+(press setup after changing these)</note>
+    <slider x="10" step="1" y="250" max="3" width="230" display="num-proposers" height="50" min="1" direction="Horizontal" default="2.0" variable="num-proposers"></slider>
+    <slider x="10" step="1" y="305" max="7" width="230" display="num-acceptors" height="50" min="3" direction="Horizontal" default="5.0" variable="num-acceptors"></slider>
+    <slider x="10" step="1" y="360" max="3" width="230" display="num-learners" height="50" min="1" direction="Horizontal" default="2.0" variable="num-learners"></slider>
+    <slider x="10" step="1" y="415" max="1000" width="230" display="seed" height="50" min="1" direction="Horizontal" default="1.0" variable="seed"></slider>
+    <note x="10" y="475" backgroundDark="0" fontSize="11" width="230" markdown="false" height="50" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">2. THE PROPOSERS. With a stable leader, only the first proposer that is up (and heard) runs ballots.</note>
+    <switch x="10" y="525" height="40" on="false" variable="stable-leader?" width="230" display="stable-leader?"></switch>
+    <chooser x="10" y="570" height="45" variable="scenario" current="0" width="230" display="scenario">
+      <choice type="string" value="none"></choice>
+      <choice type="string" value="no majority"></choice>
+      <choice type="string" value="minority cut"></choice>
+      <choice type="string" value="leader crash"></choice>
+      <choice type="string" value="amnesia"></choice>
+    </chooser>
+    <switch x="10" y="620" height="40" on="false" variable="show-ballots-on-dots?" width="230" display="show-ballots-on-dots?"></switch>
+    <note x="10" y="670" backgroundDark="0" fontSize="11" width="230" markdown="false" height="20" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">3. FAULTS YOU CAN CAUSE</note>
+    <slider x="10" step="0.05" y="690" max="0.5" width="230" display="drop-chance" height="50" min="0" direction="Horizontal" default="0.0" variable="drop-chance"></slider>
+    <slider x="10" step="0.05" y="745" max="1" width="230" display="delay-chance" height="50" min="0" direction="Horizontal" default="0.2" variable="delay-chance"></slider>
+    <button x="10" y="800" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="230" display="click a machine to crash or restart it">click-crash</button>
+    <button x="10" y="845" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="110" display="crash the leader">crash-leader</button>
+    <button x="130" y="845" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="110" display="restart all">restart-all</button>
+    <slider x="10" step="0.001" y="890" max="0.01" width="230" display="crash-chance" height="50" min="0" direction="Horizontal" default="0.0" variable="crash-chance" units="per tick"></slider>
+    <slider x="10" step="10" y="945" max="200" width="230" display="down-ticks" height="50" min="10" direction="Horizontal" default="50.0" variable="down-ticks" units="ticks"></slider>
+    <switch x="10" y="1000" height="40" on="false" variable="unlucky-timing?" width="230" display="unlucky-timing?"></switch>
+    <switch x="10" y="1045" height="40" on="false" variable="acceptors-forget?" width="230" display="acceptors-forget?"></switch>
+    <note x="10" y="1095" backgroundDark="0" fontSize="11" width="230" markdown="false" height="20" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">4. THE NETWORK</note>
+    <button x="10" y="1115" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="110" display="cut the network">cut-network</button>
+    <button x="130" y="1115" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="110" display="heal">heal-network</button>
+    <slider x="10" step="1" y="1160" max="3" width="230" display="minority-size" height="50" min="1" direction="Horizontal" default="2.0" variable="minority-size" units="acceptors"></slider>
+    <button x="10" y="1215" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="230" display="draw a cut (drag in the view)">net-draw-cut</button>
+    <note x="10" y="1265" backgroundDark="0" fontSize="11" width="230" markdown="false" height="35" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">5. TIMING (fine as they are;
+for the curious)</note>
+    <slider x="10" step="1" y="1300" max="20" width="230" display="link-delay" height="50" min="1" direction="Horizontal" default="5.0" variable="link-delay" units="ticks"></slider>
+    <slider x="10" step="1" y="1355" max="30" width="230" display="max-extra-delay" height="50" min="1" direction="Horizontal" default="10.0" variable="max-extra-delay" units="ticks"></slider>
+    <slider x="10" step="5" y="1410" max="200" width="230" display="retry-timeout" height="50" min="10" direction="Horizontal" default="60.0" variable="retry-timeout" units="ticks"></slider>
+    <slider x="10" step="5" y="1465" max="200" width="230" display="leader-timeout" height="50" min="10" direction="Horizontal" default="40.0" variable="leader-timeout" units="ticks"></slider>
+    <slider x="10" step="5" y="1520" max="50" width="230" display="heartbeat-every" height="50" min="5" direction="Horizontal" default="10.0" variable="heartbeat-every" units="ticks"></slider>
+    <slider x="10" step="1" y="1575" max="50" width="230" display="start-spread" height="50" min="0" direction="Horizontal" default="10.0" variable="start-spread" units="ticks"></slider>
+    <slider x="10" step="10" y="1630" max="5000" width="230" display="restart-at" height="50" min="0" direction="Horizontal" default="1000.0" variable="restart-at" units="ticks"></slider>
+    <slider x="10" step="10" y="1685" max="5000" width="230" display="heal-at" height="50" min="0" direction="Horizontal" default="600.0" variable="heal-at" units="ticks"></slider>
+    <slider x="10" step="10" y="1740" max="5000" width="230" display="crash-at" height="50" min="0" direction="Horizontal" default="60.0" variable="crash-at" units="ticks"></slider>
+    <view x="250" wrappingAllowedX="false" y="10" frameRate="20.0" minPycor="-16" height="528" showTickCounter="true" patchSize="16.0" fontSize="10" wrappingAllowedY="false" width="528" maxPycor="16" updateMode="1" maxPxcor="16" minPxcor="-16" tickCounterLabel="ticks"></view>
+    <note x="250" y="548" backgroundDark="0" fontSize="11" width="528" markdown="false" height="95" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">Dots: blue = prepare, turquoise = promise (phase 1); orange = accept, green = accepted (phase 2); red = rejected; gray = a leader's heartbeat. A red x is a lost message.
+A ballot like 3A is proposer A's third try; 3B beats 3A, and 4A beats 3C. A machine's color is the restaurant it holds: yellow tacos, pink pho, violet pizza; gray = none yet; dark = crashed.</note>
+    <note x="250" y="653" backgroundDark="0" fontSize="11" width="528" markdown="false" height="470" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">TRY THIS
+
+1. Watch one round. num-proposers 1, setup, go. Blue prepares go down, turquoise promises come back, orange accepts go down, green accepteds go up and on to the learners. The acceptors turn yellow: tacos is chosen.
+
+2. Lose messages. drop-chance 0.3, setup, go. Red x's. The proposer waits, gives up and tries a higher ballot (2A, 3A...). It still decides, and never decides twice.
+
+3. Crash voters. Press click a machine, then click acceptors: with two of five down it still decides; with three down it can't; restart one and it finishes. A crashed acceptor still remembers its promise: Paxos needs that.
+
+4. Two proposers. num-proposers 2, setup, go. Watch B: if tacos was already accepted, B's promises bring tacos back and B switches from pho to tacos. A late proposer must carry the decision forward.
+
+5. The duel that never ends. Turn on unlucky-timing?, setup, go. The ballot plot climbs forever and nothing is chosen, yet nothing is ever chosen twice. This is the FLP result (Info).
+
+6. A stable leader. Turn on stable-leader? too, setup, go. B waits for A, and A decides. Press crash the leader: after a silence B takes over and keeps A's choice.
+
+7. Cut the network. Leader off, unlucky off, setup, cut the network, go. B's side has two of five acceptors and can't decide; A's side does. heal: B carries tacos to the far learner.
+
+8. What if they forget? scenario amnesia, setup, go: one value. Now acceptors-forget? on, setup, go: two values, and the alarm. That is why acceptors must write their promises down.
+
+9. Play. Three proposers, seven acceptors, crash-chance, draw a cut. Can you get two values chosen without acceptors-forget?? (You can't.)</note>
+    <monitor x="790" precision="0" y="10" height="60" fontSize="11" width="300" display="chosen">chosen-text</monitor>
+    <monitor x="790" precision="0" y="75" height="60" fontSize="11" width="145" display="values chosen">values-chosen</monitor>
+    <monitor x="945" precision="0" y="75" height="60" fontSize="11" width="145" display="decided at tick">decided-at</monitor>
+    <monitor x="790" precision="0" y="140" height="60" fontSize="11" width="145" display="learners who know">learners-who-know</monitor>
+    <monitor x="945" precision="0" y="140" height="60" fontSize="11" width="145" display="highest ballot">highest-ballot</monitor>
+    <monitor x="790" precision="0" y="205" height="60" fontSize="11" width="145" display="rounds started">rounds-started</monitor>
+    <monitor x="945" precision="0" y="205" height="60" fontSize="11" width="145" display="messages lost">messages-lost</monitor>
+    <monitor x="790" precision="0" y="270" height="60" fontSize="11" width="300" display="leader">leader-name</monitor>
+    <plot x="790" autoPlotX="true" yMax="5.0" autoPlotY="true" yAxis="round" y="340" xMin="0.0" height="190" legend="true" xMax="100.0" yMin="0.0" width="300" xAxis="ticks" display="ballot rounds">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="A" color="-1184463" legend="true"><setup></setup><update>plot round-of 1</update></pen>
+      <pen interval="1.0" mode="0" display="B" color="-2064490" legend="true"><setup></setup><update>plot round-of 2</update></pen>
+      <pen interval="1.0" mode="0" display="C" color="-8630108" legend="true"><setup></setup><update>plot round-of 3</update></pen>
+    </plot>
+    <plot x="790" autoPlotX="true" yMax="5.0" autoPlotY="true" yAxis="acceptors" y="535" xMin="0.0" height="170" legend="true" xMax="100.0" yMin="0.0" width="300" xAxis="ticks" display="acceptors holding each value">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="tacos" color="-1184463" legend="true"><setup></setup><update>plot holding "tacos"</update></pen>
+      <pen interval="1.0" mode="0" display="pho" color="-2064490" legend="true"><setup></setup><update>plot holding "pho"</update></pen>
+      <pen interval="1.0" mode="0" display="pizza" color="-8630108" legend="true"><setup></setup><update>plot holding "pizza"</update></pen>
+    </plot>
+    <plot x="790" autoPlotX="true" yMax="10.0" autoPlotY="true" yAxis="messages" y="710" xMin="0.0" height="190" legend="true" xMax="100.0" yMin="0.0" width="300" xAxis="ticks" display="messages in flight">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="prepare" color="-13791810" legend="true"><setup></setup><update>plot in-flight "prepare"</update></pen>
+      <pen interval="1.0" mode="0" display="promise" color="-14835848" legend="true"><setup></setup><update>plot in-flight "promise"</update></pen>
+      <pen interval="1.0" mode="0" display="accept" color="-955883" legend="true"><setup></setup><update>plot in-flight "accept"</update></pen>
+      <pen interval="1.0" mode="0" display="accepted" color="-10899396" legend="true"><setup></setup><update>plot in-flight "accepted"</update></pen>
+      <pen interval="1.0" mode="0" display="rejected" color="-2674135" legend="true"><setup></setup><update>plot in-flight "rejected"</update></pen>
+      <pen interval="1.0" mode="0" display="heartbeat" color="-7500403" legend="true"><setup></setup><update>plot in-flight "heartbeat"</update></pen>
+    </plot>
+  </widgets>
+  <info><![CDATA[## What is it?
+
+Picture a group of friends choosing a restaurant by text message. Two of them start organizing at once: one suggests tacos, the other pho. Some messages never arrive. One friend's phone dies halfway through, then comes back. And yet everyone has to end up at the *same* place. Nobody may go to the taco place while the others sit in the pho place.
+
+How do you run that group chat so it can never go wrong? That is the problem of **consensus**, and **Paxos** is the classic answer.
+
+This model replaces the friends with computers:
+
+- the **proposers** at the top are the organizers. Each would like its own restaurant chosen;
+
+- the **acceptors** in the middle are the friends who vote;
+
+- the **learners** at the bottom are the friends who just want to know where to go.
+
+The moving dots are the messages between them. You can lose messages, delay them, crash machines, cut the network, and set two organizers against each other. Paxos never lets two different restaurants be chosen. What it can't always do is finish, and the model shows you why.
+
+This is the **second model in a series of three** on distributed systems, in this order: **CAP first**, **Paxos second** (this model), **Raft last**. The CAP model comes before this one, and the Raft model comes after it.
+
+![One round of Paxos with one proposer (seed 1). Blue prepares go down, turquoise promises come back, orange accepts go down, green accepteds go up and on to the learners. The ballot, 1A, rides on every dot.](file:info/round.gif)
+
+
+## Where the name comes from
+
+Leslie Lamport first told the algorithm as a story about a parliament on the Greek island of Paxos. Its legislators were only part-time: they wandered in and out of the chamber, and their messengers were forgetful. Still, every legislator's ledger of decrees had to agree with every other's.
+
+The story was a joke that many readers missed, and Lamport later retold the same algorithm in plain terms. This model follows the plain version, with friends instead of legislators, and keeps the ledger: each acceptor is drawn as one.
+
+
+## How a round works
+
+### Ballots
+
+Every attempt to get a value chosen is a **ballot**, with a number. Here a ballot is written like `3A`: proposer A's third try.
+
+- Ballots are ordered by the round first, then by the proposer: `3B` beats `3A`, and `4A` beats `3C`.
+
+- No two proposers ever use the same ballot.
+
+- A proposer starting a new try picks a round higher than any it has used or heard of.
+
+The size of a majority, as the model computes it (`majority`):
+
+![latex: q = \left\lfloor \frac{n}{2} \right\rfloor + 1](file:info/eq-majority.png)
+
+Here `q` is the number of acceptors that make a majority and `n` is the number of acceptors (`num-acceptors`): 3 of 5, 3 of 4.
+
+### Phase 1: prepare and promise
+
+1. The proposer sends **prepare** (blue) with its ballot to every acceptor.
+
+2. An acceptor that has never promised a higher ballot answers with a **promise** (turquoise): "I won't accept anything older than this ballot." The promise also says what the acceptor has *already accepted*, if anything: the ballot and the value.
+
+3. An acceptor that has promised a higher ballot answers **rejected** (red) instead, and tells the proposer how high it has gone.
+
+### Phase 2: accept and accepted
+
+4. Once a **majority** of acceptors has promised, the proposer picks the value to propose:
+
+   - if any promise reported an accepted value, it must take the one with the highest ballot;
+
+   - only if none did may it propose its own.
+
+5. It sends **accept** (orange) with its ballot and that value.
+
+6. An acceptor that hasn't promised a higher ballot meanwhile accepts it, writes it in its ledger, and sends **accepted** (green) to the proposer and to every learner.
+
+7. A value is **chosen** the moment a majority of acceptors has accepted the same ballot. A learner knows it once it has heard that from a majority.
+
+The acceptor's text shows its ledger: `promised 4B` and `accepted 3A`. Its color is the restaurant it has accepted: yellow tacos, pink pho, violet pizza, gray for none yet.
+
+
+## Why the choice can never change
+
+Two facts make Paxos safe.
+
+- **Any two majorities share at least one acceptor.** Of five acceptors, any three and any other three overlap.
+
+- **That shared acceptor passes the value on.** Once a value is chosen, a majority has accepted it. A later proposer needs promises from a majority too, so at least one promise comes from an acceptor that accepted the chosen value. Step 4 then *forces* the later proposer to propose that same value.
+
+So every later ballot carries the same restaurant. You can watch it happen: in step 4 of TRY THIS, proposer B turns from pink (pho) to yellow (tacos) when its promises bring tacos back. A late organizer doesn't get to change the plan; it can only repeat it.
+
+Two parts of this are easy to miss:
+
+- **The promise matters as much as the answer.** Without "I won't accept anything older", an old, slow accept could arrive after a newer value had been chosen and spoil the count.
+
+- **The acceptors must remember.** An acceptor writes its promise and its accepted value down *before* it answers, and keeps them through a crash. Paxos requires this. A crashed acceptor in this model keeps its ledger, and shows it while it is down.
+
+
+## What can go wrong (and what can't)
+
+Lamport's model of the world allows exactly these faults, and so does this one:
+
+- **Lost messages.** `drop-chance` loses each message with that chance; you see it vanish halfway with a red x. A proposer that waits too long (`retry-timeout`) simply tries again with a higher ballot.
+
+- **Late messages.** Every hop takes `link-delay` ticks, and with chance `delay-chance` a message takes up to `max-extra-delay` more. A late dot crawls.
+
+- **Crashes.** A crashed machine does nothing, and messages that reach it are lost. It may come back. An acceptor keeps its ledger; a proposer keeps only its highest round; a learner keeps what it learned.
+
+- **A cut network.** `cut the network`, or drag a line with `draw a cut`.
+
+None of these can make Paxos choose two values. They can only slow it down or stop it.
+
+### What if acceptors forgot?
+
+The switch `acceptors-forget?` breaks the rule on purpose: a restarted acceptor wipes its ledger. With the `amnesia` scenario, proposer A gets tacos chosen by acceptors 1 to 3. Then those three crash, and 1 and 2 come back. Proposer B asks acceptors 1, 2, 4 and 5. Nobody remembers tacos, so B is free to propose pho, and pho is chosen too.
+
+![The amnesia scenario with `acceptors-forget?` on (seed 1, tick 300). Tacos was chosen first; after acceptors 1 and 2 forgot it, pho was chosen as well. The learners heard tacos, but acceptors 1, 2, 4 and 5 now hold pho, and acceptor 3 (crashed) still holds tacos: the group is split.](file:info/amnesia.png)
+
+With the switch off (the real Paxos), the same scenario chooses tacos twice, in 20 seeds out of 20.
+
+
+## Dueling proposers
+
+Two organizers can get in each other's way. A finishes phase 1 with ballot `1A`. Before its accepts arrive, B's prepare with `1B` gets there, and the acceptors promise `1B`. A's accepts are rejected, so A tries `2A`, which spoils B's accepts, and so on. Nothing is broken, and nothing is ever chosen twice. But nothing gets chosen at all.
+
+On an ordinary network, luck usually ends a duel in a round or two: one proposer's accepts happen to arrive first. In the model's runs, two proposers decided in all 20 seeds, by tick 52 at the latest, reaching at most round 4.
+
+To show a duel that never ends, the switch `unlucky-timing?` plays an **unlucky network**. While it is on, an accept request that reaches an acceptor is held at the door for as long as another proposer is in the middle of a round. It gets in only after the rival's higher prepare has arrived, so it is always rejected.
+
+- This is a **legal** schedule. Paxos assumes messages can be delayed for any length of time, and every message here is still delivered, just late.
+
+- It is also **adversarial**: a real network is rarely this unlucky. It plays the worst timing on purpose, which is exactly the kind of timing the next section is about.
+
+![Two proposers with `unlucky-timing?` on (seed 1). Each proposer's accepts are held until the other's higher prepare has arrived, so both keep raising their ballots, and nothing is chosen.](file:info/duel.gif)
+
+
+## Why it can't always finish
+
+In 1985 Fischer, Lynch and Paterson proved a result now known as **FLP**. Picture machines that can only talk by messages, where a message can take any amount of time, and where a machine might crash. From outside, a crashed machine and a slow one look the same: both are silent.
+
+Now ask for a procedure that always ends with every working machine agreeing on one value. FLP shows that if even one machine may crash, no fixed procedure can promise this. For any such procedure, some unlucky order of delays keeps the group undecided forever.
+
+Paxos makes a clear choice:
+
+- it **never** breaks agreement, whatever the timing;
+
+- it gives up the promise to **always** finish.
+
+In practice it does finish, because real networks are usually on time. A leader picked by timeouts, or proposers that wait a random while before trying again, break the tie. The unlucky network above plays the bad timing that FLP says always exists.
+
+FLP doesn't say agreement is rare or useless. It is about guarantees under the worst timing, for procedures without randomness.
+
+
+## A stable leader
+
+Lamport's fix for the duel is to let only one proposer, the **leader**, try at a time. With `stable-leader?` on:
+
+- every proposer sends a small gray **heartbeat** to the others every `heartbeat-every` ticks;
+
+- a proposer leads when it has heard nothing from a proposer with an earlier name for `leader-timeout` ticks. A leads while it is up and heard; the others wait.
+
+With no rival, even the unlucky network has nothing to hold, and the leader decides in one round. If the leader crashes (`crash the leader`), the next proposer takes over after the silence. It uses a higher ballot, and keeps whatever was already chosen.
+
+Choosing a leader needs clocks (the timeout), which is how real systems get around FLP. If the network splits the proposers, both sides may think they lead and duel for a while. That costs time, never safety.
+
+![Three proposers, a stable leader and the unlucky network (seed 1, tick 60). Only A ran a ballot; B and C wait. Tacos was chosen in one round.](file:info/leader.png)
+
+
+## The network cut, and CAP
+
+`cut the network` splits off the rightmost `minority-size` acceptors, together with proposer B and the last learner. B's side has only two of five acceptors, so B can never gather a majority. It tries again and again, and fails. A's side has three, and decides.
+
+![The minority cut (seed 1, tick 300). A got tacos chosen with acceptors 1 to 3. B, cut off with acceptors 4 and 5, is on its fifth ballot and still in phase 1.](file:info/minority-cut.png)
+
+After `heal`, B's next ballot reaches a majority. Its promises bring tacos back, so B proposes tacos, and the learner on B's side finally hears it.
+
+![After the heal (seed 1, tick 700). B's ballot carried tacos, every acceptor now holds it, and both learners know.](file:info/minority-healed.png)
+
+This is the **CP** choice from the CAP theorem model: during a partition the majority side keeps working and the minority side waits rather than guess. Paxos is the exact, provably safe version of that choice.
+
+
+## How to use it
+
+![The whole screen with two proposers and `unlucky-timing?` on, 120 ticks after `setup` (seed 1). Settings on the left, the picture in the middle with the notes under it, the counts and plots on the right. The ballot plot shows the duel's two staircases.](file:info/interface.png)
+
+The settings on the left come in five groups:
+
+1. **The machines:** `num-proposers` (1 to 3), `num-acceptors` (3 to 7), `num-learners` (1 to 3) and the `seed`. Press `setup` after changing them.
+
+2. **The proposers:** `stable-leader?`; the `scenario` chooser for the scripted runs (`no majority`, `minority cut`, `leader crash`, `amnesia`); and `show-ballots-on-dots?`, which writes each message's ballot on its dot.
+
+3. **Faults you can cause:** `drop-chance`, `delay-chance`, `click a machine to crash or restart it` (press it, then click machines in the view), `crash the leader`, `restart all`, random crashes with `crash-chance` and `down-ticks`, `unlucky-timing?` and `acceptors-forget?`.
+
+4. **The network:** `cut the network`, `heal`, `minority-size`, and `draw a cut` (press it, then drag a line across the links you want to cut).
+
+5. **Timing:** best left alone at first. `link-delay`, `max-extra-delay`, `retry-timeout`, `leader-timeout`, `heartbeat-every`, `start-spread` (how far apart the proposers start), and the ticks the scenarios use (`restart-at`, `heal-at`, `crash-at`).
+
+**The color key.** In tools that color settings (NetLogo 7.0.4 keeps its own look), each group of settings has one color, with the same meanings across the three models of this series:
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th style="background-color:#f2f2f2;color:#222222;text-align:left">Color</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">Settings</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">What it means</th></tr>
+<tr><td style="background-color:#cfe2ff;color:#08306b">blue</td><td style="background-color:#cfe2ff;color:#08306b">num-proposers, num-acceptors, num-learners, seed, stable-leader?, scenario, show-ballots-on-dots?</td><td style="background-color:#cfe2ff;color:#08306b">The machines and the proposers</td></tr>
+<tr><td style="background-color:#c9f4f8;color:#003b44">cyan</td><td style="background-color:#c9f4f8;color:#003b44">drop-chance, delay-chance, crash-chance, down-ticks, unlucky-timing?, minority-size</td><td style="background-color:#c9f4f8;color:#003b44">Faults and the network</td></tr>
+<tr><td style="background-color:#ffd6d6;color:#6b0000">red</td><td style="background-color:#ffd6d6;color:#6b0000">acceptors-forget?</td><td style="background-color:#ffd6d6;color:#6b0000">Broken on purpose (off is real Paxos)</td></tr>
+<tr><td style="background-color:#e0e0e0;color:#222222">gray</td><td style="background-color:#e0e0e0;color:#222222">link-delay, max-extra-delay, retry-timeout, leader-timeout, heartbeat-every, start-spread, restart-at, heal-at, crash-at</td><td style="background-color:#e0e0e0;color:#222222">Timing</td></tr>
+</table>
+
+**Colors in the view.** The messages:
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th style="background-color:#f2f2f2;color:#222222;text-align:left">Color</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">Message</th></tr>
+<tr><td style="background-color:#cfe2ff;color:#08306b">blue</td><td style="background-color:#cfe2ff;color:#08306b">Prepare</td></tr>
+<tr><td style="background-color:#bfeee6;color:#00423a">turquoise</td><td style="background-color:#bfeee6;color:#00423a">Promise</td></tr>
+<tr><td style="background-color:#ffd6d6;color:#6b0000">red</td><td style="background-color:#ffd6d6;color:#6b0000">Rejected</td></tr>
+<tr><td style="background-color:#ffe0b8;color:#5c2c00">orange</td><td style="background-color:#ffe0b8;color:#5c2c00">Accept</td></tr>
+<tr><td style="background-color:#cdeccd;color:#0f3d0f">green</td><td style="background-color:#cdeccd;color:#0f3d0f">Accepted</td></tr>
+<tr><td style="background-color:#e0e0e0;color:#222222">small gray dot</td><td style="background-color:#e0e0e0;color:#222222">Heartbeat (with stable-leader? on)</td></tr>
+</table>
+
+The restaurants, which also color a proposer or an acceptor holding one:
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th style="background-color:#f2f2f2;color:#222222;text-align:left">Color</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">Value</th></tr>
+<tr><td style="background-color:#fff3a8;color:#4a4000">yellow</td><td style="background-color:#fff3a8;color:#4a4000">Tacos</td></tr>
+<tr><td style="background-color:#ffd3e6;color:#5c0033">pink</td><td style="background-color:#ffd3e6;color:#5c0033">Pho</td></tr>
+<tr><td style="background-color:#e3d4ff;color:#33105c">violet</td><td style="background-color:#e3d4ff;color:#33105c">Pizza</td></tr>
+<tr><td style="background-color:#e0e0e0;color:#222222">gray</td><td style="background-color:#e0e0e0;color:#222222">Nothing yet</td></tr>
+</table>
+
+On the right:
+
+- `chosen` names the value, its ballot and the tick, as a referee sees it from above. No machine sees this.
+
+- `values chosen` should never go above 1. If it shows 2, the banner in the view turns red.
+
+- The **ballot rounds** plot is the clearest picture of a duel: two staircases climbing together. With a leader it is one short step.
+
+- **Acceptors holding each value** and **messages in flight** show the rest.
+
+`go once` runs one tick, for stepping through a round.
+
+
+## Things to notice
+
+- **A value is chosen before anyone knows it.** The `chosen` monitor changes at the tick the third acceptor accepts. The learners find out a few ticks later, when the green messages arrive.
+
+- **Proposers change their minds.** A proposer's color is the value it carries. Watch it switch when its promises bring back an older value.
+
+- **Losing messages costs rounds, not safety.** With `drop-chance` 0.3 the ballots climb (`2A`, `3A`...), but `values chosen` stays at 1.
+
+- **A majority, any majority.** With five acceptors, any two can be down. With three down, nothing is chosen, however long you wait.
+
+- **The minority never guesses.** On the small side of a cut, the proposer keeps trying and the learner keeps saying "knows nothing yet".
+
+
+## Things to try
+
+- Set `num-proposers` to 3 and `drop-chance` to 0.3, and raise `crash-chance`. Can you get two values chosen without `acceptors-forget?`? (In the model's stress runs, under heavier faults than these, no seed ever did.)
+
+- Turn on `unlucky-timing?` with two proposers, then switch on `stable-leader?` while it runs. How long until a value is chosen?
+
+- In leader mode, cut the link between A and B with `draw a cut`. Both now think they lead. Do they duel? Is anything chosen twice?
+
+- Make `retry-timeout` shorter than a round trip (four hops of `link-delay`). What happens to a lone proposer?
+
+- Use 4 acceptors. A majority is now 3. Why is a 2-2 cut worse than a 1-3 cut?
+
+
+## What the model shows, in numbers
+
+The claims below were written down, with their pass marks, before the model was run. Each was checked over seeds 1 to 20 in NetLogo 7.0.4, at the default settings unless named.
+
+- **Never two values.** Three proposers, no leader, 20% of messages lost, 30% delayed, random crashes (each machine 0.2% per tick, down 50 ticks), 3000 ticks. At most one value was chosen in **20 of 20** seeds, and no learner ever learned a wrong value. This wasn't an empty test: every seed chose a value, and every seed chose it on 14 to 30 different ballots, all carrying the same value.
+
+- **The unlucky duel never ends.** Two proposers, `unlucky-timing?` on, 2000 ticks: nothing chosen in **20 of 20** seeds, while the ballots climbed to round 178 to 184.
+
+- **An ordinary duel ends by luck.** The same without the unlucky network: a value chosen in **20 of 20** seeds, by tick 15 to 52, within 2 to 4 rounds.
+
+- **A leader decides.** Three proposers, a stable leader, the unlucky network: a value chosen by tick 31 at the latest, in **20 of 20**, and only the leader ever started a ballot.
+
+- **No majority, no decision.** Three of five acceptors down: nothing chosen in 1000 ticks, in **20 of 20**, although the proposer tried 17 ballots. One acceptor back at tick 1000, and a value was chosen by tick 1078, in **20 of 20**.
+
+- **The minority waits, then adopts.** In the minority cut, B's side chose nothing before the heal, A's side chose tacos, pho was never chosen, and the learner on B's side learned tacos 30 to 47 ticks after the heal: **20 of 20** on each count.
+
+- **Memory matters.** The amnesia scenario chose one value with memory and two without, **20 of 20** each.
+
+- **Same seed, same run.** Two runs of the same seed gave identical results, down to every ledger and the random-number generator's state.
+
+![The duels in numbers. Left: the tick of the decision (log scale). With the unlucky network, two proposers never decided (x's at 2000); without it, they decided within 52 ticks; a leader decided within 31. Right: the highest ballot round reached.](file:info/claims-chart.png)
+
+
+## From one decision to many
+
+This model chooses **one** value. Real systems need a sequence of them: a log of commands that every copy of a database carries out in the same order. **Multi-Paxos** is the name for running one Paxos decision per slot of the log. It is not modeled here, or anywhere in this series.
+
+The trick that makes it cheap is the stable leader. A leader runs phase 1 once, for all future slots at the same time. After that, each new command costs only phase 2: one accept and one accepted per acceptor. Gaps left by a crashed leader are filled with "do nothing" entries.
+
+A log of decisions is what the **Raft** algorithm was designed around, with a leader at its heart from the start. The Raft model, the last in this series, plays that design out.
+
+
+## Assumptions
+
+- **One decision**, not a log (see "From one decision to many").
+
+- **Separate machines for each role.** In real systems one server usually plays proposer, acceptor and learner at once. Separate rows make the messages easier to follow.
+
+- **Learners hear directly from every acceptor.** That is the simplest of Lamport's options, and costs the most messages.
+
+- **Faults are clean.** Messages are lost or late, never garbled, duplicated or forged. Machines stop; they never lie. (Lying machines need a different family of algorithms, called Byzantine.)
+
+- **A tick is a step of time.** Clocks are perfect, which the leader's timeouts rely on.
+
+- **Messages that arrive in the same tick** are handled in a random order, drawn from the seed.
+
+
+## NetLogo features
+
+- Messages are turtles that move along links. The network code (links, moving dots, cutting, losing and delaying messages, the drag-a-cut line) is shared, character for character, with the CAP theorem model.
+
+- An unlucky-network message is kept alive at its destination and offered again every tick until it may enter.
+
+- Text under each machine is carried by invisible turtles (`tags`), since a turtle has only one label.
+
+- The referee's record of what was chosen uses plain lists, not the table extension, so the model needs no extensions.
+
+
+## Related models
+
+- **The CAP theorem model** (the same series, first): copies of one value under a network cut, with a CP or an AP policy. Paxos is the careful form of its CP choice.
+
+- **The Raft model** (the same series, last): a replicated list of plans kept by a leader, built around the ideas in this model.
+
+
+## How to cite
+
+Tuoti, T. (2026). *Paxos* (version 1.0.0) [NetLogo model]. GitHub: https://github.com/well-noted/distributed-systems-abm.
+
+
+## Credits and references
+
+**Sources for the model**
+
+- Lamport, L. (1998). The part-time parliament. *ACM Transactions on Computer Systems* 16(2): 133-169. The original account of Paxos, told as the story of the Paxon parliament.
+
+- Lamport, L. (2001). Paxos made simple. *ACM SIGACT News* 32(4): 51-58. The plain retelling followed here: the roles, the two phases, learners, dueling proposers and the leader. (The journal details come from the standard citation; the copy consulted doesn't print them.)
+
+- Fischer, M. J., Lynch, N. A. and Paterson, M. S. (1985). Impossibility of distributed consensus with one faulty process. *Journal of the ACM* 32(2): 374-382. The FLP result, cited here as Lamport (2001) cites it; the paper itself was not consulted for this model.
+
+**Data**
+
+- None. The model uses no outside data.
+
+**Software**
+
+- Wilensky, U. (1999). *NetLogo*. Center for Connected Learning and Computer-Based Modeling, Northwestern University, Evanston, IL. https://ccl.northwestern.edu/netlogo/
+
+
+## Copyright and license
+
+Copyright 2026 Thomas Tuoti.
+
+This model is free software: you can redistribute it and modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty.
+]]></info>
+  <turtleShapes>
+    <shape name="ledger" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true"><point x="20" y="60"></point><point x="145" y="80"></point><point x="145" y="260"></point><point x="20" y="240"></point></polygon>
+      <polygon color="-1920102913" filled="true" marked="true"><point x="155" y="80"></point><point x="280" y="60"></point><point x="280" y="240"></point><point x="155" y="260"></point></polygon>
+      <line endX="125" startY="100" marked="false" color="255" endY="112" startX="40"></line>
+      <line endX="125" startY="135" marked="false" color="255" endY="147" startX="40"></line>
+      <line endX="125" startY="170" marked="false" color="255" endY="182" startX="40"></line>
+      <line endX="125" startY="205" marked="false" color="255" endY="217" startX="40"></line>
+      <line endX="260" startY="112" marked="false" color="255" endY="100" startX="175"></line>
+      <line endX="260" startY="147" marked="false" color="255" endY="135" startX="175"></line>
+      <line endX="260" startY="182" marked="false" color="255" endY="170" startX="175"></line>
+      <line endX="260" startY="217" marked="false" color="255" endY="205" startX="175"></line>
+    </shape>
+    <shape name="person" rotatable="false" editableColorIndex="0">
+      <circle x="110" y="5" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <polygon color="-1920102913" filled="true" marked="true"><point x="105" y="90"></point><point x="120" y="195"></point><point x="90" y="285"></point><point x="105" y="300"></point><point x="135" y="300"></point><point x="150" y="225"></point><point x="165" y="300"></point><point x="195" y="300"></point><point x="210" y="285"></point><point x="180" y="195"></point><point x="195" y="90"></point></polygon>
+      <rectangle endX="172" startY="79" marked="true" color="-1920102913" endY="94" startX="127" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true"><point x="195" y="90"></point><point x="240" y="150"></point><point x="225" y="180"></point><point x="165" y="105"></point></polygon>
+      <polygon color="-1920102913" filled="true" marked="true"><point x="105" y="90"></point><point x="60" y="150"></point><point x="75" y="180"></point><point x="135" y="105"></point></polygon>
+    </shape>
+    <shape name="none" rotatable="false" editableColorIndex="0">
+    </shape>
+    <shape name="dot" rotatable="false" editableColorIndex="0">
+      <circle x="90" y="90" marked="true" color="-1920102913" diameter="120" filled="true"></circle>
+    </shape>
+    <shape name="x" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true"><point x="270" y="75"></point><point x="225" y="30"></point><point x="30" y="225"></point><point x="75" y="270"></point></polygon>
+      <polygon color="-1920102913" filled="true" marked="true"><point x="30" y="75"></point><point x="75" y="30"></point><point x="270" y="225"></point><point x="225" y="270"></point></polygon>
+    </shape>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true"><point x="150" y="5"></point><point x="40" y="250"></point><point x="150" y="205"></point><point x="260" y="250"></point></polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+        <line x="0.0" visible="true"><dash value="1.0"></dash><dash value="0.0"></dash></line>
+        <line x="0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+    <shape name="cut" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+        <line x="0.0" visible="true"><dash value="3.0"></dash><dash value="3.0"></dash></line>
+        <line x="0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup repeat 45 [ go ]</previewCommands>
+  <experiments>
+    <experiment name="p1-stress" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="3000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0.002"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="p2-duel-unlucky" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="2000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="p3-duel-natural" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="2000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="p4-leader-unlucky" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="2000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="p5-no-majority" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1500">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="1"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;no majority&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="p6-minority-cut" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1200">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;minority cut&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="p7-amnesia-off" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;amnesia&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="p7-amnesia-on" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;amnesia&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-p1" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="3000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0.002"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-p2" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="2000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-p6" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1200">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>decision-tick</metric>
+        <metric>values-chosen</metric>
+        <metric>length chosen-ballots</metric>
+        <metric>chosen-list</metric>
+        <metric>learner-mismatches</metric>
+        <metric>max-round</metric>
+        <metric>snap-round</metric>
+        <metric>rounds-started</metric>
+        <metric>rounds-started-by</metric>
+        <metric>rounds-won</metric>
+        <metric>b-chosen-before-heal?</metric>
+        <metric>a-value-chosen-before-heal?</metric>
+        <metric>b-value-chosen?</metric>
+        <metric>small-learner-learned</metric>
+        <metric>small-learner-tick</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>machine-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-proposers"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-acceptors"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="num-learners"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="stable-leader?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;minority cut&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-ballots-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="unlucky-timing?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="acceptors-forget?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="retry-timeout"><value value="60"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-timeout"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="start-spread"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="600"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="60"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+  </experiments>
+</model>

@@ -1,0 +1,229 @@
+undirected-link-breed [ roads road ]
+undirected-link-breed [ rails rail ]
+directed-link-breed [ flows flow ]
+directed-link-breed [ calls call ]
+
+to b-mixed
+  clear-all
+  create-turtles 6
+  ask turtle 3 [ create-road-with turtle 0 ]
+  ask turtle 0 [ create-rail-with turtle 1 ]
+  ask turtle 0 [ create-road-with turtle 2 ]
+  ask turtle 4 [ create-flow-to turtle 0 ]
+  ask turtle 0 [ create-call-to turtle 5 ]
+  ask turtle 0 [ create-rail-with turtle 3 ]
+  ask turtle 0 [ create-flow-to turtle 4 ]
+  ask turtle 1 [ create-road-with turtle 0 ]
+  ask turtle 2 [ create-call-to turtle 0 ]
+  reset-ticks
+end
+
+to-report p-mixed
+  report (list
+    (list "t0 link-neighbors" ord [ link-neighbors ] of turtle 0)
+    (list "t0 my-links" ord [ my-links ] of turtle 0)
+    (list "t0 road-neighbors" ord [ road-neighbors ] of turtle 0)
+    (list "t0 my-roads" ord [ my-roads ] of turtle 0)
+    (list "t0 rail-neighbors" ord [ rail-neighbors ] of turtle 0)
+    (list "t0 out-link-neighbors" ord [ out-link-neighbors ] of turtle 0)
+    (list "t0 in-link-neighbors" ord [ in-link-neighbors ] of turtle 0)
+    (list "t0 my-out-links" ord [ my-out-links ] of turtle 0)
+    (list "t0 my-in-links" ord [ my-in-links ] of turtle 0)
+    (list "t0 out-flow-neighbors" ord [ out-flow-neighbors ] of turtle 0)
+    (list "t0 in-flow-neighbors" ord [ in-flow-neighbors ] of turtle 0)
+    (list "t0 my-out-flows" ord [ my-out-flows ] of turtle 0)
+    (list "t0 link-with 3" with-picks 0 3)
+    (list "t0 link-with 1" with-picks 0 1)
+    (list "t0 road-with 3" id [ road-with turtle 3 ] of turtle 0)
+    (list "links" ord links)
+    (list "roads" ord roads)
+    (list "flows" ord flows)
+    (list "t0 my-links asked" asked [ my-links ] of turtle 0)
+    (list "t0 link-neighbors asked" asked [ link-neighbors ] of turtle 0)
+    (list "links asked" asked links)
+    (list "roads asked" asked roads))
+end
+
+to b-set-breed
+  b-mixed
+  ask road 0 2 [ set breed rails ]
+  ask flow 4 0 [ set breed calls ]
+end
+
+to-report p-set-breed
+  report p-mixed
+end
+
+to b-set-breed-back
+  b-set-breed
+  ask rail 0 2 [ set breed roads ]
+end
+
+to-report p-set-breed-back
+  report p-mixed
+end
+
+to b-dies
+  b-mixed
+  ask rail 0 3 [ die ]
+  ask road 0 3 [ die ]
+  ask turtle 0 [ create-road-with turtle 3 ]
+end
+
+to-report p-dies
+  report p-mixed
+end
+
+to b-both-ways
+  clear-all
+  create-turtles 5
+  ask turtle 0 [ create-flow-to turtle 1 ]
+  ask turtle 1 [ create-flow-to turtle 0 ]
+  ask turtle 0 [ create-call-to turtle 2 ]
+  ask turtle 2 [ create-flow-to turtle 0 ]
+  ask turtle 3 [ create-call-to turtle 0 ]
+  ask turtle 0 [ create-call-to turtle 3 ]
+  ask turtle 4 [ create-road-with turtle 0 ]
+  ask turtle 0 [ create-flow-to turtle 4 ]
+  reset-ticks
+end
+
+to-report p-both-ways
+  report (list
+    (list "t0 link-neighbors count ord sorted" nb 0)
+    (list "t0 flow-neighbors" count [ flow-neighbors ] of turtle 0 ord [ flow-neighbors ] of turtle 0)
+    (list "t0 call-neighbors" count [ call-neighbors ] of turtle 0 ord [ call-neighbors ] of turtle 0)
+    (list "t0 out-link-neighbors" count [ out-link-neighbors ] of turtle 0 ord [ out-link-neighbors ] of turtle 0)
+    (list "t0 in-link-neighbors" count [ in-link-neighbors ] of turtle 0 ord [ in-link-neighbors ] of turtle 0)
+    (list "t0 my-links" ord [ my-links ] of turtle 0)
+    (list "t0 link-with 1" with-picks 0 1)
+    (list "t0 link-with 4" with-picks 0 4)
+    (list "t0 link-with 4 draws" with-draws 0 4)
+    (list "t0 link-with 2 draws" with-draws 0 2)
+    (list "t0 flow-with 1" id [ flow-with turtle 1 ] of turtle 0)
+    (list "t0 flow-with 1 picks" map [ x -> flow-pick x ] [ 1 2 3 4 5 6 7 8 ])
+    (list "t0 flow-with 1 draws" map [ x -> flow-draw x ] [ 1 2 3 4 5 6 7 8 ])
+    (list "t0 flow-neighbors asked" asked [ flow-neighbors ] of turtle 0)
+    (list "t0 link-neighbors asked" asked [ link-neighbors ] of turtle 0))
+end
+
+to-report flow-pick [ x ]
+  random-seed x
+  report id [ flow-with turtle 1 ] of turtle 0
+end
+
+to-report flow-draw [ x ]
+  random-seed x
+  let l [ flow-with turtle 1 ] of turtle 0
+  report random 1000
+end
+
+to b-set-breed-ends
+  b-mixed
+  ask road 0 2 [ set breed rails ]
+  ask flow 4 0 [ set breed calls ]
+end
+
+to-report p-set-breed-ends
+  report (list
+    (list "t2 my-links" ord [ my-links ] of turtle 2)
+    (list "t2 link-neighbors" ord [ link-neighbors ] of turtle 2)
+    (list "t4 my-links" ord [ my-links ] of turtle 4)
+    (list "t3 my-links" ord [ my-links ] of turtle 3))
+end
+
+to b-random
+  clear-all
+  random-seed 5
+  create-turtles 14
+  ask turtles [ create-roads-with n-of 3 other turtles ]
+  ask turtles [ create-flow-to one-of other turtles ]  ; not n-of 1 (as n-of 2 above)
+  ask n-of 3 roads [ die ]
+  ask n-of 4 roads [ set breed rails ]
+  ask n-of 3 flows [ set breed calls ]
+  ask turtle 6 [ die ]
+  ask n-of 3 turtles [ create-rails-with n-of 3 other turtles ]
+  reset-ticks
+end
+
+to-report p-random
+  report everyone
+end
+
+to go
+  tick
+end
+
+; The name of a turtle or link: who, or "end1-end2 breed" (">" for a directed link).
+to-report id [ a ]
+  if is-turtle? a [ report [ who ] of a ]
+  report [ (word [ who ] of end1 (ifelse-value is-directed-link? self [ ">" ] [ "-" ]) [ who ] of end2 " " breed) ] of a
+end
+
+to-report seed-for [ n k ]
+  let s 0
+  random-seed s
+  while [ one-of range n != k ] [ set s s + 1 random-seed s ]
+  report s
+end
+
+; The internal order of an agentset, read through one-of.
+to-report ord [ s ]
+  let n count s
+  let result []
+  foreach range n [ k ->
+    random-seed seed-for n k
+    set result lput id one-of s result
+  ]
+  report result
+end
+
+to-report asked [ s ]
+  let result []
+  random-seed 42
+  ask s [ set result lput id self result ]
+  report result
+end
+
+to-report ofs [ s ]
+  random-seed 42
+  report [ id self ] of s
+end
+
+; For seeds 1 to 8, which link link-with gives (a random one when there are several).
+to-report with-picks [ a b ]
+  report map [ s -> with-pick s a b ] [ 1 2 3 4 5 6 7 8 ]
+end
+
+to-report with-pick [ s a b ]
+  random-seed s
+  report id [ link-with turtle b ] of turtle a
+end
+
+; For seeds 1 to 8, the first `random 1000` after link-with, against the same seed with no
+; link-with first: whether link-with draws.
+to-report with-draws [ a b ]
+  report map [ s -> (list with-draw s a b base-draw s) ] [ 1 2 3 4 5 6 7 8 ]
+end
+
+to-report with-draw [ s a b ]
+  random-seed s
+  let l [ link-with turtle b ] of turtle a
+  report random 1000
+end
+
+to-report base-draw [ s ]
+  random-seed s
+  report random 1000
+end
+
+; count, the internal order and the sorted members of a turtle's neighbors.
+to-report nb [ t ]
+  let s [ link-neighbors ] of turtle t
+  report (list count s ord s map [ a -> [ who ] of a ] sort s)
+end
+
+; Every turtle's link-neighbors and my-links, for the random scenarios.
+to-report everyone
+  report map [ t -> (list [ who ] of t ord [ link-neighbors ] of t ord [ my-links ] of t ord [ out-link-neighbors ] of t ord [ in-link-neighbors ] of t) ] sort turtles
+end

@@ -1,0 +1,47 @@
+description = "Kansas wheat each crop year, 1866-2023: acres planted for all purposes (from 1909), acres harvested for grain, yield, production, price received by farmers, and farm value. Taken from the publication's annual table (pp. 39-43), which has a text layer; every row was checked: production equals acres harvested times yield, and farm value equals price times production, within 3%. The 1920-1941 rows match the 2019 edition of the same publication. The 2023 crop has no price or value yet in this edition. The model reads the price received for its wheat price, and the yield to compare with its own harvests."
+source = "USDA National Agricultural Statistics Service, Kansas Field Office (2023). Kansas Wheat History. Manhattan, Kansas, October 2023. Table: Wheat Acres Planted and Harvested, Yield, Production, Price and Farm Value - Kansas, 1866-2023."
+url = "https://www.nass.usda.gov/Statistics_by_State/Kansas/Publications/Cooperative_Projects/KS-wheat-history23.pdf"
+retrieved = "2026-10-28"
+format = "csv"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Crop year."
+
+[[column]]
+name = "acres_planted_thousands"
+type = "number"
+unit = "1,000 acres"
+description = "Area planted for all purposes; empty before 1909."
+
+[[column]]
+name = "acres_harvested_thousands"
+type = "number"
+unit = "1,000 acres"
+description = "Area harvested for grain. Planted less harvested is the acreage abandoned."
+
+[[column]]
+name = "yield_bushels_per_acre"
+type = "number"
+unit = "bushels per harvested acre"
+
+[[column]]
+name = "production_thousand_bushels"
+type = "number"
+unit = "1,000 bushels"
+
+[[column]]
+name = "price_dollars_per_bushel"
+type = "number"
+unit = "dollars per bushel"
+description = "Price received by Kansas farmers for the crop year, in the dollars of the time."
+
+[[column]]
+name = "farm_value_thousand_dollars"
+type = "number"
+unit = "1,000 dollars"
+
+[sensitivity]
+class = "public"
+indigenous = false

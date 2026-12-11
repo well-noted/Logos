@@ -1,0 +1,28 @@
+/* The "Add to this model" hub (addhub/hub.tsx): five rows, each with a state line and one button. */
+.addhub { max-width: 780px; margin: 0 auto; }
+.addhub h2:focus { outline: 2px solid var(--focus); outline-offset: 3px; }
+.addhub .hub-lede { margin: 0 0 16px; max-width: 640px; line-height: 1.45; }
+.hub-row {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 4px 14px; align-items: start;
+  padding: 14px; margin: 0 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+}
+.hub-ico {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--control-border);
+  display: grid; place-items: center; font-weight: 700; font-size: 13px; color: var(--text-muted);
+}
+.hub-row.done .hub-ico { border-color: var(--ok); color: var(--ok); }
+.hub-row h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.hub-row p { margin: 2px 0 0; }
+.hub-row .hub-sub { color: var(--text-muted); }
+.hub-row .hub-state { margin-top: 6px; font-weight: 600; }
+.hub-row .hub-state.none { font-weight: 500; color: var(--text-muted); }
+.hub-row .hub-reason { margin-top: 4px; color: var(--warning); }
+.hub-acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; min-width: 230px; }
+.hub-acts .btn { height: auto; min-height: 28px; padding: 6px 12px; min-width: 210px; }
+.hub-acts .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.hub-acts .btn[aria-disabled="true"]:hover { background: var(--button-bg, var(--bg-panel)); }
+.hub-lib { background: none; border: 0; padding: 2px; font: inherit; font-size: 12px; color: var(--focus); text-decoration: underline; cursor: pointer; }
+@media (max-width: 640px) {
+  .hub-row { grid-template-columns: 34px minmax(0, 1fr); }
+  .hub-acts { grid-column: 2; align-items: flex-start; min-width: 0; }
+}

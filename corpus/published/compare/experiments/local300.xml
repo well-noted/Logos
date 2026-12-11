@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="us-ascii"?>
+<!DOCTYPE experiments SYSTEM "behaviorspace.dtd">
+<experiments>
+<experiment name="fixed" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="true">
+<setup>random-seed 7 setup</setup>
+<go>go</go>
+<timeLimit steps="300"/>
+<metric>ticks</metric>
+<metric>people-final-resources</metric>
+<metric>sum [xcor] of turtles</metric>
+<metric>sum [ycor] of turtles</metric>
+<metric>count patches with [pcolor = red]</metric>
+<metric>sum [resources] of people</metric>
+<metric>count people with [hunt-done?]</metric>
+<metric>random 1000000</metric>
+</experiment>
+</experiments>

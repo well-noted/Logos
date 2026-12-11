@@ -1,0 +1,17 @@
+GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+Heatwave fires, 1941 and 2021
+
+Copyright 2026 Thomas Tuoti
+
+This model (its code, its Info tab, its notes, its pictures and its documentation) is free software: you
+can redistribute it and modify it under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+more details: https://www.gnu.org/licenses/gpl-3.0.html
+
+Data under their own terms
+
+The data files and the data the tools fetch keep their own licenses (for example ERA5 and ESA WorldCover, CC BY 4.0; the 2026 national fuel grid, Open Government Licence - Canada). Each .dictionary.toml gives a file's source and terms. The Canadian Forest Service 2014b fuel grid is not in the repository: it is under the CFS End-User Agreement for Digital Data.

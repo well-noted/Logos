@@ -1,0 +1,41 @@
+description = "A made-up grave table for testing the grave-wealth index bit for bit (claim K1). Not real graves. The same fixture as the shared index definition (index-definition.md, section 5)."
+source = "Constructed for the shared index definition (2026-11-15)."
+license = "CC0 1.0"
+format = "csv"
+error = "None: made-up test values, not measurements."
+
+[[column]]
+name = "grave_id"
+type = "text"
+description = "Unique grave id; row order is the processing order."
+
+[[column]]
+name = "n_adults"
+type = "integer"
+description = "Adults in the grave."
+
+[[column]]
+name = "n_nonadults"
+type = "integer"
+description = "Non-adults in the grave."
+
+[[column]]
+name = "grave_depth_cm"
+type = "number"
+unit = "cm"
+description = "Pit depth; blank = missing."
+
+[[column]]
+name = "meat_kg"
+type = "number"
+unit = "kg"
+description = "Usable meat; blank = 0."
+
+[[column]]
+name = "obj_amphora"
+type = "integer"
+description = "Count of the type; blank = 0. The other obj_ columns are alike (types in qw-fixture-types.csv). site_id, phase, age_class, sex_gender and lineage are carried but not used by the index."
+
+[sensitivity]
+class = "public"
+indigenous = false

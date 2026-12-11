@@ -218,6 +218,70 @@ impl DataFrame {
             other => Err(DataFrameError::UnknownType(other)),
         }
     }
+
+    /// The frame's bytes, as [`DataFrame::decode`] reads them: what a bridge sends.
+    pub fn encode(&self) -> Vec<u8> {
+        let header = |b: &mut Vec<u8>, ty: u8, ws: u32, run: u32, seq: u64, ticks: Option<f64>| {
+            b.push(ty);
+            b.extend_from_slice(&ws.to_le_bytes());
+            b.extend_from_slice(&run.to_le_bytes());
+            b.extend_from_slice(&seq.to_le_bytes());
+            b.extend_from_slice(&ticks.unwrap_or(f64::NAN).to_le_bytes());
+        };
+        match self {
+            DataFrame::View(v) => {
+                let mut b = Vec::with_capacity(HEADER_BYTES + 8 + v.rgba.len());
+                header(&mut b, 0x01, v.workspace, v.run, v.sequence, v.ticks);
+                b.extend_from_slice(&v.width.to_le_bytes());
+                b.extend_from_slice(&v.height.to_le_bytes());
+                b.extend_from_slice(&v.rgba);
+                b
+            }
+            DataFrame::Agents(a) => {
+                let (t, l) = (&a.turtles, &a.links);
+                let mut b = Vec::with_capacity(
+                    HEADER_BYTES + 21 + a.patch_rgba.len() + 4 + 49 * t.len() + 4 + 34 * l.len(),
+                );
+                header(&mut b, 0x02, a.workspace, a.run, a.sequence, a.ticks);
+                b.push(AGENT_LAYOUT_VERSION);
+                b.extend_from_slice(&((a.patch_rgba.len() / 4) as u32).to_le_bytes());
+                for c in [a.min_pxcor, a.max_pxcor, a.min_pycor, a.max_pycor] {
+                    b.extend_from_slice(&c.to_le_bytes());
+                }
+                b.extend_from_slice(&a.patch_rgba);
+                let f64s = |b: &mut Vec<u8>, xs: &[f64]| {
+                    xs.iter()
+                        .for_each(|x| b.extend_from_slice(&x.to_le_bytes()))
+                };
+                let u16s = |b: &mut Vec<u8>, xs: &[u16]| {
+                    xs.iter()
+                        .for_each(|x| b.extend_from_slice(&x.to_le_bytes()))
+                };
+                let rgba = |b: &mut Vec<u8>, xs: &[[u8; 4]]| xs.iter().for_each(|c| b.extend(c));
+                let bools = |b: &mut Vec<u8>, xs: &[bool]| b.extend(xs.iter().map(|&x| x as u8));
+                b.extend_from_slice(&(t.len() as u32).to_le_bytes());
+                f64s(&mut b, &t.who);
+                f64s(&mut b, &t.xcor);
+                f64s(&mut b, &t.ycor);
+                f64s(&mut b, &t.heading);
+                rgba(&mut b, &t.color);
+                f64s(&mut b, &t.size);
+                u16s(&mut b, &t.shape);
+                u16s(&mut b, &t.breed);
+                bools(&mut b, &t.hidden);
+                b.extend_from_slice(&(l.len() as u32).to_le_bytes());
+                f64s(&mut b, &l.end1);
+                f64s(&mut b, &l.end2);
+                rgba(&mut b, &l.color);
+                f64s(&mut b, &l.thickness);
+                u16s(&mut b, &l.shape);
+                u16s(&mut b, &l.breed);
+                bools(&mut b, &l.hidden);
+                bools(&mut b, &l.directed);
+                b
+            }
+        }
+    }
 }
 
 /// Reads little-endian fields from an agent frame, failing instead of panicking when the
@@ -257,17 +321,16 @@ impl<'a> Reader<'a> {
     fn f64s(&mut self, n: usize) -> Result<Vec<f64>, DataFrameError> {
         let bytes = self.take(n.checked_mul(8).ok_or_else(self.overflow())?)?;
         Ok(bytes
-            .chunks_exact(8)
-            .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|c| f64::from_le_bytes(*c))
             .collect())
     }
 
     fn rgba(&mut self, n: usize) -> Result<Vec<[u8; 4]>, DataFrameError> {
         let bytes = self.take(n.checked_mul(4).ok_or_else(self.overflow())?)?;
-        Ok(bytes
-            .chunks_exact(4)
-            .map(|c| [c[0], c[1], c[2], c[3]])
-            .collect())
+        Ok(bytes.as_chunks::<4>().0.to_vec())
     }
 
     fn bools(&mut self, n: usize) -> Result<Vec<bool>, DataFrameError> {
@@ -277,8 +340,10 @@ impl<'a> Reader<'a> {
     fn u16s(&mut self, n: usize) -> Result<Vec<u16>, DataFrameError> {
         let bytes = self.take(n.checked_mul(2).ok_or_else(self.overflow())?)?;
         Ok(bytes
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes(c.try_into().unwrap()))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
             .collect())
     }
 }
@@ -449,5 +514,21 @@ mod tests {
         let at = HEADER_BYTES + 1 + 20 + 8;
         huge[at..at + 4].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(DataFrame::decode(&huge).is_err());
+    }
+
+    #[test]
+    fn encode_gives_the_bridge_bytes_back() {
+        let view = encode(3.0, 2, 1, &[1, 2, 3, 255, 4, 5, 6, 255]);
+        assert_eq!(DataFrame::decode(&view).unwrap().encode(), view);
+        let agents = encode_agents();
+        assert_eq!(DataFrame::decode(&agents).unwrap().encode(), agents);
+        let none = encode(f64::NAN, 1, 1, &[0; 4]);
+        let DataFrame::View(v) = DataFrame::decode(&none).unwrap() else {
+            panic!("not a view frame");
+        };
+        assert_eq!(v.ticks, None);
+        assert!(
+            f64::from_le_bytes(DataFrame::View(v).encode()[17..25].try_into().unwrap()).is_nan()
+        );
     }
 }

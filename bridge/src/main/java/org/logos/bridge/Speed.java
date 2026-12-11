@@ -4,7 +4,7 @@ package org.logos.bridge;
 import static java.lang.StrictMath.pow;
 
 /**
- * The pace of a run at a position of NetLogo's speed slider (G2, protocol 1), following the
+ * The pace of a run at a position of NetLogo's speed slider, following the
  * GUI's tick-based update policy at v7.0.4 (netlogo-gui window/UpdateManager.scala): below
  * the middle, a pause after each tick; around the middle, view frames are paced to the
  * model's frame rate, which paces the ticks; toward the fast end, frames are skipped and the

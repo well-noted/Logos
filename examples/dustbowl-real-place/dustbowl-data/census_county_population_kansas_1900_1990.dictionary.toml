@@ -1,0 +1,24 @@
+description = "Population of every Kansas county (and of Kansas and the United States) at each decennial census, 1900-1990. Parsed from the Census Bureau's text file into one row per county; the counties add up to the state total for every census year. Dust-Bowl-fixed compares its families with the combined population of Clark, Gray and Stevens counties, the rural counties around Dodge City (Ford County is left out, as its count includes the town of Dodge City): 15,662 in 1930 and 12,047 in 1940, 23% fewer. Population counts every resident, not farm families."
+source = "Forstall, Richard L. (1995). Kansas: Population of Counties by Decennial Census, 1900 to 1990. Population Division, U.S. Bureau of the Census, Washington, DC, March 27, 1995. Retrieved from the Internet Archive's copy of the Census Bureau's file, captured May 13, 2011 (the file is no longer at census.gov)."
+url = "https://web.archive.org/web/20110513234351id_/http://www.census.gov/population/cencounts/ks190090.txt"
+retrieved = "2026-10-28"
+format = "csv"
+
+[[column]]
+name = "fips"
+type = "string"
+description = "FIPS code: 00000 for the United States, 20000 for Kansas, 20xxx for its counties."
+
+[[column]]
+name = "name"
+type = "string"
+
+[[column]]
+name = "pop1930"
+type = "integer"
+unit = "people"
+description = "Population at the 1930 census (likewise pop1900 to pop1990 for the other censuses)."
+
+[sensitivity]
+class = "public"
+indigenous = false

@@ -1,4 +1,4 @@
-//! Reading and editing NetLogo `.nlogox` files without losing anything (Phase 0, Spike B).
+//! Reading and editing NetLogo `.nlogox` files without losing anything.
 //!
 //! A [`Nlogox`] keeps the file's text exactly as read and an element tree with the byte span
 //! of every element, attribute and text run. Writing an unmodified file returns the same
@@ -8,14 +8,20 @@
 //!
 //! New text is encoded the way NetLogo 7.0.4 writes it (see [`text`]).
 
+pub mod colors;
+pub mod companions;
 pub mod experiments;
+pub mod labels;
+pub mod outbound;
 pub mod text;
 mod tree;
+pub mod validate;
 pub mod widgets;
 
 use std::ops::Range;
 
 pub use experiments::{ExperimentEditError, ValueSet};
+pub use labels::{LabelMismatch, LabelRepair};
 pub use text::{DecodeError, Decoded};
 pub use tree::{Attribute, Element, Node, ParseError};
 pub use widgets::{Widget, WidgetData, WidgetEditError, WidgetValue};
@@ -78,6 +84,23 @@ impl Nlogox {
     /// A top-level section such as `code`, `widgets` or `info`.
     pub fn section(&self, name: &str) -> Option<&Element> {
         self.root.child(name)
+    }
+
+    /// The resources bundled in the model (the `<resources>` section, NetLogo 7), in file
+    /// order: each one's name and its data as stored, text as text and anything else in
+    /// Base64, which the `resource` extension reports.
+    pub fn resources(&self) -> Result<Vec<(String, String)>, DecodeError> {
+        let Some(section) = self.section("resources") else {
+            return Ok(Vec::new());
+        };
+        section
+            .elements()
+            .filter(|e| e.name == "resource")
+            .map(|e| {
+                let name = self.attribute_value(e, "name").unwrap_or_default();
+                Ok((name, self.element_text(e)?))
+            })
+            .collect()
     }
 
     /// The text content of an element as NetLogo's reader returns it: entities expanded, CDATA

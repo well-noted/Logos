@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "The main window may call the app's commands, the core IPC and events.",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-set-title", "dialog:default", "opener:default"]
+  "permissions": ["core:default", "core:window:allow-set-title", "core:webview:allow-set-webview-zoom","dialog:default", "opener:default"]
 }

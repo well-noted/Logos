@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[; Footpaths: people walk between houses over open ground. Every step wears the ground a little,
+; and worn ground is easier to walk on, so the next person tends to choose it. Unused paths fade.
+;
+; Nobody plans a path. Where do the paths come from?
+
+breed [ houses house ]
+breed [ walkers walker ]
+
+patches-own [
+  wear               ; how worn the ground is: each step on it adds 1, and it fades with time
+  water?             ; true on the pond, where nobody can walk
+]
+walkers-own [ goal ]       ; the house I am walking to
+
+to setup
+  clear-all
+  ; CHANGED: the pond comes first, so that no house is placed in it.
+  ask patches [ set water? false ]
+  if pond? [ make-pond ]
+  place-houses
+  create-walkers number-of-walkers [
+    set shape "person"
+    set color white
+    move-to one-of houses
+    set goal one-of other houses
+  ]
+  recolor-ground
+  reset-ticks
+end
+
+to go
+  if ticks >= 400 [ stop ]       ; every run is 400 ticks, so runs can be compared
+  ask walkers [ walk ]
+  ask patches [ set wear wear * (1 - fade / 100) ]
+  recolor-ground
+  tick
+end
+
+; CHANGED: the houses come from the slider. Each goes on a random patch that is dry and at least
+; 6 patches from every other house.
+to place-houses
+  create-houses number-of-houses [
+    set shape "house"
+    set size 3
+    set color red
+    let spot one-of patches with [ not water? and not any? houses in-radius 6 ]
+    ifelse spot = nobody
+      [ die ]
+      [ move-to spot ]
+  ]
+end
+
+; CHANGED: a pond in the middle of the ground, 5 patches across from the middle.
+to make-pond
+  ask patches with [ distance patch 0 0 < 5.5 ] [ set water? true ]
+end
+
+; A walker takes one step toward its house. Of the neighbors that are closer to the goal, it
+; picks the one with the best score: how firm the ground is (times pull) plus a little chance.
+; CHANGED: it never steps into water. If every dry neighbor is farther from the goal, it takes
+; any dry neighbor, so it can go around the pond.
+to walk
+  if distance goal < 1.5 [
+    set goal one-of other houses
+  ]
+  let target goal
+  let here distance target
+  let dry neighbors with [ not water? ]
+  let options dry with [ distance target < here ]
+  if not any? options [ set options dry ]
+  if any? options [
+    move-to max-one-of options [ pull * firmness + random-float 1 ]
+    ask patch-here [ set wear wear + 1 ]
+  ]
+end
+
+; How firm the ground is to walk on: 0 for grass, closer and closer to 1 as it wears.
+to-report firmness
+  report wear / (wear + 5)
+end
+
+to recolor-ground
+  ask patches [
+    let t min list 1 (wear / 8)
+    ifelse water?
+      [ set pcolor sky ]
+      [ set pcolor rgb (70 + t * 130) (140 + t * 30) (60 + t * 60) ]
+  ]
+end
+]]></code>
+  <widgets>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="100" display="setup">setup</button>
+    <button x="120" y="10" height="40" disableUntilTicks="true" forever="true" kind="Observer" width="105" display="go">go</button>
+    <slider x="10" step="1" y="60" max="200" width="215" display="number-of-walkers" height="50" min="1" direction="Horizontal" default="60" variable="number-of-walkers"></slider>
+    <slider x="10" step="0.25" y="115" max="5" width="215" display="pull" height="50" min="0" direction="Horizontal" default="2" variable="pull"></slider>
+    <slider x="10" step="0.1" y="170" max="10" width="215" display="fade" height="50" min="0" direction="Horizontal" default="1" variable="fade" units="%"></slider>
+    <slider x="10" step="1" y="225" max="10" width="215" display="number-of-houses" height="50" min="2" direction="Horizontal" default="6" variable="number-of-houses"></slider>
+    <switch x="10" y="280" height="40" on="true" variable="pond?" width="215" display="pond?"></switch>
+    <view x="240" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="-16" height="396" showTickCounter="true" patchSize="12.0" fontSize="10" wrappingAllowedY="false" width="396" tickCounterLabel="ticks" maxPycor="16" updateMode="1" maxPxcor="16" minPxcor="-16"></view>
+    <monitor x="240" precision="0" y="430" height="45" fontSize="11" width="120" display="worn patches">count patches with [ wear &gt; 3 ]</monitor>
+    <monitor x="370" precision="0" y="430" height="45" fontSize="11" width="100" display="walkers">count walkers</monitor>
+    <monitor x="480" precision="0" y="430" height="45" fontSize="11" width="100" display="houses">count houses</monitor>
+    <plot x="10" autoPlotX="true" yMax="100.0" autoPlotY="true" yAxis="patches" y="340" xMin="0.0" height="140" legend="true" xMax="100.0" yMin="0.0" width="215" xAxis="ticks" display="worn ground">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="paths" color="-6921176" legend="true">
+        <setup></setup>
+        <update>plot count patches with [ wear &gt; 3 ]</update>
+      </pen>
+    </plot>
+  </widgets>
+  <info><![CDATA[## What is it?
+
+A model of how footpaths form. People walk between houses across open ground. Nobody decides where the paths go: each walker heads for its house and, among the steps that bring it closer, chooses the ones where the ground is most worn.
+
+## How it works
+
+The model stops at tick 400, so every run is the same length. Each tick, every walker takes one step toward its house. Of the neighboring patches that are closer to the house, it picks the one with the best score: **pull** times how worn the ground is, plus a little chance. Then the ground it stands on gains 1 wear. When a walker reaches its house, it picks another house to walk to.
+
+All ground loses a share of its wear each tick (**fade**), so a path nobody uses turns back into grass.
+
+Two forces work against each other. Walking wears the ground, which draws more walkers, which wear it more; this feedback makes paths. Fading removes wear, which makes paths hard to keep.
+
+
+The ground is colored from green (grass, never walked on) to tan (heavily worn).
+
+
+
+## Assumptions
+
+- Walkers never get tired, never carry anything, and never get in each other's way.
+
+- A walker always knows where its house is, and only ever steps closer to it.
+
+- Wear is the world's only memory: walkers do not remember where they have been.
+
+## How to use it
+
+Press **setup**, then **go**.
+
+- **number-of-walkers** sets how many people are walking.
+
+- **pull** sets how much a walker weighs worn ground against chance. At 0, walkers ignore wear.
+
+- **fade** sets the share of its wear that ground loses each tick, in percent.
+
+- **number-of-houses** sets how many houses there are; they are placed at random.
+
+- **pond?** puts a pond in the middle of the ground. Walkers never enter the water.
+
+
+The **worn patches** monitor counts the patches with wear above 3. The plot shows that count over time.
+
+## Things to try
+
+- Change one slider at a time, and write down what you expect before you run. Then compare.
+
+- Set **pull** to 0. What do the paths look like?
+
+- Set **fade** high. How many walkers does it take to keep a path?
+
+## How to cite
+
+Tuoti, T. (2026). *Footpaths* (version 1.0) [NetLogo model].
+
+## Credits and references
+
+*Sources for the model*
+
+Helbing, D., Keltsch, J., and Molnar, P. (1997). Modelling the evolution of human trail systems. *Nature*, 388, 47-50.
+
+*Software*
+
+Wilensky, U. (1999). NetLogo. http://ccl.northwestern.edu/netlogo/. Center for Connected Learning and Computer-Based Modeling, Northwestern University, Evanston, IL.
+
+## Copyright and license
+
+Copyright 2026 Thomas Tuoti.
+
+This model is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="person" rotatable="false" editableColorIndex="0">
+      <circle x="110" y="5" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="105" y="90"></point>
+        <point x="120" y="195"></point>
+        <point x="90" y="285"></point>
+        <point x="105" y="300"></point>
+        <point x="135" y="300"></point>
+        <point x="150" y="225"></point>
+        <point x="165" y="300"></point>
+        <point x="195" y="300"></point>
+        <point x="210" y="285"></point>
+        <point x="180" y="195"></point>
+        <point x="195" y="90"></point>
+      </polygon>
+      <rectangle endX="172" startY="79" marked="true" color="-1920102913" endY="94" startX="127" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="195" y="90"></point>
+        <point x="240" y="150"></point>
+        <point x="225" y="180"></point>
+        <point x="165" y="105"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="105" y="90"></point>
+        <point x="60" y="150"></point>
+        <point x="75" y="180"></point>
+        <point x="135" y="105"></point>
+      </polygon>
+    </shape>
+    <shape name="house" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="45" y="135"></point>
+        <point x="255" y="135"></point>
+        <point x="255" y="270"></point>
+        <point x="45" y="270"></point>
+      </polygon>
+      <polygon color="-16777216" filled="false" marked="false">
+        <point x="45" y="135"></point>
+        <point x="255" y="135"></point>
+        <point x="255" y="270"></point>
+        <point x="45" y="270"></point>
+      </polygon>
+      <polygon color="-8355712" filled="true" marked="false">
+        <point x="150" y="30"></point>
+        <point x="15" y="135"></point>
+        <point x="285" y="135"></point>
+      </polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+</model>

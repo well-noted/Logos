@@ -1,0 +1,15 @@
+GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+Raft
+
+Copyright 2026 Thomas Tuoti
+
+This model (its code, its Info tab, its notes, its pictures and its documentation) is free software: you
+can redistribute it and modify it under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+more details: https://www.gnu.org/licenses/gpl-3.0.html
+
+The run data in analysis/data/ were made by this model and are under the same license. No outside data are used.

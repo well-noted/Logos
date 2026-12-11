@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-batch-accuracy-coinciding
+# file: eq-memetics.nls
+# reporter: grammar-batch-accuracy-coinciding
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+2 | 0.3 | 5 => 0x3feff60bf5d78812
+5 | 0.3 | 3 => 0x3fef4f0d844d013b
+10 | 0 | 4 => 0x3ff0000000000000
+10 | 1 | 7 => 0x3fb9999999999998
+5 | 0.5 | 0 => 0x3fc9999999999998
+100 | 0.9 | 50 => 0x3fefd633d51fc904
+3 | 0.5 | 1 => 0x3fe5555555555556
+1 | 0.3 | 2 => 0x3ff0000000000000
+1e5 | 0.5 | 30 => 0x3fefffffff800054

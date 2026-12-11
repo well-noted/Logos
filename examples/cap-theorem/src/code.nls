@@ -1,0 +1,569 @@
+; The CAP theorem, played with: five computers keep copies of one number, x.
+; Clients read it and change it. Cut the network and choose: refuse (CP) or answer anyway (AP).
+; Author: Thomas Tuoti. See the Info tab.
+
+breed [ replicas replica ]   ; the computers that keep a copy of x
+breed [ clients client ]     ; the people (or programs) that read and write x
+breed [ msgs msg ]           ; messages on their way along a link
+breed [ ops op ]             ; a request a CP replica is working on (hidden)
+breed [ puffs puff ]         ; a short red mark where a message was lost (drawing only)
+breed [ markers marker ]     ; the two ends of a cut line being dragged (drawing only)
+breed [ tags tag ]           ; an invisible point that carries a replica's label below it (drawing only)
+
+undirected-link-breed [ netlinks netlink ]   ; replica to replica: these can be cut
+undirected-link-breed [ clinks clink ]       ; client to its replica: never cut
+undirected-link-breed [ cutlines cutline ]   ; the line being dragged (drawing only)
+
+globals [
+  majority              ; how many replicas make a majority
+  client-hop            ; ticks for a message between a client and its replica
+  palette               ; one color per value of x
+  ; every write, by its write id (id 0 is the starting value)
+  w-ver                 ; its version, a list [ counter write-id ]
+  w-vc                  ; its version vector (what its writer had seen)
+  w-issued              ; tick its client sent it
+  w-acked               ; tick its client heard "OK" (-1 until then)
+  w-lost?               ; true once last-writer-wins threw it away (see check-lost)
+  newest-acked          ; the newest version any client has heard "OK" for
+  phase                 ; 0 before any cut, 1 while a link is cut, 2 after healing
+  last-msg              ; the message send just made
+  ; the measures
+  answered refused stale-reads reads-answered lost-writes
+  answered-by-phase refused-by-phase reads-by-phase stale-by-phase   ; lists of three, by phase at sending
+  refused-minority refused-majority   ; refusals by the side of the client's replica
+  window-reads window-stale           ; reads sent between cut-at and heal-at (cut or not)
+  resp-sum resp-count                 ; response times of answered requests
+  cut-tick heal-tick converge-target converge-ticks
+  bucket-answered bucket-refused bucket-resp-sum bucket-resp-count   ; the last 20 ticks, for the plots
+  recent-answered recent-refused recent-resp
+  dragging?                            ; the mouse is drawing a cut line
+]
+
+replicas-own [ idx val ver vc side my-tag ]
+clients-own [ my-replica busy? sent-at sent-phase read-floor req-kind req-wid flash ]
+msgs-own [ kind src dst lnk t-left t-total x0 y0 x1 y1 the-op rnd m-val m-ver m-vc m-kind m-wid ]
+ops-own [ coord oclient okind owid orn got best-ver best-val vc-acc started ]
+puffs-own [ life ]
+netlinks-own [ cut? ]
+
+;; ---------------------------------------------------------------- setup
+
+to setup
+  ; like clear-all, but the response-time plot keeps its lines so AP and CP can be compared
+  clear-globals clear-ticks clear-turtles clear-patches clear-drawing clear-output
+  foreach [ "requests answered and refused" "stale reads" "replicas that disagree" ] [ p -> set-current-plot p clear-plot ]
+  random-seed seed
+  set client-hop 2
+  set palette [ 15 105 45 125 65 25 85 135 55 115 35 95 ]   ; neighbors in the list differ strongly, so x = 15 and x = 16 look different
+  set dragging? false
+  ask patches [ set pcolor 1 ]
+  let n num-replicas
+  set majority floor (n / 2) + 1
+  set w-ver (list [ 0 0 ])
+  set w-vc (list n-values n [ 0 ])
+  set w-issued [ -1 ]
+  set w-acked [ 0 ]
+  set w-lost? [ false ]
+  set newest-acked [ 0 0 ]
+  set phase 0
+  set answered-by-phase [ 0 0 0 ]
+  set refused-by-phase [ 0 0 0 ]
+  set reads-by-phase [ 0 0 0 ]
+  set stale-by-phase [ 0 0 0 ]
+  set cut-tick -1 set heal-tick -1 set converge-ticks -1
+  set converge-target [ 0 0 ]
+  set recent-resp 0
+  ; the replicas on a circle, the group that a cut splits off centered on the right
+  let m0 max (list 1 min (list minority-size floor (n / 2)))
+  create-replicas n [
+    set idx who
+    set shape "database" set size 3.2
+    set val 0 set ver [ 0 0 ] set vc n-values n [ 0 ] set side 0
+    set label ""
+  ]
+  ask replicas [
+    let a 90 + (idx - (m0 - 1) / 2) * 360 / n
+    setxy (10 * sin a) (10 * cos a)
+    set heading 0
+  ]
+  foreach sort replicas [ r ->
+    ask r [ hatch-tags 1 [ set shape "none" set size 1 set label-color white setxy xcor + 1.6 ycor - 2.3 ask myself [ set my-tag myself ] ] ]
+  ]
+  ask replicas [ create-netlinks-with other replicas with [ who > [ who ] of myself ] ]
+  ask netlinks [ set cut? false style-link ]
+  ; the clients, fanned out behind their replica
+  create-clients n * clients-per-replica [
+    set shape "person" set size 1.8 set color grey + 2
+    set busy? false set flash 0 set req-wid -1
+  ]
+  let k 0
+  foreach sort clients [ c ->
+    ask c [
+      set my-replica replica floor (k / clients-per-replica)
+      let a 90 + ([ idx ] of my-replica - (m0 - 1) / 2) * 360 / n
+      let spread 11 * ((k mod clients-per-replica) - (clients-per-replica - 1) / 2)
+      setxy (14.5 * sin (a + spread)) (14.5 * cos (a + spread))
+      set heading 0
+      create-clink-with my-replica [ set color grey - 2 ]
+    ]
+    set k k + 1
+  ]
+  paint
+  reset-ticks
+end
+
+;; ---------------------------------------------------------------- go
+
+to go
+  if scripted-partition? [
+    if ticks = cut-at [ cut-network ]
+    if ticks = heal-at [ heal-network ]
+  ]
+  clients-ask
+  move-msgs
+  time-out-ops
+  if ticks > 0 and ticks mod sync-every = 0 [ background-sync ]
+  check-convergence
+  roll-buckets
+  paint
+  tick
+end
+
+; Each idle client, with chance request-rate, sends a read or a write to its replica.
+to clients-ask
+  ask clients [
+    if not busy? and random-float 1 < request-rate [ issue ]
+  ]
+end
+
+to issue  ; client
+  set busy? true
+  set sent-at ticks
+  set sent-phase phase
+  set read-floor newest-acked
+  ifelse random-float 1 < write-share [
+    set req-kind "write"
+    set req-wid length w-issued
+    set w-issued lput ticks w-issued
+    set w-acked lput -1 w-acked
+    set w-lost? lput false w-lost?
+    set w-ver lput [] w-ver
+    set w-vc lput [] w-vc
+  ] [
+    set req-kind "read"
+    set req-wid -1
+  ]
+  send "request" my-replica
+  ask last-msg [
+    set m-kind [ req-kind ] of myself set m-wid [ req-wid ] of myself
+    set color ifelse-value (m-kind = "write") [ orange ] [ sky ]
+  ]
+end
+
+;; ---------------------------------------------------------------- messages
+
+; The caller (a replica or a client) sends a message of kind k to agent b; the message is left in last-msg.
+to send [ k b ]
+  let to-client? is-client? self or is-client? b
+  let d ifelse-value to-client? [ client-hop ] [ link-delay ]
+  let l ifelse-value to-client? [ nobody ] [ netlink-with b ]
+  hatch-msgs 1 [
+    set kind k set src myself set dst b set lnk l
+    set t-total d set t-left d
+    set x0 xcor set y0 ycor set x1 [ xcor ] of b set y1 [ ycor ] of b
+    set shape "dot" set size 0.9 set label "" set hidden? false set heading 0
+    set color msg-color k
+    set the-op nobody set rnd 0
+    set last-msg self
+  ]
+end
+
+to-report msg-color [ k ]
+  if k = "ask" or k = "ask-reply" [ report sky ]
+  if k = "store" or k = "push" [ report orange ]
+  if k = "store-ack" or k = "answer" [ report lime ]
+  if k = "refused" [ report red ]
+  report grey + 1   ; sync
+end
+
+; Messages move one tick along their link; one on a link that is cut is lost. Then the ones that arrived are read.
+to move-msgs
+  ask msgs [
+    ifelse lnk != nobody and [ cut? ] of lnk [
+      hatch-puffs 1 [ set shape "x" set color red set size 1.1 set life 6 set label "" ]
+      die
+    ] [
+      set t-left t-left - 1
+      let f 1 - t-left / t-total
+      setxy (x0 + f * (x1 - x0)) (y0 + f * (y1 - y0))
+    ]
+  ]
+  let arrived msgs with [ t-left <= 0 ]
+  ask arrived [
+    let me self
+    ifelse is-client? dst [ ask dst [ client-receive me ] ] [ ask dst [ replica-receive me ] ]
+    die
+  ]
+end
+
+;; ---------------------------------------------------------------- clients hear back
+
+to client-receive [ m ]
+  let k [ kind ] of m
+  if k = "answer" [
+    set answered answered + 1
+    set answered-by-phase replace-item sent-phase answered-by-phase (item sent-phase answered-by-phase + 1)
+    set bucket-answered bucket-answered + 1
+    let took ticks - sent-at
+    set resp-sum resp-sum + took set resp-count resp-count + 1
+    set bucket-resp-sum bucket-resp-sum + took set bucket-resp-count bucket-resp-count + 1
+    ifelse req-kind = "write" [
+      set w-acked replace-item req-wid w-acked ticks
+      if newer? (item req-wid w-ver) newest-acked [ set newest-acked item req-wid w-ver ]
+      set color lime set shape "person"
+    ] [
+      let got-wid [ m-val ] of m
+      set reads-answered reads-answered + 1
+      set reads-by-phase replace-item sent-phase reads-by-phase (item sent-phase reads-by-phase + 1)
+      let in-window? sent-at >= cut-at and sent-at < heal-at
+      if in-window? [ set window-reads window-reads + 1 ]
+      ; stale: older than a write some client had already heard "OK" for when this read was sent
+      ifelse newer? read-floor (item got-wid w-ver) [
+        set stale-reads stale-reads + 1
+        set stale-by-phase replace-item sent-phase stale-by-phase (item sent-phase stale-by-phase + 1)
+        if in-window? [ set window-stale window-stale + 1 ]
+        set color yellow set shape "person"
+      ] [
+        set color lime set shape "person"
+      ]
+    ]
+  ]
+  if k = "refused" [
+    set refused refused + 1
+    set refused-by-phase replace-item sent-phase refused-by-phase (item sent-phase refused-by-phase + 1)
+    set bucket-refused bucket-refused + 1
+    ifelse [ side ] of my-replica = 1 [ set refused-minority refused-minority + 1 ] [ set refused-majority refused-majority + 1 ]
+    set color red set shape "x"
+  ]
+  set flash 8
+  set busy? false
+end
+
+;; ---------------------------------------------------------------- replicas
+
+to replica-receive [ m ]
+  let k [ kind ] of m
+  if k = "request" [ start-request m ]
+  if k = "ask" [
+    let s [ src ] of m
+    send "ask-reply" s
+    let o [ the-op ] of m
+    ask last-msg [ set the-op o set rnd 1 set m-val [ val ] of myself set m-ver [ ver ] of myself set m-vc [ vc ] of myself ]
+  ]
+  if k = "ask-reply" [ op-reply m 1 ]
+  if k = "store" [
+    merge-in ([ m-val ] of m) ([ m-ver ] of m) ([ m-vc ] of m)
+    let s [ src ] of m
+    send "store-ack" s
+    let o [ the-op ] of m
+    ask last-msg [ set the-op o set rnd 2 ]
+  ]
+  if k = "store-ack" [ op-reply m 2 ]
+  if k = "push" or k = "sync" [ merge-in ([ m-val ] of m) ([ m-ver ] of m) ([ m-vc ] of m) ]
+end
+
+to start-request [ m ]  ; replica
+  let c [ src ] of m
+  let rk [ m-kind ] of m
+  let wid [ m-wid ] of m
+  ifelse policy = "AP" [
+    ; AP: answer from the local copy at once
+    ifelse rk = "read" [
+      send "answer" c
+      ask last-msg [ set m-val [ val ] of myself ]
+    ] [
+      let v list ticks wid
+      let c2 replace-item idx vc (item idx vc + 1)
+      set w-ver replace-item wid w-ver v
+      set w-vc replace-item wid w-vc c2
+      merge-in wid v c2
+      send "answer" c
+      ask last-msg [ set m-val wid ]
+      ; then tell every replica it can still reach
+      foreach sort reachable-peers [ p ->
+        send "push" p
+        ask last-msg [ set m-val wid set m-ver v set m-vc c2 ]
+      ]
+    ]
+  ] [
+    ; CP: ask a majority first (round 1), then store on a majority (round 2), then answer
+    let me self
+    hatch-ops 1 [
+      set hidden? true
+      set coord me set oclient c set okind rk set owid wid set orn 1 set got 1
+      set best-ver [ ver ] of me set best-val [ val ] of me set vc-acc [ vc ] of me
+      set started ticks
+      let o self
+      ask me [
+        foreach sort reachable-peers [ p ->
+          send "ask" p
+          ask last-msg [ set the-op o set rnd 1 ]
+        ]
+      ]
+    ]
+  ]
+end
+
+; A reply to round r of a CP request arrives at its coordinator.
+to op-reply [ m r ]
+  let o [ the-op ] of m
+  if o = nobody [ stop ]                   ; the request already finished or timed out
+  if [ orn ] of o != r [ stop ]            ; a late reply to a round that is over
+  ask o [
+    set got got + 1
+    if r = 1 [
+      if newer? ([ m-ver ] of m) best-ver [ set best-ver [ m-ver ] of m set best-val [ m-val ] of m ]
+      set vc-acc vmax vc-acc ([ m-vc ] of m)
+    ]
+    if got >= majority [ ifelse r = 1 [ start-store ] [ finish-op ] ]
+  ]
+end
+
+to start-store  ; op
+  let i [ idx ] of coord
+  if okind = "write" [
+    set best-ver list (item 0 best-ver + 1) owid
+    set best-val owid
+    set vc-acc replace-item i vc-acc (item i vc-acc + 1)
+    set w-ver replace-item owid w-ver best-ver
+    set w-vc replace-item owid w-vc vc-acc
+  ]
+  ; a read writes back what it found, so no later read can see an older value
+  set orn 2
+  set got 1
+  let o self
+  let v best-ver let x best-val let c vc-acc
+  ask coord [
+    merge-in x v c
+    foreach sort reachable-peers [ p ->
+      send "store" p
+      ask last-msg [ set the-op o set rnd 2 set m-val x set m-ver v set m-vc c ]
+    ]
+  ]
+end
+
+to finish-op  ; op
+  let x best-val
+  let c oclient
+  ask coord [ send "answer" c ask last-msg [ set m-val x ] ]
+  die
+end
+
+; A CP request that hasn't reached a majority within timeout ticks is refused.
+to time-out-ops
+  ask ops [
+    if ticks - started > timeout [
+      let c oclient
+      ask coord [ send "refused" c ]
+      die
+    ]
+  ]
+end
+
+; Every sync-every ticks each replica sends its copy to one replica it can reach, picked at random.
+to background-sync
+  ask replicas [
+    let peers reachable-peers
+    if any? peers [
+      send "sync" one-of peers
+      ask last-msg [ set m-val [ val ] of myself set m-ver [ ver ] of myself set m-vc [ vc ] of myself ]
+    ]
+  ]
+end
+
+to-report reachable-peers  ; replica
+  report netlink-neighbors with [ not [ cut? ] of netlink-with myself ]
+end
+
+; The replica meets another copy: the newer version wins (last writer wins), and it remembers what both had seen.
+to merge-in [ wid v c ]  ; replica
+  if wid != val [
+    ifelse newer? v ver [
+      check-lost val wid
+      set val wid
+      set ver v
+    ] [
+      check-lost wid val
+    ]
+  ]
+  set vc vmax vc c
+end
+
+; A write is lost when it is thrown away for a write that was sent after it was acknowledged,
+; by a writer who had not seen it (its version vector does not include it).
+to check-lost [ loser winner ]
+  if item loser w-lost? [ stop ]
+  let acked item loser w-acked
+  if acked >= 0 and acked < item winner w-issued and not vle? (item loser w-vc) (item winner w-vc) [
+    set w-lost? replace-item loser w-lost? true
+    set lost-writes lost-writes + 1
+  ]
+end
+
+to-report newer? [ a b ]  ; version a is newer than version b
+  report (item 0 a > item 0 b) or (item 0 a = item 0 b and item 1 a > item 1 b)
+end
+
+to-report vmax [ a b ]
+  report (map [ [ x y ] -> max (list x y) ] a b)
+end
+
+to-report vle? [ a b ]  ; every entry of a is at most the one of b
+  report not member? true (map [ [ x y ] -> x > y ] a b)
+end
+
+;; ---------------------------------------------------------------- partitions
+
+; Split the circle in two: the minority-size replicas on the right lose their links to the rest.
+to cut-network
+  if not any? replicas [ stop ]
+  let m max (list 1 min (list minority-size floor (count replicas / 2)))
+  ask replicas [ set side ifelse-value (idx < m) [ 1 ] [ 0 ] ]
+  ask netlinks [ if [ side ] of end1 != [ side ] of end2 [ set cut? true style-link ] ]
+  after-cut
+end
+
+to heal-network
+  ask netlinks with [ cut? ] [ set cut? false style-link ]
+  if phase = 1 [
+    set phase 2
+    set heal-tick ticks
+    set converge-ticks -1
+    set converge-target [ 0 0 ]
+    foreach sort replicas [ r -> if newer? [ ver ] of r converge-target [ set converge-target [ ver ] of r ] ]
+  ]
+end
+
+to after-cut
+  if any? netlinks with [ cut? ] and phase != 1 [
+    set phase 1
+    set cut-tick ticks
+    set heal-tick -1
+    set converge-ticks -1
+  ]
+end
+
+to style-link  ; netlink
+  ifelse cut? [ set color red - 1 set shape "cut" set thickness 0.12 ] [ set color grey - 1 set shape "default" set thickness 0 ]
+end
+
+; Drag across the view to cut every link the line crosses (a forever button).
+to draw-cut
+  ifelse mouse-down? [
+    ifelse not dragging? [
+      set dragging? true
+      create-markers 2 [ set shape "dot" set color red set size 0.6 set label "" setxy mouse-xcor mouse-ycor ]
+      ask min-one-of markers [ who ] [ create-cutline-with max-one-of markers [ who ] [ set color red set thickness 0.2 set shape "cut" ] ]
+    ] [
+      ask max-one-of markers [ who ] [ setxy mouse-xcor mouse-ycor ]
+    ]
+  ] [
+    if dragging? [
+      set dragging? false
+      let a min-one-of markers [ who ]
+      let b max-one-of markers [ who ]
+      let ax [ xcor ] of a let ay [ ycor ] of a let bx [ xcor ] of b let by [ ycor ] of b
+      ask markers [ die ]
+      ask netlinks [
+        if crosses? ax ay bx by ([ xcor ] of end1) ([ ycor ] of end1) ([ xcor ] of end2) ([ ycor ] of end2) [
+          set cut? true style-link
+        ]
+      ]
+      ; a replica that can't reach a majority is on the minority side
+      ask replicas [ set side ifelse-value (1 + count reachable-peers < majority) [ 1 ] [ 0 ] ]
+      after-cut
+      paint
+    ]
+  ]
+  display
+end
+
+to-report crosses? [ ax ay bx by cx cy ex ey ]
+  let d1 orient cx cy ex ey ax ay
+  let d2 orient cx cy ex ey bx by
+  let d3 orient ax ay bx by cx cy
+  let d4 orient ax ay bx by ex ey
+  report d1 * d2 < 0 and d3 * d4 < 0
+end
+
+to-report orient [ px py qx qy rx ry ]
+  report (qx - px) * (ry - py) - (qy - py) * (rx - px)
+end
+
+;; ---------------------------------------------------------------- measures and drawing
+
+to check-convergence
+  if phase = 2 and converge-ticks < 0 [
+    if all? replicas [ not newer? converge-target ver ] [ set converge-ticks ticks - heal-tick ]
+  ]
+end
+
+to roll-buckets
+  if (ticks + 1) mod 20 = 0 [
+    set recent-answered bucket-answered
+    set recent-refused bucket-refused
+    if bucket-resp-count > 0 [ set recent-resp bucket-resp-sum / bucket-resp-count ]
+    set bucket-answered 0 set bucket-refused 0 set bucket-resp-sum 0 set bucket-resp-count 0
+  ]
+end
+
+to paint
+  ask replicas [
+    set color item (val mod length palette) palette
+    let refusing? policy = "CP" and 1 + count reachable-peers < majority
+    if refusing? [ set color color - 2.5 ]
+    ask my-tag [ set label (word "x = " [ val ] of myself ifelse-value refusing? [ " (no majority)" ] [ "" ]) ]
+  ]
+  ask clients [
+    ifelse flash > 0 [ set flash flash - 1 ] [ set color grey + 2 set shape "person" ]
+  ]
+  ask puffs [ set life life - 1 if life <= 0 [ die ] ]
+end
+
+;; ---------------------------------------------------------------- reporters for monitors and experiments
+
+to-report phase-name
+  report item phase [ "healthy" "PARTITIONED" "healed" ]
+end
+
+; Shown in a monitor and a plot, so it must not move the run: `of` over an agentset visits its agents in random order,
+; which uses the random-number generator, and with-local-randomness puts the generator back as it was.
+to-report disagreeing
+  let result 0
+  with-local-randomness [ set result length remove-duplicates [ val ] of replicas - 1 ]
+  report result
+end
+
+to-report converge-shown
+  report ifelse-value converge-ticks < 0 [ "--" ] [ converge-ticks ]
+end
+
+to-report mean-response
+  report ifelse-value resp-count > 0 [ resp-sum / resp-count ] [ 0 ]
+end
+
+to-report partition-stale-fraction
+  report ifelse-value item 1 reads-by-phase > 0 [ item 1 stale-by-phase / item 1 reads-by-phase ] [ 0 ]
+end
+
+to-report window-stale-fraction
+  report ifelse-value window-reads > 0 [ window-stale / window-reads ] [ 0 ]
+end
+
+to-report replica-states
+  report map [ r -> [ (list val ver vc) ] of r ] sort replicas
+end
+
+to-report rng-probe
+  report (list random-float 1 random-float 1 random 1000000)
+end

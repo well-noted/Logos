@@ -1,0 +1,9 @@
+type,material,category,skill_hours,travel_hours
+amphora,ceramic,vessel,9.5,0
+beaker,ceramic,vessel,4.25,0
+axe_hammer,stone,weapon,60,6
+flint_blade,flint,tool,3,40
+shell_bead,shell,ornament,0.5,25
+dog_tooth,bone,ornament,0.75,0
+copper_ring,copper,ornament,120,90
+clay_rattle,ceramic,other,2,0

@@ -1,0 +1,13 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: disintegration-probability
+# file: eq-sociology.nls
+# reporter: disintegration-probability
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0.01 | 0.005 | 0.01 | 10 | 3 => 0x3f9eb851eb851eba
+0.01 | 0.005 | 0.01 | 0 | 5 => 0x0000000000000000
+0.5 | 0.1 | 0 | 100 | 0 => 0x3ff0000000000000
+0 | 0 | 0.5 | 1 | 4 => 0x0000000000000000
+0.2 | 0.2 | 0.2 | 3 | 3 => 0x3fc9999999999998
+0.01 | 0.001 | 0.5 | 2 | 0 => 0x3f889374bc6a7efa
+1e-300 | 1e-300 | 1e-300 | 1 | 1 => 0x01a56e1fc2f8f359

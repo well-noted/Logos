@@ -1,0 +1,23 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: lennard-jones
+# file: eq-physics.nls
+# reporter: lennard-jones-energy
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+1 | 1 | 1 | 12 => 0x0000000000000000
+1 | 2 | 1.5 | 12 => 0xbfc57cf2f7e3f2fa
+4 | 4 | 0.9 | 12 => 0x401a8b62c452591a
+1 | 1 | 2 | 10 => 0xbf8e000000000000
+1 | 1 | 2 | 13 => 0xbf8fc00000000000
+1 | 1 | 1.122462048309373 | 12 => 0xbfcfffffffffffff
+0 | 0 | 1 | 12 => 0x0000000000000000
+1 | 1 | 0 | 12 => error: math operation produced a number too large for NetLogo
+1 | 1 | -1 | 12 => 0x0000000000000000
+1 | 1 | -1.5 | 11 => 0xbfb96f2a9b504a33
+1 | 1 | 1e300 | 12 => 0x0000000000000000
+1 | 1 | 1e-30 | 12 => error: math operation produced a number too large for NetLogo
+1 | 1 | 4.9e-324 | 12 => error: math operation produced a number too large for NetLogo
+1e-300 | 1e-300 | 3 | 12 => 0x810e0f96f617b478
+2 | 3 | 2.5 | 9.5 => 0xbf887c9a57128900
+2 | 3 | 2.5 | 0 => 0x3fffcdab191dde37
+1 | 1 | 0.5 | -6 => 0xc04ffe0000000000

@@ -1,0 +1,50 @@
+description = "Inequality of adult grave wealth per region and phase in the Czech Corded Ware: the paper's Figure 12."
+source = "Nørtoft and Rohrlach 2026 (doi:10.12766/jna.2026.7), Figure 12, p. 243."
+license = "CC BY 4.0 (the article); the digitized values are credited to it"
+format = "csv"
+error = "About 0.005 (digitized from the figure's vector drawing). The wealth_mean_line column does not match the means in the paper's text; see digitizing."
+digitizing = "Read from the figure's vector drawing in the PDF (marker centers and line vertices against the gridlines). Error about 0.005. The black wealth-mean line (wealth_mean_line) does not match the means in the text (0.12, 0.26, 0.31; 0.97, 0.85; p. 245); it may be the mean of the six measures rather than their sum (the authors' Gini_PCs.R computes both); not verified. The model's plots use only directions from this file."
+
+[[column]]
+name = "region"
+type = "text"
+description = "Bohemia or Moravia."
+
+[[column]]
+name = "phase"
+type = "text"
+description = "early, middle or late."
+
+[[column]]
+name = "cai"
+type = "number"
+description = "Composite Archaeological Inequality index: geometric mean of the six measures' Ginis."
+
+[[column]]
+name = "wcai"
+type = "number"
+description = "The same with the meat Gini weighted down by its zero proportion."
+
+[[column]]
+name = "absolute_mean"
+type = "number"
+description = "Absolute inequality: mean of CAI and wCAI times mean wealth (red dashed line)."
+
+[[column]]
+name = "absolute_median"
+type = "number"
+description = "The same with median wealth (red dotted line)."
+
+[[column]]
+name = "absolute_child"
+type = "number"
+description = "Absolute inequality of non-adults from the material measures (blue dashed line)."
+
+[[column]]
+name = "wealth_mean_line"
+type = "number"
+description = "The black dashed wealth-mean line (see digitizing)."
+
+[sensitivity]
+class = "public"
+indigenous = false

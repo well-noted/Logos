@@ -1,0 +1,553 @@
+# Logos's own table of the extensions' primitives: what the parser and the native engine
+# use for a model's `extensions [...]` when NetLogo isn't installed. It has the format of
+# `builtin.txt` (read the header there for the columns and the type names), and `builtin.rs` reads
+# it the same way: the extension a primitive belongs to is the part of its name before the colon.
+# Each row is written from the extension's documentation. Where the documentation doesn't say what
+# the table needs, NetLogo 7.0.4 was asked, by compiling code and reading the result or the error
+# it gives ("behavior"; behavior only). Nothing here is
+# copied from NetLogo's own table, which Logos keeps only as a private test reference
+# `tests/extensions.rs` compares the two.
+#
+# Where the rows come from (the names, which are commands and which reporters, and the order and
+# meaning of the inputs and the result):
+#
+#   array, arduino, bitmap, csv, gis, gogo, ls, matrix, nw, palette, profiler, py, resource, rnd,
+#   sound, sr, table, time, vid, view2.5d
+#       the extension's page in the NetLogo 7.0.4 User Manual (Extensions: its "Primitives" and
+#       "All Primitives" lists)
+#   fetch, import-a
+#       the extension's README (public domain, CC0) and, for `import-a`, the Dictionary's notes
+#       on `import-drawing`, `import-pcolors`, `import-pcolors-rgb` and `import-world`. `fetch`
+#       isn't installed here, so its rows were not asked
+#   landscape
+#       Logos's own extension, which NetLogo doesn't have: its specification,
+#       `landscape/primitives.toml` (see the section's own comment)
+#   llm
+#       the extension's API reference (`docs/API-REFERENCE.md` of NetLogo's LLM extension 1.1.0,
+#       BSD-3-Clause), its 35 primitives; then asked NetLogo 7.0.4 with 1.1.0 installed through
+#       its library list, as above. NetLogo 7.0.4 doesn't ship it
+#   multiplex
+#       Logos's own extension, not NetLogo's: its specification, `multiplex/primitives.toml`
+#       (the multiplex design). No NetLogo has it yet, so nothing was asked
+#   sample, sample-scala
+#       no documentation: asked NetLogo
+#   "Found by running NetLogo", at the end
+#       primitives of the extensions that the manuals don't list (see below)
+#
+# What the documentation doesn't say, and how it was found out, by compiling in NetLogo 7.0.4:
+#
+#   * Types. The manuals name an input ("model-or-list-of-models", "color", "netlogo-list") but
+#     not NetLogo's type. A call that gives an input a value of the wrong type makes NetLogo's
+#     compiler say what it expected ("expected this input to be a number or TRUE/FALSE or
+#     string or list or NOBODY"); a call that compiles shows what an input accepts, and
+#     `1 + <call>` or `not <call>` what a result is. An input that takes any value is `anything`
+#     and so is a result of any value: a name in the manuals for an object of the extension itself
+#     (an array, a table, a matrix, a LogoTime, a dataset, an image) is `anything` because NetLogo
+#     checks it when the code runs. `value` (added to the type names for this table) is any value
+#     but an anonymous procedure, which `py:set`, `sr:set` and the other `sr:` setters take. A
+#     weight's name (`nw:weighted-distance-to`) is `string|symbol`: a bare name that nothing
+#     defines compiles, as in `let`, where a patch variable's name (`gis:apply-raster`) must exist
+#     (`variable`).
+#   * Who can run it. The manuals say so for some primitives (`nw:distance-to` is "from the
+#     calling turtle", `palette:hue` is the hue "of the agent", `view2.5d:patch-view` "must be
+#     called from the Observer context"). Every row was compiled in a turtle, patch and link
+#     context (`ask turtles [ ... ]`, "You can't use X in a turtle context, because X is
+#     observer-only") and in the observer's (the command center, inside `if false [ ]`, so nothing
+#     runs). NetLogo enforces it for only some of `view2.5d`'s primitives, and the table says
+#     what compiles. `block:` is who runs a block the same way: a block that compiles with
+#     turtle variables but not in the observer is the turtles'.
+#   * How many inputs. An optional input in the manuals ("an optional second argument", "if width
+#     and height are omitted") is written the way NetLogo takes it: some extensions give the last
+#     input as repeatable (`string*`, with `default:` and `min:` for the counts that compile:
+#     `(csv:from-row)` compiles, `csv:from-row "a" "b"` without parentheses doesn't).
+#     `min:` is what compiles; NetLogo's own record has the number of inputs there for every
+#     primitive with an optional or repeatable input, which `tests/extensions.rs` doesn't compare.
+#   * Precedence. Every infix reporter is at the normal level (checked for `palette:with-hue`
+#     beside `+`, `*`, `^`, `<`, `=`, `of` and `with`) except `matrix:*`, `matrix:+` and `matrix:-`
+#     (the manual puts them with `*`, `+` and `-`), `ls:of` (the manual says it works like `of`,
+#     and it groups to the right: `[ 1 ] ls:of [ 1 ] ls:of 2` compiles) and `ls:with` (see below).
+#
+# Names the manuals don't give an entry, found by compiling ("Nothing named X has been defined",
+# or the input counts the primitive takes), then their inputs as above: 35 of them, in the section
+# at the end (`gogo` 16; `sound` 10, of which `sound:start-note` and `sound:stop-note` are named
+# in the manual's text but have no entry; `gis` 4; `ls` 2; `matrix` 1; `py`, `sound` and `sr` one
+# each of NetLogo's internal `__`-prefixed primitives, `py:__path`, `sound:__synth-dump` and
+# `sr:__enable-debug`, which the native engine runs and its tests use). The manuals also list a
+# primitive NetLogo doesn't have: `gogo:talk-to-servo-ports` (NetLogo's is `gogo:talk-to-servos`).
+#
+# Rows fixed after comparing with NetLogo's saved table (`tests/extensions.rs`), for what
+# compiling couldn't tell: that `py:set`, `sr:set`, `sr:set-data-frame`, `sr:set-list` and
+# `sr:set-named-list` take `nobody` too (`value`), and that `ls:of`, `ls:report` and
+# `gis:property-value` may report it; that a variable's name in `ls:let` and `ls:assign` is a
+# `symbol`; that `ls:with` is at `who-are-not`'s level; and how many separate inputs the manual's
+# "m1 m2 ..." and "width height" are in `matrix:map`, `matrix:times`, `matrix:plus`,
+# `matrix:minus`, `vid:capture-image`, `vid:show-player`, `vid:start-recorder` and
+# `gis:envelope-union-of` (a repeatable input in each).
+#
+# Differences from NetLogo's saved table, each on purpose (`tests/extensions.rs` lists them):
+#
+#   * `fetch` (6 primitives) isn't in it: it isn't installed where the table was saved.
+#   * `llm` (35 primitives) isn't in it either: NetLogo 7.0.4 doesn't ship it, and it was
+#     installed only after the table was saved.
+#   * `view2.5d:get-observer-xy-focus` has block agents and a context in NetLogo's table though it
+#     takes no block; the row has none.
+#   * The minimum counts of the primitives with an optional or repeatable input (above).
+
+[primitives]
+
+# ---- array ----
+array:from-list            reporter OTPL _ list -> anything
+array:item                 reporter OTPL _ anything number -> anything
+array:set                  command OTPL _ anything number anything
+array:length               reporter OTPL _ anything -> number
+array:to-list              reporter OTPL _ anything -> list
+
+# ---- arduino ----
+arduino:primitives arduino:ports reporter OTPL _ -> list
+arduino:open               command OTPL _ string
+arduino:close              command OTPL _
+arduino:get                reporter OTPL _ string -> boolean|number|string
+arduino:write-string       command OTPL _ string
+arduino:write-int arduino:write-byte command OTPL _ number
+arduino:is-open?           reporter OTPL _ -> boolean
+arduino:debug-to-arduino arduino:debug-from-arduino reporter OTPL _ -> list
+
+# ---- bitmap ----
+bitmap:average-color       reporter OTPL _ anything -> list
+bitmap:channel             reporter OTPL _ anything number -> anything
+bitmap:copy-to-drawing     command OTPL _ anything number number
+bitmap:copy-to-pcolors     command OTPL _ anything boolean
+bitmap:difference-rgb      reporter OTPL _ anything anything -> anything
+bitmap:export              command OTPL _ anything string
+bitmap:from-base64         reporter OTPL _ string -> anything
+bitmap:to-base64           reporter OTPL _ anything -> string
+bitmap:from-view           reporter OTPL _ -> anything
+bitmap:to-grayscale        reporter OTPL _ anything -> anything
+bitmap:height              reporter OTPL _ anything -> number
+bitmap:import              reporter OTPL _ string -> anything
+bitmap:scaled              reporter OTPL _ anything number number -> anything
+bitmap:width               reporter OTPL _ anything -> number
+
+# ---- csv ----
+csv:from-row csv:from-string csv:from-file reporter OTPL _ string* -> list min:0
+csv:to-row csv:to-string   reporter OTPL _ list string* -> string default:1
+csv:to-file                command OTPL _ string list string* default:2
+
+# ---- gogo ----
+gogo:primitives            reporter OTPL _ -> list
+gogo:howmany-gogos         reporter OTPL _ -> number
+gogo:init                  command OTPL _ string
+gogo:talk-to-output-ports  command OTPL _ list
+gogo:set-output-port-power command OTPL _ number
+gogo:output-port-on gogo:output-port-off gogo:output-port-clockwise gogo:output-port-counterclockwise gogo:output-port-reverse command OTPL _
+gogo:set-servo gogo:led    command OTPL _ number
+gogo:beep                  command OTPL _
+gogo:read-sensors          reporter OTPL _ -> list
+gogo:read-sensor           reporter OTPL _ number -> number
+gogo:read-all              reporter OTPL _ -> list
+gogo:send-bytes            command OTPL _ list
+
+# ---- profiler ----
+profiler:calls profiler:exclusive-time profiler:inclusive-time reporter OTPL _ string -> number
+profiler:start profiler:stop profiler:reset command OTPL _
+profiler:report            reporter OTPL _ -> string
+profiler:data              reporter OTPL _ -> list
+
+# ---- py ----
+py:setup                   command OTPL _ string* min:0
+py:python py:python2 py:python3 reporter OTPL _ -> string
+py:run                     command OTPL _ string* min:0
+py:runresult               reporter OTPL _ string -> anything
+py:set                     command OTPL _ string value
+
+# ---- resource ----
+resource:get               reporter OTPL _ string -> string
+resource:list              reporter OTPL _ -> list
+
+# ---- rnd ----
+rnd:weighted-one-of        reporter OTPL _ agentset [number] -> agent block:-TPL
+rnd:weighted-n-of          reporter OTPL _ number agentset [number] -> agentset block:-TPL
+rnd:weighted-n-of-with-repeats reporter OTPL _ number agentset [number] -> list block:-TPL
+rnd:weighted-one-of-list   reporter OTPL _ list reporter -> anything
+rnd:weighted-n-of-list rnd:weighted-n-of-list-with-repeats reporter OTPL _ number list reporter -> list
+
+# ---- sound ----
+sound:drums sound:instruments reporter OTPL _ -> list
+sound:play-drum            command OTPL _ string number
+sound:play-note            command OTPL _ string number number number
+sound:play-note-later      command OTPL _ number string number number number
+
+# ---- sr ----
+sr:setup                   command OTPL _
+sr:run                     command OTPL _ string* min:0
+sr:runresult               reporter OTPL _ string -> anything
+sr:set                     command OTPL _ string value
+sr:set-agent sr:set-agent-data-frame command OTPL _ string agent|agentset string* min:2
+sr:set-data-frame          command OTPL _ string string value* min:2
+sr:set-list                command OTPL _ string value* min:1
+sr:set-named-list          command OTPL _ string string value* min:2
+sr:set-plot-device         command OTPL _
+sr:r-home                  reporter OTPL _ -> string
+sr:show-console            command OTPL _
+
+# ---- table ----
+table:clear                command OTPL _ anything
+table:counts               reporter OTPL _ list -> anything
+table:group-agents         reporter OTPL _ agentset [reporter] -> anything block:-TPL
+table:group-items          reporter OTPL _ list reporter -> anything
+table:from-list            reporter OTPL _ list -> anything
+table:from-json table:from-json-file reporter OTPL _ string -> anything
+table:get                  reporter OTPL _ anything anything -> anything
+table:get-or-default       reporter OTPL _ anything anything anything -> anything
+table:has-key?             reporter OTPL _ anything anything -> boolean
+table:keys                 reporter OTPL _ anything -> list
+table:length               reporter OTPL _ anything -> number
+table:make                 reporter OTPL _ -> anything
+table:put                  command OTPL _ anything anything anything
+table:remove               command OTPL _ anything anything
+table:to-list              reporter OTPL _ anything -> list
+table:to-json              reporter OTPL _ anything -> string
+table:values               reporter OTPL _ anything -> list
+
+# ---- time ----
+time:create                reporter OTPL _ string -> anything
+time:create-with-format    reporter OTPL _ string string -> anything
+time:show                  reporter OTPL _ anything string -> string
+time:get                   reporter OTPL _ string anything -> number
+time:plus                  reporter OTPL _ anything number string -> anything
+time:is-before? time:is-after? time:is-equal? reporter OTPL _ anything anything -> boolean
+time:is-between?           reporter OTPL _ anything anything anything -> boolean
+time:difference-between    reporter OTPL _ anything anything string -> number
+time:anchor-to-ticks       reporter OTPL _ anything number string -> anything
+time:copy                  reporter OTPL _ anything -> anything
+time:anchor-schedule       command OTPL _ anything number string
+time:schedule-event time:schedule-event-shuffled command OTPL _ anything anything anything
+time:schedule-repeating-event command OTPL _ anything anything anything number
+time:schedule-repeating-event-with-period command OTPL _ anything anything anything number string
+time:schedule-repeating-event-shuffled command OTPL _ anything anything anything number
+time:schedule-repeating-event-shuffled-with-period command OTPL _ anything anything anything number string
+time:clear-schedule time:go command OTPL _
+time:go-until              command OTPL _ anything
+time:show-schedule         reporter OTPL _ -> string
+time:size-of-schedule      reporter OTPL _ -> number
+
+# ---- ls ----
+ls:create-models ls:create-interactive-models command OTPL _ number string command* default:2
+ls:close                   command OTPL _ number|list
+ls:reset                   command OTPL _
+ls:ask                     command OTPL _ number|list [code] number|boolean|string|list|nobody* default:2
+ls:of                      reporter OTPL [code] _ number|list -> boolean|list|number|string|nobody prec:of right
+ls:report                  reporter OTPL _ number|list [code] number|boolean|string|list|nobody* -> boolean|list|number|string|nobody default:2
+ls:with                    reporter OTPL list _ [code] -> list prec:who-are-not
+ls:let                     command OTPL _ symbol number|boolean|string|list|nobody
+ls:assign                  command OTPL _ number|list symbol anything
+ls:models                  reporter OTPL _ -> list
+ls:show ls:show-all ls:hide ls:hide-all command OTPL _ number|list
+ls:path-of ls:name-of      reporter OTPL _ number|list -> string
+ls:model-exists?           reporter OTPL _ number -> boolean
+ls:random-seed             command OTPL _ number
+
+# ---- matrix ----
+matrix:make-constant       reporter OTPL _ number number number -> anything
+matrix:make-identity       reporter OTPL _ number -> anything
+matrix:from-row-list matrix:from-column-list reporter OTPL _ list -> anything
+matrix:to-row-list matrix:to-column-list reporter OTPL _ anything -> list
+matrix:copy matrix:transpose matrix:inverse matrix:eigenvectors reporter OTPL _ anything -> anything
+matrix:pretty-print-text   reporter OTPL _ anything -> string
+matrix:get                 reporter OTPL _ anything number number -> anything
+matrix:get-row matrix:get-column reporter OTPL _ anything number -> list
+matrix:set                 command OTPL _ anything number number anything
+matrix:set-row matrix:set-column command OTPL _ anything number list
+matrix:swap-rows matrix:swap-columns command OTPL _ anything number number
+matrix:set-and-report      reporter OTPL _ anything number number anything -> anything
+matrix:dimensions matrix:real-eigenvalues matrix:imaginary-eigenvalues reporter OTPL _ anything -> list
+matrix:submatrix           reporter OTPL _ anything number number number number -> anything
+matrix:map                 reporter OTPL _ reporter anything* -> anything default:2 min:1
+matrix:times-scalar matrix:plus-scalar reporter OTPL _ anything number -> anything
+matrix:times matrix:plus matrix:minus reporter OTPL _ anything anything* -> anything default:2 min:1
+matrix:times-element-wise  reporter OTPL _ anything anything* -> anything min:1
+matrix:*                   reporter OTPL anything _ anything -> anything prec:product
+matrix:+ matrix:-          reporter OTPL anything _ anything -> anything prec:sum
+matrix:det matrix:trace matrix:rank reporter OTPL _ anything -> number
+matrix:solve               reporter OTPL _ anything anything -> anything
+matrix:forecast-linear-growth matrix:forecast-compound-growth matrix:forecast-continuous-growth reporter OTPL _ list -> list
+matrix:regress             reporter OTPL _ anything -> list
+
+# ---- multiplex: Logos's own extension, from multiplex/primitives.toml ----
+# A node reporter runs in a turtle; its `-of` form takes the node first and runs anywhere.
+multiplex:set-context      command OTPL _ turtleset list
+multiplex:set-weight multiplex:set-activity multiplex:set-correlation-method multiplex:set-cascade command OTPL _ string
+multiplex:set-layer-attributes command OTPL _ string list
+multiplex:layers multiplex:info multiplex:import-report multiplex:components reporter OTPL _ -> list
+multiplex:layers-where     reporter OTPL _ string string -> list
+multiplex:groups           reporter OTPL _ string -> list
+multiplex:import-edgelist  command OTPL _ string list
+multiplex:export-edgelist multiplex:snapshot multiplex:restore command OTPL _ string
+multiplex:layer-count multiplex:degree multiplex:aggregate-degree multiplex:participation multiplex:weighted-participation reporter -T-- _ string -> number
+multiplex:strength         reporter -T-- _ string string -> number
+multiplex:strengths        reporter -T-- _ string -> list
+multiplex:removed?         reporter -T-- _ -> boolean
+multiplex:layer-count-of multiplex:degree-of multiplex:aggregate-degree-of multiplex:participation-of multiplex:weighted-participation-of reporter OTPL _ turtle string -> number
+multiplex:strength-of      reporter OTPL _ turtle string string -> number
+multiplex:strengths-of     reporter OTPL _ turtle string -> list
+multiplex:removed?-of      reporter OTPL _ turtle -> boolean
+multiplex:pair-overlap     reporter OTPL _ turtle turtle -> number
+multiplex:layer-overlap    reporter OTPL _ string string -> number
+multiplex:edge-overlap multiplex:interconnectedness multiplex:relative-interconnectedness multiplex:largest-component-share reporter OTPL _ -> number
+multiplex:layer-correlation reporter OTPL _ string string string string -> number
+multiplex:correlation-matrix reporter OTPL _ string string -> list
+multiplex:remove-nodes     command OTPL _ turtleset
+multiplex:remove-layers    command OTPL _ list
+multiplex:remove-group     command OTPL _ string string
+multiplex:last-removed     reporter OTPL _ -> number
+multiplex:rank-nodes       reporter OTPL _ string|list -> list
+multiplex:rank-groups      reporter OTPL _ string string|list -> list
+multiplex:robustness-curve reporter OTPL _ string|turtleset string|list list number -> list
+
+# ---- nw ----
+nw:set-context             command OTPL _ agentset agentset
+nw:get-context             reporter OTPL _ -> list
+nw:with-context            command OTPL _ agentset agentset [commands]
+nw:turtles-in-radius nw:turtles-in-reverse-radius reporter -T-- _ number -> turtleset
+nw:distance-to             reporter -T-- _ turtle -> boolean|number
+nw:weighted-distance-to    reporter -T-- _ turtle string|symbol -> boolean|number
+nw:path-to nw:turtles-on-path-to reporter -T-- _ turtle -> boolean|list
+nw:weighted-path-to nw:turtles-on-weighted-path-to reporter -T-- _ turtle string|symbol -> boolean|list
+nw:mean-path-length        reporter OTPL _ -> boolean|number
+nw:mean-weighted-path-length reporter OTPL _ string|symbol -> boolean|number
+nw:betweenness-centrality  reporter -T-L _ -> number
+nw:eigenvector-centrality nw:page-rank nw:closeness-centrality nw:clustering-coefficient reporter -T-- _ -> number
+nw:weighted-closeness-centrality reporter -T-- _ string|symbol -> number
+nw:modularity              reporter OTPL _ list -> number
+nw:bicomponent-clusters nw:weak-component-clusters nw:louvain-communities nw:maximal-cliques nw:biggest-maximal-cliques reporter OTPL _ -> list
+nw:generate-preferential-attachment nw:generate-random command OTPL _ turtleset linkset number number [commands]? block:-T--
+nw:generate-watts-strogatz command OTPL _ turtleset linkset number number number [commands]? block:-T--
+nw:generate-small-world    command OTPL _ turtleset linkset number number number boolean [commands]? block:-T--
+nw:generate-lattice-2d     command OTPL _ turtleset linkset number number boolean [commands]? block:-T--
+nw:generate-ring nw:generate-star nw:generate-wheel nw:generate-wheel-inward nw:generate-wheel-outward command OTPL _ turtleset linkset number [commands]? block:-T--
+nw:save-matrix nw:save-graphml nw:save nw:save-dl nw:save-gdf nw:save-gexf nw:save-gml nw:save-vna command OTPL _ string
+nw:load-matrix nw:load     command OTPL _ string turtleset linkset [commands]? block:-T--
+nw:load-graphml            command OTPL _ string [commands]? block:-T--
+nw:load-dl nw:load-gdf nw:load-gexf nw:load-gml nw:load-vna command OTPL _ string turtleset linkset [commands]? block:-T--
+
+# ---- palette ----
+palette:alpha-of palette:transparency-of palette:hue-of palette:saturation-of palette:brightness-of palette:r-of palette:g-of palette:b-of reporter OTPL _ number|list -> number
+palette:with-alpha palette:with-transparency palette:with-hue palette:with-saturation palette:with-brightness palette:with-r palette:with-g palette:with-b reporter OTPL number|list _ number -> list
+palette:alpha palette:transparency palette:hue palette:saturation palette:brightness palette:r palette:g palette:b reporter -TPL _ -> number
+palette:set-alpha palette:set-transparency palette:set-hue palette:set-saturation palette:set-brightness palette:set-r palette:set-g palette:set-b command -TPL _ number
+palette:scale-gradient palette:scale-gradient-hsb reporter OTPL _ list number number number -> list
+palette:scheme-colors      reporter OTPL _ string string number -> list
+palette:scale-scheme       reporter OTPL _ string string number number number number -> list
+palette:scheme-dialog      command OTPL _
+
+# ---- vid ----
+vid:camera-names           reporter OTPL _ -> list
+vid:camera-open            command OTPL _ string* default:0
+vid:camera-select vid:movie-select vid:close vid:start vid:stop command OTPL _
+vid:movie-open vid:movie-open-remote command OTPL _ string
+vid:status vid:recorder-status reporter OTPL _ -> string
+vid:capture-image          reporter OTPL _ number* -> anything default:0 min:0
+vid:set-time               command OTPL _ number
+vid:show-player            command OTPL _ number* default:0 min:0
+vid:hide-player vid:record-view vid:record-interface vid:record-source vid:reset-recorder command OTPL _
+vid:start-recorder         command OTPL _ number* default:0 min:0
+vid:save-recording         command OTPL _ string
+
+# ---- view2.5d ----
+view2.5d:patch-view        command O--- _ string reporter
+view2.5d:decorate-patch-view view2.5d:undecorate-patch-view command OTPL _ string
+view2.5d:update-patch-view command O--- _ string
+view2.5d:remove-patch-view view2.5d:remove-turtle-view view2.5d:show-links-xy-plane view2.5d:show-links-xyz command OTPL _ string
+view2.5d:turtle-view       command O--- _ string agentset reporter
+view2.5d:update-all-patch-views command O--- _
+view2.5d:remove-all-patch-views view2.5d:remove-all-turtle-views command OTPL _
+view2.5d:update-turtle-view command O--- _ string agentset
+view2.5d:get-z-scale view2.5d:get-observer-distance reporter OTPL _ string -> number
+view2.5d:set-z-scale view2.5d:set-turtle-stem-thickness view2.5d:set-observer-distance command O--- _ string number
+view2.5d:set-turtle-stem-color command O--- _ string reporter
+view2.5d:get-observer-angles view2.5d:get-observer-xy-focus reporter OTPL _ string -> list
+view2.5d:set-observer-angles view2.5d:set-observer-xy-focus command O--- _ string number number
+view2.5d:count-windows     reporter OTPL _ -> number
+
+# ---- gis ----
+gis:set-transformation gis:set-transformation-ds command OTPL _ list list
+gis:set-world-envelope gis:set-world-envelope-ds command OTPL _ list
+gis:world-envelope         reporter OTPL _ -> list
+gis:envelope-of            reporter OTPL _ anything -> list
+gis:envelope-union-of      reporter OTPL _ list* -> list default:2 min:0
+gis:load-coordinate-system command OTPL _ string
+gis:set-coordinate-system  command OTPL _ string|list
+gis:project-lat-lon        reporter OTPL _ number number -> list
+gis:project-lat-lon-from-ellipsoid reporter OTPL _ number number number number -> list
+gis:load-dataset           reporter OTPL _ string -> anything
+gis:store-dataset          command OTPL _ anything string
+gis:type-of gis:shape-type-of reporter OTPL _ anything -> string
+gis:patch-dataset          reporter OTPL _ variable -> anything
+gis:turtle-dataset         reporter OTPL _ turtleset -> anything
+gis:link-dataset           reporter OTPL _ linkset -> anything
+gis:property-names gis:feature-list-of gis:vertex-lists-of reporter OTPL _ anything -> list
+gis:centroid-of            reporter OTPL _ anything -> anything
+gis:random-point-inside gis:location-of reporter OTPL _ anything -> list
+gis:set-property-value     command OTPL _ anything string number|string
+gis:property-value         reporter OTPL _ anything string -> boolean|list|number|string|nobody
+gis:find-features gis:find-less-than gis:find-greater-than reporter OTPL _ anything string number|string -> list
+gis:find-one-feature       reporter OTPL _ anything string number|string -> anything
+gis:find-range             reporter OTPL _ anything string number|string number|string -> list
+gis:property-minimum gis:property-maximum reporter OTPL _ anything string -> number|string
+gis:apply-coverage         command OTPL _ anything string variable
+gis:create-turtles-from-points command O--- _ anything turtleset [commands]? block:-T--
+gis:create-turtles-from-points-manual command O--- _ anything turtleset list [commands]? block:-T--
+gis:create-turtles-inside-polygon command O--- _ anything turtleset number [commands]? block:-T--
+gis:create-turtles-inside-polygon-manual command O--- _ anything turtleset number list [commands]? block:-T--
+gis:coverage-minimum-threshold gis:coverage-maximum-threshold reporter OTPL _ -> number
+gis:set-coverage-minimum-threshold gis:set-coverage-maximum-threshold command OTPL _ number
+gis:intersects? gis:contains? gis:contained-by? reporter OTPL _ anything anything -> boolean
+gis:have-relationship?     reporter OTPL _ anything anything string -> boolean
+gis:relationship-of        reporter OTPL _ anything anything -> string
+gis:intersecting           reporter OTPL patchset _ anything -> patchset
+gis:width-of gis:height-of reporter OTPL _ anything -> number
+gis:raster-value           reporter OTPL _ anything number number -> number
+gis:set-raster-value       command OTPL _ anything number number number
+gis:minimum-of gis:maximum-of reporter OTPL _ anything -> number
+gis:sampling-method-of     reporter OTPL _ anything -> string
+gis:set-sampling-method    command OTPL _ anything string
+gis:raster-sample          reporter OTPL _ anything anything -> number
+gis:raster-world-envelope  reporter OTPL _ anything number number -> list
+gis:create-raster          reporter OTPL _ number number list -> anything
+gis:resample               reporter OTPL _ anything list number number -> anything
+gis:convolve               reporter OTPL _ anything number number list number number -> anything
+gis:apply-raster           command OTPL _ anything variable
+gis:drawing-color          reporter OTPL _ -> list|number
+gis:set-drawing-color      command OTPL _ number|list
+gis:draw gis:fill gis:paint command OTPL _ anything number
+gis:import-wms-drawing     command OTPL _ string string string number
+
+# ---- fetch ----
+fetch:file fetch:url       reporter OTPL _ string -> string
+fetch:file-async fetch:url-async command OTPL _ string command
+fetch:user-file            reporter OTPL _ -> boolean|string
+fetch:user-file-async      command OTPL _ command
+
+# ---- import-a ----
+import-a:drawing import-a:pcolors import-a:pcolors-rgb import-a:world command OTPL _ string
+
+# ---- llm ----
+llm:load-config llm:set-provider llm:set-api-key llm:set-model llm:set-reasoning-effort llm:use-profile command OTPL _ string
+llm:load-profile           command OTPL _ string string
+llm:set-thinking           command OTPL _ boolean
+llm:set-thinking-budget    command OTPL _ number
+llm:set-history            command OTPL _ list
+llm:clear-history          command OTPL _
+llm:chat llm:chat-json     reporter OTPL _ string -> string
+llm:chat-async             reporter OTPL _ string -> reporter
+llm:chat-with-thinking     reporter OTPL _ string -> list
+llm:chat-all               reporter OTPL _ agentset reporter string* -> list default:2
+llm:chat-with-template llm:choose reporter OTPL _ string list -> string
+llm:chat-with-schema       reporter OTPL _ string string -> list
+llm:decide                 reporter OTPL _ string list -> list
+llm:decide-all             reporter OTPL _ agentset reporter list -> list
+llm:get                    reporter OTPL _ list string -> anything
+llm:compile-error          reporter OTPL _ string list* -> string default:1
+llm:active llm:history llm:profiles llm:provider-status llm:providers llm:providers-all llm:usage llm:usage-total reporter OTPL _ -> list
+llm:config llm:list-models llm:profile reporter OTPL _ -> string
+llm:provider-help          reporter OTPL _ string -> string
+# Logos's own additions to the extension (docs/llm-embeddings.md): NetLogo's extension has no
+# embeddings. A model that uses them doesn't compile in NetLogo; the Python bridge's embed does.
+llm:set-embedding-model    command OTPL _ string
+llm:embed                  reporter OTPL _ string -> list
+llm:embed-all              reporter OTPL _ list -> list
+llm:cosine                 reporter OTPL _ list list -> number
+llm:nearest                reporter OTPL _ list list number -> list
+
+# ---- landscape: Logos's own extension (the landscape design) ----
+#
+# NetLogo has no `landscape` extension: these rows are written from the extension's own
+# specification, `landscape/primitives.toml`, which a test of the native engine holds them to
+# (`crates/logos-engine-native/tests/landscape.rs`). A patch variable is passed by name
+# (`variable`), as `diffuse` and `gis:apply-raster` take one; `number|variable` is a number or a
+# patch variable's name. The commands that write a value to every patch, and the reporters that
+# advance the world's water or soil, are the observer's; the other reporters may be asked by
+# any agent.
+landscape:set-cell-size landscape:set-nodata command O--- _ number
+landscape:set-boundary     command O--- _ string
+landscape:set-edge-estimates landscape:set-earth-curvature command O--- _ boolean
+landscape:set-outlets      command O--- _ patchset
+landscape:cell-size        reporter OTPL _ -> number
+landscape:info             reporter OTPL _ -> list
+landscape:slope landscape:aspect landscape:fill-depressions landscape:flow-direction landscape:basins command O--- _ variable variable
+landscape:curvature        command O--- _ variable string variable
+landscape:hillshade        command O--- _ variable number number variable
+landscape:wetness-index    command O--- _ variable variable variable
+landscape:flow-accumulation command O--- _ variable string|list variable
+landscape:flow-accumulation-weighted command O--- _ variable string|list variable variable
+landscape:catchment        reporter OTPL _ variable patch -> patchset
+landscape:cost-distance landscape:walking-time command O--- _ variable patchset variable
+landscape:cost-path        reporter OTPL _ variable patch -> list
+landscape:viewshed         reporter OTPL _ variable patch number number number -> patchset
+landscape:visible?         reporter OTPL _ variable patch patch number number -> boolean
+# The method is optional, and given in parentheses:
+# `(landscape:water-step elev depth rain inf n dt ["walkers"])`. The table writes an input that
+# only parentheses reach as a repeatable one.
+landscape:water-step       command O--- _ variable variable number|variable number|variable number|variable number string|list* default:6 min:6
+landscape:stable-dt        reporter OTPL _ variable number -> number
+landscape:discharge        command O--- _ variable
+landscape:infiltrate       command O--- _ variable variable number|variable number
+landscape:runoff-curve-number command O--- _ number|variable number|variable variable
+landscape:usped            command O--- _ variable variable number|variable number|variable number|variable number|variable number|list number|list number|variable variable
+landscape:stream-power     command O--- _ variable variable number|variable number|variable number|variable number number number number number|variable number|list number|list number|variable variable
+landscape:hillslope-diffusion command O--- _ variable number number variable
+landscape:erosion-step     command O--- _ variable variable list
+landscape:wind-factors     command O--- _ list number variable variable
+landscape:wind-step        command O--- _ list
+landscape:wind-rose-from   reporter OTPL _ list -> list
+# What the steps reported, as reporters that only read: a reporter that moved water or soil
+# would be asked again by a monitor or a plot pen.
+landscape:last-water-lost  reporter OTPL _ -> number
+landscape:last-erosion landscape:last-wind reporter OTPL _ -> list
+landscape:wind-terrain-factor command O--- _ variable number variable
+# The world in the model's folder (logos.toml and data/) and its eras.
+landscape:load-world       command O--- _
+landscape:use-era-set      command O--- _ string
+landscape:apply-layer      command O--- _ string variable
+landscape:era-set          reporter OTPL _ -> string
+landscape:layers           reporter OTPL _ -> list
+landscape:layer-lines landscape:series reporter OTPL _ string -> list
+landscape:layer-property   reporter OTPL _ string string -> list
+landscape:series-total     reporter OTPL _ string number -> number
+landscape:series-years     reporter OTPL _ string -> list
+landscape:world-era        reporter OTPL _ -> number
+landscape:layer-era landscape:layer-confidence reporter OTPL _ string -> number
+landscape:layer-basis      reporter OTPL _ string -> string
+landscape:eras-mixed?      reporter OTPL _ -> boolean
+
+# ---- Found by running NetLogo: not in the manual (see the header) ----
+sound:start-note           command OTPL _ string number number
+sound:stop-note            command OTPL _ string number
+gis:apply-coverages        command OTPL _ anything list variable* min:2
+gis:myworld-get-dataset    reporter OTPL _ number* -> anything min:0
+gis:myworld-layers         reporter OTPL _ -> list
+gis:myworld-send-dataset   command OTPL _ anything number* default:1
+gogo:burst-value           reporter OTPL _ number -> number
+gogo:close gogo:install gogo:led-off gogo:led-on gogo:output-port-coast gogo:output-port-thatway gogo:output-port-thisway gogo:stop-burst-mode command OTPL _
+gogo:open                  command OTPL _ string
+gogo:open? gogo:ping       reporter OTPL _ -> boolean
+gogo:ports                 reporter OTPL _ -> list
+gogo:sensor                reporter OTPL _ number -> number
+gogo:set-burst-mode        command OTPL _ list boolean
+gogo:talk-to-servos        command OTPL _ list
+ls:set-name                command OTPL _ number string
+ls:uses-level-space?       reporter OTPL _ number|list -> boolean
+matrix:cond                reporter OTPL _ anything -> number
+sound:loop-sound sound:play-sound sound:play-sound-and-wait sound:stop-instrument command OTPL _ string
+sound:play-sound-later     command OTPL _ string number
+sound:stop-music sound:stop-sound command OTPL _
+py:__path                  reporter OTPL _ -> list
+sound:__synth-dump         reporter OTPL _ -> string
+sr:__enable-debug          command OTPL _
+
+# ---- sample and sample-scala: no documentation, so asked NetLogo ----
+sample:first-n-integers    reporter OTPL _ number -> list
+sample:my-list             reporter OTPL _ anything* -> list default:2 min:0
+sample-scala:first-n-integers reporter OTPL _ number -> list
+sample-scala:my-list       reporter OTPL _ anything* -> list default:3 min:0
+sample-scala:create-red-turtles command O--- _ number [commands]? block:-T--

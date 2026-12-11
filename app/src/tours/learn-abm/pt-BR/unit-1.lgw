@@ -1,0 +1,463 @@
+---
+title: Unidade 1. Seu primeiro modelo
+for: student
+summary: Construa um modelo dos três porquinhos a partir de um modelo vazio, em oito pequenos pontos de verificação, e depois faça dele o seu modelo.
+time: cerca de 3 horas
+needs: A Unidade 0 ajuda, mas não é obrigatória
+format: 1
+---
+
+Você conhece a história: três porquinhos constroem casas de palha, de gravetos e de tijolos, e um lobo sopra e sopra. Aqui, a história vira um pequeno mundo. Um campo tem muitas casas e alguns lobos. Um lobo anda sem rumo e, ao passar por uma casa, pode derrubá-la. As casas reagem construindo novas casas ao lado delas.
+
+A pergunta a responder no final: **qual tipo de casa vence?**
+
+Você vai escrever o modelo, algumas linhas por vez. Depois de cada ponto de verificação, o modelo roda, então você sempre vê o que suas últimas linhas fizeram.
+
+**O que você será capaz de fazer depois**
+
+- Escrever os dois procedimentos que todo modelo tem, `setup` e `go`.
+- Criar um tipo de agente (um *breed*), dar a ele suas próprias variáveis e criar agentes.
+- Fazer os agentes se moverem, morrerem e se reproduzirem, com certa chance.
+- Desenhar um gráfico a partir do código e dizer o que os números de um modelo mostram.
+
+# Prepare-se
+
+## Abra o modelo inicial
+open: starter three-little-pigs
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+O Logos salvou uma cópia pessoal do modelo inicial na sua pasta Documents, em *Learn ABM / Unit 1*, e a abriu para você. Fique à vontade para experimentar: esta cópia é sua, e o Logos nunca vai sobrescrever suas alterações.
+
+Tudo na aba **Interface** já está pronto para uso, incluindo os controles, a **view** preta do mundo, um monitor **agents** ao vivo e um gráfico. Na aba **Código**, você vai encontrar alguns comentários úteis e dois procedimentos vazios (`setup` e `go`). Por enquanto, apertar os botões não faz nada: dar vida a esses procedimentos é o seu trabalho.
+
+## O contador de ticks
+open: tab interface
+point: interface.ticks
+
+No canto superior direito da aba **Interface**, **ticks:** funciona como o relógio da simulação. Enquanto o modelo roda, ele conta para cima, um passo (ou "tick") por vez, para mostrar quanto tempo simulado já passou. Ele volta a 0 toda vez que você clica em **setup** para começar uma nova execução.
+
+## A aba Código e o Aplicar
+open: tab code
+point: tab.code
+also: code.apply
+
+Você escreve e edita todas as suas instruções na aba **Código**. Sempre que fizer alterações, clique em **Aplicar** no canto superior esquerdo do editor: isso compila seu código atualizado e o envia ao modelo. O Aplicar não funciona enquanto o modelo está rodando, então pause-o antes (clique em **go** de novo). Até você clicar em Aplicar, o modelo mantém o código anterior.
+
+## Os controles com que você começa
+open: tab interface
+point: widget:number-of-wolves
+also: widget:number-of-houses, widget:straw-blown-down
+
+Os controles deslizantes vão dar números ao seu código: quantos lobos (1), quantas casas (2) e, em porcentagem, qual a chance de um lobo derrubar uma casa de palha (3). Há mais controles deslizantes abaixo, para gravetos e tijolos, e para a rapidez com que cada tipo de casa constrói. Deixe-os como estão por enquanto.
+
+# Construa
+
+## Ponto de verificação 1: fazer os botões funcionarem
+open: tab code
+point: tab.code
+focus: page.content
+check: code has reset-ticks | O setup limpa o mundo e reinicia o relógio | Confirme que seu procedimento setup inclui reset-ticks entre to setup e end (junto com clear-all para limpar o mundo).
+check: code has tick end | O go avança o relógio da simulação | Adicione o comando tick dentro do seu procedimento go, entre to go e end.
+check: applied = yes | Seu código atualizado foi aplicado | As alterações na aba Código só valem depois que você clica em Aplicar, no canto superior esquerdo do editor.
+
+Vá para a aba **Código** para escrever os dois procedimentos principais que movem quase todo modelo: **setup** (que roda quando você aperta o botão setup) e **go** (que roda quando você aperta go). Um **procedimento** é apenas uma lista de instruções com nome, entre `to` e `end`.
+
+Substitua tudo o que está no editor pelo código abaixo:
+
+- Clique em **Copiar** no bloco de código.
+- Clique dentro da aba Código, aperte Ctrl+A para selecionar o texto existente e aperte Ctrl+V para colar.
+- Se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda.
+- Clique em **Aplicar** no canto superior esquerdo do editor para o Logos compilar suas alterações.
+
+```
+to setup
+  clear-all
+  reset-ticks
+end
+
+to go
+  tick
+end
+```
+
+Veja o que cada comando faz:
+
+- `clear-all` limpa o mundo para você começar do zero.
+- `reset-ticks` volta o relógio da simulação para 0.
+- `tick` avança o relógio um passo.
+
+## Teste os botões
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks > 0 | O contador de ticks começou a avançar | Vá para a aba Interface, aperte setup e depois go para o contador ticks: começar a contar.
+
+Volte para a aba **Interface** e teste seu novo código. Clique em **setup** para reiniciar o mundo e depois em **go** para iniciar a simulação. Observe o contador **ticks:** no canto superior direito: ele deve começar a contar para cima! A visualização do mundo continua preta por enquanto, pois você ainda não adicionou agentes. Isso quer dizer que seu relógio funciona como planejado. Clique em **go** de novo quando quiser pausar.
+
+## Ponto de verificação 2: dois tipos de agente
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | Os breeds wolves e houses estão definidos | Adicione breed [ wolves wolf ] e breed [ houses house ] bem no início do seu código, acima de to setup.
+check: code has houses-own [ material ] | As casas têm sua própria variável material | Adicione houses-own [ material ] logo abaixo das suas duas linhas de breed (ainda acima de to setup).
+check: applied = yes | Seu código atualizado foi aplicado | Clique em Aplicar no canto superior esquerdo do editor para o Logos registrar os novos breeds.
+
+Agora que o seu relógio funciona, é hora de definir o elenco de personagens. No NetLogo, os atores individuais do seu mundo são chamados de **agents**, e você pode agrupar diferentes tipos de agentes em **breeds**, neste caso lobos e casas. Você também pode dar a uma breed suas próprias **variáveis** (informações que cada agente guarda para si, como o material de que uma casa é feita).
+
+Volte para a aba **Código** e adicione estas três linhas bem no início do editor, logo acima de `to setup`:
+
+```
+breed [ wolves wolf ]
+breed [ houses house ]
+
+houses-own [ material ]
+```
+
+Veja como a sintaxe funciona:
+
+- `breed [ plural singular ]` define um novo tipo de agente. A primeira palavra dá nome ao grupo todo (wolves) e a segunda dá nome a um único membro (wolf). Mantenha um espaço dentro dos dois colchetes `[` e `]`.
+- `houses-own [ material ]` dá a cada casa sua própria variável `material`, para que cada uma lembre se é de palha, de gravetos ou de tijolos.
+
+Se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda. Depois de adicionar essas linhas no início, clique em **Aplicar** para salvar as alterações.
+
+## Ponto de verificação 3: espalhar os agentes
+open: tab code
+point: tab.code
+focus: page.content
+check: code has create-houses number-of-houses | Seu procedimento setup cria as casas | Confirme que o bloco create-houses number-of-houses [ ... ] está dentro do seu procedimento setup, antes de end.
+check: code has create-wolves number-of-wolves | Seu procedimento setup cria os lobos | Confirme que o bloco create-wolves number-of-wolves [ ... ] está dentro do seu procedimento setup, antes de end.
+check: applied = yes | Seu código atualizado foi aplicado | Clique em Aplicar no canto superior esquerdo do editor para o Logos registrar o procedimento setup ampliado.
+
+Agora que o Logos sabe o que são casas e lobos, é hora de povoar o mundo. Vamos ampliar seu procedimento `setup` para que ele leia os controles deslizantes da interface e coloque os agentes iniciais pelo mapa.
+
+Se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda. Na aba **Código**, selecione todo o seu procedimento `setup` atual (de `to setup` até `end`), substitua-o pelo código abaixo e clique em **Aplicar**:
+
+```
+to setup
+  clear-all
+  create-houses number-of-houses [
+    set shape "house"
+    set size 1.4
+    setxy random-xcor random-ycor
+  ]
+  create-wolves number-of-wolves [
+    set shape "default"
+    set size 2
+    set color gray
+    setxy random-xcor random-ycor
+  ]
+  reset-ticks
+end
+```
+
+Veja o que as novas linhas fazem quando o setup roda:
+
+- `create-houses number-of-houses` e `create-wolves number-of-wolves` verificam os valores atuais dos controles deslizantes da Interface e criam exatamente essa quantidade de cada breed.
+- `set shape`, `set size` e `set color` personalizam a aparência de cada agente na visualização do mundo.
+- `setxy random-xcor random-ycor` coloca cada agente em uma coordenada x e y aleatória, então eles começam espalhados pelo mapa.
+
+(Ainda não aperte setup na aba Interface: vamos testar no próximo passo!)
+
+## Veja o que o setup criou
+open: tab interface
+point: widget:view
+check: widget:agents > 10 | Casas e lobos foram criados no mundo | Vá para a aba Interface e clique em setup. Se o mundo continuar vazio, volte à aba Código e confirme que você clicou em Aplicar!
+
+Vá para a aba **Interface** e aperte **setup** para dar vida ao seu mundo: você deve ver casas e lobos cinzentos espalhados pela visualização preta! Depois, olhe o monitor **agents**, que soma o total de casas e lobos no mundo agora. Arraste o controle deslizante **number-of-houses** para outro valor e aperte setup de novo para ver o monitor se atualizar sozinho.
+
+## Ponto de verificação 4: os lobos vagam
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to prowl | Os lobos têm um comportamento prowl | Adicione o bloco to prowl ... end (com rt random 360 e fd 2) no final da sua aba Código.
+check: code has ask wolves [ prowl ] | Seu procedimento go manda os lobos executarem prowl a cada tick | Adicione ask wolves [ prowl ] dentro do seu procedimento go, logo acima de tick.
+check: applied = yes | Seu código atualizado foi aplicado | Clique em Aplicar no canto superior esquerdo do editor antes de voltar à aba Interface.
+
+Por enquanto, seus lobos ficam parados enquanto o relógio avança. Vamos fazê-los se mover atualizando seu procedimento `go` para mandar cada lobo executar um novo comportamento `prowl` a cada tick.
+
+Na aba **Código**, substitua seu procedimento `go` atual (de `to go` até `end`) pelo código abaixo e adicione o novo procedimento `prowl` logo abaixo dele, no final do arquivo:
+
+```
+to go
+  ask wolves [ prowl ]
+  tick
+end
+```
+
+```
+to prowl
+  rt random 360
+  fd 2
+end
+```
+
+Veja como o movimento funciona:
+
+- `ask wolves [ prowl ]` manda cada lobo do mundo executar o procedimento `prowl` a cada tick.
+- `rt random 360` gira cada lobo para a direita em um ângulo aleatório entre 0 e 359 graus, então ele escolhe uma nova direção.
+- `fd 2` move cada lobo 2 passos para a frente nessa nova direção.
+
+Se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda. Depois de adicionar o código, clique em **Aplicar**, vá para a aba **Interface** e aperte **setup** e depois **go** para ver seus lobos vagando pelo mapa!
+
+## Ponto de verificação 5: casas feitas de algo
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has one-of [ "straw" "sticks" "brick" ] | Cada casa escolhe ao acaso palha, gravetos ou tijolos | Dentro de create-houses no setup, adicione set material one-of [ "straw" "sticks" "brick" ] logo abaixo de set size 1.4.
+check: code has to-report material-color | As casas usam o reporter material-color para definir sua cor | Adicione set color material-color dentro de create-houses e confirme que o procedimento to-report material-color [ kind ] ... end está no final do seu código.
+check: applied = yes | Seu código atualizado foi aplicado | Clique em Aplicar no canto superior esquerdo do editor antes de apertar setup na aba Interface.
+
+Por enquanto, todas as casas são iguais. Vamos dar a cada casa um material de construção escolhido ao acaso (**straw**, **sticks** ou **brick**) e uma cor, para você distingui-las num relance.
+
+Para manter o código limpo, vamos também usar um **reporter** (`to-report`). Ao contrário de um procedimento comum, que executa uma ação, um reporter calcula um valor e o devolve, como uma mini calculadora. Aqui, nosso reporter `material-color` vai receber o material de uma casa como entrada (`[ kind ]`) e devolver a cor correspondente.
+
+**1. Atualize `setup`.** Dentro do seu bloco `create-houses` (logo abaixo de `set size 1.4`), adicione estas duas linhas para que cada casa escolha um material ao acaso e peça a `material-color` a cor correspondente:
+
+```
+    set material one-of [ "straw" "sticks" "brick" ]
+    set color material-color material
+```
+
+**2. Adicione o reporter.** No final da sua aba **Código** (abaixo de `to prowl ... end`), adicione o reporter `material-color`:
+
+```
+to-report material-color [ kind ]
+  if kind = "straw"  [ report yellow ]
+  if kind = "sticks" [ report brown ]
+  report red
+end
+```
+
+Veja como eles funcionam juntos:
+
+- `one-of [ "straw" "sticks" "brick" ]` escolhe ao acaso uma das três palavras e a guarda na variável `material` da casa.
+- `material-color material` passa esse material recém-escolhido para a entrada `[ kind ]` do reporter, que verifica se é palha (amarelo), gravetos (marrom) ou qualquer outro (vermelho, para tijolos) e devolve essa cor para `set color`.
+
+Se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda. Clique em **Aplicar**, vá para a aba **Interface** e aperte **setup**: você deve ver uma mistura colorida de casas amarelas (palha), marrons (gravetos) e vermelhas (tijolos) espalhadas pelo mundo!
+
+## Ponto de verificação 6: o lobo derruba casas
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has in-radius | Os lobos procuram casas num raio de 2.5 | Substitua seu procedimento prowl pela versão atualizada que contém ask houses in-radius 2.5 [ ... ].
+check: code has die | As casas fazem um teste de probabilidade e são removidas com die quando derrubadas | Confirme que if random-float 100 < blown-down-chance material [ die ] está dentro do bloco ask houses e adicione o reporter to-report blown-down-chance no final do seu código.
+check: applied = yes | Seu código atualizado foi aplicado | Clique em Aplicar no canto superior esquerdo do editor antes de rodar a simulação na aba Interface.
+
+Agora que suas casas têm materiais e seus lobos estão vagando, é hora de deixar os lobos soprarem. Depois que um lobo se move, queremos que ele procure casas por perto e teste se consegue derrubá-las: casas de palha caem fácil e casas de tijolos resistem bem.
+
+**1. Atualize `prowl`.** Na aba **Código**, substitua seu procedimento `prowl` atual (de `to prowl` até `end`) pela versão ampliada abaixo:
+
+```
+to prowl
+  rt random 360
+  fd 2
+  ask houses in-radius 2.5 [
+    if random-float 100 < blown-down-chance material [ die ]
+  ]
+end
+```
+
+**2. Adicione o reporter de chance.** No final da sua aba **Código** (abaixo de `material-color`), adicione um segundo reporter que consulta a vulnerabilidade de cada material nos controles deslizantes da Interface:
+
+```
+to-report blown-down-chance [ kind ]
+  if kind = "straw"  [ report straw-blown-down ]
+  if kind = "sticks" [ report sticks-blown-down ]
+  report brick-blown-down
+end
+```
+
+Veja como a interação acontece a cada passo:
+
+- `ask houses in-radius 2.5` encontra toda casa a até 2.5 passos da nova posição do lobo e executa o teste dentro dos colchetes.
+- `random-float 100 < blown-down-chance material` sorteia um decimal entre 0 e 100 e o compara com o valor do controle deslizante do material daquela casa. Por exemplo, se `straw-blown-down` estiver em 60, o sorteio será menor que 60 em cerca de 60% das vezes.
+- `[ die ]` remove a casa da simulação sempre que o teste de probabilidade der certo.
+
+Se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda. Clique em **Aplicar**, volte para a aba **Interface** e aperte **setup** e depois **go**: veja as casas amarelas de palha sumirem primeiro, enquanto o monitor **agents** cai conforme as casas são derrubadas!
+
+## Ponto de verificação 7: casas constroem casas
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has hatch 1 | As casas procuram um patch vizinho vazio e fazem nascer 1 cópia nele | Adicione o procedimento to maybe-build ... end (com hatch 1 [ move-to spot ]) e o reporter build-chance no final da sua aba Código.
+check: code has ask houses [ maybe-build ] | Seu procedimento go manda as casas executarem maybe-build a cada tick | Adicione ask houses [ maybe-build ] dentro do seu procedimento go, entre ask wolves [ prowl ] e tick.
+check: applied = yes | Seu código atualizado foi aplicado | Clique em Aplicar no canto superior esquerdo do editor antes de rodar a simulação na aba Interface.
+
+Por enquanto, seus lobos vão acabar com todas as casas do mapa. Para dar ao mundo um jeito de se recuperar, vamos deixar as casas que sobraram reconstruir: a cada tick, cada casa tem uma pequena chance de construir uma nova casa do **mesmo material** num quadrado vazio ao lado dela.
+
+**1. Atualize `go`.** Na aba **Código**, substitua seu procedimento `go` atual (de `to go` até `end`) para que ele mande as casas executarem um novo teste `maybe-build` a cada tick:
+
+```
+to go
+  ask wolves [ prowl ]
+  ask houses [ maybe-build ]
+  tick
+end
+```
+
+**2. Adicione os procedimentos de construção.** No final da sua aba **Código** (abaixo de `blown-down-chance`), adicione `maybe-build` junto com um reporter `build-chance` que lê seus controles deslizantes de construção:
+
+```
+to maybe-build
+  if random-float 100 < build-chance material [
+    let spot one-of neighbors with [ not any? houses-here ]
+    if spot != nobody [
+      hatch 1 [ move-to spot ]
+    ]
+  ]
+end
+
+to-report build-chance [ kind ]
+  if kind = "straw"  [ report straw-built ]
+  if kind = "sticks" [ report sticks-built ]
+  report brick-built
+end
+```
+
+Veja como uma casa constrói ao lado:
+
+- `neighbors with [ not any? houses-here ]` verifica os oito quadrados da grade (chamados de **patches**) ao redor da casa e mantém só os vazios. `let spot ...` guarda um patch vazio, escolhido ao acaso, numa variável local temporária chamada `spot`.
+- `if spot != nobody` confirma que um patch vazio realmente existia (`nobody` é o jeito do NetLogo de dizer "nenhum encontrado"). Se os oito quadrados vizinhos já estiverem cheios, a casa não constrói.
+- `hatch 1 [ move-to spot ]` cria uma cópia exata da casa original, herdando automaticamente seus `material`, `color` e `shape`, e move essa nova casa para `spot`.
+
+Se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda. Clique em **Aplicar**, volte para a aba **Interface** e aperte **setup** e depois **go**: veja o campo subir e descer conforme os lobos derrubam casas e os bairros que sobram se reconstroem!
+
+## Ponto de verificação 8: desenhar o gráfico
+open: tab code
+point: tab.code
+focus: page.content
+check: code has set-current-plot "houses by material" | O procedimento update-plot está definido no seu código | Adicione o bloco to update-plot ... end bem no final da sua aba Código.
+check: code has update-plot reset-ticks | O setup chama update-plot antes de reiniciar os ticks | Adicione a linha update-plot dentro de setup, logo acima de reset-ticks.
+check: code has update-plot tick | O go chama update-plot a cada tick | Adicione a linha update-plot dentro de go, logo acima de tick.
+check: applied = yes | Seu código atualizado foi aplicado | Clique em Aplicar no canto superior esquerdo do editor para o Logos registrar seu código do gráfico.
+
+Agora que suas casas surgem e caem, vamos acompanhar suas populações ao longo do tempo no gráfico **houses by material**. Um gráfico desenha uma linha por **pen**; aqui, pens separadas para `straw`, `sticks` e `brick`. Ao escrever um procedimento próprio `update-plot` e chamar seu nome dentro de `setup` e de `go`, podemos registrar as contagens iniciais e atualizar o gráfico a cada tick.
+
+**1. Adicione o procedimento do gráfico.** No final da sua aba **Código** (abaixo de `build-chance`), adicione `update-plot`:
+
+```
+to update-plot
+  set-current-plot "houses by material"
+  set-current-plot-pen "straw"
+  plot count houses with [ material = "straw" ]
+  set-current-plot-pen "sticks"
+  plot count houses with [ material = "sticks" ]
+  set-current-plot-pen "brick"
+  plot count houses with [ material = "brick" ]
+end
+```
+
+**2. Chame `update-plot` em `setup` e `go`.** Para executar um procedimento, basta escrever o nome dele em uma linha própria. Adicione `update-plot` em dois lugares:
+
+- Dentro de `setup`, logo acima de `reset-ticks` (para o gráfico mostrar suas populações iniciais no tick 0).
+- Dentro de `go`, logo acima de `tick` (para o gráfico ganhar um novo ponto ao fim de cada passo).
+
+Se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda. Clique em **Aplicar** no canto superior esquerdo do editor quando terminar.
+
+## Execute e leia o gráfico
+open: tab interface
+point: widget:houses by material
+also: widget:setup, widget:go
+check: ticks-since-setup >= 1000 | O modelo rodou por pelo menos 1000 ticks | Vá para a aba Interface, aperte setup para reiniciar o relógio, depois aperte go e deixe o contador passar de 1000 antes de clicar em go de novo para pausar.
+write: Qual material de construção tem mais casas no fim da execução, e por que você acha que isso acontece?
+model: Com 8 lobos vagando pelo mapa, os tijolos acabam dominando e terminam com muito mais casas do que a palha ou os gravetos. No começo, a palha, que reconstrói rápido, lidera. Mas os lobos derrubam casas de palha e de gravetos bem mais rápido do que elas se recuperam. Assim, os bairros duráveis de tijolos as ultrapassam por volta do tick 600 e dominam o campo.
+
+Volte para a aba **Interface** e teste sua simulação completa. Clique em **setup** para voltar o contador de ticks a 0, depois clique em **go** e veja o gráfico **houses by material** acompanhar cada população ao longo do tempo. Quando o contador passar de **1000 ticks**, clique em **go** de novo para pausar o modelo e olhe as contagens finais.
+
+Você pode acelerar isso: arraste o controle **Velocidade** na barra de ferramentas, no alto da Interface, para a direita (todo para a direita é a velocidade máxima). Na velocidade normal, 1000 ticks levam cerca de um minuto.
+
+## Menos lobos
+open: tab interface
+point: widget:number-of-wolves
+also: widget:setup, widget:go
+check: widget:number-of-wolves = 2 | O controle deslizante number-of-wolves está em 2 | Agora está em {value}: arraste o controle deslizante number-of-wolves para 2 antes de apertar setup.
+check: ticks-since-setup >= 300 | O modelo rodou por pelo menos 300 ticks | Aperte setup para voltar o relógio a 0, depois aperte go e deixe o contador passar de 300 antes de pausar.
+write: Qual material vence agora, e por quê?
+model: Com apenas alguns lobos no mapa, a palha vence: ela reconstrói mais rápido, e tão poucos lobos simplesmente não conseguem derrubar casas de palha depressa o bastante para acompanhar. O material que domina depende diretamente da pressão dos lobos no ambiente.
+
+Vamos ver o que acontece quando a pressão dos lobos diminui. Arraste o controle deslizante **number-of-wolves** para **2**, clique em **setup** para reiniciar o mundo, depois aperte **go** e deixe a simulação passar de **300 ticks** antes de pausar. Observe o gráfico **houses by material** para ver como o equilíbrio muda.
+
+# Tarefa
+
+## Escolha sua mudança
+open: tab code
+point: tab.code
+focus: page.content
+write: Qual mudança você vai fazer? Descreva seu plano em uma frase.
+model: Por exemplo: vou renomear os breeds e a história para que os lobos virem raposas e as casas virem tocas.
+
+Agora é hora de fazer o modelo ser seu. Escolha um dos caminhos de personalização abaixo para experimentar na aba **Código**:
+
+- **Renomear os breeds e a história:** reconte a simulação com um novo tema, como raposas e tocas ou tempestades e barracas.
+- **Adicionar um quarto material de construção:** crie um novo material com sua própria cor em `material-color` e uma regra correspondente em cada reporter (usando um número simples para as chances dele, como `report 10`).
+- **Adicionar um segundo tipo de lobo:** crie um breed de predador especializado que se move mais rápido pelo mapa ou derruba casas com mais facilidade.
+
+## Faça a mudança
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | Seu modelo atualizado ainda tem pelo menos dois breeds diferentes | Confirme que seu código declara pelo menos duas linhas breed [ ... ] no início do arquivo antes de clicar em Aplicar.
+
+Agora é hora de dar vida à sua personalização na aba **Código**.
+
+Ao editar seu código, tenha algumas dicas rápidas em mente:
+
+- **Atualizar procedimentos existentes:** selecione o procedimento inteiro, de `to` até `end`, antes de colar ou digitar sua versão revisada por cima.
+- **Renomear breeds:** se você escolheu renomear um breed, atualize todas as referências a ele no arquivo inteiro. Apertar **Ctrl+F** é um ótimo jeito de encontrá-las todas.
+- **Pausar primeiro:** se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda.
+- **Confirmar a reinicialização do mundo:** ao clicar em **Aplicar**, o Logos pode avisar que suas alterações vão limpar partes do mundo atual. Isso é normal: confirme, depois vá para a aba **Interface** e aperte **setup** para testar sua nova criação.
+
+## Comente o código
+open: tab code
+point: tab.code
+focus: page.content
+check: comments >= 4 | Você adicionou pelo menos quatro linhas de comentário explicando suas mudanças | Adicione linhas começando com ; logo acima de cada trecho que você editou. Agora você tem {value} comentário(s) no seu código.
+check: applied = yes | Seu código atualizado foi aplicado | Clique em Aplicar no canto superior esquerdo do editor para o Logos registrar suas últimas edições.
+
+Um bom código não é só para o computador, é também para as pessoas que vão lê-lo depois. No NetLogo, toda linha que começa com ponto e vírgula (`;`) é um **comentário**. O Logos ignora por completo as linhas de comentário ao rodar seu modelo, e assim você pode deixar notas claras explicando o que cada trecho faz.
+
+Volte pela sua aba **Código** e adicione um breve comentário logo acima de cada trecho que você modificou ou adicionou (por exemplo, `; a faster wolf` ou `; added stone material`). Procure fazer pelo menos quatro comentários no total, para que suas personalizações sejam fáceis de acompanhar. Quando terminar, se o modelo ainda estiver rodando, aperte **go** para pausá-lo antes; o Aplicar não funciona enquanto ele roda. Depois clique em **Aplicar**, vá para a aba **Interface** e aperte **setup** e **go** para verificar se tudo continua rodando bem.
+
+## Ainda roda?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks-since-setup >= 200 | Seu modelo atualizado rodou por pelo menos 200 ticks | Clique em setup para voltar o contador de ticks a 0, depois clique em go e deixe a simulação passar de 200 ticks antes de pausar.
+
+Vá para a aba **Interface** e teste suas mudanças. Clique em **setup** para voltar o contador de ticks a 0, depois clique em **go** e deixe a simulação passar de **200 ticks** antes de clicar em **go** de novo para pausar.
+
+Se algo der errado ou o modelo se recusar a rodar, olhe a aba **Problemas** no painel inferior. Ela lista os erros de sintaxe ou de execução, um por linha, com o número exato da linha, para você encontrá-los.
+
+## Diga o que domina
+point: widget:houses by material
+write: Na sua versão do modelo, qual tipo de casa ou agente termina com mais exemplares, e por quê? Explique o que os lobos fazem com cada tipo e a rapidez com que cada tipo reconstrói.
+model: O tipo com o melhor equilíbrio geral de sobrevivência costuma vencer, e isso depende de duas taxas que competem: com que frequência os lobos o destroem e com que rapidez ele reconstrói. Um tipo fácil de derrubar ainda pode dominar quando há poucos lobos, se reconstruir rápido. Já um tipo que reconstrói devagar pode dominar quando há muitos lobos, desde que raramente seja destruído. Sua explicação deve considerar a taxa de destruição e a taxa de reconstrução de cada tipo, e não só um dos fatores.
+
+Olhe o gráfico da sua simulação modificada (ou observe a visualização do mundo e o monitor **agents**, se você adicionou um novo tipo de agente que ainda não está no gráfico) para ver como suas mudanças se desenrolaram.
+
+# Finish
+
+Muito bem! Você acabou de construir um modelo baseado em agentes completo do zero: definiu breeds, programou probabilidades de destruição e reprodução e fez um gráfico de qual estratégia vence ao longo do tempo. Essa tensão entre duas forças opostas aparece em quase todo sistema complexo que você vai explorar a seguir. Antes de terminar, teste o que aprendeu com três perguntas finais.
+
+question: O que é um breed no NetLogo?
+answer: Um tipo distinto de agente, com seu próprio nome e, se quiser, suas próprias variáveis específicas do breed.
+wrong: Um procedimento que todo agente executa automaticamente uma vez por tick.
+wrong: Um controle deslizante na aba Interface que controla a população inicial.
+why: wolves e houses são dois breeds separados. Usar houses-own deu a variável material só ao breed houses, sem afetar os lobos.
+
+question: O que reset-ticks faz, e por que ele fica no setup?
+answer: Ele volta o relógio da simulação a 0, para que toda nova execução comece no tick 0.
+wrong: Ele move cada agente de volta às suas coordenadas iniciais originais.
+wrong: Ele pausa a simulação e para o botão go.
+why: O setup limpa o mundo, cria os agentes iniciais e reinicia o relógio em 0. Quando esse estado inicial está pronto, o go avança a simulação um tick por vez.
+
+question: Imagine um tipo de casa com 4% de chance por tick de construir uma cópia e 30% de chance de ser derrubada sempre que um lobo passa por perto. O que determina se esse tipo de casa se espalha ou desaparece?
+answer: Com que frequência os lobos a encontram, em equilíbrio com a rapidez com que ela consegue reconstruir.
+wrong: Só a chance de construir, porque a reconstrução acontece depois que os lobos vagam em cada tick.
+wrong: Só o número total de lobos no mapa, não importa a rapidez com que as casas constroem.
+why: Duas forças opostas puxam uma contra a outra: destruição e reprodução. Quando há muitos lobos, a taxa de destruição de 30% domina; quando há poucos, a taxa de construção de 4% deixa as casas se espalharem.

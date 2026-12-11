@@ -1,0 +1,240 @@
+---
+title: Unidade 5. Pessoas e paisagem
+for: student
+summary: Execute um modelo de agricultores que desgastam seus campos e os deixam descansar, descubra quais poucas configurações decidem quem persiste e depois deixe as famílias serem diferentes para ver qual estratégia vence.
+time: cerca de 5 horas
+needs: As Unidades 1 e 4 ajudam
+format: 1
+---
+
+Todo agricultor que já viveu enfrentou a mesma escolha: trabalhar um campo de novo ou deixá-lo descansar. Um campo trabalhado dá comida agora e desgasta o solo. Um campo deixado em paz volta a crescer -- primeiro capim, depois arbustos, depois floresta -- e o solo de floresta é o melhor de todos. Uma família que planta muito come bem e desgasta sua terra; uma que planta pouco come menos, e sua terra dura.
+
+Esta unidade usa um modelo dessa escolha, **Shifting Fields**. As famílias plantam a terra ao redor de sua casa, se dividem quando têm mais do que precisam e se mudam quando a terra está pobre.
+
+Primeiro você executa o modelo e descobre quais configurações decidem se as famílias duram. Depois você muda a forma como uma nova família é criada, para que os filhos possam ser diferentes dos pais, e vê qual jeito de plantar vence.
+
+**O que você será capaz de fazer depois**
+
+- Comparar execuções com um valor baixo, um médio e um alto de uma configuração, no mapa e no gráfico.
+- Dizer o que os gráficos de um modelo com altas e quedas mostram e o que escondem.
+- Encontrar a linha de código em que um novo agente é criado e mudar o que ele herda.
+- Adicionar variação com um interruptor e um controle deslizante e usar cores para seguir quem descende de quem.
+- Usar números para dizer quais estratégias vencem e por quê.
+
+# Conheça os campos
+
+## Abra o modelo inicial
+open: starter shifting-fields
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+O Logos salvou uma cópia pessoal de **Shifting Fields** na sua pasta Documents, em *Learn ABM / Unit 5*, e a abriu. Se a sua pasta Documents fica no OneDrive, a cópia também está no OneDrive.
+
+No mapa, a cor do chão mostra há quanto tempo ele descansa. As casas vermelhas são as famílias.
+
+Se você clicar fora da aba para a qual um passo aponta, o cartão se recolhe em uma pequena etiqueta que diz *Pausado*; pressione **Voltar ao passo** nela. **Esc** pausa o tour guiado do mesmo jeito, e **Continuar** na etiqueta o retoma.
+
+Tudo o que você precisa já está na Interface. Dois controles a mais ficam no fim dos controles deslizantes, **variation?** e **variation-chance**. Eles são para depois; nada no código os lê ainda.
+
+## Leia a aba Informações
+open: tab info
+point: tab.info
+focus: page.content
+
+Leia a aba Informações. Ela lista o que acontece em cada tick, que é um ano, e tem uma tabela com o significado de cada cor do mapa.
+
+Procure duas coisas: as duas características que toda família tem e a regra que faz uma família se dividir em duas.
+
+## Execute o modelo
+open: tab interface
+point: widget:go
+also: widget:setup, widget:households
+check: ticks-since-setup >= 500 | O modelo foi executado por 500 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 500.
+write: Execute até 500 ticks. Descreva o gráfico e o mapa: o que acontece com o número de famílias, com a fertilidade e com as cores da terra?
+model: Pouca coisa acontece nos primeiros 30 a 50 anos: as 15 famílias plantam 2 campos cada uma, e nenhuma tem o bastante para se dividir. Depois o número cresce (cerca de 60 no ano 100 nas quatro execuções que tentei) e, entre os anos 150 e 300, chega a mais de 200 em algumas execuções, enquanto o mapa se enche de bege e verde-claro conforme a terra é plantada. Depois disso o número muitas vezes cai rápido -- de 278 no ano 300 para 42 no ano 500 em uma execução, de 121 no ano 200 para 13 no ano 300 em outra -- e então volta a subir. A fertilidade média fica acima de 0,8 durante toda a execução, porque só alguns patches são plantados por vez. Sua execução será diferente; as altas e quedas são o que você deve procurar.
+
+Pressione **setup** (o botão na Interface do modelo, não o menu de cima) e depois **go**. O modelo para sozinho em **500 ticks**, para que toda execução tenha o mesmo tamanho. Se ele estiver lento, arraste o controle deslizante **Velocidade** para a direita.
+
+Observe o mapa, o monitor **households** e o gráfico.
+
+# Uma configuração por vez
+
+## Campos por família
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 5 | fields-per-household é 5 | fields-per-household é {value}; arraste até 5.
+check: ticks-since-setup >= 500 | O modelo foi executado por 500 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 500.
+write: Preveja e depois execute com 5 campos por família (antes eram 2). O que você espera para as famílias, e o que você vê?
+model: Com 5 campos por família, 6 de 8 execuções que tentei se extinguiram antes do tick 500, e a terra deixada para trás estava desgastada: fertilidade média de 0,43 e apenas 6 por cento de floresta. Com o padrão de 2, 2 de 8 se extinguiram, a fertilidade ficou perto de 0,97 e um terço da terra era floresta. Mais campos significam mais comida a curto prazo e mais desgaste: famílias que plantam muito se dividem mais cedo, acabam com a boa terra mais cedo e depois têm pouco para comer.
+
+Defina **fields-per-household** como 5. Escreva o que você espera que aconteça e depois execute.
+
+## E 3
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 3 | fields-per-household é 3 | fields-per-household é {value}; arraste até 3.
+check: ticks-since-setup >= 500 | O modelo foi executado por 500 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 500.
+write: Agora tente 3 e depois 1. O efeito aumenta ou diminui de forma constante?
+model: Não. Com 1 campo, todas as 8 execuções se extinguiram, porque um campo dá no máximo 8 unidades depois do custo, e uma família come 14. Com 2, 6 de 8 sobreviveram. Com 3, 3 de 8 sobreviveram. Com 5, 2 de 8. Então as famílias só vivem em uma faixa estreita, de 2 ou 3 campos: plantar pouco demais significa não comer o bastante, e plantar demais significa desgastar a terra.
+
+Execute com 3, depois com 1, e compare os resultados com os de 5 e 2.
+
+## Anos ruins
+open: tab interface
+point: widget:bad-year-chance
+also: widget:fields-per-household, widget:setup, widget:go
+check: widget:fields-per-household = 2 | fields-per-household voltou a 2 | fields-per-household é {value}; volte para 2.
+check: widget:bad-year-chance = 30 | bad-year-chance é 30 | bad-year-chance é {value}; arraste até 30.
+check: ticks-since-setup >= 500 | O modelo foi executado por 500 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 500.
+write: Volte fields-per-household para 2. Depois execute com bad-year-chance em 0, em 10 e em 30. O que um ano ruim faz com as famílias e com a terra?
+model: Sem anos ruins, nenhuma das 8 execuções se extinguiu, e a população terminou com cerca de 158 famílias em média, com boa parte da terra nua (57 por cento) e apenas 9 por cento de floresta. Com um ano ruim em cada 10, 2 de 8 execuções se extinguiram e a média foi 104. Com anos ruins em 3 de cada 10 anos, as 8 se extinguiram. Um ano ruim reduz cada colheita pela metade, e famílias que comem 14 unidades por ano têm pouca reserva, então uma sequência de anos ruins acaba com uma família. Os anos ruins também mantêm os números baixos: sem eles há muito mais famílias e muito mais terra nua.
+
+Volte **fields-per-household** para **2**. Depois execute **bad-year-chance** em **0**, depois **10**, depois **30**.
+
+Cada vez, olhe o mapa, o gráfico e os monitores **% bare** e **% forest**.
+
+# De onde vêm os filhos
+
+## Encontre onde uma família se divide
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | A aba Código está aberta | Abra a aba Código.
+write: Encontre o procedimento split. O que hatch faz, e o que a nova família herda da família de origem?
+model: hatch 1 [ ... ] cria uma cópia da família que o executa, com o mesmo valor em cada variável: os mesmos campos, o mesmo move-below, a mesma cor. Os comandos entre colchetes então mudam a cópia; aqui eles a movem para um patch a até 6 de distância do pai. O pai também passa metade de sua reserva (set store store / 2 vem antes de hatch, então o filho começa com essa metade). Assim, todo filho planta exatamente como seu pai, e nada muda de uma geração para a outra, por maior que seja o número delas.
+
+Abra a aba **Código** e encontre **split**. É curto.
+
+Leia o que há dentro dos colchetes depois de `hatch 1` e o comentário acima.
+
+## Planeje a variação
+open: tab code
+point: tab.code
+focus: page.content
+write: Um filho poderia ser diferente do pai nas duas características, campos e move-below. Como? Diga quão grande seria a mudança que você permitiria, com que frequência ela aconteceria e como você poderia saber quais famílias descendem de uma que mudou.
+model: Por exemplo: cada característica tem uma chance, definida por um controle deslizante, de mudar um pequeno passo para cima ou para baixo -- campos em 1 (nunca abaixo de 1), move-below em 0,05 (mantido entre 0 e 1). Um filho que mudou recebe uma nova cor aleatória, que seus próprios filhos então herdam, de modo que cada cor marca uma linha de descendência. Esse é o plano que esta unidade usa, e você pode fazer o seu: passos maiores, mudanças mais raras ou uma característica que só pode andar em um sentido.
+
+Planeje antes de escrever código. Decida três coisas: quão grande é uma mudança, com que frequência ela acontece e como você a verá no mapa.
+
+# Atividade
+
+## Escreva a variação
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to mutate | Você escreveu um procedimento mutate | Adicione um procedimento chamado mutate que muda as características de um filho.
+check: code has if variation? | split só o chama quando o interruptor está ligado | Em split, dentro do bloco hatch, execute mutate somente se variation? estiver ligado.
+check: code has variation-chance | A chance vem do controle deslizante | Use variation-chance como a chance em porcentagem de cada característica mudar.
+check: changed >= 2 | Suas mudanças estão marcadas | Coloque um comentário começando com CHANGED acima de tudo o que você adicionar ou mudar (mutate e a chamada em split). Você marcou {value}.
+
+Escreva um procedimento **mutate** e chame-o a partir do bloco **hatch** em **split**, mas só quando o interruptor **variation?** estiver ligado.
+
+Dentro de **mutate**:
+
+- Cada uma das duas características muda com uma chance de **variation-chance** por cento, em um pequeno passo para cima ou para baixo.
+- Se qualquer uma das características mudou, o filho recebe uma nova cor.
+
+...
+
+Tente escrever você mesmo primeiro. Se travar, aqui está uma forma de fazer, para comparar com a sua.
+
+```
+; CHANGED: each trait has a chance, variation-chance percent, to change by a small step, up or
+; down. A child that changed anything takes a new color, which its own children then inherit.
+to mutate
+  let changed? false
+  if random-float 100 < variation-chance [
+    set fields max list 1 (fields + one-of [ -1 1 ])
+    set changed? true
+  ]
+  if random-float 100 < variation-chance [
+    set move-below min list 1 (max list 0 (move-below + one-of [ -0.05 0.05 ]))
+    set changed? true
+  ]
+  if changed? [ set color 15 + 10 * random 12 ]
+end
+```
+
+E em **split**, coloque isto no lugar do comentário dentro dos colchetes:
+
+```
+    if variation? [
+      mutate
+    ]
+```
+
+Pressione **Aplicar** no canto superior esquerdo do editor. Se o modelo estiver em execução, pause-o antes; Aplicar não funciona enquanto ele roda.
+
+## Desligado: uma cor
+open: tab interface
+point: widget:variation?
+also: widget:colors, widget:setup, widget:go
+check: applied = yes | Seu código foi aplicado | Pressione Aplicar no canto superior esquerdo da aba Código e depois volte aqui.
+check: widget:variation? = off | variation? está desligado | Desligue o interruptor variation?.
+check: ticks-since-setup >= 100 | O modelo foi executado por 100 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 100.
+check: widget:colors < 2 | Há uma cor | colors diz {value}. Com o interruptor desligado, toda família é vermelha e todo filho é uma cópia.
+
+Desligue **variation?** e execute 100 ticks.
+
+O monitor **colors** deve dizer 1, e toda família deve ser vermelha: cada filho é uma cópia do pai.
+
+## Ligado: várias cores
+open: tab interface
+point: widget:variation?
+also: widget:variation-chance, widget:colors, widget:setup, widget:go
+check: widget:variation? = on | variation? está ligado | Ligue o interruptor variation?.
+check: widget:variation-chance = 20 | variation-chance é 20 | variation-chance é {value}; arraste até 20.
+check: ticks-since-setup >= 200 | O modelo foi executado por 200 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 200.
+check: widget:colors > 1 | Há várias cores | colors diz {value}. Espere algumas famílias se dividirem ou aumente variation-chance.
+
+Ligue **variation?**, defina **variation-chance** como **20** e execute **200 ticks**.
+
+Novas cores aparecem no mapa conforme as famílias se dividem. **colors** as conta; **mean fields** e **mean move-below** mostram a média de cada uma das duas características.
+
+Se você não vir cores novas, espere um pouco mais. Uma família só pode mudar quando se divide.
+
+## Quais estratégias vencem
+open: tab interface
+point: widget:mean fields
+also: widget:mean move-below, widget:fields-per-household
+check: widget:variation? = on | variation? está ligado | Ligue o interruptor variation?.
+check: ticks-since-setup >= 500 | O modelo foi executado por 500 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 500.
+write: Execute até 500 ticks, várias vezes, com a variação ligada em 20 e fields-per-household em 2, e depois em 4. O que acontece com mean fields e com mean move-below, e o que isso diz sobre quais estratégias vencem? Responda em cerca de 100 palavras.
+model: Em 16 execuções para cada início, as famílias que sobreviveram até o tick 500 acabaram plantando muito mais do que no começo: partindo de 2 campos, as 14 execuções sobreviventes tiveram média entre 10,8 e 18,6 campos; partindo de 4, as 7 execuções sobreviventes tiveram média entre 12,7 e 15,4. O limite move-below caiu para cerca de 0,3 (de 0,4) em todas as execuções (0,26 a 0,38). Então, com variação, as estratégias vencedoras plantam muito mais do que qualquer valor fixo que foi bem e esperam mais antes de se mudar. A razão é a competição: uma família que planta mais campos se divide mais cedo e tem mais descendentes, não importa o custo para a terra, e a terra é compartilhada. Essa não é a melhor estratégia para todos; sem variação, valores fixos perto de 2 foram os melhores. Os vencedores são as estratégias que superam umas às outras. A sobrevivência partindo de 4 campos foi um pouco melhor com variação (7 de 16 execuções, contra 2 de 10 sem ela), mas são poucas execuções para ter certeza.
+
+Esta pergunta não tem uma única resposta. Diga o que você viu e por que acha que aconteceu.
+
+## Olhe as cores
+open: tab interface
+point: widget:view
+write: Olhe o mapa com várias cores. Uma cor domina ou várias persistem? O que isso diz sobre as linhas de descendência das famílias sobreviventes?
+model: Várias linhas de descendência persistem; nenhuma domina. Em 14 execuções sobreviventes (variação ligada em 20 por cento, partindo de 2 campos) restaram de 6 a 12 cores no tick 500, e a maior linha reunia entre 16 e 47 por cento das famílias, em geral de um quarto a um terço. As linhas que desgastaram sua terra morreram com ela, mas, com tantas mudanças pelo caminho, há muitas linhas, cada uma plantando de um jeito um pouco diferente. Sua execução será diferente, então diga o que você viu.
+
+Olhe as cores no mapa no tick 500. Cada cor é uma **linha de descendência**: todas as famílias que vêm de uma família que um dia mudou.
+
+# Finish
+
+Sua cópia do modelo está na sua pasta Documents, em *Learn ABM / Unit 5*; se Documents fica no OneDrive, a cópia está no OneDrive.
+
+Famílias que plantam mais vencem famílias que plantam pouco, mesmo quando plantar muito é ruim para todos. Um modelo com um único jeito de plantar nunca poderia mostrar isso. Deixar as famílias serem diferentes e passar a diferença para os filhos é o que torna a adaptação possível.
+
+question: Por que todas as famílias do modelo inicial plantam do mesmo jeito, por mais tempo que ele execute?
+answer: Uma nova família é uma cópia da família de origem, então nada pode mudar de uma geração para a outra.
+wrong: Cada família escolhe a melhor estratégia para si.
+wrong: Os controles deslizantes reiniciam as famílias todo ano.
+why: hatch copia todas as variáveis do pai, incluindo as duas características. Sem um passo que as mude, a seleção não tem sobre o que agir.
+
+question: Com a variação ligada, as famílias que sobrevivem até o tick 500 plantam muito mais campos do que qualquer configuração fixa que foi bem. O que isso diz a você?
+answer: Uma família que planta mais se divide mais cedo e tem mais descendentes, então uma estratégia pode vencer pela competição mesmo quando é pior para toda a população.
+wrong: Plantar mais campos é a melhor estratégia para todos.
+wrong: O modelo impede que a variação funcione acima de 10 campos.
+why: A seleção age sobre as famílias, não sobre a terra. Plantar mais ajuda uma família e seus descendentes a curto prazo e prejudica a terra que todos compartilham.
+
+question: Uma execução deste modelo dá 278 famílias no ano 300 e 42 no ano 500. O que você deve concluir de uma execução?
+answer: Que este modelo tem altas e quedas; para dizer o que uma configuração faz em média, você precisa de muitas execuções.
+wrong: Que as famílias passam fome quando são mais de 250.
+wrong: Que a fertilidade caiu abaixo de 0,5 no ano 500.
+why: Nas quatro execuções que observei, os números de famílias no ano 500 foram 249, 42, 62 e 186, e a fertilidade ficou acima de 0,9. Uma execução é um exemplo de uma alta e de uma queda.

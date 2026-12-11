@@ -1,0 +1,25 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: conformist-learning
+# file: eq-memetics.nls
+# reporter: conformist-learning-step
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0.5 | 0.1 | 3 | [3 1] | 1 => 0x3fe0cccccccccccd
+0.5 | 0.1 | 3 | [3 1] | 2 => 0x3fe147ae147ae148
+0.5 | 0.1 | 1 | [3 1] | 2 => 0x3fdd70a3d70a3d71
+0.5 | 0.1 | 1 | [3 1] | 0.5 => 0x3fdf247efb44dc22
+0.25 | 0.5 | 2 | [2 5 1] | 1.5 => 0x3fcc0f9791eb2571
+0.25 | 1 | 2 | [2 5 1] | 1.5 => 0x3fc81f2f23d64ae2
+0.25 | 0 | 2 | [2 5 1] | 1.5 => 0x3fd0000000000000
+0.4 | 0.2 | 0 | [0 4] | 2 => 0x3fd47ae147ae147c
+0.4 | 0.2 | 0 | [0 0] | 2 => 0x3fd999999999999a
+0.4 | 0.2 | 0 | [] | 2 => 0x3fd999999999999a
+0.4 | 0.2 | 5 | [5] | 3 => 0x3fe0a3d70a3d70a4
+0 | 0.3 | 7 | [7 3 2 1] | 1 => 0x3fc4ad4ad4ad4ad4
+1 | 0.3 | 7 | [7 3 2 1] | 1 => 0x3feb91b91b91b91b
+0.5 | 0.1 | -2 | [-2 4] | 2 => 0x3fdccccccccccccd
+0.5 | 0.1 | 1e100 | [1e100 1e100] | 2 => 0x3fe0000000000000
+0.5 | 0.1 | 1e200 | [1e200 1] | 2 => error: math operation produced a number too large for NetLogo
+0.5 | 0.1 | 1e-300 | [1e-300 4.9e-324] | 1 => 0x3fe199999999999a
+0.5 | 0.1 | 1e-160 | [1e-160 1e-160] | 2 => 0x3fe0000000000000
+0.5 | 0.1 | 2 | [2 2] | -1 => 0x3fe0000000000000

@@ -1,0 +1,20 @@
+# Regenerated 2026-11-16 after checking every FBP equation and coefficient against ST-X-3 and GLC-X-10;
+# byte-identical to the first run (fire-spread-spec.md, 9.1). Not provisional.
+b76b4add0adb3bf236e5e596d31d918ed3108901458f8ed178a6743535f24d9d  S0-flat-calm-n16.csv
+e11efc00de55ac0883b43e8bfb19ff9c2a07c6ad3866175bd6c7d562df08d4c9  S0-flat-calm-n32.csv
+31b32c0cc3b6f07d96341be957da9763556d7bfd3aa72a653458e913ba5de854  S0-flat-calm-n8.csv
+9a4fec87ae7a3b1f3ed1504d9d5b16adfcf89172a1ab7e0277c740e79cf8aa3d  S1-flat-wind-n16.csv
+9bb9a255e29bda6f5c28c4b9872dbf96d218e7e95c9ac031ab0f37d50cd7d768  S1-flat-wind-n32.csv
+81edf4efdcbf558311bc13dc201377692082a2da2477e461952051e2f5eed340  S1-flat-wind-n8.csv
+159254285caf13c7144190df8c4d8c881eeedf1c695027ed560ba96666f8bf72  S2-slope-calm-n16.csv
+db04c0d5d755c8efb0696143cb00121ff295673b7e28ae6c63f44af6158ab4b4  S2-slope-calm-n32.csv
+ebbbf2ec9c1082b26318dbe2458883e0035393d70f877835c23d550d2400ec0a  S2-slope-calm-n8.csv
+2c309eb22e846d2ebd1351fa3938a1f37d422dd57a83eb4a5a9a2c396666bcb6  S3-slope-wind-n16.csv
+8539da810c1536c185b6bf05578a65fa9a6d8ad8a0d0abdb433c3837438e08fd  S3-slope-wind-n32.csv
+27d921e06d43491780a9a0715cd94ebe69cd6a7a31928a3268050fedd767596a  S3-slope-wind-n8.csv
+dfb0928bef0774168cd307843a1a5fbd2cdfcfbc0ef2c2ee1cf63812ead2bee0  S4-flat-wind-break-n16.csv
+888b222a398edb0d72c4b44f87400ce6889ad8a1c48199fbb86d9c0124fe04b9  S4-flat-wind-break-n32.csv
+665db89a46324f6f274a67418020e1c398df21bf0d913bb9e6d20036c2d51207  S4-flat-wind-break-n8.csv
+9d21099d2c072c552345b284ad80b24cf7799850e939e8d4160089fac61e5b65  S5-flat-wind-turns-n16.csv
+b2fb41614cfe2939f855088c4c5c1bcd5e0bd2f286bf2fb123f2f64dc98349fb  S5-flat-wind-turns-n32.csv
+57d31efee8169da27fa5144147dbac447428a36dd510ff7c6b96f015f5e98afa  S5-flat-wind-turns-n8.csv

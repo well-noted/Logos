@@ -1,0 +1,58 @@
+# Logos's own models in the Models Library (File > Open a Models Library example...).
+#
+# The library lists each model below whose file is here, under each of its categories, with
+# its picture (a .png beside the model, else the first picture in its Info tab) and its
+# description (the Info tab's first section, as for NetLogo's own models). A model whose folder
+# isn't here, such as one left out of a build, is left out, and so is a category left with
+# no model. Opening one copies its folder into the user's Documents, so the model shipped
+# with Logos stays as it is.
+#
+# `picture` (optional, inside the model's folder) is used when a model has no picture beside
+# it or in its Info tab.
+#
+# `categories` gives the order of the categories; a model's categories must be among them.
+# A new subject (say "Memetics") is added here when its first model is.
+
+categories = [
+  "Showcase",
+  "Archaeology",
+  "Environmental history",
+  "Social-ecological systems",
+  "Distributed systems",
+  "Communication",
+]
+
+[[model]]
+file = "dustbowl-real-place/Dust-Bowl-real-place-native.nlogox"
+title = "Dust Bowl on a real place: Morton County, Kansas"
+categories = ["Showcase", "Environmental history"]
+
+[[model]]
+file = "irrigation-game/irrigation-game.nlogox"
+title = "Irrigation Game"
+categories = ["Showcase", "Social-ecological systems"]
+
+[[model]]
+file = "corded-ware/corded-ware.nlogox"
+title = "Corded Ware households, graves and patrilines"
+categories = ["Archaeology"]
+
+[[model]]
+file = "heatwave-fires/heatwave-fires.nlogox"
+title = "Heatwave fires, 1941 and 2021"
+categories = ["Environmental history"]
+
+[[model]]
+file = "cap-theorem/cap-theorem.nlogox"
+title = "The CAP theorem"
+categories = ["Distributed systems"]
+
+[[model]]
+file = "paxos/paxos.nlogox"
+title = "Paxos"
+categories = ["Distributed systems"]
+
+[[model]]
+file = "raft/raft.nlogox"
+title = "Raft"
+categories = ["Distributed systems"]

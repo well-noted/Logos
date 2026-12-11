@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: lotka-volterra-period
+# file: eq-sociology.nls
+# reporter: lotka-volterra-period
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0.02 | 0.02 => 0x4073a28c59d5433b
+0.015 | 0.1 => 0x406447658e799aae
+1 | 1 => 0x401921fb54442d18
+0.5 | 2 => 0x401921fb54442d18
+4 | 0.25 => 0x401921fb54442d18
+1e-300 | 1e-300 => error: Division by zero.
+0 | 1 => error: Division by zero.
+-1 | -1 => 0x401921fb54442d18
+1 | -1 => error: The square root of -1 is an imaginary number.

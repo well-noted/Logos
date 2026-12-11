@@ -1,0 +1,1003 @@
+;; Corded Ware households, graves and patrilines in a Bohemian basin, about 2900 to 2300 BCE.
+;; Author: Thomas Tuoti. Code under the GPL v3 or later.
+;;
+;; One tick is one year. Households of patrilineal kin herd, marry (wives move in), feast, compete and bury
+;; their dead. Every death in the cemeteries leaves a grave, scored with a QuantWealth-style index computed
+;; here in plain NetLogo code exactly as the shared index definition gives it. Three mechanisms for the
+;; narrowing of Y-lineages can be run against the same observables: competitive takeover, out-migration with
+;; a later arrival, and neutral drift.
+;;
+;; Watching is free: monitors and plots read only globals that `record` fills, so they draw nothing from the
+;; random-number generator (tests/check_neutral.py).
+
+;; The 3D tab's own words (comment lines, which NetLogo reads as comments: they change no number). The 3D view draws the abstract
+;; basin as terrain: its height is the pasture (the river meadow stands highest, the dry uplands lowest), not real ground. Colors come
+;; from land-kind (below): pasture, cemetery or abandoned house site; the paler tint is the poorer pasture. Households are the
+;; houses, colored by Y-chromosome line. The links between allied households and the people are not drawn in 3D.
+; @view3d look=natural edges=sharp height=pasture color=land-kind
+; @view3d-class land-kind 0 "Pasture" #7f9b6b
+; @view3d-class land-kind 1 "Cemetery (A is the one excavated)" #a58058
+; @view3d-class land-kind 2 "Abandoned house site" #1c1a1a
+; @view3d-tint "min (list 1 (1 - pasture))" #d8cfa8 "Poorer pasture, the drier uplands: the paler ground"
+; @view3d-agents "A house: one household, colored by its family line (orange R1b-L151, yellow Q1b, pink I2, blue R1a-M417)"
+; @view3d-about "A computer simulation of Corded Ware herders in a Bohemian river basin, 2900 to 2300 BCE. Each house is a household whose color is its family line, passed from father to son. The ground is an invented basin, not a real place: its height shows how good the pasture is, so the river meadow stands highest. Run the model to watch one line spread, and the cemeteries fill."
+; @view3d-caption "The basin is abstract: height is the pasture, not real terrain. Households are the model's own, not a record of any one settlement"
+; @view3d-show year "Year (BCE)"
+; @view3d-count "households in the basin" "count households" "max-households"
+
+breed [ households household ]
+breed [ people person ]
+undirected-link-breed [ allies ally ]
+
+globals [
+  year                 ; calendar year BCE, counting down from 2900
+  graves               ; every grave, in order of death (a list of grave records, see grave-record)
+  next-grave           ; the next grave number
+  next-line            ; the next patriline number
+  ; the grave-good types (read from data/grave-good-types.csv)
+  type-names type-material type-category type-skill type-travel type-sex type-from type-to type-base
+  type-count-max type-exotic
+  cemetery-patches     ; the cemeteries, in order A, B, C, D (A is the excavated one)
+  climate              ; this year's climate index
+  contests             ; renown contests this year
+  ; observers (filled by `record`; monitors and plots read only these)
+  obs-households obs-people obs-men obs-lines obs-m417-share obs-graves obs-clade-shares obs-phase
+  obs-adult-gini obs-adult-abs obs-adult-mean phase-results obs-age-shares
+  ; K12 and K8 tallies
+  sons-15 men-exposure early-line-graves
+  ; the paper's values, read at setup for the plots
+  paper-age-shares paper-wealth-mean paper-abs
+  ; the last index results (see compute-index)
+  idx-rows idx-tot1 idx-prestige idx-bonus idx-combined idx-wealth6 idx-material5 idx-weights
+  rng-probe m417-2475 history births deaths leavers mean-renown m417-contests m417-displaced m417-splits
+]
+
+patches-own [ pasture cemetery-name left-site? ]
+allies-own [ made ]   ; the year the alliance was made (drawing only: new links are bright for that year)
+turtles-own [ line clade ]
+households-own [ herd renown ambition home-cemetery arrived n-members ]
+people-own [ sex age hh married? spouse prenown origin adorn ]
+
+;; ---------------------------------------------------------------- setup
+
+to setup
+  clear-all
+  if use-seed? [ random-seed seed ]
+  set year 2900
+  set graves []
+  set next-grave 1
+  set next-line 1
+  read-types
+  read-paper-values
+  make-basin
+  make-founders
+  set sons-15 [ 0 0 ]
+  set men-exposure [ 0 0 ]
+  set early-line-graves []
+  set phase-results []
+  set history []
+  set births 0 set deaths 0 set leavers 0 set m417-contests 0 set m417-displaced 0 set m417-splits 0
+  set obs-phase "early"
+  set obs-age-shares []
+  record
+  reset-ticks
+end
+
+to go
+  if year <= 2300 [ finish stop ]
+  update-climate
+  grow-herds
+  exchange
+  marry
+  reproduce
+  age-and-die
+  fission-and-move
+  migrate
+  compete
+  set year year - 1
+  record
+  tick
+end
+
+to go-100-years
+  repeat 100 [ if year > 2300 [ go ] ]
+  if year <= 2300 [ finish ]
+end
+
+;; ---------------------------------------------------------------- the basin
+
+to make-basin
+  ; an abstract river basin: loess pasture along a winding river, drier uplands, forest at the edges
+  ask patches [
+    let river 3 * sin (pxcor * 9)
+    let d abs (pycor - river)
+    set pasture max (list 0.12 (0.95 - 0.055 * d)) + random-float 0.08
+    if pasture > 1 [ set pasture 1 ]
+    set cemetery-name ""
+    set left-site? false
+  ]
+  set cemetery-patches []
+  foreach [ [-15 "A"] [-5 "B"] [6 "C"] [16 "D"] ] [ c ->
+    let x item 0 c
+    let p patch x round (3 * sin (x * 9) + 2)
+    ask p [ set cemetery-name item 1 c ]
+    set cemetery-patches lput p cemetery-patches ]
+  ask patches [ paint-patch ]
+end
+
+to-report land-kind  ; patch reporter
+  ; A number for the patch's kind, for the 3D view's key: 0 pasture, 1 cemetery, 2 abandoned house site. It reads two patch variables.
+  if cemetery-name != "" [ report 1 ]
+  if left-site? [ report 2 ]
+  report 0
+end
+
+to paint-patch  ; patch procedure
+  ifelse cemetery-name != "" [
+    ; calm colors (drawing only): tan cemeteries with dark labels, muted gray-green pasture, a dark near-black for a left house site
+    set pcolor ifelse-value cemetery-name = "A" [ rgb 190 146 96 ] [ rgb 165 128 90 ]
+    set plabel ifelse-value cemetery-name = "A" [ "A (excavated)" ] [ cemetery-name ]
+    set plabel-color rgb 45 33 22 ]
+  [ ifelse left-site? [ set pcolor rgb 28 26 26 ] [
+      let t max (list 0 (min (list 1 ((pasture - 0.1) / 0.9))))
+      set pcolor rgb (round (92 + 44 * t)) (round (112 + 46 * t)) (round (84 + 28 * t)) ] ]
+end
+
+;; ---------------------------------------------------------------- types and the paper's values
+
+to-report split-csv [ s ]
+  ; a CSV line without quoted fields, split at commas; empty fields are ""
+  let out []
+  let field ""
+  foreach n-values length s [ i -> item i s ] [ ch ->
+    ifelse ch = "," [ set out lput field out set field "" ] [ set field word field ch ] ]
+  report lput field out
+end
+
+to-report read-table [ path ]
+  ; the rows of a CSV file, without its header, as lists of strings
+  let rows []
+  file-close-all
+  file-open path
+  let header file-read-line
+  while [ not file-at-end? ] [
+    let text file-read-line
+    if text != "" [ set rows lput split-csv text rows ] ]
+  file-close
+  report rows
+end
+
+to-report num [ s ]
+  report read-from-string s
+end
+
+to read-types
+  let rows read-table "data/grave-good-types.csv"
+  set type-names map [ r -> item 0 r ] rows
+  set type-material map [ r -> item 1 r ] rows
+  set type-category map [ r -> item 2 r ] rows
+  set type-skill map [ r -> num item 3 r ] rows
+  set type-travel map [ r -> num item 4 r ] rows
+  set type-sex map [ r -> item 5 r ] rows
+  set type-from map [ r -> num item 6 r ] rows
+  set type-to map [ r -> num item 7 r ] rows
+  set type-base map [ r -> num item 8 r ] rows
+  set type-count-max map [ r -> num item 9 r ] rows
+  set type-exotic map [ r -> num item 10 r = 1 ] rows
+end
+
+to read-paper-values
+  set paper-age-shares map [ r -> map [ s -> num s ] but-first r ] read-table "data/nr2026-fig10-age-shares.csv"
+  let w read-table "data/nr2026-wealth-summary.csv"
+  set paper-wealth-mean map [ r -> num item 4 r ] sublist w 0 3
+  let f read-table "data/nr2026-fig12-inequality.csv"
+  set paper-abs map [ r -> num item 4 r ] sublist f 0 3
+end
+
+;; ---------------------------------------------------------------- people and households
+
+to make-founders
+  ; founding households of several patrilines; clades in the proportions of Papac et al. 2021's eight early
+  ; non-R1a-M417 men (R1b-L151 6, Q1b 1, I2 1)
+  let clades shuffle [ "R1b-L151" "R1b-L151" "R1b-L151" "R1b-L151" "R1b-L151" "R1b-L151" "Q1b" "I2" ]
+  let i 0
+  repeat founding-households [
+    let site one-of patches with [ free-land? and pasture > 0.6 ]
+    if site != nobody [ make-household site item (i mod 8) clades 1 ]
+    set i i + 1 ]
+end
+
+to-report free-land?  ; patch reporter
+  report cemetery-name = "" and not any? households-here and not any? households in-radius 1.5
+end
+
+to make-household [ site the-clade the-ambition ]
+  let new-line next-line
+  set next-line next-line + 1
+  create-households 1 [
+    move-to site
+    set line new-line
+    set clade the-clade
+    set herd 10 + random 6
+    set renown 1
+    set ambition the-ambition
+    set arrived year
+    set home-cemetery nearest-cemetery
+    style-household
+    let h self
+    hatch-people 1 [ set-person "m" 25 + random 15 h ]
+    hatch-people 1 [ set-person "f" 20 + random 12 h set origin "steppe-derived" ]
+    let couple people-here with [ hh = h ]
+    ask couple [ set married? true set spouse one-of other couple ]
+    repeat random 3 [ hatch-people 1 [ set-person one-of [ "m" "f" ] random 12 h ] ]
+  ]
+  ask site [ set left-site? false paint-patch ]
+end
+
+to set-person [ s a h ]  ; person procedure
+  set breed people
+  set hidden? true
+  set sex s
+  set age a
+  set hh h
+  set line [ line ] of h
+  set clade [ clade ] of h
+  set married? false
+  set spouse nobody
+  set prenown 0
+  set origin "local"
+  set adorn 0
+end
+
+to-report nearest-cemetery  ; household reporter
+  let best first cemetery-patches
+  foreach cemetery-patches [ c -> if distance c < distance best [ set best c ] ]
+  report [ cemetery-name ] of best
+end
+
+to style-household  ; household procedure
+  set shape "house"
+  set size 1.4
+  set color clade-color clade
+end
+
+to-report clade-color [ c ]
+  if c = "R1b-L151" [ report orange ]
+  if c = "Q1b" [ report yellow ]
+  if c = "I2" [ report magenta ]
+  if c = "R1a-M417" [ report sky ]
+  report gray
+end
+
+to-report members  ; household reporter
+  let h self
+  report people with [ hh = h ]
+end
+
+;; ---------------------------------------------------------------- the year
+
+to update-climate
+  ; the cold years after the eruption of about 2900 BCE, a recovery, a favorable middle, a plateau
+  set climate ifelse-value climate-shock? and year > 2880 [ 0.6 ] [
+    ifelse-value year > 2700 [ 0.95 ] [ ifelse-value year > 2475 [ 1.1 ] [ 1.0 ] ] ]
+end
+
+to grow-herds
+  let hs sort households
+  set mean-renown ifelse-value empty? hs [ 1 ] [ max (list 0.1 (sum map [ x -> [ renown ] of x ] hs / length hs)) ]
+  ; household sizes, counted once a year (the processes below use them)
+  ask households [ set n-members count members ]
+  ask households [
+    let mouths n-members
+    let cap 40 * [ pasture ] of patch-here
+    ; logistic growth on the household's pasture, plus what the land gives a household with few animals
+    set herd herd + (0.25 * herd * (1 - herd / cap) + 0.6 * [ pasture ] of patch-here) * climate * pasture-productivity - 0.03 * mouths
+    if herd < 0 [ set herd 0 ]
+    set renown renown * 0.97
+  ]
+end
+
+to exchange
+  ; ally links: the exchange network that brings exotic goods and funeral guests
+  ; (the restyle below is drawing only: a link made in an earlier year goes back to the normal look; it draws no random number)
+  ask allies [
+    ifelse random-float 1 < 0.03 [ die ] [
+      if made != year [ set color [ 244 236 200 ] set thickness 0.15 ] ] ]
+  ask households [
+    if random-float 1 < 0.08 * ambition * (1 + renown / 10) [
+      let partner one-of other households in-radius 12 with [ not ally-neighbor? myself ]
+      if partner != nobody [ create-ally-with partner [ set made year set color [ 0 229 255 ] set thickness 0.4 ] ] ] ]
+end
+
+to marry
+  let order sort-by [ [a b] -> [renown] of a > [renown] of b or ([renown] of a = [renown] of b and [who] of a < [who] of b) ] households
+  foreach order [ h -> if is-turtle? h [
+    foreach sort [ members with [ sex = "m" and not married? and age >= 20 ] ] of h [ groom ->
+      ; exogamy: a bride from another household (patrilineal kin groups split over time, so the rule is the
+      ; household, not the founding line)
+      let bride one-of people with [ sex = "f" and not married? and age >= 16 and hh != h ]
+      ifelse bride != nobody [
+        pay-bridewealth h [ hh ] of bride
+        ask bride [ set hh h ] ]
+      [ if random-float 1 < outside-bride-chance [
+          ask groom [ hatch-people 1 [
+            set-person "f" 18 + random 6 h
+            set origin ifelse-value year > 2700 and random-float 1 < gac-bride-share [ "GAC" ] [ "outside" ]
+            set bride self ] ]
+          ask h [ set herd max (list 0 (herd - bridewealth)) ] ] ]
+      if bride != nobody [
+        ask bride [ set married? true set spouse groom set line [ line ] of groom set clade [ clade ] of groom ]
+        ask groom [ set married? true set spouse bride ] ] ] ] ]
+end
+
+to pay-bridewealth [ from to-h ]
+  let amount min (list bridewealth [ herd ] of from)
+  ask from [ set herd herd - amount ]
+  ask to-h [ set herd herd + amount ]
+end
+
+to reproduce
+  ask people with [ sex = "f" and married? and age >= 16 and age <= 44 ] [
+    if spouse != nobody [
+      let h hh
+      let food min (list 1 ([ herd ] of h / max (list 1 (0.8 * [ n-members ] of h))))
+      if random-float 1 < fertility * (0.5 + 0.5 * food) [
+        let father spouse
+        set births births + 1
+        hatch-people 1 [
+          set-person one-of [ "m" "f" ] 0 h
+          set line [ line ] of father
+          set clade [ clade ] of father ] ] ] ]
+end
+
+to age-and-die
+  let window? year <= 2725 and year > 2475
+  ask people [
+    set age age + 1
+    if window? and sex = "m" [
+      if age = 15 [ tally-son clade ]
+      if age >= 20 and age < 45 [ tally-exposure clade ] ]
+    if sex = "m" and age >= 20 [ set prenown prenown + 0.02 + elder-respect * ifelse-value age >= 40 [ 0.05 ] [ 0 ] ]
+    if sex = "f" and age >= 5 and age < 16 and adorn-daughters? [
+      set adorn adorn + 0.02 * ln (1 + [ herd ] of hh) ]
+    let h hh
+    let q base-mortality age
+    if [ herd ] of h < 0.3 * [ n-members ] of h [ set q q * 1.5 ]
+    ; status and survival: children of households above the basin's mean renown die less often
+    if age < 15 [ set q q * status-factor h ]
+    if random-float 1 < q [ die-and-bury ] ]
+end
+
+to-report status-factor [ h ]
+  ; below 1 for households above the mean renown, above 1 below it: (mean / renown) ^ used-status-effect, kept
+  ; within 0.5 to 1.5
+  let r max (list 0.1 [ renown ] of h)
+  report max (list 0.5 min (list 1.5 ((mean-renown / r) ^ used-status-effect)))
+end
+
+to tally-son [ c ]
+  let i ifelse-value c = "R1a-M417" [ 0 ] [ 1 ]
+  set sons-15 replace-item i sons-15 (item i sons-15 + 1)
+end
+
+to tally-exposure [ c ]
+  let i ifelse-value c = "R1a-M417" [ 0 ] [ 1 ]
+  set men-exposure replace-item i men-exposure (item i men-exposure + 1)
+end
+
+to-report base-mortality [ a ]
+  if a < 1 [ report 0.15 ]
+  if a < 5 [ report 0.05 ]
+  if a < 15 [ report 0.015 ]
+  if a < 40 [ report 0.02 ]
+  if a < 60 [ report 0.04 ]
+  report 0.12
+end
+
+to die-and-bury  ; person procedure
+  set deaths deaths + 1
+  let h hh
+  if spouse != nobody [ ask spouse [ set married? false set spouse nobody ] ]
+  ; not every child was buried in the cemetery (small children are under-represented in the graves, p. 217):
+  ; age 1 here = died in the first year
+  if (age > 1 and age < 10 and random-float 1 < child-burial) or age >= 10 or (age <= 1 and random-float 1 < infant-burial) [
+    feast-and-bury h ]
+  let me self
+  let was-head? sex = "m" and age >= 20 and not any? ([ members ] of h) with [ sex = "m" and age > [ age ] of me ]
+  if was-head? [ inherit h ]
+  if count [ members ] of h = 1 [ ask h [ ask patch-here [ set left-site? true paint-patch ] die ] ]
+  die
+end
+
+to feast-and-bury [ h ]  ; person procedure: the funeral and the grave
+  let reach min (list 1 ([ count my-links ] of h * exchange-reach / 6))
+  let means ln (1 + [ herd ] of h) / 3
+  let elder ifelse-value age >= 40 [ elder-respect * (age - 40) / 20 ] [ 0 ]
+  let d 0
+  ifelse age >= 20 [
+    set d ifelse-value sex = "m" [ 0.5 + prenown / 5 + means + elder ] [ 0.4 + 0.7 * (prenown / 5 + means) + 0.5 * elder ] ]
+  [ set d 0.1 + inheritance-share * [ renown ] of h / 10 + adorn ]
+  ; goods: each type the phase and sex allow, with a chance growing with the display budget
+  let counts []
+  let j 0
+  foreach type-names [ t ->
+    let n 0
+    if year <= item j type-from and year >= item j type-to and (item j type-sex = "b" or item j type-sex = sex) [
+      let p 1 - exp (0 - item j type-base * d * ifelse-value age < 20 [ 0.5 ] [ 1 ])
+      if item j type-exotic [ set p p * reach ]
+      if random-float 1 < p [ set n 1 + random (max (list 1 round (item j type-count-max * min (list 1 (d / 3))))) ] ]
+    set counts lput n counts
+    set j j + 1 ]
+  ; the feast: meat from the herd, renown for the household
+  let feast [ herd ] of h * 0.25 * feast-share * d / (1 + d)
+  ask h [ set herd herd - feast set renown renown + ambition * (0.5 * feast + 0.1 * sum counts) ]
+  ask ([ members ] of h) with [ sex = "m" and age >= 20 ] [ set prenown prenown + 0.05 * feast ]
+  let guests [ count my-links ] of h + count [ members ] of h
+  let depth round (20 + 3 * guests * min (list 1 (d / 2)) + random 10)
+  let meat round (feast * 50)
+  set graves lput (list next-grave year [ home-cemetery ] of h age sex line clade depth meat counts
+    [ herd ] of h [ renown ] of h) graves
+  set next-grave next-grave + 1
+end
+
+to inherit [ h ]
+  ; the heir keeps the herd and a share of the household's renown (0 = all status achieved anew)
+  ask h [ set renown renown * inheritance-share ]
+end
+
+to fission-and-move
+  ; households left without anyone (a bride who moved, a couple who left) are abandoned
+  ask households with [ not any? members ] [ leave-land false ]
+  ; from a household of more than 20, unmarried young men leave for other regions
+  ask households [
+    if count members > 20 [
+      ask members with [ sex = "m" and age >= 20 and age < 30 and not married? ] [
+        if random-float 1 < 0.3 [ set leavers leavers + 1 die ] ] ] ]
+  ask households [
+    let h self
+    let sons sort members with [ sex = "m" and married? ]
+    if length sons >= 2 and count members >= 8 [
+      let son last sons
+      let site one-of patches in-radius 10 with [ free-land? and pasture > 0.3 ]
+      ifelse site != nobody and count households < max-households [ split-off son site ]
+      [ if count members > 14 [
+          ; no land for them: the young couple leaves the basin
+          set leavers leavers + 2
+          ask people with [ self = son or self = [ spouse ] of son ] [ die ] ] ] ] ]
+end
+
+to split-off [ son site ]  ; household procedure: a son founds a household of the same line on site
+  let h self
+  let fam (turtle-set son people with [ hh = h and (self = [ spouse ] of son or (age < 12 and line = [ line ] of son and random-float 1 < 0.5)) ])
+  hatch 1 [
+    move-to site
+    set herd [ herd ] of h * 0.4
+    set renown [ renown ] of h * 0.3
+    set arrived year
+    set home-cemetery nearest-cemetery
+    let nh self
+    ask fam [ set hh nh ]
+    ask site [ set left-site? false paint-patch ] ]
+  set herd herd * 0.6
+end
+
+to migrate
+  ; the mechanism's arrivals and departures
+  let mech narrowing-mechanism
+  if mech = "takeover" or mech = "drift" or mech = "mixed" [
+    ; arrivals-a households, spread evenly over arrival-years from 2725 BCE
+    foreach range used-arrivals-a [ i -> if year = 2725 - floor (i * arrival-years / max (list 1 used-arrivals-a)) [ arrive ] ] ]
+  if mech = "out-migration" or mech = "mixed" [
+    let w ifelse-value mech = "mixed" [ mixed-weight ] [ 1 ]
+    if year <= 2800 and year > 2475 [
+      ask households with [ clade != "R1a-M417" ] [ if random-float 1 < emigration-rate * w [ leave-land true ] ] ]
+    if year <= 2725 and year > 2475 [
+      let n arrival-rate-b * w
+      ; they settle the land the early lines left, up to the basin's size
+      repeat floor n [ if count households < max-households [ arrive ] ]
+      if random-float 1 < n - floor n [ if count households < max-households [ arrive ] ] ] ]
+end
+
+; takeover-strong? swaps three settings for the strong values the takeover needed to narrow the lines
+; (20 arrivals, ambition three times as high, a status effect of 0.5). It governs takeover and mixed only;
+; with it off, the sliders are used as they are.
+to-report strong-takeover?
+  report takeover-strong? and (narrowing-mechanism = "takeover" or narrowing-mechanism = "mixed")
+end
+
+to-report used-arrivals-a
+  report ifelse-value strong-takeover? [ 20 ] [ arrivals-a ]
+end
+
+to-report used-ambition-advantage
+  report ifelse-value strong-takeover? [ 2 ] [ ambition-advantage ]
+end
+
+to-report used-status-effect
+  report ifelse-value strong-takeover? [ 0.5 ] [ status-effect ]
+end
+
+to arrive
+  ; newcomers settle on free land even when the basin counts as full (the best they can find)
+  let site max-one-of patches with [ free-land? ] [ pasture ]
+  if site = nobody [ stop ]
+  if site = nobody [ stop ]
+  let amb ifelse-value narrowing-mechanism = "takeover" or narrowing-mechanism = "mixed" [ 1 + used-ambition-advantage ] [ 1 ]
+  ; they come as an established group: the herd and renown of an average household here
+  let hs sort households
+  let h-mean ifelse-value empty? hs [ 10 ] [ sum map [ x -> [ herd ] of x ] hs / length hs ]
+  let r-mean ifelse-value empty? hs [ 1 ] [ sum map [ x -> [ renown ] of x ] hs / length hs ]
+  make-household site "R1a-M417" amb
+  ask households-on site [ set herd h-mean set renown r-mean ]
+end
+
+to leave-land [ moved? ]  ; household procedure: a household leaves (moved? true) or dies out
+  set leavers leavers + count members
+  ask members [ die ]
+  ask patch-here [ set left-site? true paint-patch ]
+  die
+end
+
+to compete
+  ; renown contests between neighboring households of different patrilines (takeover only, or mixed)
+  set contests 0
+  if not (narrowing-mechanism = "takeover" or narrowing-mechanism = "mixed") [ stop ]
+  ask households [
+    let me self
+    let rival one-of other households in-radius 6 with [ line != [ line ] of me ]
+    ; strength in a contest: renown times the line's ambition
+    if rival != nobody and renown * ambition > 1.5 * [ renown * ambition ] of rival and renown > 2 [
+      set contests contests + 1
+      if clade = "R1a-M417" [ set m417-contests m417-contests + 1 ]
+      ; a fight: the losing household's young men may die, the winners' less often
+      ask ([ members ] of rival) with [ sex = "m" and age >= 15 and age < 40 ] [
+        if random-float 1 < conflict-mortality [ die-and-bury ] ]
+      ask members with [ sex = "m" and age >= 15 and age < 40 ] [
+        if random-float 1 < conflict-mortality / 4 [ die-and-bury ] ]
+      if rival = nobody [ stop ]
+      let take 0.2 * [ herd ] of rival
+      ask rival [ set herd herd - take ]
+      set herd herd + take
+      set renown renown + 0.5
+      if random-float 1 < displace-chance * (1 - [ renown * ambition ] of rival / (renown * ambition)) [
+        ; the rival household is driven off; a son of the winner takes its land
+        let site [ patch-here ] of rival
+        if clade = "R1a-M417" [ set m417-displaced m417-displaced + 1 ]
+        ask rival [ leave-land true ]
+        let son max-one-of members with [ sex = "m" and age >= 16 ] [ who ]
+        if son != nobody and count members >= 2 [
+          if clade = "R1a-M417" [ set m417-splits m417-splits + 1 ]
+          split-off son site ] ] ] ]
+end
+
+;; ---------------------------------------------------------------- observers
+
+to-report phase-of [ y ]
+  if y > 2700 [ report "early" ]
+  if y > 2475 [ report "middle" ]
+  report "late"
+end
+
+to record
+  ; everything monitors and plots show is computed here, once a year, without drawing random numbers
+  let men sort people with [ sex = "m" and age >= 15 ]
+  set obs-households count households
+  set obs-people count people
+  set obs-men length men
+  set obs-lines length remove-duplicates map [ p -> [ line ] of p ] men
+  set obs-clade-shares map [ c -> share-of-men c men ] [ "R1b-L151" "Q1b" "I2" "R1a-M417" ]
+  set obs-m417-share last obs-clade-shares
+  set obs-graves length graves
+  set obs-phase phase-of year
+  if year mod 25 = 0 [ set history lput (list year obs-households obs-people obs-m417-share length graves births deaths leavers (precision mean-herd 1) count people with [ sex = "f" and married? and age <= 44 ]) history ]
+  if year = 2475 [ set m417-2475 obs-m417-share ]
+  if year = 2700 or year = 2475 or year = 2300 [ close-phase ]
+end
+
+to-report share-of-men [ c men ]
+  if empty? men [ report 0 ]
+  report length filter [ p -> [ clade ] of p = c ] men / length men
+end
+
+to close-phase
+  ; the phase just ended: grave wealth (index level A, adults), age shares of the buried
+  let ph phase-of (year + 1)
+  let gs filter [ g -> phase-of item 1 g = ph ] graves
+  if empty? gs [ stop ]
+  compute-index gs
+  let adults filter [ i -> item 3 item i gs >= 20 ] range length gs
+  if sample-like-paper? [
+    ; as many adult graves as the paper had for this phase (Table 3, p. 243), drawn without the main generator
+    let n item (position ph [ "early" "middle" "late" ]) [ 29 40 77 ]
+    with-local-randomness [
+      random-seed seed * 31 + position ph [ "early" "middle" "late" ]
+      if length adults > n [ set adults sort n-of n adults ] ] ]
+  let xs map [ i -> item i idx-combined ] adults
+  let gm gini-stats xs
+  set obs-adult-gini item 0 gm
+  set obs-adult-mean item 1 gm
+  set obs-adult-abs item 2 gm
+  let ages map [ g -> item 3 g ] gs
+  let n length ages
+  set obs-age-shares (list
+    (100 * length filter [ a -> a < 10 ] ages / n)
+    (100 * length filter [ a -> a >= 10 and a < 20 ] ages / n)
+    (100 * length filter [ a -> a >= 20 and a < 40 ] ages / n)
+    (100 * length filter [ a -> a >= 40 ] ages / n))
+  set phase-results lput (list ph obs-adult-mean obs-adult-gini obs-adult-abs obs-age-shares) phase-results
+end
+
+to finish
+  ; nothing to do but keep the final state; the export is a button
+end
+
+;; ---------------------------------------------------------------- the index (shared definition)
+;; Rows are [counts n-adults n-nonadults depth meat], depth -1 = missing. Every sum is an explicit loop in a
+;; fixed order (rows in table order, types in column order); no sum or mean primitive, so the bits match the
+;; reference script and the shared QuantWealth tool (index-definition.md).
+
+to-report grave-row [ g ]
+  report (list item 9 g ifelse-value item 3 g >= 20 [ 1 ] [ 0 ] ifelse-value item 3 g >= 20 [ 0 ] [ 1 ] item 7 g item 8 g)
+end
+
+to compute-index [ gs ]
+  ; index of the graves gs (level A; level B too when index-level is "B"), with whole-table or per-phase weights
+  let rows map [ g -> grave-row g ] gs
+  ifelse per-phase-weights? [
+    let phases map [ g -> phase-of item 1 g ] gs
+    let pt n-values length rows [ 0 ]
+    let cb n-values length rows [ 0 ]
+    let ctot n-values length rows [ 0 ]
+    let t1 n-values length rows [ 0 ]
+    foreach [ "early" "middle" "late" ] [ ph ->
+      let idx filter [ i -> item i phases = ph ] range length rows
+      if not empty? idx [
+        qw-level-a map [ i -> item i rows ] idx
+        let k 0
+        foreach idx [ i ->
+          set pt replace-item i pt item k idx-prestige
+          set cb replace-item i cb item k idx-bonus
+          set ctot replace-item i ctot item k idx-combined
+          set t1 replace-item i t1 item k idx-tot1
+          set k k + 1 ] ] ]
+    set idx-rows rows set idx-prestige pt set idx-bonus cb set idx-combined ctot set idx-tot1 t1 ]
+  [ qw-level-a rows ]
+  ifelse index-level = "B" [ qw-level-b rows type-skill type-travel ] [ set idx-wealth6 [] set idx-material5 [] ]
+end
+
+to compute-index-b [ gs ]
+  ; the same, always with level B (the claims read wealth6)
+  compute-index gs
+  if empty? idx-wealth6 [ qw-level-b idx-rows type-skill type-travel ]
+end
+
+to-report qw-tot1 [ counts ]
+  let k 0
+  foreach counts [ c -> if c > 0 [ set k k + 1 ] ]
+  report 1 + k
+end
+
+to qw-level-a [ rows ]
+  set idx-rows rows
+  let tot1 map [ r -> qw-tot1 item 0 r ] rows
+  let nt length item 0 first rows
+  let adult-only? not weights-from-all-graves?
+  ; step 3: type weights, mean TOT+1 over adult-containing graves; child-only types from non-adult graves
+  let ws []
+  foreach range nt [ j ->
+    let acc 0
+    let n 0
+    foreach range length rows [ i ->
+      let r item i rows
+      if (item 1 r > 0 or not adult-only?) and item j item 0 r > 0 [ set acc acc + item i tot1 set n n + 1 ] ]
+    if n = 0 [
+      foreach range length rows [ i ->
+        let r item i rows
+        if item 1 r = 0 and item j item 0 r > 0 [ set acc acc + item i tot1 set n n + 1 ] ] ]
+    set ws lput ifelse-value n > 0 [ acc / n ] [ 0 ] ws ]
+  set idx-weights ws
+  ; steps 4 to 6
+  let pt [] let cb [] let ctot [] let t1 []
+  foreach range length rows [ i ->
+    let r item i rows
+    let acc 1
+    let bonus 0
+    foreach range nt [ j ->
+      let c item j item 0 r
+      if c > 0 [ set acc acc + item j ws ] ]
+    foreach range nt [ j ->
+      let c item j item 0 r
+      if c > 0 [ set bonus bonus + (sqrt c - 1) ] ]
+    let comb acc + bonus
+    let d ifelse-value item 1 r > 0 [ item 1 r ] [ item 2 r ]
+    set t1 lput (item i tot1 / d) t1
+    set pt lput (acc / d) pt
+    set cb lput (bonus / d) cb
+    set ctot lput (comb / d) ctot ]
+  set idx-tot1 t1 set idx-prestige pt set idx-bonus cb set idx-combined ctot
+end
+
+to-report ihs [ x ]
+  report ln (x + sqrt (x * x + 1))
+end
+
+to qw-level-b [ rows skills travels ]
+  let nt length item 0 first rows
+  let ngraves length rows
+  let ngr []
+  foreach range nt [ j ->
+    let k 0
+    foreach rows [ r -> if item j item 0 r > 0 [ set k k + 1 ] ]
+    set ngr lput k ngr ]
+  let sk [] let tr [] let sc []
+  foreach rows [ r ->
+    let a 0 let b 0 let c 0
+    foreach range nt [ j ->
+      let cnt item j item 0 r
+      if cnt > 0 [
+        set a a + cnt * item j skills
+        set b b + cnt * item j travels
+        set c c + ngraves / item j ngr ] ]
+    set sk lput a sk set tr lput b tr set sc lput c sc ]
+  let meat map [ r -> item 4 r ] rows
+  let known sort filter [ v -> v >= 0 ] map [ r -> item 3 r ] rows
+  let m length known
+  let med ifelse-value m = 0 [ 0 ] [ ifelse-value m mod 2 = 1 [ item floor (m / 2) known ] [ (item (m / 2 - 1) known + item (m / 2) known) / 2 ] ]
+  let depth map [ r -> ifelse-value item 3 r >= 0 [ item 3 r ] [ med ] ] rows
+  let measures (list map [ v -> ihs v ] idx-prestige map [ v -> ihs v ] sk map [ v -> ihs v ] sc
+    map [ v -> ihs v ] tr map [ v -> ihs v ] meat depth)
+  let normed map [ vs -> normalize vs ] measures
+  let w6 [] let m5 []
+  foreach range ngraves [ i ->
+    let acc 0
+    foreach range 6 [ k -> set acc acc + item i item k normed ]
+    set w6 lput acc w6
+    set acc 0
+    foreach range 5 [ k -> set acc acc + item i item k normed ]
+    set m5 lput acc m5 ]
+  set idx-wealth6 w6
+  set idx-material5 m5
+end
+
+to-report normalize [ vs ]
+  let lo min vs
+  let hi max vs
+  report map [ v -> ifelse-value hi > lo [ (v - lo) / (hi - lo) ] [ 0 ] ] vs
+end
+
+to-report gini-stats [ xs ]
+  ; [unbiased Gini, mean, absolute Gini]; the sums run in ascending order (index-definition.md, steps 8 and 9)
+  let x sort xs
+  let n length x
+  if n < 2 [ report [ -1 -1 -1 ] ]
+  let s 0
+  let t 0
+  foreach range n [ i ->
+    set s s + (i + 1) * item i x
+    set t t + item i x ]
+  if t <= 0 [ report [ -1 -1 -1 ] ]
+  let g (2 * s / t - (n + 1)) / (n - 1)
+  let mu t / n
+  report (list g mu (g * mu))
+end
+
+;; ---------------------------------------------------------------- the fixture test (claim K1)
+
+to-report fixture-rows
+  let rows read-table "data/qw-fixture-graves.csv"
+  report map [ r -> (list map [ s -> ifelse-value s = "" [ 0 ] [ num s ] ] sublist r 10 18
+    num item 5 r num item 6 r ifelse-value item 8 r = "" [ -1 ] [ num item 8 r ]
+    ifelse-value item 9 r = "" [ 0 ] [ num item 9 r ]) ] rows
+end
+
+to-report fixture-results
+  ; everything the fixture's expected block lists, in its order: weights, per-grave values, group statistics
+  let types read-table "data/qw-fixture-types.csv"
+  let rows fixture-rows
+  qw-level-a rows
+  qw-level-b rows map [ r -> num item 3 r ] types map [ r -> num item 4 r ] types
+  let out idx-weights
+  foreach range length rows [ i ->
+    set out sentence out (list item i idx-tot1 item i idx-prestige item i idx-bonus item i idx-combined
+      item i idx-wealth6 item i idx-material5) ]
+  foreach [ true false ] [ adult? ->
+    let idx filter [ i -> (item 1 item i rows > 0) = adult? ] range length rows
+    foreach (list idx-tot1 idx-prestige idx-combined idx-wealth6 idx-material5) [ vs ->
+      set out sentence out gini-stats map [ i -> item i vs ] idx ] ]
+  report out
+end
+
+to-report ln-probe [ path ]
+  ; ln (x + sqrt (x * x + 1)) for every number in the file, one per line
+  let out []
+  file-close-all
+  file-open path
+  while [ not file-at-end? ] [ set out lput ihs file-read out ]
+  file-close
+  report out
+end
+
+;; ---------------------------------------------------------------- export (claim K2)
+
+to export-graves
+  let tag (word "graves-" seed "-" narrowing-mechanism)
+  export-graves-to (word tag ".csv") (word tag "-index.csv")
+end
+
+to export-graves-to [ path index-path ]
+  ; the graves in the shared grave-table schema, and the model's own index values beside them
+  compute-index graves
+  file-close-all
+  if file-exists? path [ file-delete path ]
+  file-open path
+  file-print (word "grave_id,site_id,phase,age_class,sex_gender,n_adults,n_nonadults,lineage,grave_depth_cm,meat_kg,"
+    reduce [ [a b] -> (word a "," b) ] map [ t -> word "obj_" t ] type-names
+    ",year_bce,clade,household_herd_at_death,household_renown_at_death")
+  foreach graves [ g ->
+    let adult? item 3 g >= 20
+    file-print (word "G" item 0 g "," item 2 g "," phase-of item 1 g "," age-class item 3 g ","
+      sex-label g "," ifelse-value adult? [ "1,0" ] [ "0,1" ] ",P" item 5 g "," item 7 g "," item 8 g ","
+      reduce [ [a b] -> (word a "," b) ] item 9 g "," item 1 g "," item 6 g "," item 10 g "," item 11 g) ]
+  file-close
+  if file-exists? index-path [ file-delete index-path ]
+  file-open index-path
+  file-print "grave_id,tot1_s,prestige_total,count_bonus,combined_total,wealth6,material5"
+  foreach range length graves [ i ->
+    file-print (word "G" item 0 item i graves "," item i idx-tot1 "," item i idx-prestige "," item i idx-bonus ","
+      item i idx-combined "," ifelse-value empty? idx-wealth6 [ "" ] [ item i idx-wealth6 ] ","
+      ifelse-value empty? idx-material5 [ "" ] [ item i idx-material5 ]) ]
+  file-close
+end
+
+to-report age-class [ a ]
+  if a < 10 [ report "infans" ]
+  if a < 20 [ report "juvenis" ]
+  if a < 40 [ report "adultus" ]
+  report "maturus"
+end
+
+to-report sex-label [ g ]
+  if item 3 g < 15 [ report "undetermined" ]
+  report ifelse-value item 4 g = "m" [ "male" ] [ "female" ]
+end
+
+;; ---------------------------------------------------------------- claim reporters (BehaviorSpace metrics)
+
+to-report phase-graves [ ph ]
+  report filter [ g -> phase-of item 1 g = ph ] graves
+end
+
+to-report claim-wealth
+  ; per phase, adults, the whole region: [mean, Gini, absolute Gini, top-10 % share] of wealth6 (level B,
+  ; computed over all graves), and the non-adults' [mean, Gini, absolute Gini] of material5
+  compute-index-b graves
+  let out []
+  foreach [ "early" "middle" "late" ] [ ph ->
+    let ad filter [ i -> phase-of item 1 item i graves = ph and item 3 item i graves >= 20 ] range length graves
+    let ch filter [ i -> phase-of item 1 item i graves = ph and item 3 item i graves < 20 ] range length graves
+    let xs map [ i -> item i idx-wealth6 ] ad
+    set out sentence out gini-stats xs
+    set out lput top-share xs 0.1 out
+    set out sentence out gini-stats map [ i -> item i idx-material5 ] ch ]
+  report out
+end
+
+to-report top-share [ xs f ]
+  if empty? xs [ report -1 ]
+  let x reverse sort xs
+  let k max (list 1 round (f * length x))
+  let top 0 let all 0
+  foreach range length x [ i -> if i < k [ set top top + item i x ] set all all + item i x ]
+  report ifelse-value all > 0 [ top / all ] [ -1 ]
+end
+
+to-report claim-ages
+  ; per phase, the four age shares of the buried (whole region)
+  let out []
+  foreach [ "early" "middle" "late" ] [ ph ->
+    let ages map [ g -> item 3 g ] phase-graves ph
+    let n max (list 1 length ages)
+    set out sentence out (list (100 * length filter [ a -> a < 10 ] ages / n)
+      (100 * length filter [ a -> a >= 10 and a < 20 ] ages / n)
+      (100 * length filter [ a -> a >= 20 and a < 40 ] ages / n)
+      (100 * length filter [ a -> a >= 40 ] ages / n)) ]
+  report out
+end
+
+to-report m417-share-of-male-graves [ y-from y-to ]
+  ; share of men's graves (age 15+) with clade R1a-M417 among deaths in (y-to, y-from]
+  let gs filter [ g -> item 1 g <= y-from and item 1 g > y-to and item 3 g >= 15 and item 4 g = "m" ] graves
+  if empty? gs [ report -1 ]
+  report length filter [ g -> item 6 g = "R1a-M417" ] gs / length gs
+end
+
+
+to-report early-line-male-graves [ y-from y-to ]
+  ; early-lineage (not R1a-M417) men's graves per 25 years between y-from and y-to BCE
+  let gs filter [ g -> item 1 g <= y-from and item 1 g > y-to and item 3 g >= 15 and item 4 g = "m" and item 6 g != "R1a-M417" ] graves
+  report length gs * 25 / (y-from - y-to)
+end
+
+to-report lineage-wealth-rbc
+  ; middle phase, men's adult graves: rank-biserial correlation of wealth6, R1a-M417 against the others
+  compute-index-b graves
+  let a [] let b []
+  foreach range length graves [ i ->
+    let g item i graves
+    if phase-of item 1 g = "middle" and item 3 g >= 20 and item 4 g = "m" [
+      ifelse item 6 g = "R1a-M417" [ set a lput item i idx-wealth6 a ] [ set b lput item i idx-wealth6 b ] ] ]
+  report rbc a b
+end
+
+to-report rbc [ a b ]
+  ; rank-biserial correlation 2U/(n1 n2) - 1 (U counts a above b, ties as half)
+  if empty? a or empty? b [ report -2 ]
+  let u 0
+  foreach a [ x -> foreach b [ y -> set u u + ifelse-value x > y [ 1 ] [ ifelse-value x = y [ 0.5 ] [ 0 ] ] ] ]
+  report 2 * u / (length a * length b) - 1
+end
+
+to-report adna-sample [ n ]
+  ; Papac et al.'s split: n men who died before 2600 BCE and n after, drawn from all men's graves (age 15+),
+  ; without touching the main generator; reports [R1a-M417 early, lineages early, R1a-M417 late, lineages late]
+  let out []
+  with-local-randomness [
+    random-seed seed * 7919 + 17
+    foreach [ true false ] [ early? ->
+      let gs filter [ g -> item 3 g >= 15 and item 4 g = "m" and (item 1 g > 2600) = early? ] graves
+      let pick ifelse-value length gs > n [ n-of n gs ] [ gs ]
+      set out lput length filter [ g -> item 6 g = "R1a-M417" ] pick out
+      set out lput length remove-duplicates map [ g -> item 6 g ] pick out ] ]
+  report out
+end
+
+to-report small-sample-rbc [ n ]
+  ; K10: the lineage-wealth correlation on n middle-phase men's graves drawn without the main generator
+  compute-index-b graves
+  let idx filter [ i -> phase-of item 1 item i graves = "middle" and item 3 item i graves >= 20 and item 4 item i graves = "m" ] range length graves
+  let r -2
+  with-local-randomness [
+    random-seed seed * 104729 + 3
+    let pick ifelse-value length idx > n [ n-of n idx ] [ idx ]
+    let a map [ i -> item i idx-wealth6 ] filter [ i -> item 6 item i graves = "R1a-M417" ] pick
+    let b map [ i -> item i idx-wealth6 ] filter [ i -> item 6 item i graves != "R1a-M417" ] pick
+    set r rbc a b ]
+  report r
+end
+
+to-report reproductive-advantage
+  ; K12: sons reaching 15 per man-generation (25 years of men aged 20 to 44), R1a-M417 relative to the others,
+  ; minus 1, over 2725 to 2475 BCE
+  if item 0 men-exposure = 0 or item 1 men-exposure = 0 or item 1 sons-15 = 0 [ report -2 ]
+  report (item 0 sons-15 / item 0 men-exposure) / (item 1 sons-15 / item 1 men-exposure) - 1
+end
+
+to-report richest-late-child-female?
+  compute-index-b graves
+  let idx filter [ i -> phase-of item 1 item i graves = "late" and item 3 item i graves < 20 and item 3 item i graves >= 1 ] range length graves
+  if empty? idx [ report -1 ]
+  let best first idx
+  foreach idx [ i -> if item i idx-material5 > item best idx-material5 [ set best i ] ]
+  report ifelse-value item 4 item best graves = "f" [ 1 ] [ 0 ]
+end
+
+to-report state-summary
+  report (list count households count people length graves next-line)
+end
+
+to-report probe
+  report (list random-float 1 random-float 1 random 1000000)
+end
+
+
+to-report try-go [ n ]
+  ; for checks: run go n times and report the first error, if any
+  let msg "ok"
+  carefully [ repeat n [ go ] ] [ set msg error-message ]
+  report (word msg " (year " year ")")
+end
+
+to-report mean-herd
+  if not any? households [ report 0 ]
+  report sum map [ h -> [ herd ] of h ] sort households / count households
+end

@@ -1,0 +1,12 @@
+(tlp "2.0"
+; a comment
+(nb_nodes 3)
+(nodes 0 1 2)
+(edge 0 0 1)
+(edge 1 1 2)
+(edge 2 2 0)
+(property  0 string "viewLabel"
+  (default "" "")
+  (node 0 "zero")
+)
+)

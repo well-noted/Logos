@@ -1,4 +1,4 @@
-//! Phase 0 A5: agent-state streaming with 10,000 turtles. Ignored by default:
+//! agent-state streaming with 10,000 turtles. Ignored by default:
 //!
 //! ```text
 //! cargo test -p logos-bridge-client --test agents -- --ignored --test-threads=1 --nocapture

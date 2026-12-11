@@ -1,0 +1,24 @@
+[package]
+name = "logos-web"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "A model exported as a web page: the native engine built for WebAssembly, answering the page's calls as the app's workspace answers the app"
+
+# A cdylib for the page (`wasm32-unknown-unknown`), an rlib for the tests on a desktop.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+logos-bridge-client = { path = "../logos-bridge-client" }
+logos-engine-native = { path = "../logos-engine-native" }
+logos-interface = { path = "../logos-interface" }
+logos-native-bridge = { path = "../logos-native-bridge", default-features = false }
+logos-platform-fs = { path = "../logos-platform-fs" }
+logos-nlogox = { path = "../logos-nlogox", features = ["serde"] }
+logos-protocol = { path = "../logos-protocol" }
+logos-syntax = { path = "../logos-syntax" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tiny-skia = "0.12"

@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[; Records what NetLogo's gis extension reports for the datasets in data/, so that
+; crates/logos-geo/tests/gis_match.rs can compare logos-geo with it .
+; Press "record". It writes gis-recorded.txt beside this model. Each line is a key and a
+; value, both written with file-write; an error is written as ["error" "message"].
+; The probe lists below are repeated in gis_match.rs; change both together.
+
+extensions [ gis ]
+
+globals [ polygons lines points places elevation scratch ]
+patches-own [ zone-id zone-name elev ]
+
+to-report probe-points  ; turtles are created at these NetLogo points, in this order
+  report [ [0 0] [-10.3 4.7] [12.25 -6.5] [19.9 13.2] [-19.6 -14.4] [5.5 5.5] [-3.21 -9.87] [8 0.49] [-20.4 15.4] ]
+end
+
+to-report lat-lon-probes  ; latitude, longitude
+  report [ [45.17 15.06] [45.15 15.002] [45.19 15.12] [45.205 15.05] [45.0 15.0] ]
+end
+
+to-report probe-patches
+  report (list patch 0 0 patch -20 -15 patch 20 15 patch 3 -7)
+end
+
+to-report sampling-methods
+  report [ "NEAREST_NEIGHBOR" "BILINEAR" "BICUBIC" "BICUBIC_2" ]
+end
+
+to record
+  clear-all
+  foreach probe-points [ xy -> create-turtles 1 [ setxy item 0 xy item 1 xy ] ]
+  carefully [ file-delete "gis-recorded.txt" ] [ ]
+  file-open "gis-recorded.txt"
+  rec "netlogo-version" [ -> netlogo-version ]
+  rec "world" [ -> (list min-pxcor max-pxcor min-pycor max-pycor) ]
+
+  ; Reading, in GIS coordinates
+  run-step "load" [ ->
+    gis:load-coordinate-system "data/utm33.prj"
+    set polygons gis:load-dataset "data/polygons.shp"
+    set lines gis:load-dataset "data/lines.shp"
+    set points gis:load-dataset "data/points.shp"
+    set places gis:load-dataset "data/places-wgs84.shp"
+    set elevation gis:load-dataset "data/elevation.asc"
+  ]
+  foreach (list (list "polygons" polygons) (list "lines" lines) (list "points" points) (list "places" places)) [ pair ->
+    let name item 0 pair
+    let ds item 1 pair
+    rec (word "envelope " name) [ -> gis:envelope-of ds ]
+    rec (word "shape-type " name) [ -> gis:shape-type-of ds ]
+    rec (word "property-names " name) [ -> gis:property-names ds ]
+    rec (word "feature-count " name) [ -> length gis:feature-list-of ds ]
+    rec (word "properties " name) [ -> map [ f -> map [ n -> gis:property-value f n ] gis:property-names ds ] gis:feature-list-of ds ]
+  ]
+  rec "envelope elevation" [ -> gis:envelope-of elevation ]
+  rec "envelope-union polygons lines" [ -> gis:envelope-union-of gis:envelope-of polygons gis:envelope-of lines ]
+
+  ; The transformation, and locations in NetLogo coordinates
+  run-step "set-world-envelope" [ -> gis:set-world-envelope gis:envelope-of polygons ]
+  rec "world-envelope" [ -> gis:world-envelope ]
+  foreach (list (list "polygons" polygons) (list "lines" lines) (list "points" points) (list "places" places)) [ pair ->
+    let name item 0 pair
+    let ds item 1 pair
+    rec (word "vertices " name) [ -> map [ f -> locations gis:vertex-lists-of f ] gis:feature-list-of ds ]
+  ]
+  rec "centroids polygons" [ -> map [ f -> gis:location-of gis:centroid-of f ] gis:feature-list-of polygons ]
+  rec "centroids lines" [ -> map [ f -> gis:location-of gis:centroid-of f ] gis:feature-list-of lines ]
+  rec "project-lat-lon" [ -> map [ ll -> gis:project-lat-lon item 0 ll item 1 ll ] lat-lon-probes ]
+  rec "envelope patches" [ -> map [ p -> gis:envelope-of p ] probe-patches ]
+  rec "envelope turtles" [ -> map [ t -> gis:envelope-of t ] sort turtles ]
+
+  ; Finding features
+  rec "find CLASS beta" [ -> names gis:find-features points "CLASS" "beta" ]
+  rec "find NAME P01*" [ -> names gis:find-features points "NAME" "P01*" ]
+  rec "find NAME *5" [ -> names gis:find-features points "NAME" "*5" ]
+  rec "find ZONE forest" [ -> ids gis:find-features polygons "ZONE" "forest" ]
+  rec "find VALUE of P005" [ -> names gis:find-features points "VALUE" (gis:property-value item 4 gis:feature-list-of points "VALUE") ]
+  rec "find-one CLASS gamma" [ -> gis:property-value (gis:find-one-feature points "CLASS" "gamma") "NAME" ]
+  rec "find-one ZONE sea" [ -> gis:find-one-feature polygons "ZONE" "sea" ]
+  rec "less-than VALUE 25" [ -> names gis:find-less-than points "VALUE" 25 ]
+  rec "greater-than VALUE 75" [ -> names gis:find-greater-than points "VALUE" 75 ]
+  rec "range VALUE 40 60" [ -> names gis:find-range points "VALUE" 40 60 ]
+  rec "less-than NAME P010" [ -> names gis:find-less-than points "NAME" "P010" ]
+  rec "minimum VALUE" [ -> gis:property-minimum points "VALUE" ]
+  rec "maximum VALUE" [ -> gis:property-maximum points "VALUE" ]
+  rec "minimum AREA_HA" [ -> gis:property-minimum polygons "AREA_HA" ]
+  rec "maximum AREA_HA" [ -> gis:property-maximum polygons "AREA_HA" ]
+
+  ; Spatial relationships
+  let pf gis:feature-list-of polygons
+  let lf gis:feature-list-of lines
+  rec "relationship polygons polygons" [ -> map [ a -> map [ b -> gis:relationship-of a b ] pf ] pf ]
+  rec "relationship polygons lines" [ -> map [ a -> map [ b -> gis:relationship-of a b ] lf ] pf ]
+  rec "intersects polygons polygons" [ -> map [ a -> map [ b -> gis:intersects? a b ] pf ] pf ]
+  rec "contains polygons polygons" [ -> map [ a -> map [ b -> gis:contains? a b ] pf ] pf ]
+  rec "contained-by polygons polygons" [ -> map [ a -> map [ b -> gis:contained-by? a b ] pf ] pf ]
+  rec "have-relationship T*T***T** polygons" [ -> map [ a -> map [ b -> gis:have-relationship? a b "T*T***T**" ] pf ] pf ]
+  rec "containing polygons per turtle" [ -> map [ t -> ids filter [ f -> gis:contains? f t ] pf ] sort turtles ]
+  rec "intersects polygons-dataset per turtle" [ -> map [ t -> gis:intersects? polygons t ] sort turtles ]
+  rec "intersecting patches per polygon" [ -> map [ f -> patch-list (patches gis:intersecting f) ] pf ]
+  rec "intersecting patches per line" [ -> map [ f -> patch-list (patches gis:intersecting f) ] lf ]
+  rec "intersecting patches places" [ -> patch-list (patches gis:intersecting places) ]
+
+  ; Coverage
+  rec "coverage-minimum-threshold" [ -> gis:coverage-minimum-threshold ]
+  rec "coverage-maximum-threshold" [ -> gis:coverage-maximum-threshold ]
+  run-step "apply-coverage ID" [ -> gis:apply-coverage polygons "ID" zone-id ]
+  rec "coverage ID" [ -> map [ p -> [ zone-id ] of p ] sort patches ]
+  run-step "apply-coverage ZONE" [ -> gis:apply-coverage polygons "ZONE" zone-name ]
+  rec "coverage ZONE" [ -> map [ p -> [ zone-name ] of p ] sort patches ]
+  run-step "set-coverage-minimum-threshold 0.5" [ -> gis:set-coverage-minimum-threshold 0.5 ]
+  run-step "apply-coverage ID 0.5" [ -> gis:apply-coverage polygons "ID" zone-id ]
+  rec "coverage ID 0.5" [ -> map [ p -> [ zone-id ] of p ] sort patches ]
+
+  ; Rasters
+  rec "raster width" [ -> gis:width-of elevation ]
+  rec "raster height" [ -> gis:height-of elevation ]
+  rec "raster minimum" [ -> gis:minimum-of elevation ]
+  rec "raster maximum" [ -> gis:maximum-of elevation ]
+  rec "raster values" [ -> raster-values elevation ]
+  rec "raster-value 40 0" [ -> gis:raster-value elevation 40 0 ]
+  rec "sampling-method default" [ -> gis:sampling-method-of elevation ]
+  foreach sampling-methods [ m ->
+    run-step (word "set-sampling-method " m) [ -> gis:set-sampling-method elevation m ]
+    rec (word "sampling-method " m) [ -> gis:sampling-method-of elevation ]
+    rec (word "sample turtles " m) [ -> map [ t -> gis:raster-sample elevation t ] sort turtles ]
+    rec (word "sample patches " m) [ -> map [ p -> gis:raster-sample elevation p ] sort patches with [ pxcor = 0 or pycor = 0 ] ]
+    run-step (word "apply-raster " m) [ -> gis:apply-raster elevation elev ]
+    rec (word "applied " m) [ -> map [ p -> [ elev ] of p ] sort patches ]
+    rec (word "resample " m) [ -> raster-values gis:resample elevation [ 501000 509000 5001000 5006000 ] 16 10 ]
+  ]
+  rec "convolve 3 3 key 1 1" [ -> raster-values gis:convolve elevation 3 3 [ 1 2 3 4 5 6 7 8 9 ] 1 1 ]
+  rec "convolve 1 2 key 0 0" [ -> raster-values gis:convolve elevation 1 2 [ -1 1 ] 0 0 ]
+  rec "create-raster" [ -> raster-values gis:create-raster 4 3 [ 0 4 0 3 ] ]
+  run-step "set-raster-value" [ ->
+    set scratch gis:create-raster 4 3 [ 0 4 0 3 ]
+    gis:set-raster-value scratch 1 2 5
+  ]
+  rec "set-raster-value" [ -> raster-values scratch ]
+  rec "envelope created raster" [ -> gis:envelope-of scratch ]
+
+  file-close
+  user-message "Recorded gis-recorded.txt beside this model."
+end
+
+; Writes a key and the reporter's value, or the error it gave.
+to rec [ key thunk ]
+  file-write key
+  carefully [ file-write runresult thunk ] [ file-write (list "error" error-message) ]
+  file-print ""
+end
+
+; Runs commands and writes the key with "ok", or the error they gave.
+to run-step [ key commands ]
+  file-write key
+  carefully [ run commands file-write "ok" ] [ file-write (list "error" error-message) ]
+  file-print ""
+end
+
+to-report names [ features ]
+  report map [ f -> gis:property-value f "NAME" ] features
+end
+
+to-report ids [ features ]
+  report map [ f -> gis:property-value f "ID" ] features
+end
+
+to-report locations [ vertex-lists ]
+  report map [ vl -> map [ v -> gis:location-of v ] vl ] vertex-lists
+end
+
+to-report patch-list [ agentset ]
+  report map [ p -> [ list pxcor pycor ] of p ] sort agentset
+end
+
+to-report raster-values [ r ]
+  let out []
+  foreach range gis:height-of r [ y ->
+    foreach range gis:width-of r [ x -> set out lput (gis:raster-value r x y) out ]
+  ]
+  report out
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="-15" height="320" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="false" width="420" tickCounterLabel="ticks" maxPycor="15" updateMode="1" maxPxcor="20" minPxcor="-20"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="180">record</button>
+  </widgets>
+  <info><![CDATA[## WHAT IS IT?
+
+Records what NetLogo's gis extension reports for the datasets in `data/`, so that the
+`logos-geo` crate can be compared with it (Step 16, criterion G1).
+
+## HOW TO USE IT
+
+Open this model in NetLogo 7.0.4 from its folder (`crates/logos-geo/tests/gis/`) and press
+**record**. It writes `gis-recorded.txt` beside the model. Commit that file; the tests in
+`crates/logos-geo/tests/gis_match.rs` read it.
+
+The datasets are made by `cargo run -p logos-geo --example gis_fixtures`.]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+        <line x="0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+</model>

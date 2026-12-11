@@ -1,0 +1,620 @@
+;; memetics.nls: cultural-transmission update rules in plain NetLogo (Logos memetics library).
+;;
+;; "Memetics" here means cultural transmission: how variants (ideas, words, practices, opinions)
+;; are copied, mutate, compete and die out. It does not mean memetic algorithms.
+;;
+;; A self-contained include: it declares no globals, breeds or variables and reads none of the
+;; model's. Every rule takes the state of the population as arguments (a list of variants, a
+;; list of cultures, a list of word inventories, a list of opinions) and reports the new state,
+;; so a model keeps the state in whatever it likes (a list, or agent variables copied in and
+;; out). Every name defined here starts `meme-`; arguments and locals start `m-`.
+;;
+;; WRITTEN FROM THE PUBLISHED RULES. Every rule below is written fresh from the paper that
+;; states it (references are in the catalog and docs/memetics-library.md). No NetLogo or other
+;; model code was read or copied.
+;;
+;; RANDOM NUMBERS (read this first)
+;;   Every rule that draws takes its numbers from the CALLER'S generator (`random-seed` before
+;;   it fixes the result). Every discrete choice is made from ONE `random-float 1`, u, as
+;;   `floor (u * n)` (meme-pick-index n), never from `random n`; a probability test is
+;;   `u < p`. So a rule's draws are a plain sequence of doubles from [0, 1), documented below
+;;   rule by rule, and an independent program that replays the same sequence of doubles gets the
+;;   same numbers. The one exception is meme-copy-error, which draws one `random-normal 0 1`.
+;;   Draws that are conditional (a mutation test that succeeds ends the agent's draws) are
+;;   stated as such. Nothing here runs in `with-local-randomness`.
+;;
+;; VARIANTS
+;;   A variant is any NetLogo value that `=` can compare (a number, a string, a list). In the
+;;   neutral-copying rules a new variant is the next whole number, m-next, which the caller
+;;   passes in and gets back (infinite-alleles mutation: a mutant is never seen before).
+;;
+;; GROUPS
+;;   (a) Neutral copying with mutation
+;;       meme-wf-step variants mu next          Wright-Fisher generation      -> (list variants next)
+;;       meme-moran-step variants mu next       Moran (one replaced)          -> (list variants next)
+;;       meme-copy-error value abs-sd weber     Eerkens-Lipo copying error    -> number
+;;       meme-wf-step-values values abs-sd weber  Wright-Fisher, values copied with error -> list
+;;   (b) Transmission biases
+;;       meme-bias-names                        the chooser's items           -> list
+;;       meme-bias-choose bias demos vals s     one learner's choice          -> variant
+;;       meme-bias-step bias variants vals k s mu next  a generation          -> (list variants next)
+;;       meme-conformist-expected p s, meme-anticonformist-expected p s,
+;;       meme-prestige-expected p s k, meme-content-expected p a s     one-generation expectations
+;;   (c) Axelrod (1997) dissemination of culture
+;;       meme-axelrod-overlap a b, meme-axelrod-interact a b,
+;;       meme-axelrod-step cultures nbrs, meme-axelrod-agent-step agents nbr-fn get set,
+;;       meme-axelrod-regions cultures nbrs, meme-axelrod-active-links cultures nbrs
+;;   (d) The naming game (minimal version)
+;;       meme-ng-interact speaker hearer next, meme-ng-step inv nbrs next,
+;;       meme-ng-step-mixed inv next, meme-ng-total-words inv, meme-ng-distinct-words inv,
+;;       meme-ng-converged? inv
+;;   (e) Bounded confidence (the plain Deffuant and Hegselmann-Krause rules)
+;;       meme-deffuant-pair xi xj d mu, meme-deffuant-step xs d mu, meme-hk-update xs eps,
+;;       meme-bc-cluster-sizes xs tol, meme-bc-clusters xs tol
+;;   Helpers: meme-in-order-sum, meme-pick-index, meme-counts, meme-richness,
+;;       meme-heterozygosity, meme-ewens-expected-variants, meme-wf-expected-heterozygosity.
+;;
+;; LIMITS
+;;   Lists are rebuilt on every step (NetLogo lists are immutable), so a step costs time
+;;   proportional to the population. meme-axelrod-agent-step changes one agent in place instead.
+;;   Sums are running totals in list order (never `sum` or `mean`), so the order of floating-point
+;;   additions is part of each rule.
+
+;; ---------------------------------------------------------------- helpers
+
+;; floor (u * n) for one u = random-float 1: an integer 0 .. n - 1. One draw.
+to-report meme-pick-index [m-n]
+  report floor ((random-float 1) * m-n)
+end
+
+;; An item chosen uniformly. One draw (even for a list of one).
+to-report meme-uniform-item [m-xs]
+  report item (meme-pick-index (length m-xs)) m-xs
+end
+
+;; The only item, or one of several chosen uniformly (one draw only when there are several).
+to-report meme-tie-break [m-xs]
+  if (length m-xs) = 1 [ report first m-xs ]
+  report meme-uniform-item m-xs
+end
+
+;; A list or an agentset as a list (an agentset in sort order).
+to-report meme-as-list [m-x]
+  ifelse is-agentset? m-x [ report sort m-x ] [ report m-x ]
+end
+
+;; The sum of a list by one running total in list order.
+to-report meme-in-order-sum [m-xs]
+  let m-total 0
+  foreach m-xs [ m-x -> set m-total m-total + m-x ]
+  report m-total
+end
+
+;; A list of [variant count], variants in order of first appearance.
+to-report meme-counts [m-xs]
+  let m-out []
+  foreach remove-duplicates m-xs [ m-v ->
+    set m-out lput (list m-v (length filter [ m-y -> m-y = m-v ] m-xs)) m-out
+  ]
+  report m-out
+end
+
+;; The number of distinct variants.
+to-report meme-richness [m-xs]
+  report length remove-duplicates m-xs
+end
+
+;; 1 minus the sum of squared variant frequencies (sums in first-appearance order).
+to-report meme-heterozygosity [m-xs]
+  let m-n length m-xs
+  let m-total 0
+  foreach meme-counts m-xs [ m-c ->
+    let m-f (item 1 m-c) / m-n
+    set m-total m-total + (m-f * m-f)
+  ]
+  report 1 - m-total
+end
+
+;; Ewens: the expected number of distinct variants in a sample of m-n under infinite-alleles
+;; mutation, the sum over i = 0 .. n - 1 of theta / (theta + i). In order.
+to-report meme-ewens-expected-variants [m-n m-theta]
+  let m-total 0
+  let m-i 0
+  while [ m-i < m-n ] [
+    set m-total m-total + (m-theta / (m-theta + m-i))
+    set m-i m-i + 1
+  ]
+  report m-total
+end
+
+;; The expected value of meme-heterozygosity of a Wright-Fisher population of m-n with mutation
+;; probability m-mu per copy, in the long run: (1 - 1 / n) (1 - F), where F is the chance two
+;; different individuals carry the same variant, F = (1 - mu)^2 / n / (1 - (1 - mu)^2 (1 - 1 / n)).
+to-report meme-wf-expected-heterozygosity [m-n m-mu]
+  let m-keep (1 - m-mu) * (1 - m-mu)
+  let m-same (m-keep / m-n) / (1 - (m-keep * (1 - (1 / m-n))))
+  report (1 - (1 / m-n)) * (1 - m-same)
+end
+
+;; ---------------------------------------------------------------- (a) neutral copying
+;;
+;; Sources: Wright (1931) and Fisher (1930) for the generation-by-generation sampling; Moran
+;; (1958) for the one-at-a-time version; Kimura and Crow (1964) for infinite alleles; Ewens (1972)
+;; for the expected number of variants; Hahn and Bentley (2003) and Bentley, Hahn and Shennan
+;; (2004) for the same rule as "random copying" of cultural variants; Eerkens and Lipo (2005) for
+;; copying error in material culture.
+
+;; ONE WRIGHT-FISHER GENERATION. The n agents of the new generation are made one after another,
+;; each by copying one agent of the OLD list, or inventing a new variant:
+;;     u1 = random-float 1: if u1 < mu, the agent invents variant m-next (m-next grows by 1);
+;;     otherwise u2 = random-float 1: the agent copies old agent floor (u2 * n).
+;; Draws: per new agent, one, or two if it copies (n to 2n in all). Reports (list new-variants next).
+to-report meme-wf-step [m-variants m-mu m-next]
+  let m-n length m-variants
+  if m-n = 0 [ error "meme-wf-step: the variant list is empty" ]
+  let m-out []
+  repeat m-n [
+    ifelse (random-float 1) < m-mu [
+      set m-out lput m-next m-out
+      set m-next m-next + 1
+    ] [
+      set m-out lput (item (meme-pick-index m-n) m-variants) m-out
+    ]
+  ]
+  report (list m-out m-next)
+end
+
+;; ONE MORAN STEP. One agent is replaced:
+;;     u1: the agent that dies is floor (u1 * n);
+;;     u2: if u2 < mu, it is replaced by a new variant m-next;
+;;     otherwise u3: it is replaced by a copy of agent floor (u3 * n) (which may be itself).
+;; Draws: 2 or 3. Reports (list new-variants next).
+to-report meme-moran-step [m-variants m-mu m-next]
+  let m-n length m-variants
+  if m-n = 0 [ error "meme-moran-step: the variant list is empty" ]
+  let m-dead meme-pick-index m-n
+  ifelse (random-float 1) < m-mu [
+    report (list (replace-item m-dead m-variants m-next) (m-next + 1))
+  ] [
+    report (list (replace-item m-dead m-variants (item (meme-pick-index m-n) m-variants)) m-next)
+  ]
+end
+
+;; COPYING ERROR (Eerkens and Lipo 2005; the form below is the least committal reading, see
+;; docs/memetics-library.md): the copy of a value x is x + z * (abs-sd + weber * |x|), with
+;; z = random-normal 0 1, one draw. abs-sd is an error of fixed size; weber makes the error grow
+;; in proportion to the value (Weber's law). Either may be 0.
+to-report meme-copy-error [m-value m-abs-sd m-weber]
+  report m-value + ((random-normal 0 1) * (m-abs-sd + (m-weber * (abs m-value))))
+end
+
+;; ONE WRIGHT-FISHER GENERATION OF NUMERIC VALUES, each copied with meme-copy-error: for each new
+;; agent in turn, u = random-float 1 picks the parent floor (u * n) of the OLD list, then
+;; meme-copy-error draws one random-normal 0 1. Draws: n of each, interleaved.
+to-report meme-wf-step-values [m-values m-abs-sd m-weber]
+  let m-n length m-values
+  if m-n = 0 [ error "meme-wf-step-values: the list of values is empty" ]
+  let m-out []
+  repeat m-n [
+    let m-parent item (meme-pick-index m-n) m-values
+    set m-out lput (meme-copy-error m-parent m-abs-sd m-weber) m-out
+  ]
+  report m-out
+end
+
+;; ---------------------------------------------------------------- (b) transmission biases
+;;
+;; Sources: Boyd and Richerson (1985, Culture and the Evolutionary Process) for the biases;
+;; Henrich and Boyd (1998) for the conformity function; Acerbi and Bentley (2014) for the
+;; use of the biases in a population with innovation.
+;;
+;; A learner sees a list of demonstrators' variants (m-demos). With probability s (strength) it
+;; uses the bias, otherwise it copies one demonstrator chosen uniformly (unbiased copying).
+;; For two variants and three demonstrators, conformist copying with strength s gives
+;; p' = p + s p (1 - p) (2 p - 1), Henrich and Boyd's conformity function with D = s.
+
+to-report meme-bias-names
+  report ["unbiased" "conformist" "anti-conformist" "prestige" "content"]
+end
+
+;; THE CHOOSER: the variant one learner adopts.
+;;   m-bias  one of meme-bias-names
+;;   m-demos the demonstrators' variants (a list, not empty)
+;;   m-vals  for "prestige": each demonstrator's payoff or prestige, in the order of m-demos;
+;;           for "content": each demonstrator's variant's attractiveness (not negative, not all 0);
+;;           ignored (use []) for the others
+;;   m-s     strength, 0 to 1 (ignored by "unbiased")
+;; Draws, in order:
+;;   unbiased:        u = random-float 1; demonstrator floor (u * k). One draw.
+;;   the other four:  u0 = random-float 1; if u0 >= s the learner copies demonstrator
+;;                    floor (u * k) with one more draw (as unbiased). Otherwise:
+;;   conformist:      the variant most common among the demonstrators; if several tie, one draw
+;;                    chooses among them (in order of first appearance); no draw if only one.
+;;   anti-conformist: the same for the variant least common among the demonstrators present
+;;                    (a variant not among them is never chosen).
+;;   prestige:        the variant of the demonstrator with the highest value; if several
+;;                    demonstrators tie, one draw chooses among them (in the order of m-demos).
+;;   content:         one draw u; the demonstrator j at which the running total of m-vals first
+;;                    exceeds u * (total of m-vals): the chance a demonstrator is copied is
+;;                    its attractiveness over the total.
+to-report meme-bias-choose [m-bias m-demos m-vals m-s]
+  if empty? m-demos [ error "meme-bias-choose: no demonstrators" ]
+  if not member? m-bias meme-bias-names [ error (word "meme-bias-choose: unknown bias " m-bias) ]
+  if m-bias = "unbiased" [ report meme-uniform-item m-demos ]
+  if (m-s < 0) or (m-s > 1) [ error "meme-bias-choose: strength must be from 0 to 1" ]
+  if (random-float 1) >= m-s [ report meme-uniform-item m-demos ]
+  if m-bias = "conformist" [
+    let m-cs meme-counts m-demos
+    let m-best max map [ m-c -> item 1 m-c ] m-cs
+    report meme-tie-break (map [ m-c -> item 0 m-c ] (filter [ m-c -> (item 1 m-c) = m-best ] m-cs))
+  ]
+  if m-bias = "anti-conformist" [
+    let m-cs meme-counts m-demos
+    let m-least min map [ m-c -> item 1 m-c ] m-cs
+    report meme-tie-break (map [ m-c -> item 0 m-c ] (filter [ m-c -> (item 1 m-c) = m-least ] m-cs))
+  ]
+  if (length m-vals) != (length m-demos) [
+    error "meme-bias-choose: one value for each demonstrator is needed"
+  ]
+  if m-bias = "prestige" [
+    let m-top max m-vals
+    let m-tied []
+    (foreach m-demos m-vals [ [m-d m-v] ->
+      if m-v = m-top [ set m-tied lput m-d m-tied ]
+    ])
+    report meme-tie-break m-tied
+  ]
+  ;; content
+  let m-total meme-in-order-sum m-vals
+  if m-total <= 0 [ error "meme-bias-choose: attractiveness must have a positive total" ]
+  let m-target (random-float 1) * m-total
+  let m-run 0
+  let m-chosen last m-demos
+  let m-found false
+  (foreach m-demos m-vals [ [m-d m-v] ->
+    if not m-found [
+      set m-run m-run + m-v
+      if m-target < m-run [
+        set m-chosen m-d
+        set m-found true
+      ]
+    ]
+  ])
+  report m-chosen
+end
+
+;; ONE GENERATION with a bias. Each of the n agents of the new generation, one after another:
+;;     u1 = random-float 1: if u1 < mu it invents variant m-next (m-next grows by 1);
+;;     otherwise it sees m-k demonstrators of the OLD list, chosen uniformly with replacement
+;;     (m-k draws), and adopts meme-bias-choose m-bias demos (their m-vals) m-s.
+;; m-vals is one value for each agent of the old list (payoffs, or attractiveness), or [] for
+;; the biases that do not use it. Reports (list new-variants next).
+to-report meme-bias-step [m-bias m-variants m-vals m-k m-s m-mu m-next]
+  let m-n length m-variants
+  if m-n = 0 [ error "meme-bias-step: the variant list is empty" ]
+  if m-k < 1 [ error "meme-bias-step: at least one demonstrator is needed" ]
+  if (not empty? m-vals) and ((length m-vals) != m-n) [
+    error "meme-bias-step: m-vals needs one value per agent"
+  ]
+  let m-out []
+  repeat m-n [
+    ifelse (random-float 1) < m-mu [
+      set m-out lput m-next m-out
+      set m-next m-next + 1
+    ] [
+      let m-idx n-values m-k [ meme-pick-index m-n ]
+      let m-demos map [ m-i -> item m-i m-variants ] m-idx
+      let m-dvals []
+      if not empty? m-vals [ set m-dvals map [ m-i -> item m-i m-vals ] m-idx ]
+      set m-out lput (meme-bias-choose m-bias m-demos m-dvals m-s) m-out
+    ]
+  ]
+  report (list m-out m-next)
+end
+
+;; The expected frequency of variant A after one learner's choice, two variants, p = its current
+;; frequency among the demonstrators (each demonstrator is A with probability p, independently).
+;; Conformist, three demonstrators: p + s p (1 - p) (2 p - 1).
+to-report meme-conformist-expected [m-p m-s]
+  report m-p + (m-s * m-p * (1 - m-p) * ((2 * m-p) - 1))
+end
+
+;; Anti-conformist (the variant least common among those present), three demonstrators:
+;; p - 2 s p (1 - p) (2 p - 1).
+to-report meme-anticonformist-expected [m-p m-s]
+  report m-p - (2 * m-s * m-p * (1 - m-p) * ((2 * m-p) - 1))
+end
+
+;; Prestige when A has the strictly higher value, m-k demonstrators:
+;; (1 - s) p + s (1 - (1 - p)^k), the power by repeated multiplication.
+to-report meme-prestige-expected [m-p m-s m-k]
+  let m-none 1
+  repeat m-k [ set m-none m-none * (1 - m-p) ]
+  report ((1 - m-s) * m-p) + (m-s * (1 - m-none))
+end
+
+;; Content bias when the learner sees the whole population (m-demos is every agent) and A's
+;; attractiveness is m-a times B's: (1 - s) p + s p a / (p a + 1 - p).
+to-report meme-content-expected [m-p m-a m-s]
+  report ((1 - m-s) * m-p) + (m-s * ((m-p * m-a) / ((m-p * m-a) + (1 - m-p))))
+end
+
+;; ---------------------------------------------------------------- (c) Axelrod dissemination
+;;
+;; Source: Axelrod (1997), "The dissemination of culture", Journal of Conflict Resolution 41,
+;; 203-226. A culture is a list of F traits (any comparable values). Two agents interact with
+;; probability equal to the share of features on which they agree; the one that is acting then
+;; copies one differing feature from the other.
+;;
+;; Social-influence variants of the rule (Nguyen et al. 2021) are NOT included: see
+;; docs/memetics-library.md, question 3.
+
+;; The share of features on which two cultures agree: agreeing / F.
+to-report meme-axelrod-overlap [m-a m-b]
+  let m-same 0
+  (foreach m-a m-b [ [m-x m-y] ->
+    if m-x = m-y [ set m-same m-same + 1 ]
+  ])
+  report m-same / (length m-a)
+end
+
+;; ONE INTERACTION: the new culture of agent a after meeting agent b.
+;;     u1 = random-float 1: they interact if u1 < overlap (always drawn, even for identical
+;;     cultures or none in common);
+;;     if they interact and differ somewhere, u2 = random-float 1 picks among the differing
+;;     features, in feature order, number floor (u2 * differing), and a takes b's trait there.
+;; Draws: 1, or 2 when a copies. Reports a's new culture (a, unchanged, if nothing was copied).
+to-report meme-axelrod-interact [m-a m-b]
+  let m-f length m-a
+  if m-f != (length m-b) [ error "meme-axelrod-interact: the two cultures differ in length" ]
+  let m-diff []
+  let m-i 0
+  (foreach m-a m-b [ [m-x m-y] ->
+    if m-x != m-y [ set m-diff lput m-i m-diff ]
+    set m-i m-i + 1
+  ])
+  let m-u random-float 1
+  let m-overlap (m-f - (length m-diff)) / m-f
+  if (m-u < m-overlap) and (not empty? m-diff) [
+    let m-k item (meme-pick-index (length m-diff)) m-diff
+    report replace-item m-k m-a (item m-k m-b)
+  ]
+  report m-a
+end
+
+;; ONE STEP on a list of cultures with a list of neighbor-index lists (m-nbrs, item i = the
+;; indices of agent i's neighbors; position 0 is the first agent):
+;;     u1: agent a = floor (u1 * n);
+;;     u2: its neighbor b = item floor (u2 * number of neighbors) of its list (an agent
+;;         with no neighbors changes nothing and draws nothing more);
+;;     then meme-axelrod-interact on their cultures.
+;; Reports the new list of cultures.
+to-report meme-axelrod-step [m-cultures m-nbrs]
+  let m-a meme-pick-index (length m-cultures)
+  let m-ns item m-a m-nbrs
+  if empty? m-ns [ report m-cultures ]
+  let m-b item (meme-pick-index (length m-ns)) m-ns
+  let m-new meme-axelrod-interact (item m-a m-cultures) (item m-b m-cultures)
+  report replace-item m-a m-cultures m-new
+end
+
+;; THE SAME STEP ON AGENTS, with the same draws (so the same seed gives the same result).
+;;   m-agents  a list of the agents (for example sort patches)
+;;   m-nbr-fn  a reporter [ a -> ... ] giving an agent's neighbors as a list or an agentset
+;;   m-get     a reporter [ a -> ... ] giving an agent's culture
+;;   m-set     a command [ a c -> ... ] setting an agent's culture
+;; It writes only when the culture changes.
+to meme-axelrod-agent-step [m-agents m-nbr-fn m-get m-set]
+  let m-a item (meme-pick-index (length m-agents)) m-agents
+  let m-ns meme-as-list (runresult m-nbr-fn m-a)
+  if empty? m-ns [ stop ]
+  let m-b item (meme-pick-index (length m-ns)) m-ns
+  let m-ca (runresult m-get m-a)
+  let m-new meme-axelrod-interact m-ca (runresult m-get m-b)
+  if m-new != m-ca [ (run m-set m-a m-new) ]
+end
+
+;; The number of regions: connected sets of agents (by the neighbor lists) whose cultures are
+;; identical. A region of one agent counts.
+to-report meme-axelrod-regions [m-cultures m-nbrs]
+  let m-n length m-cultures
+  let m-seen n-values m-n [ false ]
+  let m-count 0
+  let m-start 0
+  while [ m-start < m-n ] [
+    if not (item m-start m-seen) [
+      set m-count m-count + 1
+      set m-seen replace-item m-start m-seen true
+      let m-stack (list m-start)
+      while [ not empty? m-stack ] [
+        let m-cur last m-stack
+        set m-stack but-last m-stack
+        foreach (item m-cur m-nbrs) [ m-j ->
+          if (not (item m-j m-seen)) and ((item m-j m-cultures) = (item m-cur m-cultures)) [
+            set m-seen replace-item m-j m-seen true
+            set m-stack lput m-j m-stack
+          ]
+        ]
+      ]
+    ]
+    set m-start m-start + 1
+  ]
+  report m-count
+end
+
+;; The number of ordered neighbor pairs that could still interact and change something:
+;; overlap above 0 and below 1. The process has reached a frozen state when it is 0.
+to-report meme-axelrod-active-links [m-cultures m-nbrs]
+  let m-count 0
+  let m-i 0
+  foreach m-cultures [ m-c ->
+    foreach (item m-i m-nbrs) [ m-j ->
+      let m-o meme-axelrod-overlap m-c (item m-j m-cultures)
+      if (m-o > 0) and (m-o < 1) [ set m-count m-count + 1 ]
+    ]
+    set m-i m-i + 1
+  ]
+  report m-count
+end
+
+;; ---------------------------------------------------------------- (d) the naming game
+;;
+;; Sources: Steels (1995) for the language game; Baronchelli, Felici, Loreto, Caglioti and Steels
+;; (2006) and Baronchelli, Loreto and Steels (2008) for the minimal naming game below. An
+;; inventory is the list of words an agent knows; a word is a whole number.
+;;
+;;   A speaker and a hearer are chosen. The speaker utters a word from its inventory, chosen
+;;   uniformly (if its inventory is empty it invents a new word, m-next, and keeps it).
+;;   If the hearer knows the word: success, and both keep only that word.
+;;   If not: failure, and the hearer adds the word.
+
+;; ONE INTERACTION on two inventories. Draws: one, u = random-float 1, choosing word
+;; floor (u * length of the speaker's inventory) if that is not empty; none if it is empty.
+;; Reports (list speaker-inventory hearer-inventory next success?).
+to-report meme-ng-interact [m-s m-h m-next]
+  let m-word 0
+  ifelse empty? m-s [
+    set m-word m-next
+    set m-s (list m-word)
+    set m-next m-next + 1
+  ] [
+    set m-word item (meme-pick-index (length m-s)) m-s
+  ]
+  ifelse member? m-word m-h [
+    report (list (list m-word) (list m-word) m-next true)
+  ] [
+    report (list m-s (lput m-word m-h) m-next false)
+  ]
+end
+
+;; The common part of the two steps: apply meme-ng-interact to agents m-sp and m-hr of the list.
+to-report meme-ng-apply [m-inv m-sp m-hr m-next]
+  let m-r meme-ng-interact (item m-sp m-inv) (item m-hr m-inv) m-next
+  report (list (replace-item m-hr (replace-item m-sp m-inv (item 0 m-r)) (item 1 m-r)) (item 2 m-r) (item 3 m-r))
+end
+
+;; ONE STEP on a list of inventories and a list of neighbor-index lists:
+;;     u1: speaker = floor (u1 * n);
+;;     u2: hearer = item floor (u2 * its number of neighbors) of the speaker's neighbor list
+;;         (a speaker with no neighbors changes nothing and draws nothing more);
+;;     then meme-ng-interact.
+;; Reports (list new-inventories next success?); success? is false if nothing could happen.
+to-report meme-ng-step [m-inv m-nbrs m-next]
+  let m-sp meme-pick-index (length m-inv)
+  let m-ns item m-sp m-nbrs
+  if empty? m-ns [ report (list m-inv m-next false) ]
+  let m-hr item (meme-pick-index (length m-ns)) m-ns
+  report meme-ng-apply m-inv m-sp m-hr m-next
+end
+
+;; ONE STEP in a well-mixed population (every other agent is a possible hearer):
+;;     u1: speaker = floor (u1 * n);
+;;     u2: hearer h = floor (u2 * (n - 1)), and h + 1 if h >= speaker;
+;;     then meme-ng-interact. Needs at least 2 agents. Reports as meme-ng-step.
+to-report meme-ng-step-mixed [m-inv m-next]
+  let m-n length m-inv
+  if m-n < 2 [ error "meme-ng-step-mixed: at least two agents are needed" ]
+  let m-sp meme-pick-index m-n
+  let m-hr meme-pick-index (m-n - 1)
+  if m-hr >= m-sp [ set m-hr m-hr + 1 ]
+  report meme-ng-apply m-inv m-sp m-hr m-next
+end
+
+;; The total number of words held (the memory of the population).
+to-report meme-ng-total-words [m-inv]
+  report meme-in-order-sum (map [ m-w -> length m-w ] m-inv)
+end
+
+;; The number of different words in the population.
+to-report meme-ng-distinct-words [m-inv]
+  report length remove-duplicates (reduce sentence m-inv)
+end
+
+;; True when every agent holds the same single word.
+to-report meme-ng-converged? [m-inv]
+  let m-first item 0 m-inv
+  if (length m-first) != 1 [ report false ]
+  foreach m-inv [ m-w -> if m-w != m-first [ report false ] ]
+  report true
+end
+
+;; ---------------------------------------------------------------- (e) bounded confidence
+;;
+;; Sources: Deffuant, Neau, Amblard and Weisbuch (2000), "Mixing beliefs among interacting
+;; agents"; Hegselmann and Krause (2002), "Opinion dynamics and bounded confidence". The PLAIN
+;; versions only. (The relative-agreement variant of Deffuant et al. 2002 is not included: its
+;; replication, Meadows and Cliff 2012, differed from the original.) This is separate from, and
+;; does not change, the bounded-confidence paradigm of the behavior library, which is a damped
+;; Hegselmann-Krause update on agents.
+
+;; DEFFUANT PAIR: if |xi - xj| < d, the two move toward each other, each by mu times the
+;; difference, both computed from the OLD opinions: xi + mu (xj - xi) and xj + mu (xi - xj);
+;; otherwise nothing changes. mu is from 0 to 0.5. No draw. Reports (list xi xj).
+to-report meme-deffuant-pair [m-xi m-xj m-d m-mu]
+  ifelse (abs (m-xi - m-xj)) < m-d [
+    report (list (m-xi + (m-mu * (m-xj - m-xi))) (m-xj + (m-mu * (m-xi - m-xj))))
+  ] [
+    report (list m-xi m-xj)
+  ]
+end
+
+;; ONE DEFFUANT STEP on a list of opinions: a random pair of different agents, then
+;; meme-deffuant-pair. Draws: u1: agent i = floor (u1 * n); u2: agent j = floor (u2 * (n - 1)),
+;; and j + 1 if j >= i. Reports the new list.
+to-report meme-deffuant-step [m-xs m-d m-mu]
+  let m-n length m-xs
+  if m-n < 2 [ error "meme-deffuant-step: at least two agents are needed" ]
+  let m-i meme-pick-index m-n
+  let m-j meme-pick-index (m-n - 1)
+  if m-j >= m-i [ set m-j m-j + 1 ]
+  let m-r meme-deffuant-pair (item m-i m-xs) (item m-j m-xs) m-d m-mu
+  report replace-item m-j (replace-item m-i m-xs (item 0 m-r)) (item 1 m-r)
+end
+
+;; ONE HEGSELMANN-KRAUSE UPDATE, all agents at once: each new opinion is the mean of the old
+;; opinions within eps of its own (|xi - xj| <= eps, itself included), the sum a running total
+;; in list order. No draw.
+to-report meme-hk-update [m-xs m-eps]
+  if m-eps < 0 [ error "meme-hk-update: eps must not be negative" ]
+  report map [ m-xi -> meme-hk-mean m-xi m-xs m-eps ] m-xs
+end
+
+to-report meme-hk-mean [m-xi m-xs m-eps]
+  let m-total 0
+  let m-count 0
+  foreach m-xs [ m-xj ->
+    if (abs (m-xi - m-xj)) <= m-eps [
+      set m-total m-total + m-xj
+      set m-count m-count + 1
+    ]
+  ]
+  report m-total / m-count
+end
+
+;; The sizes of the clusters of a list of opinions: sorted, a new cluster starts wherever
+;; neighboring values differ by more than m-tol. Reports the sizes in order of opinion.
+to-report meme-bc-cluster-sizes [m-xs m-tol]
+  let m-sizes []
+  let m-size 0
+  let m-prev 0
+  foreach sort m-xs [ m-x ->
+    ifelse m-size = 0 [
+      set m-size 1
+    ] [
+      ifelse (m-x - m-prev) > m-tol [
+        set m-sizes lput m-size m-sizes
+        set m-size 1
+      ] [
+        set m-size m-size + 1
+      ]
+    ]
+    set m-prev m-x
+  ]
+  if m-size > 0 [ set m-sizes lput m-size m-sizes ]
+  report m-sizes
+end
+
+;; The number of clusters (see meme-bc-cluster-sizes).
+to-report meme-bc-clusters [m-xs m-tol]
+  report length meme-bc-cluster-sizes m-xs m-tol
+end

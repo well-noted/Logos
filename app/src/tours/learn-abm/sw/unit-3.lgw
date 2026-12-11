@@ -1,0 +1,282 @@
+---
+title: Sehemu ya 3. Kanuni rahisi, mifumo mikubwa
+for: student
+summary: Tazama njia za miguu zikijitengeneza kwenye ardhi wazi bila mtu kuzipanga, badilisha kigezo kimoja kwa wakati ili uone kinachozitengeneza, kisha weka nyumba kwa kutumia kitelezi na uongeze bwawa.
+time: takriban saa 4
+needs: Sehemu ya 2 inasaidia, lakini unaweza kuanza hapa bila hiyo
+format: 1
+---
+
+Tembea kwenye nyasi mara nyingi vya kutosha nawe utaacha njia. Hakuna aliyeichora. Kila mtu alichukua hatua rahisi zaidi kuelekea anakoenda, na hatua rahisi zaidi ilikuwa ile aliyochukua mtu wa mwisho.
+
+Katika modeli hii, watu hutembea kati ya nyumba kwenye ardhi wazi. Kila hatua huchakaza ardhi kidogo. Ardhi iliyochakaa ni rahisi kutembea, kwa hiyo mtembezi anayefuata huichagua; ardhi ambayo hakuna anayeitumia huota tena. Hizo ndizo kanuni zote. Swali lako ni njia hutoka wapi, na ni nini kinachozitengeneza.
+
+**Utakachoweza kufanya baadaye**
+
+- Kubadilisha kigezo kimoja kwa wakati, kuandika kwanza unachotarajia, na kukilinganisha na kinachotokea.
+- Kueleza jinsi **mrejesho** (mzunguko ambao athari huimarisha chanzo chake: uchakavu huvutia watembezi, watembezi husababisha uchakavu) unavyotengeneza mfumo kutoka kwa kanuni rahisi.
+- Kupata mahali msimbo wa modeli unapoweka vitu, na kubadilisha uwekaji usiobadilika kwa kitelezi.
+- Kuongeza kizuizi ambacho wakala lazima wakizunguke.
+
+# Tazama ikitokea
+
+## Fungua modeli ya kuanzia
+open: starter footpaths
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos imehifadhi nakala yako binafsi ya **Footpaths** kwenye folda ya Documents chini ya *Learn ABM / Unit 3*, na kuifungua. Ikiwa folda yako ya Documents iko OneDrive, nakala pia iko OneDrive. Unaona nyumba sita nyekundu kwenye ardhi ya kijani; watu waliomo wako tayari kutembea.
+
+Ukibofya mbali na kichupo ambacho hatua inakielekeza, kadi hujikunja na kuwa kijichipu kinachosema *Imesimamishwa*. Bonyeza **Nirudishe** kwenye chipu ili kurudi. **Esc** husitisha mwongozo wa hatua kwa hatua vivyo hivyo, na **Endelea** kwenye chipu huendelea nao.
+
+Vitelezi vya kushoto huweka vitu vitatu: watembezi wangapi (**number-of-walkers**), wanajali kiasi gani ardhi iliyochakaa (**pull**), na ardhi huota tena kwa kasi gani (**fade**, kwa asilimia kwa kila tick). Vidhibiti viwili vingine, **number-of-houses** na **pond?**, ni vya baadaye; modeli bado haivisomi.
+
+## Soma kichupo cha Maelezo
+open: tab info
+point: tab.info
+focus: page.content
+
+Soma kichupo cha Maelezo. Tafuta mambo matatu yanayotokea kila tick: mtembezi hufanya nini, hatua hufanya nini kwa ardhi, na muda hufanya nini kwa ardhi.
+
+## Iendeshe
+open: tab interface
+point: widget:go
+also: widget:setup, widget:worn patches
+check: ticks-since-setup >= 400 | Modeli imeendeshwa kwa ticks 400 | Bonyeza setup, kisha go, na uache kaunta ya tick ifike 400; modeli husimama yenyewe hapo.
+check: widget:worn patches > 100 | Njia fulani zimejitokeza | Kifuatiliaji cha worn patches kinasema {value}. Acha modeli iendelee kuendeshwa zaidi.
+
+Bonyeza **setup** (kitufe kwenye Kiolesura cha modeli, si menyu ya juu), kisha **go**, na uiache iendeshwe. Husimama yenyewe kwenye **ticks 400**, kwa hiyo kila uendeshaji una urefu sawa. Ili kuharakisha, buruta kitelezi cha **Kasi** kulia.
+
+Tazama ardhi. Mwanzoni yote ni ya kijani. Hivi karibuni mistari kati ya nyumba hubadilika kuwa ya hudhurungi nyepesi, na mistari inayotumika zaidi huwa myeusi zaidi. Kifuatiliaji cha **worn patches** huhesabu patches zilizochakaa kuzidi kiasi kidogo.
+
+...
+
+Hakuna aliyewaambia watembezi mahali pa kuweka njia. Miongoni mwa hatua zinazomleta karibu na nyumba yake, kila mtembezi huchagua ile ambapo ardhi imechakaa zaidi, pamoja na bahati kidogo. Mfumo hutokana na watembezi wengi kufuata kanuni hiyo moja.
+
+# Kitelezi kimoja kwa wakati
+
+## Tabiri, kisha endesha
+open: tab interface
+point: widget:pull
+check: widget:pull = 0 | pull ni 0 | pull ni {value}; iburute hadi 0.
+write: Kabla ya kuiendesha: pull ikiwa 0, watembezi hupuuza uchakavu. Unatarajia ardhi ionekanaje baada ya ticks 400, na patches zilizochakaa zitakuwa nyingi au chache kuliko pull ikiwa 2?
+model: Pull ikiwa 0, watembezi huchagua hatua yoyote inayowaleta karibu, bila kujali ardhi; kwa hiyo uchakavu huenea katika upana mkubwa kati ya kila jozi ya nyumba badala ya kurundikana kwenye mstari mmoja. Natarajia patches nyingi zaidi zilizochakaa, si chache, na hakuna njia dhahiri.
+
+Andika unachotarajia kabla ya kubadilisha kigezo. Kulinganisha utabiri wako na matokeo ndiyo njia ya kujua picha yako ya modeli inapokosea.
+
+Weka **pull** kuwa **0** na uandike utabiri wako. Kisha bonyeza **setup**, endesha modeli hadi ticks 400, na ulinganishe.
+
+## Pull sifuri
+open: tab interface
+point: widget:worn patches
+also: widget:pull, widget:setup, widget:go
+check: widget:pull = 0 | pull ni 0 | pull ni {value}; iburute hadi 0.
+check: ticks-since-setup >= 400 | Modeli imeendeshwa kwa ticks 400 | Bonyeza setup, kisha go, na uache kaunta ya tick ipite 400.
+write: Nini kilitokea kwa idadi ya patches zilizochakaa, na ardhi inaonekanaje?
+model: Pull ikiwa 0 kulikuwa na takriban patches 720 zilizochakaa baada ya ticks 400 (katika uendeshaji 5, kutoka 714 hadi 733), ikilinganishwa na takriban 200 pull ikiwa 2. Uchakavu umeenea katika upana mkubwa kati ya nyumba, na hakuna njia dhahiri. Patches chache zilizochakaa humaanisha njia ni nyembamba na zimejikusanya; nyingi humaanisha watembezi wametawanyika.
+
+Endesha modeli hadi ticks 400 na ulinganishe kifuatiliaji na utabiri wako.
+
+Watu wengi hukisia *chache*. Pull ikiwa 0, mtembezi hupuuza ardhi, kwa hiyo hatua zake hutawanyika katika upana mkubwa kati ya nyumba: patches nyingi zimechakaa kidogo, na hakuna iliyochakaa sana. Idadi ya patches zilizochakaa huongezeka, na ardhi inakuwa wavu wa mistari myembamba ya hudhurungi bila njia nyeusi. Kifuatiliaji huhesabu ardhi iliyochakaa; hakipimi njia. Patches chache zilizo nyeusi zaidi ndizo ishara ya njia.
+
+## Pull ya juu
+open: tab interface
+point: widget:pull
+also: widget:setup, widget:go
+check: widget:pull = 5 | pull ni 5 | pull ni {value}; iburute hadi 5.
+check: ticks-since-setup >= 400 | Modeli imeendeshwa kwa ticks 400 | Bonyeza setup, kisha go, na uache kaunta ya tick ipite 400.
+write: Tabiri, kisha iendeshe na pull ikiwa 5. Njia hubadilikaje ikilinganishwa na pull ikiwa 2?
+model: Pull ikiwa 5 kuna takriban patches 183 zilizochakaa (dhidi ya 202 pull ikiwa 2, katika uendeshaji 5 kila moja), kwa hiyo njia ni nyembamba kidogo tu: ardhi ikishachakaa vya kutosha, mtembezi tayari huichagua karibu kila mara, na pull zaidi haiwezi kuimarisha uchaguzi sana. Athari ya pull ni kubwa kutoka 0 hadi 2 (patches 720 hadi 202) na ndogo baada ya hapo.
+
+Weka **pull** kuwa **5**, andika unachotarajia, na uendeshe hadi ticks 400.
+
+## Fade
+open: tab interface
+point: widget:fade
+also: widget:setup, widget:go
+check: widget:pull = 2 | pull imerudi 2 | pull ni {value}; irudishe hadi 2.
+check: widget:fade = 6 | fade ni 6 | fade ni {value}; iburute hadi 6.
+check: ticks-since-setup >= 400 | Modeli imeendeshwa kwa ticks 400 | Bonyeza setup, kisha go, na uache kaunta ya tick ipite 400.
+write: Rudisha pull kuwa 2 na uweke fade kuwa 6. Tabiri, kisha endesha. Njia zinakuwaje?
+model: Fade ikiwa asilimia 6 kuna takriban patches 95 tu zilizochakaa (dhidi ya 202 kwenye fade ya kawaida ya 1, katika uendeshaji 5): mistari yenye shughuli nyingi zaidi hubaki, kwa sababu hutembewa kila ticks chache, na myembamba hufifia kabla mtu hajaitembea tena. Fade ya juu humaanisha njia zenye shughuli nyingi zaidi tu ndizo hubaki.
+
+Sasa jaribu nguvu pinzani: ardhi huota tena kwa asilimia ya **fade** kwa kila tick. Rudisha **pull** kuwa **2** na **fade** kuwa **6**, kisha ulinganishe.
+
+## Watembezi
+open: tab interface
+point: widget:number-of-walkers
+also: widget:setup, widget:go
+check: widget:fade = 1 | fade imerudi 1 | fade ni {value}; irudishe hadi 1.
+check: widget:number-of-walkers = 10 | number-of-walkers ni 10 | number-of-walkers ni {value}; iburute hadi 10.
+check: ticks-since-setup >= 400 | Modeli imeendeshwa kwa ticks 400 | Bonyeza setup, kisha go, na uache kaunta ya tick ipite 400.
+write: Rudisha fade kuwa 1 na uendeshe na watembezi 10. Unatarajia nini, na unaona nini?
+model: Watembezi 10 wakiwepo kuna takriban patches 107 zilizochakaa (dhidi ya 202 na 60, na 260 na 150, katika uendeshaji 5 kila moja). Watembezi wachache huchakaza ardhi kidogo, kwa hiyo kila njia hutembewa kidogo na hufifia haraka. Athari zote mbili zinaelekea upande mmoja: watembezi wachache huacha njia chache nyembamba, umati huacha pana.
+
+Ya mwisho kati ya tatu: rudisha **fade** kuwa **1** na **number-of-walkers** kuwa **10**, kisha ulinganishe. Baadaye, acha vitelezi popote upendapo.
+
+# Nyumba zinatoka wapi
+
+## Soma msimbo
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Kichupo cha Msimbo kimefunguliwa | Fungua kichupo cha Msimbo.
+
+Fungua kichupo cha **Msimbo** na utafute **place-houses**. Hutengeneza nyumba sita kutoka orodha ya viwianishi; kila jozi ni x na y. Isome, na uone jinsi **setup** inavyoiita.
+
+Modeli haisomi kamwe kitelezi cha **number-of-houses**. Wewe utalibadilisha hilo.
+
+## Ongeza nyumba ya saba kwa mkono
+open: tab code
+point: tab.code
+focus: page.content
+check: widget:houses >= 7 | Kuna angalau nyumba saba | Ongeza jozi ya saba ya viwianishi kwenye orodha ndani ya place-houses, bonyeza Tumia, kisha bonyeza setup. Kifuatiliaji cha houses kinasema {value}.
+check: widget:houses <= 7 | Hakuna nyumba zaidi ya saba | Kifuatiliaji cha houses kinasema {value}; kinapaswa kusema 7 kamili.
+
+Ongeza jozi ya saba, kwa mfano `[ 0 0 ]`, kwenye orodha ndani ya **place-houses**. Bonyeza **Tumia** kwenye kona ya juu kushoto ya kihariri, kisha nenda kwenye Kiolesura na ubonyeze **setup**. Kifuatiliaji cha **houses** kinapaswa kusema 7, na nyumba mpya inasimama katikati.
+
+Ikiwa modeli inaendeshwa, bonyeza **go** ili kuisitisha kwanza; Tumia haifanyi kazi wakati modeli inaendeshwa.
+
+Endesha modeli kwa muda na uangalie nyumba mpya inafanya nini kwa njia. Kisha ondoa jozi hiyo, ili orodha irudi kama ulivyoikuta.
+
+# Zoezi
+
+## Kila kitelezi hufanya nini
+open: tab interface
+point: widget:number-of-walkers
+write: Kwa kila kimoja kati ya vitelezi vitatu (number-of-walkers, pull, fade), eleza kukiongeza kunafanya nini kwa njia, na kwa nini. Tumia namba ulizoziona.
+model: Watembezi zaidi: ardhi iliyochakaa zaidi na njia pana zaidi (patches 107 zilizochakaa na watembezi 10, 202 na 60, 260 na 150), kwa sababu kuna uchakavu zaidi wa kufifia. Pull zaidi: njia chache, nyembamba zaidi (patches 720 pull ikiwa 0, 202 pull 2, 183 pull 5), kwa sababu watembezi hufuata mstari uliochakaa badala ya kutawanyika; athari nyingi hutokea kati ya 0 na 2. Fade zaidi: njia chache, zilizojikusanya zaidi (284 kwa 0.2, 202 kwa 1, 150 kwa 3, 95 kwa 6), kwa sababu ardhi inayotumika kidogo huponya kabla ya kutumika tena.
+
+Tumia ulichogundua katika sura ya mwisho. Kwa kila kitelezi, andika sentensi moja au mbili kuhusu kinachofanya na kwa nini.
+
+## Fanya njia zififie
+open: tab interface
+point: widget:fade
+also: widget:pull, widget:number-of-walkers
+check: widget:fade >= 6 | fade ni 6 au zaidi | fade ni {value}; iongeze.
+check: widget:worn patches < 100 | Chini ya patches 100 zimechakaa | worn patches ni {value}. Ongeza fade, punguza number-of-walkers au pull, bonyeza setup, na uendeshe ticks 400.
+write: Tafuta mipangilio ambapo njia karibu zinatoweka. Andika mipangilio na unachokiona.
+model: Watembezi 10 wakiwepo, fade ya 6 haiachi karibu chochote (takriban patch 1 iliyochakaa baada ya ticks 400, katika uendeshaji 5), na fade ya 10 haiachi hata moja: ardhi huchakaa hafifu tu, kwa sababu watu wachache hawawezi kutembea ardhi ileile mara nyingi vya kutosha kushinda fade. Watembezi wachache, au fade zaidi, hufanya njia zitoweke. Pull ya 0 haifanyi hivyo: huzifanya zitawanyike, si kutoweka.
+
+Tafuta mipangilio ambapo njia karibu zinatoweka: chini ya patches 100 zilizochakaa baada ya ticks 400. Andika thamani ulizotumia.
+
+## Nyumba kutoka kwenye kitelezi
+open: tab code
+point: tab.code
+focus: page.content
+check: code has number-of-houses | place-houses inasoma kitelezi | Ndani ya place-houses, tengeneza nyumba kwa create-houses number-of-houses badala ya orodha isiyobadilika.
+check: changed >= 1 | Badiliko limewekewa alama | Weka maoni yanayoanza na CHANGED juu ya place-houses. Umeweka alama {value}.
+
+Fanya kitelezi cha **number-of-houses** kifanye kazi. Ndani ya **place-houses**, badilisha orodha isiyobadilika kwa kizuizi kimoja cha **create-houses number-of-houses [ ... ]** kinachoweka kila nyumba kwenye patch huru ya nasibu, angalau patches 6 kutoka kwa kila nyumba nyingine. Juu yake, weka maoni yanayoanza na neno CHANGED.
+
+...
+
+Zingatia mambo mawili. Kwanza, nyumba isikae karibu kabisa na nyingine, la sivyo watembezi hawana nafasi; chagua patch yake kwa kitu kama `one-of patches with [ not any? houses in-radius 6 ]`. Pili, ikiwa hakuna patch kama hiyo, `one-of` hurudisha `nobody`. Katika hali hiyo nyumba inapaswa kujiondoa (`die`) badala ya kusimamisha modeli kwa hitilafu.
+
+```
+; CHANGED: the houses come from the slider, at random, at least 6 patches apart.
+to place-houses
+  create-houses number-of-houses [
+    set shape "house"
+    set size 3
+    set color red
+    let spot one-of patches with [ not any? houses in-radius 6 ]
+    ifelse spot = nobody
+      [ die ]
+      [ move-to spot ]
+  ]
+end
+```
+
+Bonyeza Tumia, nenda kwenye Kiolesura, weka kitelezi kuwa 4, na ubonyeze **setup**.
+
+## Kagua nyumba
+open: tab interface
+point: widget:houses
+also: widget:number-of-houses, widget:setup
+check: applied = yes | Msimbo wako umetumika | Bonyeza Tumia kwenye kona ya juu kushoto ya kichupo cha Msimbo, kisha urudi hapa.
+check: widget:number-of-houses = 4 | number-of-houses ni 4 | number-of-houses ni {value}; iburute hadi 4.
+check: widget:houses >= @widget:number-of-houses | Kuna angalau nyumba nyingi kama kitelezi kinavyosema | houses inasema {value}. Bonyeza setup baada ya kuweka kitelezi.
+check: widget:houses <= @widget:number-of-houses | Hakuna nyumba zaidi ya kitelezi kinavyosema | houses inasema {value}. Bonyeza setup baada ya kuweka kitelezi.
+
+Weka **number-of-houses** kuwa **4** na ubonyeze **setup**. Kifuatiliaji cha **houses** kinapaswa pia kusema 4. Kisha jaribu 8 na 10; kila mara, kifuatiliaji kinapaswa kulingana na kitelezi.
+
+## Ongeza bwawa
+open: tab code
+point: tab.code
+focus: page.content
+check: code has water? | Patches hujua kama ni maji | Patches zipe kigezo kiitwacho water? kwa patches-own, naukiweke katika setup.
+check: changed >= 3 | Mabadiliko yako yamewekewa alama | Weka maoni yanayoanza na CHANGED juu ya kila kitu unachoongeza au kubadilisha hapa (kigezo, make-pond, mistari mipya ndani ya walk). Umeweka alama {value} hadi sasa, ukihesabu ile ya place-houses.
+
+Sasa ongeza kizuizi. Bwawa katikati ya ardhi hufaa: eneo la duara la maji ambamo hakuna anayeweza kuingia, kwa hiyo kila safari kuvuka katikati lazima izunguke.
+
+Unahitaji mabadiliko matatu:
+
+- kigezo cha patch **water?**;
+- utaratibu, unaoitwa kutoka **setup** kabla nyumba hazijawekwa, unaoweka **water?** kuwa true kwa bwawa na false kwingineko;
+- badiliko ndani ya **walk**, ili mtembezi apite tu kwenye patch ambayo si maji.
+
+Pia paka maji rangi ya samawati ya anga ndani ya **recolor-ground**.
+
+...
+
+Mtembezi anayepita tu kwa majirani walio karibu zaidi na lengo lake anaweza kukwama ukingoni mwa bwawa. Ikiwa mtembezi hana jirani kavu aliye karibu zaidi, mruhusu achukue jirani yeyote kavu; kisha atapata njia ya kuzunguka.
+
+```
+; CHANGED: a pond in the middle of the ground, 5 patches across from the middle.
+to make-pond
+  ask patches with [ distance patch 0 0 < 5.5 ] [ set water? true ]
+end
+```
+
+```
+; CHANGED: never step into water; if every dry neighbor is farther away, take any dry neighbor.
+let dry neighbors with [ not water? ]
+let options dry with [ distance target < here ]
+if not any? options [ set options dry ]
+```
+
+Tumia swichi ya **pond?**: tengeneza bwawa tu inapowashwa. Weka maoni yanayoanza na CHANGED juu ya kila kitu unachoongeza au kubadilisha. Ukimaliza, bonyeza **Tumia** kwenye kona ya juu kushoto ya kihariri.
+
+## Je, bwawa linafanya kazi?
+open: tab interface
+point: widget:pond?
+also: widget:setup, widget:go
+check: applied = yes | Msimbo wako umetumika | Bonyeza Tumia kwenye kona ya juu kushoto ya kichupo cha Msimbo, kisha urudi hapa.
+check: widget:pond? = on | Bwawa limewashwa | Washa swichi ya pond?.
+check: ticks-since-setup >= 400 | Modeli imeendeshwa kwa ticks 400 | Bonyeza setup, kisha go, na uache kaunta ya tick ipite 400.
+write: Bwawa likiwashwa, endesha ticks 400. Njia ziko wapi sasa, na watembezi hufanya nini bwawa likiwa njiani?
+model: Njia hupinda kuzunguka bwawa, na ufuo wa bwawa huchakaa sana: ardhi iliyo ndani ya patches 2.5 kutoka ukingo wake ilichakaa takriban mara mbili zaidi kuliko bila bwawa (uchakavu wa wastani wa takriban 30, dhidi ya 14, katika uendeshaji 6 wa ticks 400). Kila safari kuvuka katikati lazima izunguke, na watembezi wanaozunguka upande uleule hufuatana. Hakuna mtembezi anayeingia majini. Bila bwawa nyumba zilezile huunganishwa kwa mistari iliyonyooka.
+
+Washa **pond?**, bonyeza **setup**, endesha hadi ticks 400, na uangalie njia zinapojitokeza.
+
+## Eleza jinsi vizuizi vinavyoumba upya njia
+open: tab interface
+point: widget:view
+write: Kwa maneno yako mwenyewe, kizuizi kinaumbaje upya njia, na kwa nini njia halisi ingefanya vivyo hivyo?
+model: Kizuizi hufanya kila safari ambayo ingekivuka izunguke badala yake, kwa hiyo ardhi kando ya ukingo wake huchakaa sana na kuwa njia yenye nguvu zaidi, na mistari iliyonyooka kati ya nyumba hupinda kuifuata. Mrejesho uleule unaotengeneza njia kutoka ardhi wazi hutengeneza njia kando ya kizuizi: uchakavu huvutia uchakavu zaidi, na kizuizi huamua uchakavu wa kwanza uende wapi. Njia halisi hupinda kuzunguka mabwawa na ua kwa sababu hiyohiyo.
+
+Mwisho, andika sentensi moja au mbili kuhusu ulichokiona.
+
+# Finish
+
+Nakala yako ya modeli iko kwenye folda yako ya Documents chini ya *Learn ABM / Unit 3*; ikiwa Documents iko OneDrive, nakala iko OneDrive. Kanuni chache rahisi zilitengeneza njia ambazo hakuna aliyezichora, na kizuizi kimoja kiliziinamisha. Huo ndio mrejesho ukifanya kazi: kinachotokea sasa husukuma kinachotokea baadaye zaidi kuelekea upande ule ule kilikokwenda.
+
+question: Katika modeli hii, kwa nini njia zinatokea kabisa, ilhali hakuna anayeamua zinapita wapi?
+answer: Kutembea huchakaza ardhi, na watembezi hupendelea ardhi iliyochakaa, kwa hiyo kila mtembezi humfanya anayefuata awe na uwezekano zaidi wa kumfuata.
+wrong: Kila mtembezi anajua njia fupi zaidi ya kwenda nyumbani kwake, na njia huonyesha njia hizo.
+wrong: Modeli huchora mstari kati ya kila jozi ya nyumba.
+why: Mrejesho hauhitaji mpango. Uchakavu huvutia watembezi, na watembezi husababisha uchakavu, kwa hiyo mstari uliopata mwanzo mzuri huudumisha.
+
+question: Pull ikiwa 0, ardhi huishia kuchakaa zaidi, si kidogo. Kwa nini?
+answer: Watembezi huchagua hatua yoyote kuelekea lengo, kwa hiyo hutawanya hatua zao katika upana mkubwa badala ya kurundikana kwenye mstari mmoja.
+wrong: Pull ikiwa 0, watembezi huchukua hatua mara mbili zaidi.
+wrong: Pull ya 0 huzima fade, kwa hiyo hakuna kinachoponya.
+why: Idadi ya hatua ni ileile, lakini uchakavu umeenea. Patch huhesabiwa kuwa imechakaa uchakavu wake unapozidi 3, na upana mkubwa una patches nyingi zenye uchakavu wa wastani.
+
+question: Unabadilisha kitelezi kimoja na njia zinabadilika. Unapaswa kufanya nini kabla ya kusema kitelezi hicho ndicho kilichosababisha?
+answer: Iendeshe zaidi ya mara moja, kwa sababu bahati peke yake hufanya kila uendeshaji utofautiane kidogo.
+wrong: Hakuna; uendeshaji mmoja unatosha ikiwa njia zinaonekana tofauti.
+wrong: Badilisha kitelezi cha pili wakati huohuo ili kukagua.
+why: Modeli hutumia bahati, kwa hiyo uendeshaji mbili wenye mipangilio ileile hutofautiana. Katika modeli hii, uendeshaji tano kwa kila mpangilio unatosha kutofautisha tofauti halisi na kelele; Sehemu ya 4 inaonyesha jinsi ya kuamua unahitaji uendeshaji ngapi.

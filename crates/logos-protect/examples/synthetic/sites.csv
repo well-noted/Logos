@@ -1,0 +1,13 @@
+site_id,x,y,finder,kind,sherds
+FAKE-001,12040.25,7310.5,Invented Surveyor A,sherd,1
+FAKE-002,12955.75,7999.0,Invented Surveyor B,wall,8
+FAKE-003,14210.0,9020.25,Invented Surveyor C,hearth,4
+FAKE-004,18760.5,8120.75,Invented Surveyor A,sherd,11
+FAKE-005,19990.25,9999.5,Invented Surveyor B,sherd,7
+FAKE-006,21500.0,30500.0,Invented Surveyor C,wall,3
+FAKE-007,24010.75,31220.25,Invented Surveyor A,sherd,10
+FAKE-008,26990.5,33800.0,Invented Surveyor B,wall,6
+FAKE-009,27500.25,34999.75,Invented Surveyor C,hearth,2
+FAKE-010,28120.0,36010.5,Invented Surveyor A,sherd,9
+FAKE-011,41000.5,12000.25,Invented Surveyor B,sherd,5
+FAKE-012,45999.75,19999.5,Invented Surveyor C,wall,1

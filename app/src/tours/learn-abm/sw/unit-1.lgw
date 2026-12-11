@@ -1,0 +1,463 @@
+---
+title: Kitengo cha 1. Modeli yako ya kwanza
+for: student
+summary: Jenga modeli ya nguruwe watatu wadogo kutoka modeli tupu, kwa vituo nane vidogo, kisha ifanye iwe yako.
+time: takriban saa 3
+needs: Kitengo cha 0 kinasaidia, lakini hakulazimishi
+format: 1
+---
+
+Unaijua hadithi: nguruwe watatu wadogo hujenga nyumba za majani, vijiti na matofali, na mbwa mwitu hupuliza kwa nguvu. Hapa hadithi inakuwa ulimwengu mdogo. Malisho yana nyumba nyingi na mbwa mwitu wachache. Mbwa mwitu huzurura, na akipita karibu na nyumba anaweza kuiangusha. Nyumba hujibu kwa kujenga nyumba mpya kando yake.
+
+Swali la kujibu mwishoni: **ni aina gani ya nyumba inashinda?**
+
+Utaandika modeli mwenyewe, mistari michache kwa wakati mmoja. Baada ya kila kituo modeli inaendeshwa, kwa hivyo unaona kila mara mistari yako ya mwisho ilifanya nini.
+
+**Utakachoweza kufanya baadaye**
+
+- Kuandika taratibu mbili ambazo kila modeli ina, `setup` na `go`.
+- Kutengeneza aina ya wakala (*breed*), kuipa vigezo vyake, na kuunda mawakala.
+- Kufanya mawakala wasogee, wafe na wazaliane, kwa bahati fulani.
+- Kuchora grafu kwa msimbo, na kueleza namba za modeli zinaonyesha nini.
+
+# Jiandae
+
+## Fungua modeli ya kuanzia
+open: starter three-little-pigs
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos imehifadhi nakala yako binafsi ya modeli ya kuanzia kwenye folda yako ya Documents chini ya *Learn ABM / Unit 1* na kuifungua kwa ajili yako. Jisikie huru kujaribu: nakala hii ni yako, na Logos haitaandika juu ya mabadiliko yako kamwe.
+
+Kila kitu kwenye kichupo cha **Kiolesura** tayari kimeunganishwa na kiko tayari, ikiwemo vidhibiti, mwonekano mweusi wa dunia (**view**), kifuatiliaji hai cha **agents**, na grafu. Kwenye kichupo cha **Msimbo**, utaona maoni machache ya kusaidia pamoja na taratibu mbili tupu (`setup` na `go`). Kwa sasa, kubonyeza vitufe hakutafanya kitu: kazi yako ni kuzipa taratibu hizo uhai.
+
+## Kihesabu cha tick
+open: tab interface
+point: interface.ticks
+
+Kwenye kona ya juu kulia ya kichupo cha **Kiolesura**, **ticks:** ni saa ya simulizi. Modeli inapoendeshwa, huhesabu juu hatua moja (au "tick") kwa wakati ili kufuatilia muda wa simulizi uliopita, na hurudi kuwa 0 kila unapobofya **setup** kuanza uendeshaji mpya.
+
+## Kichupo cha Msimbo na Tumia
+open: tab code
+point: tab.code
+also: code.apply
+
+Unaandika na kuhariri maagizo yako yote ndani ya kichupo cha **Msimbo**. Kila unapofanya mabadiliko, hakikisha unabofya **Tumia** kwenye kona ya juu kushoto ya kihariri: hii hukusanya msimbo wako mpya na kuutuma kwa modeli. Tumia haifanyi kazi wakati modeli inaendeshwa, kwa hivyo isimamishe kwanza (bonyeza **go** tena). Hadi ubonyeze Tumia, modeli inaendelea na msimbo wako wa awali.
+
+## Vidhibiti unavyoanza navyo
+open: tab interface
+point: widget:number-of-wolves
+also: widget:number-of-houses, widget:straw-blown-down
+
+Vitelezi vitaipa msimbo wako namba: mbwa mwitu wangapi (1), nyumba ngapi (2), na, kwa asilimia, uwezekano wa mbwa mwitu kuangusha nyumba ya majani (3). Kuna vitelezi vingine chini, vya vijiti na matofali, na vya kasi ya kujenga ya kila aina ya nyumba. Viache kwa sasa.
+
+# Ijenge
+
+## Kituo cha 1: fanya vitufe vifanye kazi
+open: tab code
+point: tab.code
+focus: page.content
+check: code has reset-ticks | Setup husafisha dunia na kuweka saa upya | Hakikisha utaratibu wako wa setup una reset-ticks kati ya to setup na end (pamoja na clear-all kusafisha dunia).
+check: code has tick end | Go huendeleza saa ya simulizi | Ongeza amri ya tick ndani ya utaratibu wako wa go kati ya to go na end.
+check: applied = yes | Msimbo wako mpya umetumika | Mabadiliko kwenye kichupo cha Msimbo hayafanyi kazi hadi ubofye Tumia kwenye kona ya juu kushoto ya kihariri.
+
+Nenda kwenye kichupo cha **Msimbo** kuandika taratibu mbili kuu zinazoendesha karibu kila modeli, **setup** (inayoendeshwa unapobonyeza kitufe cha setup) na **go** (inayoendeshwa unapobonyeza go). **Utaratibu** ni orodha yenye jina ya maagizo iliyowekwa kati ya `to` na `end`.
+
+Badilisha kila kitu kilichopo kwenye kihariri kwa msimbo ulio hapa chini:
+
+- Bofya **Nakili** kwenye kisanduku cha msimbo.
+- Bofya ndani ya kichupo cha Msimbo, bonyeza Ctrl+A kuchagua maandishi yaliyopo, kisha bonyeza Ctrl+V kubandika.
+- Ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa.
+- Bofya **Tumia** kwenye kona ya juu kushoto ya kihariri ili Logos ikusanye mabadiliko yako.
+
+```
+to setup
+  clear-all
+  reset-ticks
+end
+
+to go
+  tick
+end
+```
+
+Hivi ndivyo kila amri inavyofanya:
+
+- `clear-all` husafisha dunia ili uanze upya.
+- `reset-ticks` huweka saa ya simulizi iwe 0 tena.
+- `tick` huendeleza saa mbele kwa hatua moja.
+
+## Jaribu vitufe
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks > 0 | Kihesabu cha tick kimeanza kuongezeka | Nenda kwenye kichupo cha Kiolesura, bonyeza setup, kisha bonyeza go ili kihesabu cha ticks: kianze kuhesabu juu.
+
+Rudi kwenye kichupo cha **Kiolesura** na ujaribu msimbo wako mpya. Bofya **setup** kuweka dunia upya, kisha bofya **go** kuanza simulizi. Tazama kihesabu cha **ticks:** juu kulia: kinapaswa kuanza kuhesabu juu! Mwonekano wa dunia utabaki mweusi kwa sasa kwa sababu hujaongeza mawakala bado, ambayo inamaanisha saa yako inafanya kazi kama ilivyopangwa. Bofya **go** tena wakati wowote ukiwa tayari kusimamisha.
+
+## Kituo cha 2: aina mbili za wakala
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | Breed za wolves na houses zote zimefafanuliwa | Ongeza breed [ wolves wolf ] na breed [ houses house ] juu kabisa ya msimbo wako, juu ya to setup.
+check: code has houses-own [ material ] | Nyumba zina kigezo chake cha material | Ongeza houses-own [ material ] chini tu ya mistari yako miwili ya breed (bado juu ya to setup).
+check: applied = yes | Msimbo wako mpya umetumika | Bofya Tumia kwenye kona ya juu kushoto ya kihariri ili Logos isajili breed mpya.
+
+Sasa kwamba saa yako inafanya kazi, ni wakati wa kufafanua wahusika wetu. Katika NetLogo, wahusika binafsi katika ulimwengu wako huitwa **agents**, na unaweza kuweka aina tofauti za wakala katika **breeds**, hapa ni mbwa mwitu na nyumba. Unaweza pia kuipa breed kila moja **variables** zake (vipande vya taarifa ambavyo kila wakala hujihifadhia, kama nyumba imetengenezwa kwa nini).
+
+Rudi kwenye kichupo cha **Msimbo** na uongeze mistari hii mitatu juu kabisa ya kihariri, juu ya `to setup`:
+
+```
+breed [ wolves wolf ]
+breed [ houses house ]
+
+houses-own [ material ]
+```
+
+Hivi ndivyo sintaksia inavyogawanyika:
+
+- `breed [ plural singular ]` hufafanua aina mpya ya wakala. Neno la kwanza hutaja kundi zima (wolves), na la pili hutaja mwanachama mmoja (wolf). Hakikisha unaacha nafasi ndani ya mabano yote mawili `[` na `]`.
+- `houses-own [ material ]` huipa kila nyumba kigezo chake cha `material`, ili kila moja ikumbuke kama imejengwa kwa majani, vijiti, au matofali.
+
+Ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa. Ukishaongeza mistari hiyo juu, bofya **Tumia** kuhifadhi mabadiliko yako.
+
+## Kituo cha 3: sambaza mawakala
+open: tab code
+point: tab.code
+focus: page.content
+check: code has create-houses number-of-houses | Utaratibu wako wa setup huunda nyumba | Hakikisha kizuizi cha create-houses number-of-houses [ ... ] kiko ndani ya utaratibu wako wa setup kabla ya end.
+check: code has create-wolves number-of-wolves | Utaratibu wako wa setup huunda mbwa mwitu | Hakikisha kizuizi cha create-wolves number-of-wolves [ ... ] kiko ndani ya utaratibu wako wa setup kabla ya end.
+check: applied = yes | Msimbo wako mpya umetumika | Bofya Tumia kwenye kona ya juu kushoto ya kihariri ili Logos isajili utaratibu wa setup uliopanuliwa.
+
+Sasa kwa kuwa Logos inajua nyumba na mbwa mwitu ni nini, ni wakati wa kujaza dunia. Tutapanua utaratibu wako wa `setup` ili usome vitelezi vya kiolesura chako na kuweka mawakala wa kuanzia kwenye ramani.
+
+Ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa. Kwenye kichupo cha **Msimbo**, chagua utaratibu wako wote wa `setup` uliopo (kutoka `to setup` hadi `end`), ubadilishe kwa msimbo ulio hapa chini, kisha ubofye **Tumia**:
+
+```
+to setup
+  clear-all
+  create-houses number-of-houses [
+    set shape "house"
+    set size 1.4
+    setxy random-xcor random-ycor
+  ]
+  create-wolves number-of-wolves [
+    set shape "default"
+    set size 2
+    set color gray
+    setxy random-xcor random-ycor
+  ]
+  reset-ticks
+end
+```
+
+Hivi ndivyo mistari mipya inavyofanya setup inapoendeshwa:
+
+- `create-houses number-of-houses` na `create-wolves number-of-wolves` hukagua thamani za sasa za vitelezi vyako vya Kiolesura na kuunda idadi hiyo hasa ya kila breed.
+- `set shape`, `set size`, na `set color` hubinafsisha jinsi kila wakala anavyoonekana kwenye mwonekano wa dunia.
+- `setxy random-xcor random-ycor` huweka kila wakala kwenye kuratibu x na y za nasibu, ili waanze wakiwa wametawanyika kwenye ramani.
+
+(Subiri kabla ya kubonyeza setup kwenye kichupo cha Kiolesura: tutaijaribu hatua inayofuata!)
+
+## Tazama setup ilichounda
+open: tab interface
+point: widget:view
+check: widget:agents > 10 | Nyumba na mbwa mwitu zimeundwa duniani | Nenda kwenye kichupo cha Kiolesura na ubofye setup. Dunia ikibaki tupu, rudi kwenye kichupo cha Msimbo na uhakikishe ulibofya Tumia!
+
+Nenda kwenye kichupo cha **Kiolesura** na ubonyeze **setup** kuipa dunia yako uhai: unapaswa kuona nyumba na mbwa mwitu wa kijivu wakitawanyika kwenye mwonekano mweusi! Kisha, tazama kifuatiliaji cha **agents**, kinachojumlisha idadi ya nyumba na mbwa mwitu waliopo duniani sasa. Jaribu kuburuta kitelezi cha **number-of-houses** hadi thamani mpya na ubonyeze setup tena uone kifuatiliaji kikisasishwa chenyewe.
+
+## Kituo cha 4: mbwa mwitu wanazurura
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to prowl | Mbwa mwitu wana tabia ya prowl | Ongeza kizuizi cha to prowl ... end (chenye rt random 360 na fd 2) chini ya kichupo chako cha Msimbo.
+check: code has ask wolves [ prowl ] | Utaratibu wako wa go huwaambia mbwa mwitu wazurure kila tick | Ongeza ask wolves [ prowl ] ndani ya utaratibu wako wa go juu tu ya tick.
+check: applied = yes | Msimbo wako mpya umetumika | Bofya Tumia kwenye kona ya juu kushoto ya kihariri kabla ya kurudi kwenye kichupo cha Kiolesura.
+
+Kwa sasa, mbwa mwitu wako wamesimama tu saa inapokwenda. Tuwafanye wasogee kwa kusasisha utaratibu wako wa `go` ili uambie kila mbwa mwitu aendeshe tabia mpya ya `prowl` kila tick.
+
+Kwenye kichupo cha **Msimbo**, badilisha utaratibu wako wa `go` uliopo (kutoka `to go` hadi `end`) kwa msimbo ulio hapa chini, na uongeze utaratibu mpya wa `prowl` chini yake kwenye mwisho wa faili lako:
+
+```
+to go
+  ask wolves [ prowl ]
+  tick
+end
+```
+
+```
+to prowl
+  rt random 360
+  fd 2
+end
+```
+
+Hivi ndivyo mwendo unavyofanya kazi:
+
+- `ask wolves [ prowl ]` huagiza kila mbwa mwitu duniani atekeleze utaratibu wa `prowl` kila tick.
+- `rt random 360` humgeuza kila mbwa mwitu kulia kwa pembe ya nasibu kati ya digrii 0 na 359, ili wachague mwelekeo mpya.
+- `fd 2` humsogeza kila mbwa mwitu mbele hatua 2 kwenye mwelekeo huo mpya.
+
+Ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa. Ukishaongeza msimbo, bofya **Tumia**, nenda kwenye kichupo cha **Kiolesura**, na ubonyeze **setup** kisha **go** kuwaona mbwa mwitu wako wakizurura kwenye ramani!
+
+## Kituo cha 5: nyumba zilizotengenezwa kwa kitu
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has one-of [ "straw" "sticks" "brick" ] | Kila nyumba huchagua kwa nasibu majani, vijiti, au matofali | Ndani ya create-houses kwenye setup, ongeza set material one-of [ "straw" "sticks" "brick" ] chini tu ya set size 1.4.
+check: code has to-report material-color | Nyumba hutumia reporter ya material-color kuweka rangi yake | Ongeza set color material-color ndani ya create-houses, na uhakikishe utaratibu wa to-report material-color [ kind ] ... end uko chini ya msimbo wako.
+check: applied = yes | Msimbo wako mpya umetumika | Bofya Tumia kwenye kona ya juu kushoto ya kihariri kabla ya kubonyeza setup kwenye kichupo cha Kiolesura.
+
+Kwa sasa, kila nyumba inaonekana sawa. Tuipe kila nyumba nyenzo ya ujenzi iliyochaguliwa kwa nasibu (**straw**, **sticks**, au **brick**) na tuipe rangi ili uzitofautishe kwa mtazamo mmoja.
+
+Ili kuweka msimbo wetu safi, tutaanzisha pia **reporter** (`to-report`). Tofauti na utaratibu wa kawaida unaofanya kitendo, reporter hukokotoa thamani na kuirudisha, kama kikokotoo kidogo. Hapa, reporter yetu ya `material-color` itachukua nyenzo ya nyumba kama pembejeo (`[ kind ]`) na kurudisha rangi inayolingana.
+
+**1. Sasisha `setup`.** Ndani ya kizuizi chako cha `create-houses` (chini tu ya `set size 1.4`), ongeza mistari hii miwili ili kila nyumba ichague nyenzo ya nasibu na kuomba rangi yake kutoka `material-color`:
+
+```
+    set material one-of [ "straw" "sticks" "brick" ]
+    set color material-color material
+```
+
+**2. Ongeza reporter.** Chini kabisa ya kichupo chako cha **Msimbo** (chini ya `to prowl ... end`), ongeza reporter ya `material-color`:
+
+```
+to-report material-color [ kind ]
+  if kind = "straw"  [ report yellow ]
+  if kind = "sticks" [ report brown ]
+  report red
+end
+```
+
+Hivi ndivyo zinavyofanya kazi pamoja:
+
+- `one-of [ "straw" "sticks" "brick" ]` huchagua kwa nasibu moja ya maneno matatu na kuliweka kwenye kigezo cha `material` cha nyumba.
+- `material-color material` hupitisha nyenzo hiyo mpya kwenye pembejeo ya `[ kind ]` ya reporter, ambayo hukagua kama ni majani (njano), vijiti (kahawia), au kingine chochote (nyekundu, kwa matofali) na kurudisha rangi hiyo kwa `set color`.
+
+Ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa. Bofya **Tumia**, nenda kwenye kichupo cha **Kiolesura**, na ubonyeze **setup**: unapaswa kuona mchanganyiko wa rangi wa nyumba za njano (majani), kahawia (vijiti), na nyekundu (matofali) zimetawanyika duniani!
+
+## Kituo cha 6: mbwa mwitu huangusha nyumba
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has in-radius | Mbwa mwitu hukagua nyumba ndani ya kipenyo cha 2.5 | Badilisha utaratibu wako wa prowl kwa toleo jipya lenye ask houses in-radius 2.5 [ ... ].
+check: code has die | Nyumba hufanya kipimo cha uwezekano na huondolewa kwa die zikiangushwa | Hakikisha if random-float 100 < blown-down-chance material [ die ] iko ndani ya kizuizi cha ask houses, na uongeze reporter ya to-report blown-down-chance chini ya msimbo wako.
+check: applied = yes | Msimbo wako mpya umetumika | Bofya Tumia kwenye kona ya juu kushoto ya kihariri kabla ya kuendesha simulizi kwenye kichupo cha Kiolesura.
+
+Sasa kwa kuwa nyumba zako zina nyenzo na mbwa mwitu wanazurura, ni wakati wa kuwaacha mbwa mwitu wapulize. Baada ya mbwa mwitu kusogea, tunataka akague nyumba zilizo karibu na kupima kama anaweza kuziangusha, nyumba za majani zikianguka kwa urahisi na za matofali zikisimama imara.
+
+**1. Sasisha `prowl`.** Kwenye kichupo cha **Msimbo**, badilisha utaratibu wako wa `prowl` uliopo (kutoka `to prowl` hadi `end`) kwa toleo lililopanuliwa hapa chini:
+
+```
+to prowl
+  rt random 360
+  fd 2
+  ask houses in-radius 2.5 [
+    if random-float 100 < blown-down-chance material [ die ]
+  ]
+end
+```
+
+**2. Ongeza reporter ya uwezekano.** Chini kabisa ya kichupo chako cha **Msimbo** (chini ya `material-color`), ongeza reporter ya pili inayotafuta udhaifu wa kila nyenzo kutoka kwenye vitelezi vyako vya Kiolesura:
+
+```
+to-report blown-down-chance [ kind ]
+  if kind = "straw"  [ report straw-blown-down ]
+  if kind = "sticks" [ report sticks-blown-down ]
+  report brick-blown-down
+end
+```
+
+Hivi ndivyo mwingiliano unavyoendelea kila hatua:
+
+- `ask houses in-radius 2.5` hutafuta kila nyumba iliyo ndani ya hatua 2.5 kutoka mahali papya pa mbwa mwitu na kuendesha kipimo ndani ya mabano.
+- `random-float 100 < blown-down-chance material` hutoa desimali ya nasibu kati ya 0 na 100 na kuilinganisha na thamani ya kitelezi kwa nyenzo ya nyumba hiyo. Kwa mfano, `straw-blown-down` ikiwa 60, namba ya nasibu itakuwa chini ya 60 takriban 60% ya wakati.
+- `[ die ]` huondoa nyumba kwenye simulizi kila kipimo hicho cha uwezekano kinapofaulu.
+
+Ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa. Bofya **Tumia**, rudi kwenye kichupo cha **Kiolesura**, na ubonyeze **setup** kisha **go**: tazama nyumba za majani za njano zikitoweka kwanza huku kifuatiliaji cha **agents** kikishuka nyumba zinapoangushwa!
+
+## Kituo cha 7: nyumba hujenga nyumba zaidi
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has hatch 1 | Nyumba hukagua patch jirani tupu na kuzalisha nakala 1 juu yake | Ongeza utaratibu wa to maybe-build ... end (wenye hatch 1 [ move-to spot ]) na reporter ya build-chance chini ya kichupo chako cha Msimbo.
+check: code has ask houses [ maybe-build ] | Utaratibu wako wa go huomba nyumba ziendeshe maybe-build kila tick | Ongeza ask houses [ maybe-build ] ndani ya utaratibu wako wa go kati ya ask wolves [ prowl ] na tick.
+check: applied = yes | Msimbo wako mpya umetumika | Bofya Tumia kwenye kona ya juu kushoto ya kihariri kabla ya kuendesha simulizi kwenye kichupo cha Kiolesura.
+
+Kwa sasa, mbwa mwitu wako hatimaye wataangamiza kila nyumba kwenye ramani. Ili kuipa dunia njia ya kupona, tuziruhusu nyumba zilizonusurika zijijenge upya: kila tick, kila nyumba ina nafasi ndogo ya kujenga nyumba mpya ya **nyenzo ile ile** kwenye mraba tupu karibu nayo.
+
+**1. Sasisha `go`.** Kwenye kichupo cha **Msimbo**, badilisha utaratibu wako wa `go` uliopo (kutoka `to go` hadi `end`) ili uambie nyumba ziendeshe kipimo kipya cha `maybe-build` kila tick:
+
+```
+to go
+  ask wolves [ prowl ]
+  ask houses [ maybe-build ]
+  tick
+end
+```
+
+**2. Ongeza taratibu za ujenzi.** Chini kabisa ya kichupo chako cha **Msimbo** (chini ya `blown-down-chance`), ongeza `maybe-build` pamoja na reporter ya `build-chance` inayosoma vitelezi vyako vya ujenzi:
+
+```
+to maybe-build
+  if random-float 100 < build-chance material [
+    let spot one-of neighbors with [ not any? houses-here ]
+    if spot != nobody [
+      hatch 1 [ move-to spot ]
+    ]
+  ]
+end
+
+to-report build-chance [ kind ]
+  if kind = "straw"  [ report straw-built ]
+  if kind = "sticks" [ report sticks-built ]
+  report brick-built
+end
+```
+
+Hivi ndivyo nyumba inavyojenga jirani:
+
+- `neighbors with [ not any? houses-here ]` hukagua miraba minane ya gridi (inayoitwa **patches**) inayozunguka nyumba na kubakiza tupu tu. `let spot ...` huhifadhi patch moja tupu iliyochaguliwa kwa nasibu kwenye kigezo cha muda cha ndani kiitwacho `spot`.
+- `if spot != nobody` huthibitisha kuwa patch tupu ilipatikana kweli (`nobody` ni njia ya NetLogo ya kusema "hakuna iliyopatikana"). Ikiwa miraba yote minane ya jirani tayari imejaa, nyumba hukosa kujenga.
+- `hatch 1 [ move-to spot ]` huunda nakala kamili ya nyumba mzazi, ikirithi `material`, `color`, na `shape` yake kiotomatiki, na kuisogeza nyumba hiyo mpya hadi `spot`.
+
+Ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa. Bofya **Tumia**, rudi kwenye kichupo cha **Kiolesura**, na ubonyeze **setup** kisha **go**: tazama malisho yakipanda na kushuka mbwa mwitu wanapoangusha nyumba na mitaa iliyonusurika ikijijenga upya!
+
+## Kituo cha 8: chora grafu
+open: tab code
+point: tab.code
+focus: page.content
+check: code has set-current-plot "houses by material" | Utaratibu wa update-plot umefafanuliwa kwenye msimbo wako | Ongeza kizuizi cha to update-plot ... end chini kabisa ya kichupo chako cha Msimbo.
+check: code has update-plot reset-ticks | Setup huita update-plot kabla ya kuweka ticks upya | Ongeza mstari wa update-plot ndani ya setup juu tu ya reset-ticks.
+check: code has update-plot tick | Go huita update-plot kila tick | Ongeza mstari wa update-plot ndani ya go juu tu ya tick.
+check: applied = yes | Msimbo wako mpya umetumika | Bofya Tumia kwenye kona ya juu kushoto ya kihariri ili Logos isajili msimbo wako wa kuchora grafu.
+
+Sasa kwa kuwa nyumba zako zinapanda na kushuka, tufuatilie idadi yao kwa muda kwenye grafu ya **houses by material**. Grafu huchora mstari mmoja kwa kila **pen**; hapa, pen tofauti kwa `straw`, `sticks`, na `brick`. Kwa kuandika utaratibu maalum wa `update-plot` na kuita jina lake ndani ya `setup` na `go`, tunaweza kurekodi idadi za kuanzia na kusasisha grafu kila tick.
+
+**1. Ongeza utaratibu wa kuchora.** Chini kabisa ya kichupo chako cha **Msimbo** (chini ya `build-chance`), ongeza `update-plot`:
+
+```
+to update-plot
+  set-current-plot "houses by material"
+  set-current-plot-pen "straw"
+  plot count houses with [ material = "straw" ]
+  set-current-plot-pen "sticks"
+  plot count houses with [ material = "sticks" ]
+  set-current-plot-pen "brick"
+  plot count houses with [ material = "brick" ]
+end
+```
+
+**2. Ita `update-plot` ndani ya `setup` na `go`.** Ili kuendesha utaratibu, andika jina lake peke yake kwenye mstari. Ongeza `update-plot` mahali pawili:
+
+- Ndani ya `setup`, juu tu ya `reset-ticks` (ili grafu ionyeshe idadi za kuanzia kwenye tick 0).
+- Ndani ya `go`, juu tu ya `tick` (ili grafu iongeze nukta mpya ya data mwishoni mwa kila hatua).
+
+Ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa. Bofya **Tumia** kwenye kona ya juu kushoto ya kihariri ukimaliza.
+
+## Iendeshe na usome grafu
+open: tab interface
+point: widget:houses by material
+also: widget:setup, widget:go
+check: ticks-since-setup >= 1000 | Modeli imeendeshwa kwa angalau ticks 1000 | Nenda kwenye kichupo cha Kiolesura, bonyeza setup kuweka saa upya, kisha bonyeza go na uache kihesabu kipite 1000 kabla ya kubofya go tena kusimamisha.
+write: Ni nyenzo gani ya ujenzi ina nyumba nyingi zaidi mwishoni mwa uendeshaji, na unadhani kwa nini hilo hutokea?
+model: Mbwa mwitu 8 wakizurura ramani, matofali hatimaye hutawala na kuwa na nyumba nyingi kuliko majani au vijiti. Mwanzoni, majani yanayojijenga haraka huongoza, lakini mbwa mwitu huangusha nyumba za majani na vijiti haraka kuliko zinavyoweza kupona, hivyo mitaa imara ya matofali huzipita karibu na tick 600 na kutawala malisho.
+
+Rudi kwenye kichupo cha **Kiolesura** na ujaribu simulizi yako kamili. Bofya **setup** kuweka kihesabu cha tick kuwa 0, kisha bofya **go** na utazame grafu ya **houses by material** ikifuatilia kila idadi kwa muda. Kihesabu kikishapita **ticks 1000**, bofya **go** tena kusimamisha modeli na uangalie idadi za mwisho.
+
+Unaweza kuharakisha hili: buruta kitelezi cha **Kasi** kwenye upau wa juu wa Kiolesura kuelekea kulia (kulia kabisa ni kasi kamili). Kwa kasi ya kawaida, ticks 1000 huchukua takriban dakika moja.
+
+## Mbwa mwitu wachache
+open: tab interface
+point: widget:number-of-wolves
+also: widget:setup, widget:go
+check: widget:number-of-wolves = 2 | Kitelezi cha number-of-wolves kimewekwa kuwa 2 | Sasa kimewekwa kuwa {value}: buruta kitelezi cha number-of-wolves hadi 2 kabla ya kubonyeza setup.
+check: ticks-since-setup >= 300 | Modeli imeendeshwa kwa angalau ticks 300 | Bonyeza setup kuweka saa kuwa 0, kisha bonyeza go na uache kihesabu kipite 300 kabla ya kusimamisha.
+write: Ni nyenzo gani inashinda sasa, na kwa nini?
+model: Kukiwa na mbwa mwitu wawili tu kwenye ramani, majani hushinda: hujijenga haraka zaidi, na mbwa mwitu wachache hawawezi kuangusha nyumba za majani haraka vya kutosha kuendana nazo. Ni nyenzo ipi inatawala inategemea moja kwa moja kiwango cha shinikizo la mbwa mwitu kwenye mazingira.
+
+Tuone nini hutokea shinikizo la mbwa mwitu likipungua. Buruta kitelezi cha **number-of-wolves** hadi **2**, bofya **setup** kuweka dunia upya, kisha bonyeza **go** na uache simulizi iende zaidi ya **ticks 300** kabla ya kuisimamisha. Tazama grafu ya **houses by material** uone jinsi usawa unavyobadilika.
+
+# Kazi ya kufanya
+
+## Chagua badiliko lako
+open: tab code
+point: tab.code
+focus: page.content
+write: Ni badiliko gani utafanya? Eleza mpango wako kwa sentensi moja.
+model: Kwa mfano: nitabadilisha majina ya breeds na hadithi ili mbwa mwitu wawe mbweha na nyumba ziwe mashimo.
+
+Sasa ni wakati wa kufanya modeli iwe yako. Chagua njia moja ya ubinafsishaji hapa chini ya kujaribu kwenye kichupo cha **Msimbo**:
+
+- **Badilisha majina ya breeds na hadithi:** geuza simulizi iwe na mada mpya, kama mbweha na mashimo au dhoruba na mahema.
+- **Ongeza nyenzo ya nne ya ujenzi:** weka nyenzo mpya yenye rangi yake kwenye `material-color` na kanuni inayolingana kwenye kila reporter (ukitumia namba ya kawaida kwa uwezekano wake, kama `report 10`).
+- **Ongeza aina ya pili ya mbwa mwitu:** unda breed maalum ya mwindaji anayesogea kwa kasi zaidi kwenye ramani au anayeangusha nyumba kwa urahisi zaidi.
+
+## Fanya badiliko
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | Modeli yako mpya bado ina angalau breed mbili tofauti | Hakikisha msimbo wako una angalau mistari miwili ya breed [ ... ] juu ya faili kabla ya kubofya Tumia.
+
+Sasa ni wakati wa kuupa ubinafsishaji wako uhai kwenye kichupo cha **Msimbo**.
+
+Unapohariri msimbo wako, kumbuka vidokezo vichache vya haraka:
+
+- **Kusasisha taratibu zilizopo:** chagua utaratibu mzima kutoka `to` hadi `end` yake kabla ya kubandika au kuandika toleo lako jipya juu yake.
+- **Kubadilisha majina ya breeds:** ukichagua kubadilisha jina la breed, hakikisha unasasisha kila marejeo yake kwenye faili zima. Kubonyeza **Ctrl+F** ni njia nzuri ya kuyapata yote.
+- **Simamisha kwanza:** ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa.
+- **Kuthibitisha kuweka dunia upya:** unapobofya **Tumia**, Logos inaweza kukuonya kuwa mabadiliko yako yatafuta sehemu za dunia ya sasa. Hilo ni la kawaida kabisa: endelea na uthibitishe, kisha nenda kwenye kichupo cha **Kiolesura** na ubonyeze **setup** kujaribu kazi yako mpya.
+
+## Iwekee maoni
+open: tab code
+point: tab.code
+focus: page.content
+check: comments >= 4 | Umeongeza angalau mistari minne ya maoni inayoeleza mabadiliko yako | Ongeza mistari inayoanza na ; juu tu ya kila sehemu uliyohariri. Kwa sasa una maoni {value} kwenye msimbo wako.
+check: applied = yes | Msimbo wako mpya umetumika | Bofya Tumia kwenye kona ya juu kushoto ya kihariri ili Logos isajili uhariri wako wa hivi karibuni.
+
+Msimbo mzuri si wa kompyuta tu, ni pia kwa wanadamu watakaousoma baadaye. Katika NetLogo, mstari wowote unaoanza na nukta-mkato (`;`) ni **maoni**. Logos hupuuza kabisa mistari ya maoni inapoendesha modeli yako, hivyo unaweza kuacha maelezo wazi ya kile kila sehemu inafanya.
+
+Pitia tena kichupo chako cha **Msimbo** na uongeze maoni mafupi juu tu ya kila sehemu uliyobadilisha au kuongeza (kwa mfano, `; a faster wolf` au `; added stone material`). Lenga angalau maoni manne kwa jumla ili ubinafsishaji wako uwe rahisi kufuatilia. Ukimaliza, ikiwa modeli bado inaendeshwa, bonyeza **go** kuisimamisha kwanza; Tumia haifanyi kazi inapoendeshwa. Kisha bofya **Tumia**, nenda kwenye kichupo cha **Kiolesura**, na ubonyeze **setup** na **go** kuthibitisha kuwa kila kitu bado kinaendeshwa vizuri.
+
+## Bado inaendeshwa?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks-since-setup >= 200 | Modeli yako mpya imeendeshwa kwa angalau ticks 200 | Bofya setup kuweka kihesabu cha tick kuwa 0, kisha bofya go na uache simulizi ipite ticks 200 kabla ya kusimamisha.
+
+Nenda kwenye kichupo cha **Kiolesura** na ujaribu mabadiliko yako. Bofya **setup** kuweka kihesabu cha tick kuwa 0 tena, kisha bofya **go** na uache simulizi iende zaidi ya **ticks 200** kabla ya kubofya **go** tena kuisimamisha.
+
+Kukitokea tatizo lolote au modeli ikikataa kuendeshwa, angalia kichupo cha **Matatizo** kwenye paneli ya chini. Kinaorodhesha hitilafu zozote za sintaksia au za wakati wa uendeshaji, moja kwa kila mstari, pamoja na namba kamili ya mstari, ili uzipate.
+
+## Sema nini kinatawala
+point: widget:houses by material
+write: Katika toleo lako la modeli, ni aina gani ya nyumba au wakala anayeishia kuwa na wengi zaidi, na kwa nini? Hakikisha unaeleza mbwa mwitu hufanya nini kwa kila aina na kila aina hujijenga upya kwa kasi gani.
+model: Aina yenye usawa bora wa kuishi kwa ujumla kwa kawaida hushinda, jambo linalotokana na viwango viwili vinavyoshindana: mara ngapi mbwa mwitu huiharibu na kwa kasi gani hujijenga upya. Aina inayoangushwa kwa urahisi bado inaweza kutawala mbwa mwitu wakiwa wachache ikijijenga haraka, wakati aina inayojijenga polepole itatawala mbwa mwitu wakiwa wengi ikiwa mara chache huharibiwa. Hakikisha maelezo yako yanahusisha kiwango cha uharibifu na kiwango cha kujijenga upya kwa kila aina, badala ya kuzingatia kipengele kimoja tu.
+
+Tazama grafu ya simulizi yako iliyobadilishwa (au tazama mwonekano wa dunia na kifuatiliaji cha **agents** ikiwa uliongeza aina mpya ya wakala ambayo bado haijachorwa) uone mabadiliko yako yalivyokwenda.
+
+# Finish
+
+Kazi nzuri! Umejenga modeli kamili ya mawakala kutoka mwanzo, ukifafanua breeds, ukiandika uwezekano wa uharibifu na uzazi, na kuchora mkakati upi unashinda kwa muda. Mvutano huo kati ya nguvu mbili zinazopingana unaonekana karibu kila mfumo changamano utakaochunguza baadaye. Kabla ya kumaliza, pima uelewa wako kwa maswali matatu ya mwisho.
+
+question: Breed ni nini katika NetLogo?
+answer: Aina tofauti ya wakala yenye jina lake na, hiari, vigezo vyake maalum vya breed.
+wrong: Utaratibu ambao kila wakala huendesha kiotomatiki mara moja kwa kila tick.
+wrong: Kitelezi kwenye kichupo cha Kiolesura kinachodhibiti idadi ya kuanzia.
+why: wolves na houses ni breeds mbili tofauti. Kutumia houses-own kulipa breed ya houses tu kigezo cha material bila kuathiri wolves.
+
+question: reset-ticks hufanya nini, na kwa nini iko ndani ya setup?
+answer: Huweka saa ya simulizi kuwa 0 ili kila uendeshaji mpya uanze kwenye tick 0.
+wrong: Humrudisha kila wakala kwenye kuratibu zake za awali za kuanzia.
+wrong: Husimamisha simulizi na kusimamisha kitufe cha go.
+why: Setup husafisha dunia, huunda mawakala wa kuanzia, na kuweka saa kuwa 0. Hali ya kuanzia ikishakuwa tayari, go huendeleza simulizi tick moja kwa wakati.
+
+question: Fikiria aina ya nyumba yenye nafasi ya 4% kila tick ya kujenga nakala, na nafasi ya 30% ya kuangushwa mbwa mwitu akipita karibu. Nini huamua kama aina hii ya nyumba itaenea au itatoweka?
+answer: Mara ngapi mbwa mwitu wanakutana nayo, ikilinganishwa na kasi yake ya kujijenga upya.
+wrong: Nafasi yake ya kujenga tu, kwa sababu kujenga hutokea baada ya mbwa mwitu kuzurura kila tick.
+wrong: Idadi ya jumla ya mbwa mwitu kwenye ramani tu, bila kujali nyumba zinajenga kwa kasi gani.
+why: Nguvu mbili zinazopingana zinavutana: uharibifu na uzazi. Mbwa mwitu wakiwa wengi, kiwango cha uharibifu cha 30% hutawala; wakiwa wachache, kiwango cha kujenga cha 4% huruhusu nyumba kuenea.

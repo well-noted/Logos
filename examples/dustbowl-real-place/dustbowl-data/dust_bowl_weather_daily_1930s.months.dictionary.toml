@@ -1,0 +1,47 @@
+# Made by Logos from the recipe for dustbowl-data/dust_bowl_weather_daily_1930s.months.csv in logos.toml (docs/derived-data.md).
+description = "Derived by Logos from dust_bowl_weather_daily_1930s.csv: by month, TMAX_MEAN = mean of TMAX_C; AWND_MEAN = mean of AWND_MS. The four stations' mean maximum temperature and wind in each month, for the model's recorded heat and wind. Made from the source by the recipe in logos.toml; edit the recipe, not this file."
+source = "Derived by Logos from dustbowl-data/dust_bowl_weather_daily_1930s.csv. That file's source: Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012). Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ. The station identifiers and the 0.1 scale factors in dust_bowl_data_dictionary.csv are GHCN-Daily's."
+retrieved = "2026-10-27"
+format = "csv"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Year."
+
+[[column]]
+name = "month"
+type = "integer"
+description = "Month, 1 to 12."
+
+[[column]]
+name = "TMAX_MEAN"
+type = "number"
+unit = "degrees C"
+description = "mean of TMAX_C by month."
+
+[[column]]
+name = "AWND_MEAN"
+type = "number"
+unit = "m/s"
+description = "mean of AWND_MS by month."
+
+[derived]
+method = 1
+recipe = """{"output":"dustbowl-data/dust_bowl_weather_daily_1930s.months.csv","source":"dustbowl-data/dust_bowl_weather_daily_1930s.csv","description":"The four stations' mean maximum temperature and wind in each month, for the model's recorded heat and wind","date":"DATE","period":"month","columns":[{"name":"TMAX_MEAN","of":"TMAX_C","stat":"mean"},{"name":"AWND_MEAN","of":"AWND_MS","stat":"mean"}]}"""
+recipe_sha256 = "009215aaa7f654baff62ec7d506314a2117c236630ef4316335940070da023d0"
+made = "2026-10-29T02:54:40Z"
+rows = 120
+output_sha256 = "1336e6b588741f49438709bad84dcd97e203637b0206292e46b572bef98b762e"
+source_rows = 14423
+skipped_rows = 0
+not_numbers = 0
+
+[[derived.sources]]
+path = "dustbowl-data/dust_bowl_weather_daily_1930s.csv"
+bytes = 956603
+sha256 = "4f7e981002af1ad87d4f3c7adf0386b94be02643ecb43c7948f74600ad663ab0"
+
+[sensitivity]
+class = "public"
+indigenous = false

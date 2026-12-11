@@ -1,0 +1,19 @@
+description = "A BehaviorSpace table of every monitor and global value at every step of Patrick's DifferingDistanceModel (350 steps, seed 42), made by NetLogo 7.0.4; the native engine's table is compared with it."
+source = "Output of NetLogo 7.0.4 BehaviorSpace on a model of Patrick (2024), Journal of Computer Applications in Archaeology, doi 10.5334/jcaa.149 (a model of hunting and trade in Inuit Nunangat; CC BY 4.0 for the model, patrick-2024/LICENSE.md), run with a fixed seed (compare/README.md)."
+format = "csv"
+license = "Simulated numbers made by this project's runs; no license text names the table. The model itself is CC BY 4.0."
+sha256 = "aabf3a4ff9ab6f294429c8db61f0925c0ae097030a847c4fdd693ddb3694cb6b"
+
+[derived_counts]
+rows = 357
+
+[[column]]
+name = "BehaviorSpace results (NetLogo 7.0.4)"
+
+[[column]]
+name = "Table version 2.0"
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Simulated numbers made by this project's runs; nothing in them is from a community."

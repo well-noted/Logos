@@ -31,7 +31,7 @@ import scala.util.Try;
 
 /**
  * {@code model.convertLegacy}: converts a {@code .nlogo} file to {@code .nlogox} the way
- * NetLogo 7.0.4's GUI does when it opens an old model and saves it (D-06).
+ * NetLogo 7.0.4's GUI does when it opens an old model and saves it.
  *
  * <p>The steps follow the GUI at {@code v7.0.4}: read with {@code FileFormat.standardAnyLoader}
  * plus the system dynamics serializer ({@code app/Adapters.scala},
@@ -48,8 +48,8 @@ final class Legacy {
     record Converted(String sourceVersion, List<String> warnings) {}
 
     static Map<String, Object> convert(Map<String, Object> params) throws RpcException {
-        Path source = Path.of(Workspaces.string(params, "sourcePath"));
-        Path output = Path.of(Workspaces.string(params, "outputPath"));
+        Path source = Path.of(Params.string(params, "sourcePath"));
+        Path output = Path.of(Params.string(params, "outputPath"));
         String sourceName = source.getFileName() == null ? "" : source.getFileName().toString();
         String outputName = output.getFileName() == null ? "" : output.getFileName().toString();
         if (!sourceName.toLowerCase(java.util.Locale.ROOT).endsWith(".nlogo")) {

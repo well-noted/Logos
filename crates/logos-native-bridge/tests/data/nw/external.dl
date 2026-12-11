@@ -1,0 +1,8 @@
+dl n=4
+format = edgelist1
+labels embedded:
+data:
+a b 1
+b c 2.5
+c d 1
+d a 1

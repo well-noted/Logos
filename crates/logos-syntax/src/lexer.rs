@@ -93,7 +93,7 @@ fn next_token(rest: &str, at: usize, errors: &mut Vec<LexError>) -> (SyntaxKind,
         if !valid_number(&rest[..len]) {
             errors.push(LexError {
                 span: at..at + len,
-                message: "not a valid number",
+                message: "Illegal number format",
             });
         }
         return (NUMBER, len);
@@ -249,7 +249,7 @@ mod tests {
         );
         let (t, e) = lex("5-3");
         assert_eq!(t.len(), 1);
-        assert_eq!(e[0].message, "not a valid number");
+        assert_eq!(e[0].message, "Illegal number format");
         assert_eq!(kinds("über"), [(IDENT, "über")]);
     }
 

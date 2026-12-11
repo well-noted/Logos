@@ -1,0 +1,434 @@
+; Economics paradigms (economics-paradigms.nls): five independent groups of NetLogo 7.0.4 reporters for models of
+; finance, trade credit and misreporting. Every name starts `ecp-`. The file declares no globals, breeds or
+; variables: each reporter takes everything it needs as arguments and reports a number, a boolean or a list, so a
+; model can use one group without the others (the groups share only ecp-sum, which adds a list in order).
+;
+; Groups (see docs/economics-library.md for the sources, the method and the checks):
+;   1. Strategic or deceptive reporting: detection risk, penalty, reputation, partner beliefs.
+;   2. Directed cross-breed ties: a decision reads the state of the agents on the other end of its ties.
+;   3. A true and a reported payoff: the payoff a learning rule learns from is chosen, and recorded, apart from the other.
+;   4. Credit-chain bankruptcy and propagation (Battiston et al. 2007, JEDC 31(6):2061-2084).
+;   5. Collateral-constrained borrowing (Kiyotaki and Moore 1997, JPE 105(2):211-248, eq. 3) and the lender's
+;      capital-adequacy rule (Arslan et al. 2016, JASSS 19(1) 11).
+;
+; Source tags: [P] a form printed in the cited paper; [C] constructed for this library, not in the papers.
+; Method rule: only + - * / min max abs and comparisons, no `^`, no exp or trigonometry, so every number is the same
+; double in every engine; sums are taken in list order. Reporters draw random numbers only where the comment says so.
+
+; ======================================================================== shared
+; The sum of a list, one running total in list order (0 for an empty list).
+to-report ecp-sum [ xs ]
+  let total 0
+  foreach xs [ x -> set total total + x ]
+  report total
+end
+
+; ======================================================================== 1. strategic reporting
+; Detection probability per period, linear in the stock of undetected misreporting over a scale such as trailing
+; reported revenue: min(1, max(0, base + slope * stock / max(1e-9, scale))) [C].
+to-report ecp-detect-probability [ base slope stock scale ]
+  let denominator max (list 1e-9 scale)
+  report min (list 1 (max (list 0 (base + (slope * stock) / denominator))))
+end
+
+; The expected punishment of Becker (1968): detection probability times penalty [P].
+to-report ecp-expected-penalty [ p penalty ]
+  report p * penalty
+end
+
+; The trade-off of Becker (1968): gain minus the expected punishment [P]. An agent misreports when this is positive.
+to-report ecp-misreport-value [ gain p penalty ]
+  report gain - p * penalty
+end
+
+; The value of overstating by `share` of `revenue` when `stock` is already overstated [C, on Becker's form]:
+; gain (1 - tax) * share * revenue; the stock after is stock + share * revenue; the detection probability is
+; ecp-detect-probability on it; the loss on detection is penalty-rate * stock-after + reputation-cost.
+; value = gain - p * loss. Report it in percent of a baseline with ecp-percent-of if a learning rule needs that scale.
+to-report ecp-overstatement-value [ share revenue tax stock base slope scale penalty-rate reputation-cost ]
+  let over share * revenue
+  let after stock + over
+  let p ecp-detect-probability base slope after scale
+  report (1 - tax) * over - p * (penalty-rate * after + reputation-cost)
+end
+
+; Whether a detection happens, given the probability and a uniform draw u in [0, 1) the caller supplies: u < p.
+to-report ecp-detected? [ p u ]
+  report u < p
+end
+
+; Draws the detection: one random-float 1 from the caller's generator. Draws random numbers.
+to-report ecp-draw-detection [ p ]
+  report random-float 1 < p
+end
+
+; Reputation in [0, 1] [C]: after a detection it keeps (1 - loss) of itself; otherwise it recovers the share
+; `recovery` of the distance to 1.
+to-report ecp-reputation-update [ rep detected? loss recovery ]
+  ifelse detected?
+    [ report rep * (1 - loss) ]
+    [ report min (list 1 (rep + recovery * (1 - rep))) ]
+end
+
+; A belief about a partner's honesty as counts [honest dishonest], starting from a prior (a Beta(a, b) prior's counts) [C].
+to-report ecp-belief-new [ prior-honest prior-dishonest ]
+  report (list prior-honest prior-dishonest)
+end
+
+; Adds one observation: an honest report adds 1 to the first count, a dishonest one to the second [C].
+to-report ecp-belief-update [ belief honest? ]
+  ifelse honest?
+    [ report (list (item 0 belief + 1) (item 1 belief)) ]
+    [ report (list (item 0 belief) (item 1 belief + 1)) ]
+end
+
+; Forgetting: both counts times `keep` (0 to 1), so old observations weigh less [C].
+to-report ecp-belief-fade [ belief keep ]
+  report (list (item 0 belief * keep) (item 1 belief * keep))
+end
+
+; The believed probability that the partner reports honestly: honest / (honest + dishonest) [C].
+to-report ecp-belief-honest [ belief ]
+  let total item 0 belief + item 1 belief
+  if total <= 0 [ error "ecp-belief-honest: the counts of the belief add to zero" ]
+  report item 0 belief / total
+end
+
+; The position of the largest value in a list (the first if several are equal): the choice among options by their values.
+to-report ecp-best-index [ values ]
+  if empty? values [ error "ecp-best-index: the list is empty" ]
+  let best 0
+  let i 1
+  while [ i < length values ] [
+    if item i values > item best values [ set best i ]
+    set i i + 1
+  ]
+  report best
+end
+
+; ======================================================================== 2. directed cross-breed ties
+; The partners are an agentset the caller names (for example out-link-neighbors on a directed link breed, or a
+; breed). `getter` is an anonymous reporter that takes one partner and reports a value read from it:
+; [ p -> [capital] of p ]. Values come back in who order, so every sum and mean has one fixed order.
+to-report ecp-partner-values [ partners getter ]
+  report map [ p -> (runresult getter p) ] sort partners
+end
+
+; The mean of values weighted by the ties' weights, sums in list order (0 if the weights add to zero).
+to-report ecp-weighted-mean [ values weights ]
+  if length values != length weights [ error "ecp-weighted-mean: values and weights differ in length" ]
+  let num 0
+  let den 0
+  (foreach values weights [ [v w] ->
+    set num num + v * w
+    set den den + w
+  ])
+  ifelse den = 0 [ report 0 ] [ report num / den ]
+end
+
+; The share of the values that are at least `threshold` (0 for an empty list).
+to-report ecp-share-at-least [ values threshold ]
+  if empty? values [ report 0 ]
+  let hits 0
+  foreach values [ v -> if v >= threshold [ set hits hits + 1 ] ]
+  report hits / length values
+end
+
+; A list of 1 (the partner's state is at least `threshold`) and 0 (it is not) [C]: a decision gate on the other side's state.
+to-report ecp-gate [ values threshold ]
+  report map [ v -> ifelse-value (v >= threshold) [ 1 ] [ 0 ] ] values
+end
+
+; An amount scaled by how the partner's state compares with a reference: amount * min(1, max(0, state / reference)) [C].
+; The reference must be positive.
+to-report ecp-scale-by-partner [ amount state reference ]
+  if reference <= 0 [ error "ecp-scale-by-partner: the reference must be positive" ]
+  report amount * (min (list 1 (max (list 0 (state / reference)))))
+end
+
+; Draws ties: for each source (in who order) k different targets chosen at random (fewer if there are fewer targets;
+; a source is never its own target). Reports a list of [source target] pairs, the targets of one source in who order.
+; The caller makes the links: foreach pairs [ p -> ask first p [ create-supply-to last p ] ]. Draws random numbers.
+to-report ecp-assign-partners [ sources targets k ]
+  let pairs []
+  foreach sort sources [ s ->
+    let pool targets with [ self != s ]
+    let chosen sort n-of (min (list k (count pool))) pool
+    foreach chosen [ t -> set pairs lput (list s t) pairs ]
+  ]
+  report pairs
+end
+
+; ======================================================================== 3. a true and a reported payoff
+; A payoff record [true reported learned basis]. basis "true" learns from the true payoff, "reported" from the
+; reported one; any other basis is an error. The model passes the learned payoff to a learning rule
+; (ecp-learned-payoff rec) and keeps the record for its output, so no rule learns from a misreport unless the
+; model asks it to [C].
+to-report ecp-payoff-record [ true-payoff reported-payoff basis ]
+  if basis != "true" and basis != "reported" [ error (word "ecp-payoff-record: the basis must be \"true\" or \"reported\", not " basis) ]
+  report (list true-payoff reported-payoff (ifelse-value (basis = "true") [ true-payoff ] [ reported-payoff ]) basis)
+end
+
+to-report ecp-true-payoff [ rec ]
+  report item 0 rec
+end
+
+to-report ecp-reported-payoff [ rec ]
+  report item 1 rec
+end
+
+; The payoff the agent's learning rule is given.
+to-report ecp-learned-payoff [ rec ]
+  report item 2 rec
+end
+
+; Reported minus true: what the misreport added.
+to-report ecp-payoff-gap [ rec ]
+  report item 1 rec - item 0 rec
+end
+
+; The gaps of a list of records added in list order.
+to-report ecp-total-gap [ recs ]
+  report ecp-sum map [ rec -> ecp-payoff-gap rec ] recs
+end
+
+; A payoff in percent of a baseline (100 * x / baseline), so payoffs of money size fit rules whose parameters
+; assume payoffs near 1 to 100. The baseline must not be zero.
+to-report ecp-percent-of [ x baseline ]
+  if baseline = 0 [ error "ecp-percent-of: the baseline is zero" ]
+  report 100 * x / baseline
+end
+
+; ======================================================================== 4. credit-chain bankruptcy (Battiston et al. 2007)
+; Firms sit in levels 1 to M; goods go down the chain, money comes up: a firm is paid by its customers after they have
+; been paid, and a firm in bankruptcy pays nothing that period (p. 2066). Equations 13 to 15 and 26 to 30 below.
+
+; The parameters of section 4.1 (p. 2076), by name: "delta-p" 0.2 (price spread), "q" 0.02 (production failure),
+; "c-s" 0.35, "c-r" 0.35 (cost factors), "tau" 3 (periods inactive), "a-init" 1, "y-init" 1, "a-entry-share" 0.1 (of the
+; mean net worth), "b" 0.2 (bankruptcy threshold), "rho" 0.97, "theta" 1 (p. 2071), and from scenario 3 (p. 2081)
+; "eta-loc" 1.25 and "eta-glob" 0.75.
+to-report ecp-bat-parameter [ name ]
+  if name = "delta-p" [ report 0.2 ]
+  if name = "q" [ report 0.02 ]
+  if name = "c-s" [ report 0.35 ]
+  if name = "c-r" [ report 0.35 ]
+  if name = "tau" [ report 3 ]
+  if name = "a-init" [ report 1 ]
+  if name = "y-init" [ report 1 ]
+  if name = "a-entry-share" [ report 0.1 ]
+  if name = "b" [ report 0.2 ]
+  if name = "rho" [ report 0.97 ]
+  if name = "theta" [ report 1 ]
+  if name = "eta-loc" [ report 1.25 ]
+  if name = "eta-glob" [ report 0.75 ]
+  error (word "ecp-bat-parameter: no parameter " name)
+end
+
+; Prices u_j drawn uniformly from [1 - delta-p, 1 + delta-p], one per firm. Draws random numbers (n draws).
+to-report ecp-bat-prices [ n delta ]
+  report n-values n [ (1 - delta) + random-float (2 * delta) ]
+end
+
+; The cost of a firm (eqs. 9 to 12, pp. 2068-2069): [supply resource total]. supply = c-s * sum of Q_ij u_j Y_j over
+; the suppliers (qs, us, ys in the same order), resource = c-r * the expected output, total = their sum.
+to-report ecp-bat-costs [ cs cr qs us ys expected-output ]
+  if length qs != length us or length qs != length ys [ error "ecp-bat-costs: qs, us and ys differ in length" ]
+  let acc 0
+  (foreach qs us ys [ [qq uu yy] -> set acc acc + (qq * uu) * yy ])
+  let supply cs * acc
+  let resource cr * expected-output
+  report (list supply resource (supply + resource))
+end
+
+; Profit, eq. 13 (p. 2069): the price times the output paid for, minus the cost.
+to-report ecp-bat-profit [ price paid-output cost ]
+  report price * paid-output - cost
+end
+
+; Net worth, eq. 14 (p. 2069): rho * A + profit, with 1 - rho the depreciation.
+to-report ecp-bat-net-worth [ a profit rho ]
+  report rho * a + profit
+end
+
+; Bankruptcy, eq. 15 (p. 2070): profit / A < -b. A net worth of zero or less always fails: the ratio is not defined
+; there, and the convention is [C], not the paper's.
+to-report ecp-bat-bankrupt? [ profit a b ]
+  if a <= 0 [ report true ]
+  report profit / a < (0 - b)
+end
+
+; The critical price, eqs. 26 to 30 (p. 2074): the price below which profit < -b * A, u* = (-b A + C) / Y(paid).
+; The paid output must be positive.
+to-report ecp-bat-critical-price [ a cost paid-output b ]
+  if paid-output <= 0 [ error "ecp-bat-critical-price: the paid output must be positive" ]
+  report ((0 - b * a) + cost) / paid-output
+end
+
+; The probability of bankruptcy for prices uniform on [1 - delta, 1 + delta], eq. 27 (p. 2074):
+; (u* - 1 + delta) / (2 delta), held between 0 and 1 where u* is outside the price range [the clamp is C].
+to-report ecp-bat-bankruptcy-probability [ ustar delta ]
+  if delta <= 0 [ error "ecp-bat-bankruptcy-probability: delta must be positive" ]
+  report min (list 1 (max (list 0 (((ustar - 1) + delta) / (2 * delta)))))
+end
+
+; The critical price when payments are anticipated and firms adapt at once, eq. 29 (p. 2074): (c-r - b / theta) + c-s.
+; It does not depend on the firm, so there is no propagation in that case (the paper's result).
+to-report ecp-bat-critical-price-adaptive [ cs cr b theta ]
+  if theta <= 0 [ error "ecp-bat-critical-price-adaptive: theta must be positive" ]
+  report (cr - b / theta) + cs
+end
+
+; One period of a credit chain. For n firms (all lists have n items, firm i is item i):
+;   a         net worths A_i (positive for a firm that can stay)
+;   u         prices u_i
+;   flows     for each firm a list of [customer units]: what it delivered, to which firm (a firm number), or to
+;             final demand (customer -1), which always pays
+;   levels    the level of each firm; a customer must have a higher level than its supplier (retailers highest)
+;   own-costs the resource cost C(r)_i of each firm
+;   cs        the supply-cost factor c-s     b   the bankruptcy threshold
+; Firms are settled from the highest level down. The paid output of a firm is what it delivered to customers that are
+; not bankrupt (or to final demand); revenue = u * paid output; supply cost = c-s * the sum of u_k * units over the
+; suppliers k that delivered to it; cost = supply cost + own cost; profit by eq. 13; bankruptcy by eq. 15.
+; Reports, per firm, [paid-output revenue cost profit bankrupt?].
+to-report ecp-bat-chain [ a u flows levels own-costs cs b ]
+  let n length a
+  if length u != n or length flows != n or length levels != n or length own-costs != n [ error "ecp-bat-chain: the lists differ in length" ]
+  let status n-values n [ false ]
+  let out n-values n [ 0 ]
+  let lvl max levels
+  let lowest min levels
+  while [ lvl >= lowest ] [
+    foreach range n [ i ->
+      if item i levels = lvl [
+        let paid 0
+        foreach item i flows [ f ->
+          let j item 0 f
+          ifelse j < 0
+            [ set paid paid + item 1 f ]
+            [
+              if j >= n [ error (word "ecp-bat-chain: firm " i " delivers to " j ", which is not a firm") ]
+              if item j levels <= lvl [ error (word "ecp-bat-chain: the customer " j " of firm " i " is not at a higher level") ]
+              if not item j status [ set paid paid + item 1 f ]
+            ]
+        ]
+        let acc 0
+        foreach range n [ k ->
+          foreach item k flows [ f -> if item 0 f = i [ set acc acc + (item k u) * (item 1 f) ] ]
+        ]
+        let revenue (item i u) * paid
+        let cost cs * acc + item i own-costs
+        let profit revenue - cost
+        let bankrupt ecp-bat-bankrupt? profit (item i a) b
+        set status replace-item i status bankrupt
+        set out replace-item i out (list paid revenue cost profit bankrupt)
+      ]
+    ]
+    set lvl lvl - 1
+  ]
+  report out
+end
+
+; The next net worths by eq. 14 from the results of ecp-bat-chain: rho * A_i + profit_i, for every firm (the model
+; decides what happens to a firm that is bankrupt).
+to-report ecp-bat-next-net-worths [ a results rho ]
+  report (map [ [ai r] -> ecp-bat-net-worth ai (item 3 r) rho ] a results)
+end
+
+; The number of bankrupt firms in the results of ecp-bat-chain.
+to-report ecp-bat-failures [ results ]
+  report length filter [ r -> item 4 r ] results
+end
+
+; ======================================================================== 5. collateral-constrained borrowing
+; Kiyotaki and Moore (1997), eq. 3 (p. 218): R b(t) <= q(t+1) k(t). With a transaction cost tau, R b <= (1 - tau) q' k
+; (p. 221, footnote 10). R is the gross interest rate, q' the price of the asset next period, k the asset held.
+
+; The most a borrower can borrow: (1 - haircut) * q' * k / R. R must be positive.
+to-report ecp-km-limit [ q-next k r haircut ]
+  if r <= 0 [ error "ecp-km-limit: the gross rate must be positive" ]
+  report (1 - haircut) * q-next * k / r
+end
+
+; Whether a debt b satisfies the constraint: R * b <= (1 - haircut) * q' * k.
+to-report ecp-km-allows? [ b r q-next k haircut ]
+  report r * b <= (1 - haircut) * q-next * k
+end
+
+; The price of the asset in the steady state, from (R - 1) / R * q* = u* (eq. 13a, p. 222): q = R / (R - 1) * u.
+; R must exceed 1. [The use as a one-line collateral price is C.]
+to-report ecp-km-price-capitalized [ u r ]
+  if r <= 1 [ error "ecp-km-price-capitalized: the gross rate must exceed 1" ]
+  report (r / (r - 1)) * u
+end
+
+; The user cost of the asset, the down payment per unit: u(t) = q(t) - q(t+1) / R (eq. 7, p. 220; eq. 12, p. 222).
+to-report ecp-km-user-cost [ q q-next r ]
+  report q - q-next / r
+end
+
+; The asset a constrained borrower holds, eq. 7 (p. 220): k(t) = [(a + q(t)) k(t-1) - R b(t-1)] / (q(t) - q(t+1) / R),
+; net worth over the down payment. a is the output per unit of the asset that can be traded; the user cost must be positive.
+to-report ecp-km-demand [ a q q-next r k-prev b-prev ]
+  let user-cost q - q-next / r
+  if user-cost <= 0 [ error "ecp-km-demand: the user cost is not positive" ]
+  report ((a + q) * k-prev - r * b-prev) / user-cost
+end
+
+; The persistence factor of the dynamic multiplier, 1 / (1 - eta / (R (1 + eta))) (eq. 16, p. 226).
+; eta is the elasticity of the residual supply of the asset to the user cost.
+to-report ecp-km-persistence [ eta r ]
+  report 1 / (1 - eta / (r * (1 + eta)))
+end
+
+; The response of the asset held at the shock date to a temporary productivity shock of size delta, in proportional
+; terms, eq. 18 (p. 226): 1 / (1 + 1/eta) * (1 + R / (R - 1) * 1/eta) * delta. R must exceed 1 and eta be positive.
+to-report ecp-km-response [ delta eta r ]
+  if r <= 1 or eta <= 0 [ error "ecp-km-response: the gross rate must exceed 1 and eta be positive" ]
+  report (1 / (1 + 1 / eta)) * (1 + (r / (r - 1)) * (1 / eta)) * delta
+end
+
+; The values of Arslan et al. (2016), Table 5 (read through a summarizing fetch tool, check at the source [V]), by name:
+; "car-star" 0.12 (the minimum capital adequacy ratio), "recovery" 0.5 (the recovery rate in default),
+; "lqlim" 0.4 (the liquidity limit).
+to-report ecp-arslan-parameter [ name ]
+  if name = "car-star" [ report 0.12 ]
+  if name = "recovery" [ report 0.5 ]
+  if name = "lqlim" [ report 0.4 ]
+  error (word "ecp-arslan-parameter: no parameter " name)
+end
+
+; A lender's credit capacity under the capital-adequacy rule: capital / CAR* - loans (Arslan et al. 2016, eq. 13 as read [V]).
+; Negative when the lender is over its limit.
+to-report ecp-car-capacity [ capital loans car-star ]
+  if car-star <= 0 [ error "ecp-car-capacity: CAR* must be positive" ]
+  report capital / car-star - loans
+end
+
+; The total the lenders can lend: the sum of their capacities that are not negative, held to `cap` (an outside limit
+; such as the funding available) [C].
+to-report ecp-lending-pool [ capacities cap ]
+  report min (list cap (ecp-sum map [ c -> max (list 0 c) ] capacities))
+end
+
+; What a borrower asks for: max(0, min(target, ceiling) - (debt - due)), the target debt held to the ceiling (for
+; example ecp-km-limit), less the debt that stays after what falls due is repaid (Arslan et al. 2016 eq. 6 as read [V],
+; with the ceiling as an addition [C]).
+to-report ecp-credit-request [ target ceiling debt due ]
+  report max (list 0 ((min (list target ceiling)) - (debt - due)))
+end
+
+; Shares a pool among requests pro rata: each request in full when the pool covers them, otherwise each times
+; pool / total requests [C]. The pool must not be negative.
+to-report ecp-pro-rata [ requests pool ]
+  if pool < 0 [ error "ecp-pro-rata: the pool is negative" ]
+  let total ecp-sum requests
+  let factor 1
+  if total > pool [ set factor pool / total ]
+  report map [ r -> factor * r ] requests
+end
+
+; The loss on a claim when the borrower defaults: (1 - recovery) * exposure (Arslan et al. 2016, the recovery rate
+; RR [V]; the use for a supplier's receivable is C).
+to-report ecp-loss-given-default [ exposure recovery ]
+  report (1 - recovery) * exposure
+end

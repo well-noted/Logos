@@ -17,9 +17,11 @@
 mod client;
 mod config;
 
-pub use client::{Bridge, ClientError, Notification};
+pub use client::{Bridge, ClientError, HubNetServer, Notification};
 pub use config::{
-    BridgeConfig, EnvValue, JAVA_ENV, NETLOGO_HOME_ENV, bundled_java, find_netlogo_home,
-    netlogo_jar,
+    BRIDGE_JAR_ENV, BridgeConfig, BridgeJarNotFound, EnvValue, JAVA_ENV, NETLOGO_HOME_ENV,
+    NO_NETLOGO_ENV, app_dir, bridge_jar_near, bundled_java, find_bridge_jar, find_netlogo_home,
+    known_install_dirs, locate_bridge_jar, netlogo_hidden, netlogo_jar, resource_dirs_near,
+    search_bridge_jar,
 };
 pub use logos_protocol as protocol;

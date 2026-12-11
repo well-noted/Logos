@@ -1,0 +1,92 @@
+description = "The archaeological record of settlements in Long House Valley: 488 sites, 12 numbers each, in one line of space-separated numbers: SARG number, meters north, meters east (local grid of the model's map, not latitude/longitude), start date, end date, median date (as years before 1950), type, size, description code, room count, elevation and baseline households. Read by the model's load-map-data and drawn as historical settlements."
+source = "NetLogo Models Library, Artificial Anasazi (Stonedahl, F. and Wilensky, U. (2010). NetLogo Artificial Anasazi model. http://ccl.northwestern.edu/netlogo/models/ArtificialAnasazi. Center for Connected Learning and Computer-Based Modeling, Northwestern University), a light adaptation of Marco Janssen's NetLogo replication (Janssen, M. A. (2009). Understanding Artificial Anasazi. Journal of Artificial Societies and Social Simulation 12(4) 13; codebase https://www.comses.net/codebases/2222/releases/1.1.0/) of the Artificial Anasazi model of Dean, Gumerman, Epstein, Axtell, Swedlund, Parker and McCarroll (Dean et al. 2000; see also Axtell et al. 2002). Copied into this repository unchanged."
+format = "whitespace-separated numbers in one line; 488 records of 12 values, read in order with file-read"
+license = "Creative Commons Attribution-NonCommercial-ShareAlike 3.0 (corpus/own/aa4-combined/LICENSE.md: the files in data/ were copied from the NetLogo 7.0.4 Models Library copy of Artificial Anasazi, Copyright 2010 Uri Wilensky; the model's Info tab carries the BSD notice of the original Ascape code and the full statement)."
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+sha256 = "7765e3b4294d163ed3b40e49eeeadf04329aaa7bdd3682787c8a1f7a5a4cc39c"
+
+[era]
+from = 800
+to = 1400
+basis = "observed"
+
+[[column]]
+name = "sarg"
+type = "integer"
+description = "SARG site number (2000 to 2550 here)."
+
+[[column]]
+name = "meter_north"
+type = "number"
+unit = "m (model grid)"
+description = "Meters north on the model's local grid (762 to 11333)."
+
+[[column]]
+name = "meter_east"
+type = "number"
+unit = "m (model grid)"
+description = "Meters east on the model's local grid (76 to 16240)."
+
+[[column]]
+name = "start_date"
+type = "integer"
+unit = "year AD"
+description = "Start of occupation (400 to 1250)."
+
+[[column]]
+name = "end_date"
+type = "integer"
+unit = "year AD"
+description = "End of occupation (600 to 1350)."
+
+[[column]]
+name = "median_date"
+type = "integer"
+unit = "years before 1950"
+description = "Median date; the model uses 1950 minus it (675 to 1400)."
+
+[[column]]
+name = "type"
+type = "integer"
+description = "Settlement type code (-1 to 2); meaning not documented in this tree."
+
+[[column]]
+name = "size"
+type = "integer"
+description = "Size code (-1 to 5700); meaning not documented in this tree."
+
+[[column]]
+name = "description"
+type = "integer"
+description = "Description code (1 to 8); meaning not documented in this tree."
+
+[[column]]
+name = "room_count"
+type = "integer"
+unit = "rooms"
+description = "Room count (-1 to 350; -1 = unknown)."
+
+[[column]]
+name = "elevation"
+type = "number"
+unit = "ft or m (unit not documented)"
+description = "Elevation of the site (1862 to 2218)."
+
+[[column]]
+name = "baseline_households"
+type = "integer"
+unit = "households"
+description = "Households at the site (0 to 70)."
+
+[known_gaps_and_cautions]
+coordinates = "The positions are meters on the model's own grid and are published as such in the NetLogo Models Library; they are the positions of archaeological sites. They are not coarsened or altered here."
+source_gap = "The Info tab and LICENSE.md name the model and its authors but not the primary sources of this file (survey, tree-ring or hydrology publications); the full titles and venues of Dean et al. 2000 and Axtell et al. 2002 are not in this tree. UNKNOWN: primary source and any rights beyond the CC BY-NC-SA statement."
+indigenous = "Long House Valley is in Arizona and was lived in by the people the model calls Anasazi; no source read here names the nations descended from them or the present-day authority over the land, so none is named. No permission or authority is recorded in this tree."
+codes = "The meaning of the type, size and description codes and the elevation unit are not stated in the model's Info tab; do not invent them."
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one."

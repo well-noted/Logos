@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Talks to a {@link Bridge} running on a background thread in the same JVM, the way the Rust
- * client will talk to the bridge process: request, then wait for the response with that id.
+ * client talks to the bridge process: request, then wait for the response with that id.
  */
 final class TestClient implements AutoCloseable {
     private static final long TIMEOUT_SECONDS = 120;

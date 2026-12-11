@@ -1,0 +1,65 @@
+description = "Each calendar month's wind for the model's window in Morton County, Kansas: Dodge City's wind of 2017 by month, from the first report of each clock hour. This wind was recorded at Dodge City, about 180 km (110 miles) from the Morton County window. It shows what the wind did there, not what it did here. Not a record of this place: Dodge City is about 180 km (110 miles) from the Morton County window; its winds are those of 2017."
+source = "Menne, M.J., S. Noone, N.W. Casey, R.H. Dunn, S. McNeill, D. Kantor, P.W. Thorne, K. Orcutt, S. Cunningham, and N. Risavi (2023). Global Historical Climatology Network-Hourly (GHCNh). NOAA National Centers for Environmental Information."
+url = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/2017/psv/GHCNh_USW00013985_2017.psv"
+retrieved = "2026-11-11"
+format = "csv"
+license = "Public domain (a work of the U.S. government); NOAA asks to be cited"
+license_url = "https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly"
+
+
+[[column]]
+name = "month"
+type = "integer"
+description = "The calendar month, 1 to 12."
+
+[[column]]
+name = "mean_speed_ms"
+type = "number"
+unit = "m/s"
+description = "Mean wind speed 10 m above the ground over the month's observations: the first report of each clock hour that has one."
+
+[[column]]
+name = "weibull_k"
+type = "number"
+description = "The shape of the Weibull distribution with the observations' coefficient of variation (the method of moments); lower is gustier."
+
+[[column]]
+name = "rose_0"
+type = "number"
+description = "The share of the month's strong winds (6.5 m/s and more at 10 m, about RWEQ's 5 m/s at 2 m) from the north; the next seven columns are the shares from 45, 90, ..., 315 degrees."
+
+[[column]]
+name = "observations"
+type = "integer"
+description = "Clock hours with a wind speed."
+
+[[column]]
+name = "strong_winds"
+type = "integer"
+description = "Of those, the strong winds with a direction, which make the rose."
+
+[[fetched]]
+file = "wind_ghcnh_dodge-city_2017_2017.source.psv"
+url = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/2017/psv/GHCNh_USW00013985_2017.psv"
+bytes = 12004212
+sha256 = "9424dc328f7e818afdef69f6866824c6001207e3bba08a174417724429a1646d"
+
+[transfer]
+method = "raw"
+by_month = false
+direction = "kept"
+source = "Dodge City"
+source_latitude = 37.77105
+source_longitude = -99.96915
+source_years = [2017, 2017]
+target = "the Morton County window"
+target_latitude = 37.21254176285969
+target_longitude = -101.82545828069308
+distance_km = 175.2
+mapped = 0
+held_at_top = 0
+not_a_record_of_this_place = true
+
+[sensitivity]
+class = "public"
+indigenous = false

@@ -1,0 +1,591 @@
+; Paxos, played with: friends choosing a restaurant by message, when messages get lost and phones die.
+; Proposers suggest, acceptors vote, learners find out. Ballots, promises, and a value that can never change once chosen.
+; Author: Thomas Tuoti. See the Info tab.
+
+breed [ proposers proposer ]   ; the organizers: each would like its own restaurant chosen
+breed [ acceptors acceptor ]   ; the voters: each keeps a ledger of what it promised and accepted
+breed [ learners learner ]     ; the friends who only want to know where to go
+breed [ msgs msg ]             ; messages on their way along a link
+breed [ puffs puff ]           ; a short red mark where a message was lost (drawing only)
+breed [ markers marker ]       ; the two ends of a cut line being dragged (drawing only)
+breed [ tags tag ]             ; invisible points that carry text under the machines (drawing only)
+
+undirected-link-breed [ netlinks netlink ]   ; every link between machines: these can be cut
+undirected-link-breed [ cutlines cutline ]   ; the line being dragged (drawing only)
+
+globals [
+  last-msg dragging? net-drop-chance net-delay-chance net-max-extra   ; the shared network's (see network.nls)
+  majority              ; how many acceptors make a majority
+  value-names           ; the restaurants, one per proposer
+  value-colors          ; and their colors
+  names                 ; "A" "B" "C"
+  ; the referee: what the acceptors have accepted, seen from above (no machine sees this)
+  acc-ballots           ; every ballot some acceptor has accepted
+  acc-who               ; for each, the acceptors that have ever accepted it
+  chosen-ballots        ; [ ballot value tick ] for each ballot accepted by a majority
+  decision-tick         ; tick of the first chosen ballot, -1 if none
+  ; the measures
+  msgs-sent msgs-delivered
+  rounds-started rounds-started-by rounds-won
+  snap-round            ; the highest round at tick restart-at (scenario "no majority")
+  side-cut?             ; the minority cut is in force
+  mouse-was-down?       ; for the click-to-crash button
+  banner                ; the turtle that shows what has been chosen
+]
+
+turtles-own [ idx up? down-until side tag1 tag2 ]
+proposers-own [ name pvalue pround seen-round ballot state promisers best-abal best-aval carry acked started next-start heard ]
+acceptors-own [ promised abal aval ]
+learners-own [ tally-b tally-who learned learn-tick ]
+msgs-own [ kind src dst lnk t-left t-total x0 y0 x1 y1 held? drop-at bal abal-m aval-m ]
+puffs-own [ life ]
+netlinks-own [ cut? ]
+
+;; ---------------------------------------------------------------- setup
+
+to setup
+  clear-all
+  random-seed seed
+  set dragging? false
+  set mouse-was-down? false
+  set side-cut? false
+  set net-drop-chance drop-chance
+  set net-delay-chance delay-chance
+  set net-max-extra max-extra-delay
+  set value-names [ "tacos" "pho" "pizza" ]
+  set value-colors [ 45 135 115 ]
+  set names [ "A" "B" "C" ]
+  set majority floor (num-acceptors / 2) + 1
+  set acc-ballots [] set acc-who [] set chosen-ballots []
+  set decision-tick -1
+  set rounds-started-by [ 0 0 0 ]
+  set snap-round -1
+  ask patches [ set pcolor 1 ]
+  ; three rows: proposers on top, acceptors in the middle, learners at the bottom
+  make-row num-proposers 11 "proposers"
+  make-row num-acceptors 0 "acceptors"
+  make-row num-learners -11 "learners"
+  ask proposers [
+    set shape "person" set size 3
+    set name item (idx - 1) names set pvalue item (idx - 1) value-names
+    set pround 0 set seen-round 0 set ballot 0 set state "idle"
+    set promisers [] set acked [] set best-abal 0 set best-aval "" set carry pvalue
+    set heard n-values 4 [ 0 ]
+  ]
+  foreach sort proposers [ p -> ask p [ set next-start 1 + random (start-spread + 1) ] ]
+  ask acceptors [ set shape "ledger" set size 3.2 set promised 0 set abal 0 set aval "" ]
+  ask learners [ set shape "person" set size 2.2 set tally-b [] set tally-who [] set learned "" set learn-tick -1 ]
+  ; the links: proposer to acceptor, acceptor to learner, proposer to proposer
+  ask proposers [ create-netlinks-with acceptors create-netlinks-with other proposers with [ idx > [ idx ] of myself ] ]
+  ask acceptors [ create-netlinks-with learners ]
+  ask netlinks [ set cut? false net-style-link ]
+  ; the row names and the banner
+  foreach [ [ "proposers" 13.4 ] [ "acceptors" 2.6 ] [ "learners" -8.4 ] ] [ r ->
+    create-tags 1 [ set shape "none" set label-color grey + 1 set label item 0 r setxy -16 + 0.42 * length item 0 r item 1 r ]
+  ]
+  create-tags 1 [ set shape "none" set label "" set banner self setxy 0 15.6 ]
+  paint
+  reset-ticks
+end
+
+to make-row [ n y role ]
+  let made nobody
+  if role = "proposers" [ create-proposers n [ set made (turtle-set made self) ] ]
+  if role = "acceptors" [ create-acceptors n [ set made (turtle-set made self) ] ]
+  if role = "learners" [ create-learners n [ set made (turtle-set made self) ] ]
+  let k 1
+  foreach sort made [ t ->
+    ask t [
+      set idx k
+      set up? true set down-until -1 set side 0
+      set heading 0 set label ""
+      setxy (-13 + 26 * (k - 0.5) / n) y
+      hatch-tags 1 [ set shape "none" set size 1 set label "" set label-color white ask myself [ set tag1 myself ] ]
+      hatch-tags 1 [ set shape "none" set size 1 set label "" set label-color grey + 2 ask myself [ set tag2 myself ] ]
+    ]
+    set k k + 1
+  ]
+end
+
+;; ---------------------------------------------------------------- go
+
+to go
+  run-scenario
+  restart-due
+  random-crashes
+  ask proposers [ proposer-step ]
+  net-move
+  paint
+  tick
+end
+
+;; ---------------------------------------------------------------- proposers
+
+to proposer-step  ; proposer
+  if not up? [ stop ]
+  if stable-leader? and ticks mod heartbeat-every = 0 [
+    foreach sort other proposers [ p -> send-to "heartbeat" p 0 ]
+  ]
+  if state = "done" [ stop ]
+  if stable-leader? and not i-lead? [
+    if state != "idle" [ set state "idle" ]
+    if next-start < ticks [ set next-start ticks ]
+    stop
+  ]
+  ifelse state = "idle" [
+    if ticks >= next-start [ start-round ]
+  ] [
+    if ticks - started > retry-timeout [ start-round ]
+  ]
+end
+
+; In leader mode a proposer leads when no proposer with an earlier name has been heard from lately.
+to-report i-lead?  ; proposer
+  let me idx
+  report not any? other proposers with [ idx < me and ticks - item idx [ heard ] of myself <= leader-timeout ]
+end
+
+; Phase 1: a new ballot, higher than any this proposer has used or seen, and a prepare to every acceptor.
+to start-round  ; proposer
+  set pround (max (list pround seen-round)) + 1
+  set ballot pround * 10 + idx
+  set state "preparing"
+  set promisers [] set acked [] set best-abal 0 set best-aval "" set carry pvalue
+  set started ticks
+  set rounds-started rounds-started + 1
+  set rounds-started-by replace-item (idx - 1) rounds-started-by (item (idx - 1) rounds-started-by + 1)
+  foreach sort acceptors [ a -> send-to "prepare" a ballot ]
+end
+
+to proposer-receive [ m ]  ; proposer
+  let k [ kind ] of m
+  let b [ bal ] of m
+  let a [ src ] of m
+  if k = "heartbeat" [ set heard replace-item ([ idx ] of a) heard ticks stop ]
+  if k = "promise" [
+    if state = "preparing" and b = ballot and not member? a promisers [
+      set promisers lput a promisers
+      if [ abal-m ] of m > best-abal [ set best-abal [ abal-m ] of m set best-aval [ aval-m ] of m ]
+      if length promisers >= majority [
+        ; Phase 2: the value of the highest-numbered proposal the promises reported, or our own if none
+        set carry ifelse-value best-abal > 0 [ best-aval ] [ pvalue ]
+        set state "accepting"
+        foreach promisers [ p -> send-to "accept" p ballot ]
+      ]
+    ]
+    if state = "accepting" and b = ballot and not member? a promisers [
+      ; a late promise: ask that acceptor too
+      set promisers lput a promisers
+      send-to "accept" a ballot
+    ]
+    stop
+  ]
+  if k = "accepted" [
+    if state = "accepting" and b = ballot and not member? a acked [
+      set acked lput a acked
+      if length acked >= majority [ set state "done" set rounds-won rounds-won + 1 ]
+    ]
+    stop
+  ]
+  if k = "rejected" [
+    ; the acceptor has promised a higher ballot: remember it, and give up this ballot at once
+    set seen-round max (list seen-round floor ([ abal-m ] of m / 10))
+    if (state = "preparing" or state = "accepting") and b = ballot [ start-round ]
+  ]
+end
+
+;; ---------------------------------------------------------------- acceptors
+
+to acceptor-receive [ m ]  ; acceptor
+  let k [ kind ] of m
+  let b [ bal ] of m
+  let p [ src ] of m
+  if k = "prepare" [
+    ifelse b > promised [
+      set promised b
+      send-to "promise" p b
+      ask last-msg [ set abal-m [ abal ] of myself set aval-m [ aval ] of myself ]
+    ] [
+      reject p b
+    ]
+  ]
+  if k = "accept" [
+    ifelse b >= promised [
+      ; the unlucky network: hold this accept at the door while a rival proposer is still trying
+      if unlucky-timing? and rival-active? p [ ask m [ set held? true ] stop ]
+      set promised b set abal b set aval [ aval-m ] of m
+      record-acceptance
+      send-to "accepted" p b
+      foreach sort learners [ l -> send-to "accepted" l b ask last-msg [ set aval-m [ aval ] of myself ] ]
+    ] [
+      reject p b
+    ]
+  ]
+end
+
+to reject [ p b ]  ; acceptor
+  send-to "rejected" p b
+  ask last-msg [ set abal-m [ promised ] of myself ]
+end
+
+to-report rival-active? [ p ]
+  report any? proposers with [ self != p and up? and (state = "preparing" or state = "accepting") ]
+end
+
+; The referee writes down that this acceptor accepted its ballot; a majority makes the ballot chosen.
+to record-acceptance  ; acceptor
+  let i position abal acc-ballots
+  if i = false [
+    set acc-ballots lput abal acc-ballots
+    set acc-who lput [] acc-who
+    set i length acc-ballots - 1
+  ]
+  let who-list item i acc-who
+  if not member? idx who-list [
+    set who-list lput idx who-list
+    set acc-who replace-item i acc-who who-list
+    if length who-list = majority [
+      set chosen-ballots lput (list abal aval ticks) chosen-ballots
+      if decision-tick < 0 [ set decision-tick ticks ]
+    ]
+  ]
+end
+
+;; ---------------------------------------------------------------- learners
+
+to learner-receive [ m ]  ; learner
+  if learned != "" [ stop ]
+  let b [ bal ] of m
+  let a [ idx ] of [ src ] of m
+  let i position b tally-b
+  if i = false [
+    set tally-b lput b tally-b
+    set tally-who lput [] tally-who
+    set i length tally-b - 1
+  ]
+  let who-list item i tally-who
+  if not member? a who-list [
+    set who-list lput a who-list
+    set tally-who replace-item i tally-who who-list
+    if length who-list >= majority [ set learned [ aval-m ] of m set learn-tick ticks ]
+  ]
+end
+
+;; ---------------------------------------------------------------- messages (the shared network does the moving)
+
+; The caller sends a message of kind k, about ballot b, to agent a. An accept carries the proposer's value.
+to send-to [ k a b ]
+  net-send k a
+  let v ifelse-value is-proposer? self [ carry ] [ "" ]
+  ask last-msg [
+    set bal b set abal-m 0 set aval-m v
+    if show-ballots-on-dots? and b > 0 [ set label bname b set label-color white ]
+  ]
+  set msgs-sent msgs-sent + 1
+end
+
+to-report net-hop-ticks [ b ]
+  report link-delay
+end
+
+to-report net-link-to [ b ]
+  report netlink-with b
+end
+
+; A message reaches its machine. A crashed machine hears nothing: the message is lost at its door.
+to net-deliver [ m ]  ; msg
+  ifelse [ up? ] of dst [
+    set msgs-delivered msgs-delivered + 1
+    if is-proposer? dst [ ask dst [ proposer-receive m ] ]
+    if is-acceptor? dst [ ask dst [ acceptor-receive m ] ]
+    if is-learner? dst [ ask dst [ learner-receive m ] ]
+    if held? [ set msgs-delivered msgs-delivered - 1 ]
+  ] [
+    net-puff
+  ]
+end
+
+to-report msg-color [ k ]
+  if k = "prepare" [ report sky ]
+  if k = "promise" [ report turquoise ]
+  if k = "accept" [ report orange ]
+  if k = "accepted" [ report lime ]
+  if k = "rejected" [ report red ]
+  report grey - 1   ; heartbeat
+end
+
+;; ---------------------------------------------------------------- crashes and restarts
+
+; down-until: the tick a crashed machine comes back by itself, or -1 to stay down until restarted by hand.
+to crash [ until-tick ]  ; any machine
+  if not up? [ stop ]
+  set up? false
+  set down-until until-tick
+  if is-proposer? self [ set state "idle" set promisers [] set acked [] ]
+end
+
+to restart  ; any machine
+  if up? [ stop ]
+  set up? true
+  set down-until -1
+  if is-acceptor? self and acceptors-forget? [ set promised 0 set abal 0 set aval "" ]   ; a broken acceptor, to show why it mustn't
+  if is-learner? self [ set tally-b [] set tally-who [] ]   ; it keeps what it learned, and forgets its counting
+  if is-proposer? self [
+    ; it keeps only its highest round
+    set state "idle" set next-start ticks set heard n-values 4 [ ticks ]
+  ]
+end
+
+to restart-due
+  ask turtles with [ (is-proposer? self or is-acceptor? self or is-learner? self) and not up? and down-until >= 0 and down-until <= ticks ] [ restart ]
+end
+
+to random-crashes
+  if crash-chance > 0 [
+    foreach sort machines [ t ->
+      ask t [ if up? and random-float 1 < crash-chance [ crash ticks + down-ticks ] ]
+    ]
+  ]
+end
+
+to-report machines
+  report (turtle-set proposers acceptors learners)
+end
+
+to restart-all
+  ask machines [ restart ]
+  paint
+end
+
+to crash-leader
+  let live proposers with [ up? ]
+  if not any? live [ stop ]
+  let leaders live with [ (not stable-leader?) or i-lead? ]
+  if not any? leaders [ set leaders live ]
+  ask min-one-of leaders [ idx ] [ crash -1 ]
+  paint
+end
+
+; A forever button: click a machine to crash it, click again to restart it.
+to click-crash
+  ifelse mouse-down? [
+    if not mouse-was-down? [
+      set mouse-was-down? true
+      let t min-one-of machines [ distancexy mouse-xcor mouse-ycor ]
+      if t != nobody and [ distancexy mouse-xcor mouse-ycor ] of t < 2.5 [
+        ask t [ ifelse up? [ crash -1 ] [ restart ] ]
+      ]
+      paint
+    ]
+  ] [
+    set mouse-was-down? false
+  ]
+  display
+end
+
+;; ---------------------------------------------------------------- the network
+
+; Split the world: the rightmost minority-size acceptors, and the last proposer and learner (when there are two or more), lose their links to the rest.
+to cut-network
+  if not any? acceptors [ stop ]
+  let m max (list 1 min (list minority-size (num-acceptors - majority)))
+  ask machines [ set side 0 ]
+  ask acceptors with [ idx > num-acceptors - m ] [ set side 1 ]
+  if num-proposers > 1 [ ask proposers with [ idx = num-proposers ] [ set side 1 ] ]
+  if num-learners > 1 [ ask learners with [ idx = num-learners ] [ set side 1 ] ]
+  ask netlinks [ if [ side ] of end1 != [ side ] of end2 [ set cut? true net-style-link ] ]
+  set side-cut? true
+  paint
+end
+
+to heal-network
+  net-heal-all
+  set side-cut? false
+  paint
+end
+
+to net-after-drag-cut
+  paint
+end
+
+;; ---------------------------------------------------------------- scripted scenarios
+
+to run-scenario
+  if scenario = "no majority" [
+    if ticks = 0 [
+      ask acceptors with [ idx <= 3 ] [ crash ifelse-value idx = 3 [ restart-at ] [ -1 ] ]
+    ]
+    if ticks = restart-at [ set snap-round max-round ]
+  ]
+  if scenario = "minority cut" [
+    if ticks = 0 [ cut-network ]
+    if ticks = heal-at [ heal-network ]
+  ]
+  if scenario = "leader crash" [
+    if ticks = crash-at [ ask proposers with [ idx = 1 ] [ crash 400 ] ]
+  ]
+  if scenario = "amnesia" [
+    if ticks = 0 [
+      ask proposers with [ idx = 2 ] [ set next-start 220 ]
+      ask proposers with [ idx = 1 ] [
+        ask acceptors with [ idx > 3 ] [ ask netlink-with myself [ set cut? true net-style-link ] ]
+      ]
+    ]
+    if ticks = 200 [ ask acceptors with [ idx <= 3 ] [ crash ifelse-value idx = 3 [ -1 ] [ 210 ] ] ]
+    if ticks = 210 [ net-heal-all ]
+  ]
+end
+
+;; ---------------------------------------------------------------- drawing
+
+to paint
+  ask proposers [
+    let txt (word name ": " carry)
+    set color ifelse-value up? [ vcolor carry ] [ grey - 3 ]
+    put-tags txt (ifelse-value up? [ (word bname ballot "  " state-word) ] [ "" ]) 2.4
+  ]
+  ask acceptors [
+    set color ifelse-value up? [ vcolor aval ] [ grey - 3 ]
+    put-tags (word "promised " bname promised) (word "accepted " bname abal) 2.4
+  ]
+  ask learners [
+    set color ifelse-value up? [ ifelse-value learned = "" [ grey + 1 ] [ vcolor learned ] ] [ grey - 3 ]
+    put-tags (ifelse-value learned = "" [ "knows nothing yet" ] [ (word "knows: " learned) ]) "" 1.9
+  ]
+  ask machines [ set label ifelse-value up? [ "" ] [ "crashed" ] set label-color red + 1 ]
+  ask banner [
+    let vs distinct-values
+    ifelse length vs > 1 [
+      set label (word "TWO VALUES CHOSEN: " item 0 vs " and " item 1 vs) set label-color red
+    ] [
+      set label ifelse-value empty? chosen-ballots [ "nothing chosen yet" ] [ (word "chosen: " item 1 first chosen-ballots " (ballot " bname item 0 first chosen-ballots ")") ]
+      set label-color ifelse-value empty? chosen-ballots [ grey + 2 ] [ vcolor item 1 first chosen-ballots ]
+    ]
+    set xcor min (list 16.4 (0.21 * length label))
+  ]
+  net-age-puffs
+end
+
+; Two lines of text, centered under the caller, the first d patches below it.
+to put-tags [ t1 t2 d ]
+  let x xcor let y ycor
+  ask tag1 [ set label t1 setxy min (list 16.4 (x + 0.21 * length t1)) (y - d) ]
+  ask tag2 [ set label t2 setxy min (list 16.4 (x + 0.21 * length t2)) (y - d - 1.3) ]
+end
+
+to-report state-word  ; proposer
+  if state = "preparing" [ report "phase 1" ]
+  if state = "accepting" [ report "phase 2" ]
+  if state = "done" [ report "done" ]
+  report "waiting"
+end
+
+to-report vcolor [ v ]
+  report ifelse-value member? v value-names [ item (position v value-names) value-colors ] [ grey ]
+end
+
+; A ballot as people read it: round, then proposer, so 3A is proposer A's third round.
+to-report bname [ b ]
+  if b <= 0 [ report "--" ]
+  report (word floor (b / 10) item (b mod 10 - 1) names)
+end
+
+;; ---------------------------------------------------------------- reporters for monitors, plots and experiments
+
+to-report distinct-values
+  report remove-duplicates map [ c -> item 1 c ] chosen-ballots
+end
+
+to-report values-chosen
+  report length distinct-values
+end
+
+to-report chosen-text
+  if empty? chosen-ballots [ report "nothing yet" ]
+  let c first chosen-ballots
+  report (word item 1 c ", ballot " bname item 0 c ", tick " item 2 c)
+end
+
+to-report decided-at
+  report ifelse-value decision-tick < 0 [ "--" ] [ decision-tick ]
+end
+
+to-report learners-who-know
+  report (word count learners with [ learned != "" ] " of " count learners)
+end
+
+to-report max-round
+  report max (fput 0 [ pround ] of proposers)
+end
+
+to-report highest-ballot
+  report bname max (fput 0 [ ballot ] of proposers)
+end
+
+to-report messages-lost
+  report msgs-sent - msgs-delivered - count msgs
+end
+
+to-report leader-name
+  if not stable-leader? [ report "(no leader mode)" ]
+  let l proposers with [ up? and i-lead? ]
+  if not any? l [ report "none" ]
+  report reduce word map [ p -> [ name ] of p ] sort-on [ idx ] l
+end
+
+to-report round-of [ i ]
+  let p proposers with [ idx = i ]
+  report ifelse-value any? p [ [ pround ] of one-of p ] [ 0 ]
+end
+
+to-report holding [ v ]
+  report count acceptors with [ aval = v ]
+end
+
+to-report in-flight [ k ]
+  report count msgs with [ kind = k ]
+end
+
+; learners whose value differs from the first chosen value, or who learned when nothing was chosen
+to-report learner-mismatches
+  report count learners with [ learned != "" and (empty? chosen-ballots or learned != item 1 first chosen-ballots) ]
+end
+
+to-report chosen-list
+  report map [ c -> (list bname item 0 c item 1 c item 2 c) ] chosen-ballots
+end
+
+; the minority cut's measures: B is proposer 2, the small-side learner is the last one
+to-report b-chosen-before-heal?
+  report not empty? filter [ c -> item 0 c mod 10 = 2 and item 2 c < heal-at ] chosen-ballots
+end
+
+to-report a-value-chosen-before-heal?
+  report not empty? filter [ c -> item 1 c = item 0 value-names and item 2 c < heal-at ] chosen-ballots
+end
+
+to-report b-value-chosen?
+  report member? item 1 value-names distinct-values
+end
+
+to-report small-learner-learned
+  report [ learned ] of one-of learners with [ idx = num-learners ]
+end
+
+to-report small-learner-tick
+  report [ learn-tick ] of one-of learners with [ idx = num-learners ]
+end
+
+to-report machine-states
+  report (list
+    map [ p -> [ (list name pround ballot state carry up?) ] of p ] sort proposers
+    map [ a -> [ (list promised abal aval up?) ] of a ] sort acceptors
+    map [ l -> [ (list learned learn-tick up?) ] of l ] sort learners)
+end
+
+to-report rng-probe
+  report (list random-float 1 random-float 1 random 1000000)
+end
+
+; The network code, shared with the other distributed-systems models, follows.
+;; @shared network.nls

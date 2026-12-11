@@ -1,0 +1,210 @@
+{
+  "format": "logos-flow",
+  "version": 2,
+  "blocks": {},
+  "planned": [
+    {
+      "id": "concept:1",
+      "kind": "agent",
+      "name": "Fishers",
+      "x": 0.0,
+      "y": -120.0,
+      "description": "Families who fish the bay. 20 at the start.",
+      "slider": true
+    },
+    {
+      "id": "concept:2",
+      "kind": "process",
+      "name": "Weather",
+      "owner": "agent:OBSERVER",
+      "x": 0.0,
+      "y": 14.0,
+      "role": "natural",
+      "description": "Calm and stormy years.",
+      "conventions": [
+        "random"
+      ]
+    },
+    {
+      "id": "concept:3",
+      "kind": "state",
+      "name": "Storminess",
+      "owner": "agent:OBSERVER",
+      "x": -240.0,
+      "y": 14.0,
+      "description": "How rough the sea is, from 0 to 1. Starts at 0.3."
+    },
+    {
+      "id": "concept:4",
+      "kind": "process",
+      "name": "Fish grow and spawn",
+      "owner": "agent:OBSERVER",
+      "x": 0.0,
+      "y": 134.0,
+      "role": "natural"
+    },
+    {
+      "id": "concept:5",
+      "kind": "state",
+      "name": "Fish stock",
+      "owner": "agent:OBSERVER",
+      "x": -240.0,
+      "y": 134.0,
+      "description": "Tonnes of fish in the bay. Starts at 1,000 tonnes.",
+      "slider": true
+    },
+    {
+      "id": "concept:6",
+      "kind": "decision",
+      "name": "Go out fishing?",
+      "owner": "concept:1",
+      "x": 0.0,
+      "y": 240.0,
+      "description": "Each family looks at the stock and the sea."
+    },
+    {
+      "id": "concept:7",
+      "kind": "process",
+      "name": "Fish",
+      "owner": "concept:1",
+      "x": 0.0,
+      "y": 374.0,
+      "role": "social"
+    },
+    {
+      "id": "concept:8",
+      "kind": "process",
+      "name": "Mend nets",
+      "owner": "concept:1",
+      "x": 240.0,
+      "y": 374.0,
+      "role": "social"
+    },
+    {
+      "id": "concept:9",
+      "kind": "process",
+      "name": "Sell the catch",
+      "owner": "concept:1",
+      "x": 0.0,
+      "y": 494.0,
+      "role": "social"
+    },
+    {
+      "id": "concept:10",
+      "kind": "state",
+      "name": "Savings",
+      "owner": "concept:1",
+      "x": -240.0,
+      "y": 494.0,
+      "description": "Money each family has; starts at 100."
+    },
+    {
+      "id": "concept:11",
+      "kind": "state",
+      "name": "Fish price",
+      "owner": "agent:OBSERVER",
+      "x": -240.0,
+      "y": 614.0,
+      "description": "Per tonne."
+    },
+    {
+      "id": "concept:12",
+      "kind": "note",
+      "name": "Quotas start in year 10",
+      "x": 240.0,
+      "y": 14.0
+    }
+  ],
+  "plannedEdges": [
+    {
+      "from": "concept:2",
+      "to": "concept:4",
+      "kind": "leadsTo"
+    },
+    {
+      "from": "concept:4",
+      "to": "concept:6",
+      "kind": "leadsTo"
+    },
+    {
+      "from": "concept:6",
+      "to": "concept:7",
+      "kind": "yes"
+    },
+    {
+      "from": "concept:6",
+      "to": "concept:8",
+      "kind": "no"
+    },
+    {
+      "from": "concept:7",
+      "to": "concept:9",
+      "kind": "leadsTo"
+    },
+    {
+      "from": "concept:8",
+      "to": "concept:9",
+      "kind": "leadsTo"
+    },
+    {
+      "from": "concept:2",
+      "to": "concept:3",
+      "kind": "influences",
+      "sign": "+"
+    },
+    {
+      "from": "concept:5",
+      "to": "concept:4",
+      "kind": "influences",
+      "sign": "+"
+    },
+    {
+      "from": "concept:4",
+      "to": "concept:5",
+      "kind": "influences",
+      "sign": "+"
+    },
+    {
+      "from": "concept:5",
+      "to": "concept:6",
+      "kind": "influences",
+      "sign": "+"
+    },
+    {
+      "from": "concept:3",
+      "to": "concept:6",
+      "kind": "influences",
+      "sign": "-"
+    },
+    {
+      "from": "concept:7",
+      "to": "concept:5",
+      "kind": "influences",
+      "sign": "-",
+      "slider": true
+    },
+    {
+      "from": "concept:9",
+      "to": "concept:10",
+      "kind": "influences",
+      "sign": "+"
+    },
+    {
+      "from": "concept:11",
+      "to": "concept:9",
+      "kind": "influences",
+      "sign": "+"
+    },
+    {
+      "from": "concept:5",
+      "to": "concept:11",
+      "kind": "influences",
+      "sign": "-"
+    }
+  ],
+  "chart": {
+    "timeUnit": "year",
+    "direction": "down",
+    "shapes": {}
+  }
+}

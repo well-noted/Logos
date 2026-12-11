@@ -1,0 +1,311 @@
+---
+title: Unit 6. Networks and rewiring
+for: student
+summary: Watch an infection travel along a ring of people, write the code that rewires some of the links, measure the network with the nw extension, and sweep how rewiring changes the epidemic.
+time: about 6 hours
+needs: Units 1 and 4 help; you need Python for the notebook step
+format: 1
+---
+
+An infection does not spread through a crowd at random. It travels along the links between people: who lives with whom, who works beside whom, who meets whom. The shape of that network of links changes what the infection does.
+
+In this unit people sit in a ring and are linked to their nearest neighbors. An infection starts with one person and travels along the links. You will write the code that **rewires** some of the links (replaces a link to a near neighbor with a link to somebody anywhere on the ring). Then you will ask how much rewiring it takes to change the epidemic.
+
+**What you will be able to do afterwards**
+
+- Say what a link is in NetLogo, and make, count, and replace links.
+- Write a reporter that uses the `nw` extension to measure a network's average path length and its clustering.
+- Say what a **small world** is: a network where everyone is a few steps from everyone else, and friends still know each other.
+- Repeat the Unit 4 method, with replicates and a sweep, on a new question.
+
+# A ring
+
+## Open the starter
+open: starter rewire-and-spread
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos has saved a personal copy of **Rewire and Spread** to your Documents folder under *Learn ABM / Unit 6*, and opened it. If your Documents folder lives in OneDrive, the copy is in OneDrive too. The view is empty until you press **setup**. Press it, and the people take their places in a circle. Each person is linked to the two nearest people on each side; the lines are the links.
+
+If you click away from the tab a step points at, the card folds into a small chip that says *Paused*; press **Take me back** on it. **Esc** pauses the walkthrough the same way, and **Go on** on the chip resumes it.
+
+The sliders set how many people there are, how many neighbors each person is linked to on each side, how many people start sick, how catching the infection is, and how the network is built. The **network-type** chooser and the **rewire-percent** slider are on the Interface, but nothing uses them yet.
+
+## Read the Info tab
+open: tab info
+point: tab.info
+focus: page.content
+
+Read the Info tab. It says what each person does in a tick, and what the monitors show.
+
+## Run the epidemic on the ring
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% ever sick
+check: ticks > 0 | The model has run | Press setup, then go.
+write: Run it three times, pressing setup each time. Write down the % ever sick and the tick when it stops. Watch the red: how does the infection move around the ring?
+model: On the ring the infection creeps around as a slowly widening arc of red, because it can pass only to a person's four linked neighbors. Over 20 runs, a typical run reached about a quarter of the people (25 percent on average) and took about 31 ticks. Single runs differ a lot, from a few percent of the people to half of them: the first person may infect nobody, and a ring has no shortcut around a gap.
+
+Press **setup** (the button on the model's Interface, not the top menu), then **go**. Watch the red move. Run it three times and write down what you see. The card cannot count your runs, so it ticks after the first.
+
+# Rewire the links
+
+## Read how the ring is built
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | The Code tab is open | Open the Code tab.
+
+Open the **Code** tab and find **make-network**. Its comment says it builds only the ring so far; you are about to change that. It goes through the people in order and links each person to the next **neighbors-each-side** people.
+
+A **link** joins two people. `create-link-with` makes one, and the two people at its ends are its `end1` and `end2`.
+
+The **network-type** chooser is on the Interface, and nothing in the code reads it yet.
+
+## Write the rewiring
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to rewire-links | You wrote the rewire-links procedure | Add a procedure called rewire-links that takes the percent to rewire.
+check: code has n-of how-many links | It picks that many links at random | Use n-of how-many links to pick the links to replace.
+check: changed >= 1 | The new procedure is marked | Put a comment beginning CHANGED above rewire-links. You have marked {value}.
+
+Write a procedure **rewire-links** that takes a percent and replaces that share of the links. For each link it picks, it keeps one end and swaps the other end for a person, anywhere on the ring, whom the first end is not linked to. The number of links must not change.
+
+...
+
+Here is one way to write it. Try it on your own first, then use this to compare. It counts every link it replaces in the global **rewired**, which the monitor shows:
+
+```
+; CHANGED: replace a share of the links. Each link chosen keeps one end and swaps the other for
+; a person it is not yet linked to, chosen from the whole ring. The number of links stays the same.
+to rewire-links [ percent ]
+  let how-many round (percent / 100 * count links)
+  ask n-of how-many links [
+    let keeper end1
+    let stranger one-of turtles with [ self != keeper and not link-neighbor? keeper ]
+    if stranger != nobody [
+      ask keeper [ create-link-with stranger ]
+      set rewired rewired + 1
+      die
+    ]
+  ]
+end
+```
+
+Here `die` removes the old link; a link can die, as a turtle can. Add the procedure at the bottom of the Code tab. Do not press Apply yet: the next step finishes the code.
+
+## Connect the chooser
+open: tab code
+point: tab.code
+focus: page.content
+check: code has network-type = "small world" | make-network reads the chooser | In make-network, build the ring first, then rewire if network-type is "small world" or "random".
+check: changed >= 2 | Both changes are marked | Put a comment beginning CHANGED above rewire-links and above make-network. You have marked {value}.
+
+Now **make-network** has to read the chooser:
+
+- **ring** leaves the ring as it is.
+- **small world** is a ring rewired by **rewire-percent**.
+- **random** is a ring rewired by 100 percent.
+
+Move the loops in **make-network** into a new procedure called **make-ring**. Then write a new **make-network** that builds the ring and rewires it according to **network-type**. Replace the old comment too, and begin the new one with CHANGED. Then press **Apply** in the top-left corner of the editor.
+
+...
+
+```
+; CHANGED: build the ring, then rewire it as the chooser says.
+to make-network
+  make-ring
+  if network-type = "small world" [ rewire-links rewire-percent ]
+  if network-type = "random" [ rewire-links 100 ]
+end
+```
+
+## Test it
+open: tab interface
+point: widget:network-type
+also: widget:rewire-percent, widget:setup
+check: applied = yes | Your code is applied | Press Apply in the top-left corner of the Code tab, then come back here.
+check: widget:network-type = small world | network-type is small world | network-type is {value}; choose small world.
+check: widget:rewire-percent = 10 | rewire-percent is 10 | rewire-percent is {value}; drag it to 10.
+check: widget:links >= 200 | There are 200 links | The links monitor says {value}. Press setup. It should say 200 whatever the rewiring.
+check: widget:links <= 200 | Not more than 200 links | The links monitor says {value}. Press setup. It should say 200 whatever the rewiring.
+check: widget:rewired >= 20 | 20 links were rewired | The rewired monitor says {value}. Press setup. 10 percent of 200 links is 20.
+check: widget:rewired <= 20 | Not more than 20 links were rewired | The rewired monitor says {value}. Press setup. 10 percent of 200 links is 20.
+
+Choose **small world**, set **rewire-percent** to **10**, and press **setup**. In the view, most links are still short, and a few cross the circle. **rewired** should say **20** (10 percent of 200 links), and **links** should still say **200**.
+
+Try 50 percent, then choose **random**. It should rewire all 200 links, and the circle should turn into a tangle.
+
+# Measure the network
+
+## Two measures
+open: tab code
+point: tab.code
+focus: page.content
+check: code has extensions [ nw ] | The nw extension is loaded | Add extensions [ nw ] at the very top of the code.
+check: code has nw:mean-path-length | You use nw to measure the path length | Write the average-path-length reporter with nw:mean-path-length.
+check: code has nw:clustering-coefficient | You use nw to measure clustering | Write the average-clustering reporter with nw:clustering-coefficient.
+check: changed >= 4 | Your changes are marked | Put a comment beginning CHANGED above each of the two reporters, as well as above the two procedures before them. You have marked {value}.
+
+Two numbers describe a network's shape:
+
+- The **average path length** is the number of links on the shortest route between two people, averaged over all pairs. A small value means everyone is a few steps from everyone else.
+- **Clustering** says how often a person's friends are friends with each other, on a scale from 0 to 1.
+
+The starter has two reporters for these measures that report 0, with a comment that says so. Replace both reporters and their comments, and begin each new comment with CHANGED. The `nw` extension (a NetLogo add-on for networks) does the work:
+
+1. Add `extensions [ nw ]` at the very top of the code.
+2. Fill in the two reporters.
+3. Press **Apply** in the top-left corner of the editor.
+
+```
+; CHANGED: the average number of links on the shortest route between two people.
+; It reports -1 if the network has come apart into pieces.
+to-report average-path-length
+  nw:set-context turtles links
+  let p nw:mean-path-length
+  report ifelse-value is-number? p [ p ] [ -1 ]
+end
+
+; CHANGED: the average of everyone's clustering coefficient.
+to-report average-clustering
+  nw:set-context turtles links
+  report mean [ nw:clustering-coefficient ] of turtles
+end
+```
+
+## Read them
+open: tab interface
+point: widget:path length
+also: widget:clustering, widget:network-type, widget:setup
+check: applied = yes | Your code is applied | Press Apply in the top-left corner of the Code tab, then come back here.
+check: widget:path length > 0 | The path length monitor shows a number | Press setup. path length says {value}.
+check: widget:clustering > 0 | The clustering monitor shows a number | Press setup. clustering says {value}.
+write: Fill in the path length and the clustering for the ring, for a small world at 5 percent and at 25 percent, and for random. What do you notice?
+model: These are averages over many networks, so one press of setup gives slightly different numbers (at 5 percent, 100 networks gave path lengths from 5.5 to 7.7, and one setup might say 5.8). Ring: path length 12.9, clustering 0.50 (a ring is the same every time). Small world at 5 percent: path 6.2, clustering 0.44. At 25 percent: path 4.0, clustering 0.23. Random: path about 3.5, clustering about 0.04 (5 of 40 random networks came apart, and for those the reporter says -1). Rewiring 5 percent of the links halves the path length (12.9 to 6.2) and costs hardly any clustering (0.50 to 0.44): you can get from anyone to anyone in a few steps, and people's friends still know each other. That is a small world. To cut the clustering you need much more rewiring.
+
+Choose each network, press **setup**, and read the monitors. Record the values the question asks for.
+
+...
+
+Small-world networks drew attention because they are everywhere: social networks, brain connections, and power grids. A few long links change the distances a great deal and the neighborhoods hardly at all.
+
+## What it does to an epidemic
+open: tab interface
+point: widget:go
+also: widget:% ever sick
+check: ticks-since-setup >= 10 | The model has run for at least 10 ticks | Press setup, then go.
+write: Run the epidemic a few times on a ring, on a small world at 5 percent, and on a random network. Does rewiring help the infection or the people?
+model: It helps the infection. Over 20 runs with the same infection-chance of 20 percent, on the ring only a quarter of the people catch it on average (25 percent); with 5 percent rewiring, more than half do (55 percent), and with 25 percent rewiring, more than four people in five (84 percent). The long links let the infection jump across the circle instead of creeping around it. The epidemic also ends sooner on a random network (23 ticks, against 31 on the ring). One run says little here, though: the % ever sick of a single run ranges from 2 to 100 percent.
+
+Run each network a few times. The same settings give very different runs: some epidemics die out after a few people, and others reach nearly everyone.
+
+# Sweep it
+
+## Choose the network first
+open: tab interface
+point: widget:network-type
+check: widget:network-type = small world | network-type is small world | network-type is {value}; choose small world.
+
+Now repeat the Unit 4 method on this question: how much does rewiring change the epidemic? A sweep varies one slider and holds everything else as it is on the Interface now. So first choose **small world** for **network-type**.
+
+## How much rewiring matters
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | The New sweep form is open | Press New sweep… in the Experiments panel.
+
+Press **New sweep…** in the **Experiments** panel.
+
+## The form
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = rewire-percent | Vary rewire-percent | You vary {value}; choose rewire-percent.
+check: sweep.values = 0, 5, 25, 100 | Values 0, 5, 25, 100 | The values are {value}; type 0, 5, 25, 100.
+check: sweep.runs >= 100 | At least 100 runs per value | You have {value} runs per value; make it at least 100.
+check: sweep.stop-tick = 400 | Each run stops at tick 400 | Each run stops at tick {value}; make it 400.
+
+Fill in the form:
+
+1. Vary **rewire-percent** with the values **0, 5, 25, 100**.
+2. Set **100** runs per value. This model's runs differ a lot, so it needs many.
+3. Stop each run at tick **400**.
+4. Record **% ever sick** and **path length**. The form names them as the model's monitors do; they record `percent-ever-infected` and `average-path-length`.
+5. Create the experiment and run it.
+
+When you choose **rewire-percent**, the form fills the values box with `0, 10, 100`; replace those with your values. It also ticks **sick now** to record; untick it, because you do not need it. On the experiment's page, ignore the line that says the stop condition is not set; it means only that every run goes to tick 400. Press **Run** inside the page, not the **Run** menu at the top of the window.
+
+## Read the results
+point: run.results
+check: run.progress shown | The batch's page is open | Press Run on the experiment's page.
+write: What are the mean and spread of percent-ever-infected at each rewiring value? Does the mean rise steadily with rewiring?
+model: Over 100 runs per value I found: 0 percent rewiring, mean 28 percent sick (SD 19); 5 percent, 59 (SD 31); 25 percent, 90 (SD 17); 100 percent, 84 (SD 26). The mean rises steeply at first and then levels off: past about 25 percent rewiring there is little more to gain, because by then the infection already reaches nearly everyone it can. The spread is huge in every row, and in every row some runs fizzle out because the first person infects almost nobody (under 10 percent of the people ever sick in 17 of 100 runs on the ring, 7 at 5 percent, 3 at 25 percent, and 9 at 100 percent). If your numbers differ a little, check that network-type was small world and the stop tick was 400; the seeds are fixed.
+
+Open the Results tab. Read the mean and the **SD** (standard deviation, the spread of the runs) for each value of **rewire-percent**. In the path length table, the 100 percent row also counts the random networks that came apart, which report -1, so its mean is lower than the 3.5 of the connected ones.
+
+## How many runs?
+point: run.next
+write: What does Logos say about the number of runs a setting needs, and does it agree with what you did?
+model: It says about 98 runs per setting: the largest number any measure needs, where the coefficient of variation stops changing by more than 0.01. For the % ever sick, the ring needs 81, 5 percent needs 93, 25 percent needs 91, and 100 percent needs 85; the 98 comes from the path length at 100 percent, whose runs include the networks that came apart (-1). With only 40 runs, none had settled. The measure needs so many runs because an epidemic either takes off or fizzles out, and the share of runs that do each settles slowly. So 100 runs was only just enough, and 20 would have been far too few. This is what the CV rule is for: it tells you when you do not yet have enough.
+
+Use the number Logos gives, as you did in Unit 4. If it says your runs did not settle, run more. If Logos gives no number (because the sweep did not vary a number over more than two values), read the same thing from the **CV** (coefficient of variation) chart in the notebook.
+
+# Assignment
+
+## The rewiring count
+open: tab interface
+point: widget:rewire-percent
+also: widget:rewired, widget:links, widget:setup
+check: widget:network-type = small world | network-type is small world | network-type is {value}; choose small world.
+check: widget:rewire-percent = 20 | rewire-percent is 20 | rewire-percent is {value}; drag it to 20.
+check: widget:rewired >= 40 | 40 links were rewired | rewired says {value}. Press setup. 20 percent of 200 links is 40.
+check: widget:rewired <= 40 | Not more than 40 links were rewired | rewired says {value}. Press setup. 20 percent of 200 links is 40.
+check: widget:links >= 200 | The number of links did not change | links says {value}. It must stay 200.
+check: widget:links <= 200 | Not more than 200 links | links says {value}. It must stay 200.
+
+Check your code against the slider. At **rewire-percent** 20, **rewired** must say 40 and **links** must still say 200. Try 0 and 100 as well.
+
+## The chooser
+open: tab interface
+point: widget:network-type
+also: widget:path length, widget:setup
+check: widget:network-type = ring | network-type is ring | network-type is {value}; choose ring.
+check: widget:path length > 10 | The ring's path length is above 10 | path length says {value}. Press setup with ring chosen.
+check: widget:rewired >= 0 | Nothing was rewired | rewired says {value}. Press setup.
+check: widget:rewired <= 0 | Not more than 0 links were rewired | rewired says {value}. Press setup.
+
+Choose each of the three networks and press **setup**. The ring should show a path length above 10 and **rewired** 0. **random** should rewire 200 links and show a path length under 6, or -1 if that random network came apart; in that case press setup again.
+
+## Write the sensitivity report
+open: panel results
+point: run.notebook
+write: Write a short report: how the networks differ at several rewiring levels (path length, clustering, and the epidemic), and a sensitivity report on the sweep: how many runs you used and why, the mean and spread at each level, and what you can and cannot conclude.
+model: A good report has two parts. The first compares networks: the ring has long paths (12.9) and high clustering (0.50); a few random links cut the path length in half (6.2 at 5 percent) while clustering barely moves (0.44); at 100 percent the path is about 3 and clustering about 0. The second reports the sweep: the number of runs and why (from the CV), the means and SDs at each level of rewiring, and the conclusion the data allow: rewiring makes the infection reach more people (28 to 59 to 90 percent), with a plateau, but runs of one setting differ from a few percent to nearly everyone, so a single run says nothing. It should say what the model leaves out: people who change their links, people who recover and catch it again, and the shape of a real network.
+
+Write the report in the notebook or in your own words, using the results of your sweep.
+
+# Finish
+
+Your copy of the model and the results of the sweep are in your Documents folder, under *Learn ABM / Unit 6*; if Documents lives in OneDrive, they are in OneDrive.
+
+A ring with a few long links is a small world: short paths, and friends who know each other. The same infection that crawls around a ring leaps across a small world. And as in Unit 4, one run of one setting tells you very little.
+
+question: Rewiring 5 percent of the links on a ring halves the average path length but changes the clustering very little. Why?
+answer: A few long links make shortcuts across the whole ring, while most links, and so most groups of friends, stay as they were.
+wrong: Rewiring removes people from the network.
+wrong: Clustering counts links, and the number of links did not change.
+why: Path length is an average over all pairs, so a few shortcuts shorten many routes. Clustering counts friends of friends, and each shortcut breaks that for only a few people.
+
+question: Your rewiring code uses die to remove a link. What would happen to the number of links if you forgot to create the new one?
+answer: It would fall, by one for every link replaced.
+wrong: It would stay the same, because the link comes back by itself.
+wrong: It would rise, because the old link stays and a new one is added.
+why: Replacing a link means killing one and creating one. Checking that links still says 200 after rewiring tests that you kept the two in step.
+
+question: The same settings on the same network can give an epidemic that reaches 3 percent of people or 99 percent. What does this mean for how you compare two networks?
+answer: Compare means over many runs, with the spread, and decide the number of runs from the coefficient of variation.
+wrong: Compare the best run on each network.
+wrong: Use a different random seed each time until the networks give the answer you expected.
+why: An epidemic that starts from one sick person either takes off or dies out by chance. A single run shows which happened, not how likely each outcome is.

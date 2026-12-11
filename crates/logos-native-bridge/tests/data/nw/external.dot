@@ -1,0 +1,7 @@
+digraph G {
+  a [label="Node A", color=red, name="first"];
+  b [label="B" color="0.5 1 1"];
+  a -> b [weight=2.5, label="ab"];
+  b -> { c d };
+  c -- a;
+}

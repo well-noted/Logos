@@ -1,0 +1,36 @@
+description = "The 116 bars of the supporting information's Figs. 15 (Wainwright), 16 (Kaktovik) and 17 (Venetie): the percent decline of each layer's weighted flow when the most productive 20% of households are removed, read from the bar charts."
+source = "Supporting information of Baggio, J. A., BurnSilver, S. B., Arenas, A., Magdanz, J. S., Kofinas, G. P., and De Domenico, M. (2016). Multiplex social ecological network analysis reveals how social changes affect community robustness more than resource depletion. Proceedings of the National Academy of Sciences 113(48): 13708-13713. doi:10.1073/pnas.1604401113."
+format = "text, one line per bar: community, chart label, percent; lines starting # are comments"
+license = "Numbers read from a copyrighted supporting-information chart and used as data with credit; no license text stated."
+sha256 = "43265e60c797886a4f1ece216cf22a2c2ca4e1a52b86f3c346abcc9e59ac5238"
+
+[derived]
+by = "read from the charts by eye"
+rows = 116
+
+[[column]]
+name = "community"
+type = "string"
+description = "Wainwright, Kaktovik or Venetie."
+
+[[column]]
+name = "label"
+type = "string"
+description = "The chart's label for the layer."
+
+[[column]]
+name = "percent_decline"
+type = "number"
+unit = "percent"
+description = "Decline of the layer's weighted flow, read from the bar."
+
+[known_gaps_and_cautions]
+precision = "Read from the charts to about 1.5 points (corpus/multiplex/alaska/README.md); the project's reading, not the authors' numbers."
+indigenous = "Results about the three communities' layers; no household rows. Indigenous data: the three communities (Wainwright and Kaktovik, Inupiat; Venetie, Gwich'in Athabascan, as named in the example model's communities note) are Indigenous. No consent, permission or authority for Logos's use is recorded in this tree; the model's land acknowledgement and CARE citation are needed (indigenous = true)."
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one."

@@ -1,0 +1,30 @@
+{
+  "code": "breed [farmers farmer]\nundirected-link-breed [exchanges exchange]\nto setup\nend\nto-report my-score\n  report 1\nend",
+  "cases": [
+    { "line": "; @view-hover farmers wealth \"Wealth\" \"bushels\" decimals=0", "expect": { "agents": "farmers", "reporter": "wealth", "label": "Wealth", "note": "bushels", "decimals": 0 } },
+    { "line": ";; @view-hover Farmers \"count turtles-here\" \"Here\"", "expect": { "agents": "farmers", "reporter": "count turtles-here", "label": "Here", "note": null, "decimals": null } },
+    { "line": "; @view-hover links link-length \"Length\"", "expect": { "agents": "links", "reporter": "link-length", "label": "Length", "note": null, "decimals": null } },
+    { "line": "; @view-hover exchanges goods \"Goods carried\"", "expect": { "agents": "exchanges", "reporter": "goods", "label": "Goods carried", "note": null, "decimals": null } },
+    { "line": "; @view-hover turtles who \"Number\" decimals=2", "expect": { "agents": "turtles", "reporter": "who", "label": "Number", "note": null, "decimals": 2 } },
+    { "line": "; @view-hover patches elevation \"Height\"", "expect": { "agents": "patches", "reporter": "elevation", "label": "Height", "note": null, "decimals": null } },
+    { "line": "; @view-hover farmers \"one-of turtles-here\" \"Neighbor\"", "expect": { "agents": "farmers", "reporter": "one-of turtles-here", "label": "Neighbor", "note": null, "decimals": null } },
+    { "line": "; @view-hover settlers age \"Age\"", "expect": null },
+    { "line": "; @view-hover farmers \"ask patches [ die ]\" \"x\"", "expect": null },
+    { "line": "; @view-hover farmers \"count turtles; die\" \"x\"", "expect": null },
+    { "line": "; @view-hover farmers age \"Age\" decimals=11", "expect": null },
+    { "line": "; @view-hover farmers age \"Age\" decimals=x", "expect": null },
+    { "line": "; @view-hover farmers age \"Age\" color=red", "expect": null },
+    { "line": "; @view-hover farmers age", "expect": null },
+    { "line": "; @view-hover farmers age \"\"", "expect": null },
+    { "line": "; @view-hover farmers \"my-score + 1\" \"Score\"", "expect": null },
+    { "line": "; @view-hover farmers \"count (turtles-here with [ (my-score) > 0 ])\" \"Score\"", "expect": null },
+    { "line": "; @view-hover farmers \"my-scores\" \"Score\"", "expect": { "agents": "farmers", "reporter": "my-scores", "label": "Score", "note": null, "decimals": null } },
+    { "line": "; @logos:view-hover links \"link-length\" \"Length\"", "hoverLine": false },
+    { "line": "; @view-hoverx farmers age \"Age\"", "hoverLine": false },
+    { "line": "; ordinary comment @view-hover farmers age \"Age\"", "hoverLine": false }
+  ],
+  "cardExprs": [
+    { "row": { "agents": "farmers", "reporter": "wealth", "label": "Wealth", "note": null, "decimals": 0 }, "agent": { "kind": "turtle", "who": 12 }, "expr": "[ precision (wealth) 0 ] of turtle 12" },
+    { "row": { "agents": "exchanges", "reporter": "goods", "label": "Goods", "note": null, "decimals": null }, "agent": { "kind": "link", "end1": 3, "end2": 17 }, "expr": "[ goods ] of link 3 17" }
+  ]
+}

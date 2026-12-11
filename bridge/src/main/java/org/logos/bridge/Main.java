@@ -29,7 +29,7 @@ public final class Main {
         int code = bridge.run();
         log.flush();
         // System.exit rather than returning: NetLogo starts non-daemon threads that would keep
-        // the JVM alive after the client has gone (Phase 0 criterion A10).
+        // the JVM alive after the client has gone.
         System.exit(code);
     }
 }

@@ -1,0 +1,1214 @@
+{
+  "exit": {
+    "error": "no response to workspace.command within 300s"
+  },
+  "from-r": [
+    {
+      "ok": [
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": 2.5
+    },
+    {
+      "ok": "hi"
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": [
+        true,
+        false
+      ]
+    },
+    {
+      "ok": {
+        "nobody": true
+      }
+    },
+    {
+      "ok": [
+        true,
+        1.0,
+        "two"
+      ]
+    },
+    {
+      "ok": [
+        [
+          "a",
+          1.0
+        ],
+        [
+          "b",
+          "x"
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          "a",
+          1.0
+        ],
+        [
+          "b",
+          2.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        1.0,
+        [
+          2.0,
+          3.0
+        ]
+      ]
+    },
+    {
+      "ok": []
+    },
+    {
+      "ok": []
+    },
+    {
+      "ok": []
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": [
+        "a",
+        "b",
+        "a"
+      ]
+    },
+    {
+      "ok": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0
+      ]
+    },
+    {
+      "ok": [
+        [
+          "x",
+          [
+            1.0,
+            2.0
+          ]
+        ],
+        [
+          "y",
+          [
+            "a",
+            "b"
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          "Sepal.Length",
+          [
+            5.1,
+            4.9
+          ]
+        ],
+        [
+          "Sepal.Width",
+          [
+            3.5,
+            3.0
+          ]
+        ],
+        [
+          "Petal.Length",
+          [
+            1.4,
+            1.4
+          ]
+        ],
+        [
+          "Petal.Width",
+          [
+            0.2,
+            0.2
+          ]
+        ],
+        [
+          "Species",
+          [
+            "setosa",
+            "setosa"
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": "a\"b"
+    },
+    {
+      "ok": "line\nbreak\ttab"
+    }
+  ],
+  "from-r-numbers": [
+    {
+      "ok": 3.14159265358979
+    },
+    {
+      "ok": 0.333333333333333
+    },
+    {
+      "ok": 0.666666666666667
+    },
+    {
+      "ok": 0.3
+    },
+    {
+      "ok": 1e+20
+    },
+    {
+      "ok": 1e-20
+    },
+    {
+      "ok": 123456789.123
+    },
+    {
+      "ok": 9007199254740990.0
+    },
+    {
+      "ok": 1000000000000000.0
+    },
+    {
+      "ok": 1e+16
+    },
+    {
+      "ok": 100000.0
+    },
+    {
+      "ok": -0.5
+    },
+    {
+      "error": "Extension exception: SimpleR Extension reported a number too large for NetLogo."
+    }
+  ],
+  "from-r-other-types": [
+    {
+      "ok": [
+        [
+          "real",
+          1.0
+        ],
+        [
+          "imaginary",
+          2.0
+        ]
+      ]
+    },
+    {
+      "error": "Extension exception: unable to convert R type 3 to JSON\n"
+    },
+    {
+      "error": "Extension exception: unable to convert R type 6 to JSON\n"
+    },
+    {
+      "ok": 19724.0
+    },
+    {
+      "ok": [
+        1.0,
+        "a",
+        [
+          [
+            "b",
+            2.0
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        7.0,
+        8.0
+      ]
+    }
+  ],
+  "from-r-special-values": [
+    {
+      "ok": "NA"
+    },
+    {
+      "ok": [
+        1.0,
+        "NA",
+        3.0
+      ]
+    },
+    {
+      "ok": "NaN"
+    },
+    {
+      "ok": "Inf"
+    },
+    {
+      "ok": "-Inf"
+    },
+    {
+      "ok": [
+        1.0,
+        "Inf",
+        "-Inf",
+        "NaN"
+      ]
+    },
+    {
+      "ok": "NA"
+    },
+    {
+      "ok": [
+        "a",
+        "NA"
+      ]
+    },
+    {
+      "ok": [
+        [
+          "a",
+          {
+            "nobody": true
+          }
+        ],
+        [
+          "b",
+          1.0
+        ]
+      ]
+    }
+  ],
+  "from-r-text-beyond-ascii": [
+    {
+      "ok": "héllo 😃"
+    },
+    {
+      "ok": 7.0
+    }
+  ],
+  "headless-commands": [
+    {
+      "ok": [
+        1.0,
+        2.0,
+        3.0
+      ]
+    }
+  ],
+  "multiline": [
+    {
+      "ok": 55.0
+    }
+  ],
+  "not-started": {
+    "error": "bridge returned an error: Extension exception: R process has not been started. Please run sr:setup first before any other SimpleR extension primitive (code 1002)"
+  },
+  "print": [
+    {
+      "ok": 1.0
+    }
+  ],
+  "r-errors": [
+    {
+      "error": "Extension exception: object 'undefined_name' not found"
+    },
+    {
+      "error": "Extension exception: non-character argument"
+    },
+    {
+      "error": "Extension exception: <text>:2:0: unexpected end of input\n1: 1 +\n   ^"
+    },
+    {
+      "error": "Extension exception: in a reporter"
+    }
+  ],
+  "run-error": {
+    "error": "bridge returned an error: Extension exception: hi (code 1002)"
+  },
+  "set-agent": [
+    {
+      "ok": [
+        [
+          "color",
+          15.0
+        ]
+      ]
+    },
+    {
+      "ok": "numeric"
+    },
+    {
+      "ok": [
+        [
+          "color",
+          15.0
+        ],
+        [
+          "heading",
+          90.0
+        ],
+        [
+          "label",
+          "a"
+        ]
+      ]
+    },
+    {
+      "ok": "list"
+    },
+    {
+      "ok": [
+        [
+          "color",
+          [
+            15.0,
+            105.0
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": "list"
+    },
+    {
+      "ok": [
+        [
+          "color",
+          [
+            15.0,
+            105.0
+          ]
+        ],
+        [
+          "heading",
+          [
+            90.0,
+            180.0
+          ]
+        ],
+        [
+          "label",
+          [
+            "a",
+            "b"
+          ]
+        ]
+      ]
+    }
+  ],
+  "set-agent-data-frame": [
+    {
+      "ok": [
+        [
+          "color",
+          15.0
+        ]
+      ]
+    },
+    {
+      "ok": "data.frame"
+    },
+    {
+      "ok": [
+        [
+          "color",
+          [
+            15.0,
+            105.0
+          ]
+        ],
+        [
+          "heading",
+          [
+            90.0,
+            180.0
+          ]
+        ],
+        [
+          "label",
+          [
+            "a",
+            "b"
+          ]
+        ],
+        [
+          "hidden?",
+          [
+            false,
+            false
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": "data.frame"
+    },
+    {
+      "ok": [
+        "color",
+        "heading",
+        "label",
+        "hidden?"
+      ]
+    }
+  ],
+  "set-agent-variables": [
+    {
+      "ok": [
+        [
+          "WHO",
+          0.0
+        ],
+        [
+          "COLOR",
+          25.0
+        ],
+        [
+          "HEADING",
+          0.0
+        ],
+        [
+          "XCOR",
+          0.0
+        ],
+        [
+          "YCOR",
+          0.0
+        ],
+        [
+          "SHAPE",
+          "default"
+        ],
+        [
+          "LABEL",
+          ""
+        ],
+        [
+          "LABEL-COLOR",
+          9.9
+        ],
+        [
+          "BREED",
+          "GOATS"
+        ],
+        [
+          "HIDDEN?",
+          false
+        ],
+        [
+          "SIZE",
+          1.0
+        ],
+        [
+          "PEN-SIZE",
+          1.0
+        ],
+        [
+          "PEN-MODE",
+          "up"
+        ],
+        [
+          "AGENT-VAR",
+          "goat 1"
+        ],
+        [
+          "AGENTSET-VAR",
+          "GOATS"
+        ]
+      ]
+    }
+  ],
+  "set-data-frame": [
+    {
+      "ok": [
+        [
+          "x",
+          10.0
+        ]
+      ]
+    },
+    {
+      "ok": "data.frame"
+    },
+    {
+      "ok": [
+        [
+          "x",
+          [
+            10.0,
+            20.0,
+            30.0
+          ]
+        ],
+        [
+          "y",
+          [
+            "f",
+            "g",
+            "h"
+          ]
+        ],
+        [
+          "z",
+          [
+            true,
+            false,
+            true
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": "data.frame"
+    },
+    {
+      "ok": 3.0
+    }
+  ],
+  "set-list": [
+    {
+      "ok": 10.0
+    },
+    {
+      "ok": "numeric"
+    },
+    {
+      "ok": [
+        10.0,
+        20.0,
+        30.0
+      ]
+    },
+    {
+      "ok": "numeric"
+    },
+    {
+      "ok": [
+        1.0,
+        "x",
+        true
+      ]
+    },
+    {
+      "ok": "list"
+    }
+  ],
+  "set-named-list": [
+    {
+      "ok": [
+        [
+          "x",
+          10.0
+        ]
+      ]
+    },
+    {
+      "ok": "numeric"
+    },
+    {
+      "ok": [
+        [
+          "x",
+          10.0
+        ],
+        [
+          "y",
+          20.0
+        ],
+        [
+          "z",
+          30.0
+        ]
+      ]
+    },
+    {
+      "ok": "numeric"
+    },
+    {
+      "ok": [
+        [
+          "x",
+          1.0
+        ],
+        [
+          "y",
+          "two"
+        ]
+      ]
+    },
+    {
+      "ok": "list"
+    }
+  ],
+  "set-named-list-odd": {
+    "error": "bridge returned an error: Extension exception: Each value must have a name. (code 1002)"
+  },
+  "set-nobody": [
+    {
+      "ok": {
+        "nobody": true
+      }
+    }
+  ],
+  "set-nobody-in-list": [
+    {
+      "ok": [
+        1.0,
+        2.0
+      ]
+    },
+    {
+      "ok": 2.0
+    }
+  ],
+  "set-patch-and-link": [
+    {
+      "ok": [
+        [
+          "PXCOR",
+          1.0
+        ],
+        [
+          "PYCOR",
+          2.0
+        ],
+        [
+          "PCOLOR",
+          15.0
+        ],
+        [
+          "PLABEL",
+          ""
+        ],
+        [
+          "PLABEL-COLOR",
+          9.9
+        ],
+        [
+          "HEAT",
+          3.5
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          "END1",
+          "turtle 0"
+        ],
+        [
+          "END2",
+          "turtle 1"
+        ],
+        [
+          "COLOR",
+          5.0
+        ],
+        [
+          "LABEL",
+          ""
+        ],
+        [
+          "LABEL-COLOR",
+          9.9
+        ],
+        [
+          "HIDDEN?",
+          false
+        ],
+        [
+          "BREED",
+          "LINKS"
+        ],
+        [
+          "THICKNESS",
+          0.0
+        ],
+        [
+          "SHAPE",
+          "default"
+        ],
+        [
+          "TIE-MODE",
+          "none"
+        ],
+        [
+          "STRENGTH",
+          2.0
+        ]
+      ]
+    }
+  ],
+  "set-turtle": [
+    {
+      "ok": [
+        [
+          "WHO",
+          0.0
+        ],
+        [
+          "COLOR",
+          75.0
+        ],
+        [
+          "HEADING",
+          0.0
+        ],
+        [
+          "XCOR",
+          5.0
+        ],
+        [
+          "YCOR",
+          0.0
+        ],
+        [
+          "SHAPE",
+          "default"
+        ],
+        [
+          "LABEL",
+          ""
+        ],
+        [
+          "LABEL-COLOR",
+          9.9
+        ],
+        [
+          "BREED",
+          "GOATS"
+        ],
+        [
+          "HIDDEN?",
+          false
+        ],
+        [
+          "SIZE",
+          1.0
+        ],
+        [
+          "PEN-SIZE",
+          1.0
+        ],
+        [
+          "PEN-MODE",
+          "up"
+        ],
+        [
+          "ENERGY",
+          42.0
+        ],
+        [
+          "AGENT-VAR",
+          0.0
+        ],
+        [
+          "AGENTSET-VAR",
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": "list"
+    },
+    {
+      "ok": [
+        [
+          [
+            "WHO",
+            0.0
+          ],
+          [
+            "COLOR",
+            75.0
+          ],
+          [
+            "HEADING",
+            0.0
+          ],
+          [
+            "XCOR",
+            5.0
+          ],
+          [
+            "YCOR",
+            0.0
+          ],
+          [
+            "SHAPE",
+            "default"
+          ],
+          [
+            "LABEL",
+            ""
+          ],
+          [
+            "LABEL-COLOR",
+            9.9
+          ],
+          [
+            "BREED",
+            "GOATS"
+          ],
+          [
+            "HIDDEN?",
+            false
+          ],
+          [
+            "SIZE",
+            1.0
+          ],
+          [
+            "PEN-SIZE",
+            1.0
+          ],
+          [
+            "PEN-MODE",
+            "up"
+          ],
+          [
+            "ENERGY",
+            42.0
+          ],
+          [
+            "AGENT-VAR",
+            0.0
+          ],
+          [
+            "AGENTSET-VAR",
+            0.0
+          ]
+        ],
+        [
+          [
+            "WHO",
+            1.0
+          ],
+          [
+            "COLOR",
+            75.0
+          ],
+          [
+            "HEADING",
+            0.0
+          ],
+          [
+            "XCOR",
+            -5.0
+          ],
+          [
+            "YCOR",
+            0.0
+          ],
+          [
+            "SHAPE",
+            "default"
+          ],
+          [
+            "LABEL",
+            ""
+          ],
+          [
+            "LABEL-COLOR",
+            9.9
+          ],
+          [
+            "BREED",
+            "GOATS"
+          ],
+          [
+            "HIDDEN?",
+            false
+          ],
+          [
+            "SIZE",
+            1.0
+          ],
+          [
+            "PEN-SIZE",
+            1.0
+          ],
+          [
+            "PEN-MODE",
+            "up"
+          ],
+          [
+            "ENERGY",
+            -42.0
+          ],
+          [
+            "AGENT-VAR",
+            0.0
+          ],
+          [
+            "AGENTSET-VAR",
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          "WHO",
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        [
+          "COLOR",
+          [
+            75.0,
+            75.0
+          ]
+        ],
+        [
+          "HEADING",
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "XCOR",
+          [
+            5.0,
+            -5.0
+          ]
+        ],
+        [
+          "YCOR",
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "SHAPE",
+          [
+            "default",
+            "default"
+          ]
+        ],
+        [
+          "LABEL",
+          [
+            "",
+            ""
+          ]
+        ],
+        [
+          "LABEL-COLOR",
+          [
+            9.9,
+            9.9
+          ]
+        ],
+        [
+          "BREED",
+          [
+            "GOATS",
+            "GOATS"
+          ]
+        ],
+        [
+          "HIDDEN?",
+          [
+            false,
+            false
+          ]
+        ],
+        [
+          "SIZE",
+          [
+            1.0,
+            1.0
+          ]
+        ],
+        [
+          "PEN-SIZE",
+          [
+            1.0,
+            1.0
+          ]
+        ],
+        [
+          "PEN-MODE",
+          [
+            "up",
+            "up"
+          ]
+        ],
+        [
+          "ENERGY",
+          [
+            42.0,
+            -42.0
+          ]
+        ],
+        [
+          "AGENT-VAR",
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "AGENTSET-VAR",
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      ]
+    }
+  ],
+  "setup-again": [
+    {
+      "ok": false
+    }
+  ],
+  "state": [
+    {
+      "ok": 15.0
+    },
+    {
+      "ok": true
+    }
+  ],
+  "to-r": [
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": "numeric"
+    },
+    {
+      "ok": 2.5
+    },
+    {
+      "ok": "hi"
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": "numeric"
+    },
+    {
+      "ok": [
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
+    {
+      "ok": "character"
+    },
+    {
+      "ok": "logical"
+    },
+    {
+      "ok": "list"
+    },
+    {
+      "ok": [
+        1.0,
+        "a",
+        true
+      ]
+    },
+    {
+      "ok": "list"
+    },
+    {
+      "ok": [
+        [
+          1.0,
+          2.0
+        ],
+        [
+          3.0,
+          4.0
+        ]
+      ]
+    },
+    {
+      "ok": "list"
+    },
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": 1e+20
+    },
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": "1e+20"
+    }
+  ],
+  "to-r-text": [
+    {
+      "ok": "a \"quoted\" \\ back\nline\ttab"
+    },
+    {
+      "ok": 26.0
+    }
+  ],
+  "to-r-text-beyond-ascii": [
+    {
+      "ok": "😃é"
+    },
+    {
+      "ok": 2.0
+    }
+  ],
+  "warnings": [
+    {
+      "ok": {
+        "nobody": true
+      }
+    },
+    {
+      "ok": [
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
+    {
+      "ok": false
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Try an exported model in your browser</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;flex-direction:column;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}
+  header{padding:1rem 1.25rem;max-width:62rem}
+  h1{font-size:1.35rem;margin:0 0 .4rem}
+  p{margin:.35rem 0}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+  a{color:#2f6f4f}
+  @media (prefers-color-scheme:dark){a{color:#7cc9a0}}
+  iframe{flex:1;min-height:36rem;width:100%;border:0;border-top:1px solid GrayText}
+</style>
+</head>
+<body>
+<header>
+  <h1>Try an exported model in your browser</h1>
+  <p>This is Wolf Sheep Predation, running in a single HTML file that <code>File &gt; Export as web page…</code> in Logos wrote. It is the real export, not a mock-up: the file works offline, with nothing installed, and gives the same numbers as Logos for the same seed. Press <b>setup</b>, then <b>go</b>, and move the sliders.</p>
+  <p>To make your own, open a model in Logos and choose <b>File</b> &gt; <b>Export as web page…</b>, or run <code>logos export-page "Wolf Sheep Predation.nlogox" --out wolf-sheep.html</code>. <a href="wolf-sheep.html">Open the page on its own</a>.</p>
+  <p>Wolf Sheep Predation is from the NetLogo Models Library (Wilensky 1997, CC BY-NC-SA 3.0).</p>
+</header>
+<iframe src="wolf-sheep.html" title="Wolf Sheep Predation, exported from Logos"></iframe>
+</body>
+</html>

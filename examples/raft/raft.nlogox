@@ -1,0 +1,2901 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="false">
+  <code><![CDATA[; Raft, played with: friends keeping one numbered list of plans in a group chat, when messages get lost and phones die.
+; One friend organizes at a time (the leader of a term); the others copy its list. Elections, terms, and a list that
+; never disagrees about what is settled.
+; Author: Thomas Tuoti. See the Info tab.
+
+breed [ servers server ]   ; the friends' phones: each keeps its own copy of the list
+breed [ cells cell ]       ; the boxes of the log table (drawing only)
+breed [ halos halo ]       ; the shrinking ring of an election timer (drawing only)
+breed [ msgs msg ]         ; messages on their way along a link
+breed [ puffs puff ]       ; a short red mark where a message was lost (drawing only)
+breed [ markers marker ]   ; the two ends of a cut line being dragged (drawing only)
+breed [ tags tag ]         ; invisible points that carry text (drawing only)
+
+undirected-link-breed [ netlinks netlink ]   ; every link between two servers: these can be cut
+undirected-link-breed [ cutlines cutline ]   ; the line being dragged (drawing only)
+
+globals [
+  last-msg dragging? net-drop-chance net-delay-chance net-max-extra   ; the shared network's (see network.nls)
+  majority              ; how many servers make a majority
+  plan-names            ; the names plans cycle through
+  term-colors           ; a color per term (term 1 green, 2 yellow, 3 blue, 4 pink, as in the paper's figures)
+  plan-count            ; plans handed out so far; each plan's number (its id)
+  ; the referee: what happened, seen from above (no server sees this)
+  tl-terms tl-leaders   ; every term that had a leader, and the servers (by number) that led it
+  stood-terms           ; every term some server stood for election in
+  committed             ; the plan id at each index, as first committed by a leader (index i is item (i - 1))
+  applied               ; the plan id at each index, as first carried out by any server
+  commit-conflicts applied-conflicts lm-violations lao-violations lc-violations
+  first-commit-tick leader-changes refused-appends overwritten ticks-without-leader leader-crashes
+  msgs-sent msgs-delivered plans-offered
+  ; the scenarios
+  holding?              ; a script decides when servers stand (figure 8): timers are held
+  phase phase-tick fire-who fire-tick
+  crash-done? crash-tick crash-term new-leader-tick
+  old-leader old-ci-cut old-ci-heal minority-plans cut-committed heal-committed new-side-leader-tick two-leaders? converge-tick
+  x-plan x-majority-tick x-lost-tick late-s5-led? after-heal-leader? stale-led? term-at-heal stale-who
+  side-cut? mouse-was-down?
+  banner plan-line head-tags row-tags
+]
+
+turtles-own [ idx up? down-until side tag1 tag2 ]
+servers-own [
+  name
+  current-term voted-for rlog          ; kept through a crash (stable storage): the term, the vote (a server number, 0 = none), the list
+  role commit-index last-applied calendar   ; lost in a crash: the role, what is known committed, what has been carried out
+  next-index match-index              ; a leader's view of each server (item i - 1 for server i)
+  countdown votes last-hb hb-due lead-log changed? my-halo
+]
+cells-own [ row col digit ]   ; digit: the tag that writes the term in the box
+msgs-own [ kind src dst lnk t-left t-total x0 y0 x1 y1 held? drop-at term-m li-m lt-m ents-m lc-m ok-m mi-m ]
+puffs-own [ life ]
+netlinks-own [ cut? ]
+
+;; ---------------------------------------------------------------- setup
+
+to setup
+  clear-all
+  random-seed seed
+  set dragging? false
+  set mouse-was-down? false
+  set side-cut? false
+  set net-drop-chance drop-chance
+  set net-delay-chance delay-chance
+  set net-max-extra max-extra-delay
+  set plan-names [ "tacos" "hike" "pho" "movie" "pizza" "karaoke" "picnic" "bowling" ]
+  set term-colors [ 64 45 96 136 115 25 125 84 ]
+  set majority floor (num-servers / 2) + 1
+  set plan-count 0
+  set tl-terms [] set tl-leaders [] set stood-terms [] set committed [] set applied []
+  set commit-conflicts 0 set applied-conflicts 0 set lm-violations 0 set lao-violations 0 set lc-violations 0
+  set first-commit-tick -1 set leader-changes 0 set refused-appends 0 set overwritten 0 set ticks-without-leader 0
+  set leader-crashes 0
+  set msgs-sent 0 set msgs-delivered 0 set plans-offered 0
+  set holding? (member? scenario [ "figure 8" "figure 8 (e)" ]) and num-servers = 5
+  set phase 0 set phase-tick 0 set fire-who 0 set fire-tick -1
+  set crash-done? false set crash-tick -1 set crash-term -1 set new-leader-tick -1
+  set old-leader nobody set old-ci-cut -1 set old-ci-heal -1 set minority-plans [] set cut-committed -1 set heal-committed -1
+  set new-side-leader-tick -1 set two-leaders? false set converge-tick -1
+  set x-plan 0 set x-majority-tick -1 set x-lost-tick -1 set late-s5-led? false set after-heal-leader? false set stale-led? false
+  set term-at-heal -1 set stale-who 0
+  ask patches [ set pcolor 1 ]
+  create-servers num-servers
+  let k 1
+  foreach sort servers [ s ->
+    ask s [
+      set idx k set name (word "S" k)
+      set up? true set down-until -1 set side 0
+      let h 360 * (k - 1) / num-servers
+      setxy (-18 + 9.5 * sin h) (0.5 + 9.5 * cos h)
+      set shape "phone" set size 2.6 set heading 0 set label ""
+      set current-term 0 set voted-for 0 set rlog []
+      set role "follower" set commit-index 0 set last-applied 0 set calendar []
+      set next-index [] set match-index [] set votes [] set last-hb -1 set hb-due 0 set lead-log [] set changed? false
+      ; the first timers: random, or one after another when timeouts are fixed (as if the phones were switched on in turn)
+      set countdown ifelse-value randomized-timeouts? [ new-timeout ] [ election-timeout-min + 10 * (k - 1) ]
+      hatch-tags 1 [ set shape "none" set size 1 set label "" set label-color white ask myself [ set tag1 myself ] ]
+      hatch-tags 1 [ set shape "none" set size 1 set label "" set label-color grey + 2 ask myself [ set tag2 myself ] ]
+      hatch-halos 1 [ set shape "ring" set color grey set label "" ask myself [ set my-halo myself ] ]
+    ]
+    set k k + 1
+  ]
+  ask servers [ create-netlinks-with other servers with [ idx > [ idx ] of myself ] ]
+  ask netlinks [ set cut? false net-style-link ]
+  ; the log table: a row of boxes per server, 14 columns
+  foreach sort servers [ s ->
+    foreach n-values 14 [ c -> c + 1 ] [ c ->
+      create-cells 1 [
+        set row [ idx ] of s set col c set idx 0
+        setxy (-1 + 2 * (c - 1)) (10 - 2.4 * (row - 1))
+        set shape "box" set size 1.8 set hidden? true set label ""
+        let me self
+        hatch-tags 1 [ set shape "none" set size 1 set hidden? false set label "" set label-color black setxy (xcor - 0.25) (ycor + 0.2) ask me [ set digit myself ] ]
+      ]
+    ]
+  ]
+  set row-tags []
+  foreach sort servers [ s ->
+    create-tags 1 [ set shape "none" set label [ name ] of s set label-color grey + 2 setxy -2.5 (10 - 2.4 * ([ idx ] of s - 1)) set row-tags lput self row-tags ]
+  ]
+  set head-tags []
+  foreach n-values 14 [ c -> c + 1 ] [ c ->
+    create-tags 1 [ set shape "none" set label "" set label-color grey + 1 setxy (-1 + 2 * (c - 1)) 12.3 set head-tags lput self head-tags ]
+  ]
+  create-tags 1 [ set shape "none" set label "index" set label-color grey + 1 setxy -2.5 12.3 ]
+  create-tags 1 [ set shape "none" set label "" set label-color grey + 3 set plan-line self setxy 0 (10 - 2.4 * num-servers - 0.6) ]
+  create-tags 1 [ set shape "none" set label "" set banner self setxy 0 15.4 ]
+  paint
+  reset-ticks
+end
+
+to-report new-timeout
+  if not randomized-timeouts? [ report election-timeout-min ]
+  report election-timeout-min + random (max (list 0 (election-timeout-max - election-timeout-min)) + 1)
+end
+
+;; ---------------------------------------------------------------- go
+
+to go
+  run-scenario
+  restart-due
+  random-crashes
+  offer-plans
+  ask servers with [ up? ] [ server-step ]
+  net-move
+  referee-check
+  paint
+  tick
+end
+
+; One server's own actions in a tick: a leader sends heartbeats or entries when due; a follower or candidate counts
+; down its election timer and stands when it runs out; everyone carries out what it knows is committed.
+to server-step  ; server
+  ifelse role = "leader" [
+    if ticks >= hb-due [ send-all-appends ]
+  ] [
+    if not holding? [
+      set countdown countdown - 1
+      if countdown <= 0 [ start-election ]
+    ]
+  ]
+  apply-committed
+end
+
+;; ---------------------------------------------------------------- elections (O&O section 5.2, Figure 2)
+
+to start-election  ; server
+  set current-term current-term + 1
+  set role "candidate"
+  set voted-for idx
+  set votes (list idx)
+  set countdown new-timeout
+  if not member? current-term stood-terms [ set stood-terms lput current-term stood-terms ]
+  let li length rlog
+  let ltt last-term
+  foreach sort other servers [ s ->
+    send-msg "vote?" s
+    ask last-msg [ set li-m li set lt-m ltt ]
+  ]
+  if length votes >= majority [ become-leader ]
+end
+
+to become-leader  ; server
+  set role "leader"
+  set next-index n-values num-servers [ length rlog + 1 ]
+  set match-index n-values num-servers [ 0 ]
+  set lead-log rlog
+  referee-new-leader
+  send-all-appends
+end
+
+; A term above our own, in any message: take it, forget the vote, and follow (Figure 2, all servers).
+to step-down [ t ]  ; server
+  set current-term t
+  set voted-for 0
+  if role = "leader" [ set countdown new-timeout ]
+  set role "follower"
+end
+
+to-report last-term  ; server
+  report ifelse-value empty? rlog [ 0 ] [ first last rlog ]
+end
+
+to-report term-at [ i ]  ; server: the term of the entry at index i, 0 if none
+  report ifelse-value i < 1 or i > length rlog [ 0 ] [ first item (i - 1) rlog ]
+end
+
+; Is a log ending at index li with term ltt at least as up to date as ours? (O&O section 5.4.1)
+to-report up-to-date? [ li ltt ]  ; server
+  report ltt > last-term or (ltt = last-term and li >= length rlog)
+end
+
+to on-request-vote [ m ]  ; server
+  let c [ src ] of m
+  let ok false
+  if [ term-m ] of m = current-term and (voted-for = 0 or voted-for = [ idx ] of c) [
+    if vote-for-any-log? or up-to-date? [ li-m ] of m [ lt-m ] of m [
+      set ok true
+      set voted-for [ idx ] of c
+      set countdown new-timeout
+    ]
+  ]
+  send-msg ifelse-value ok [ "vote yes" ] [ "vote no" ] c
+end
+
+to on-vote [ m ]  ; server
+  if role = "candidate" and [ term-m ] of m = current-term and [ kind ] of m = "vote yes" [
+    let v [ idx ] of [ src ] of m
+    if not member? v votes [ set votes lput v votes ]
+    if length votes >= majority [ become-leader ]
+  ]
+end
+
+;; ---------------------------------------------------------------- log replication (O&O section 5.3, Figure 2)
+
+; The leader sends server s the entries from its next-index on (at most max-batch), with the index and term of
+; the entry just before them. With nothing to send it is a heartbeat.
+to append-to [ s ]  ; leader
+  let i [ idx ] of s
+  let p item (i - 1) next-index - 1
+  let pt term-at p
+  let es sublist rlog p (min (list length rlog (p + max-batch)))
+  let c commit-index
+  send-msg ifelse-value empty? es [ "heartbeat" ] [ "append" ] s
+  ask last-msg [ set li-m p set lt-m pt set ents-m es set lc-m c set size ifelse-value empty? es [ 0.6 ] [ 1.1 ] ]
+end
+
+to send-all-appends  ; leader
+  foreach sort other servers [ s -> append-to s ]
+  set last-hb ticks
+  set hb-due ticks + heartbeat-every
+end
+
+to on-append [ m ]  ; server
+  let l [ src ] of m
+  if [ term-m ] of m < current-term [ reply-append l false 0 stop ]
+  ; a leader of our term (or a newer one, already taken by step-down): follow it
+  set role "follower"
+  set countdown new-timeout
+  let p [ li-m ] of m
+  if p > length rlog or (p > 0 and term-at p != [ lt-m ] of m) [
+    ; the consistency check fails: no entry at p with that term
+    set refused-appends refused-appends + 1
+    reply-append l false p
+    stop
+  ]
+  let i p + 1
+  foreach [ ents-m ] of m [ ent ->
+    ifelse i <= length rlog [
+      if first item (i - 1) rlog != first ent [
+        ; a conflict: delete this entry and all that follow, then append
+        set overwritten overwritten + length rlog - i + 1
+        set rlog lput ent sublist rlog 0 (i - 1)
+        set changed? true
+      ]
+    ] [
+      set rlog lput ent rlog
+      set changed? true
+    ]
+    set i i + 1
+  ]
+  let last-new p + length [ ents-m ] of m
+  if [ lc-m ] of m > commit-index [ set commit-index max (list commit-index min (list [ lc-m ] of m last-new)) ]
+  reply-append l true last-new
+end
+
+to reply-append [ l ok mi ]  ; server
+  send-msg ifelse-value ok [ "append ok" ] [ "append no" ] l
+  ask last-msg [ set ok-m ok set mi-m mi ]
+end
+
+to on-append-reply [ m ]  ; server
+  if role != "leader" or [ term-m ] of m != current-term [ stop ]
+  let s [ src ] of m
+  let i [ idx ] of s
+  ifelse [ ok-m ] of m [
+    set match-index replace-item (i - 1) match-index max (list item (i - 1) match-index [ mi-m ] of m)
+    set next-index replace-item (i - 1) next-index max (list item (i - 1) next-index (item (i - 1) match-index + 1))
+    advance-commit
+    if item (i - 1) next-index <= length rlog [ append-to s ]
+  ] [
+    ; the follower had no matching entry at mi: step back one entry and try again
+    let p [ mi-m ] of m
+    if p > item (i - 1) match-index [
+      set next-index replace-item (i - 1) next-index max (list 1 (item (i - 1) match-index + 1) (min (list item (i - 1) next-index p)))
+      append-to s
+    ]
+  ]
+end
+
+; The commit rule (Figure 2; sections 5.3 and 5.4.2): the highest N stored on a majority whose entry is from the
+; current term. count-old-terms? breaks the rule on purpose: any term counts.
+to advance-commit  ; leader
+  let n length rlog
+  while [ n > commit-index ] [
+    if count-old-terms? or term-at n = current-term [
+      let have 1 + length filter [ x -> x >= n ] (remove-item (idx - 1) match-index)
+      if have >= majority [
+        referee-commit commit-index n
+        set commit-index n
+        stop
+      ]
+    ]
+    set n n - 1
+  ]
+end
+
+; Carry out, in order, every entry known to be committed: write it in the calendar (the state machine).
+to apply-committed  ; server
+  while [ commit-index > last-applied and last-applied < length rlog ] [
+    set last-applied last-applied + 1
+    let id item 1 item (last-applied - 1) rlog
+    set calendar lput id calendar
+    ifelse length applied >= last-applied [
+      if item (last-applied - 1) applied != id [ set applied-conflicts applied-conflicts + 1 ]
+    ] [
+      set applied lput id applied
+    ]
+  ]
+end
+
+;; ---------------------------------------------------------------- plans
+
+; Every new-plan-every ticks, a new plan reaches every server that believes it is the leader (Info: WHERE PLANS COME FROM).
+to offer-plans
+  if holding? [ stop ]
+  if new-plan-every > 0 and ticks > 0 and ticks mod new-plan-every = 0 [
+    foreach sort servers with [ up? and role = "leader" ] [ s -> ask s [ take-plan true ] ]
+  ]
+end
+
+to suggest-plan
+  foreach sort servers with [ up? and role = "leader" ] [ s -> ask s [ take-plan true ] ]
+  paint
+end
+
+to take-plan [ send? ]  ; server
+  set plan-count plan-count + 1
+  set plans-offered plans-offered + 1
+  set rlog lput (list current-term plan-count) rlog
+  set changed? true
+  if side-cut? and self = old-leader [ set minority-plans lput plan-count minority-plans ]
+  if send? and role = "leader" [
+    ifelse leader-crash-chance > 0 and random-float 1 < leader-crash-chance [
+      ; a crash in the middle of sending: the plan reaches only 0 to n - 2 of the others, chosen at random
+      let others shuffle sort other servers
+      let k random length others
+      foreach sublist others 0 k [ s -> append-to s ]
+      set leader-crashes leader-crashes + 1
+      crash ticks + down-ticks
+    ] [
+      foreach sort other servers [ s -> append-to s ]
+    ]
+  ]
+end
+
+to-report plan-name [ id ]
+  report (word id " " item ((id - 1) mod length plan-names) plan-names)
+end
+
+;; ---------------------------------------------------------------- messages
+
+; A message of kind k from the caller to server b, stamped with the caller's term.
+to send-msg [ k b ]  ; server
+  net-send k b
+  let t current-term
+  ask last-msg [
+    set term-m t set li-m 0 set lt-m 0 set ents-m [] set lc-m 0 set ok-m false set mi-m 0
+    if show-terms-on-dots? [ set label t set label-color white ]
+  ]
+  set msgs-sent msgs-sent + 1
+end
+
+to-report net-hop-ticks [ b ]
+  report link-delay
+end
+
+to-report net-link-to [ b ]
+  report netlink-with b
+end
+
+; A message reaches its server. A crashed server hears nothing: the message is lost at its door.
+to net-deliver [ m ]  ; msg
+  ifelse [ up? ] of dst [
+    set msgs-delivered msgs-delivered + 1
+    ask dst [ receive m ]
+  ] [
+    net-puff
+  ]
+end
+
+to receive [ m ]  ; server
+  if [ term-m ] of m > current-term [ step-down [ term-m ] of m ]
+  let k [ kind ] of m
+  if k = "vote?" [ on-request-vote m stop ]
+  if k = "vote yes" or k = "vote no" [ on-vote m stop ]
+  if k = "append" or k = "heartbeat" [ on-append m stop ]
+  on-append-reply m
+end
+
+to-report msg-color [ k ]
+  if k = "vote?" [ report sky ]
+  if k = "vote yes" [ report lime ]
+  if k = "vote no" [ report red ]
+  if k = "append" [ report orange ]
+  if k = "append ok" [ report turquoise ]
+  if k = "append no" [ report magenta ]
+  report grey + 2   ; heartbeat
+end
+
+;; ---------------------------------------------------------------- crashes and restarts
+
+; down-until: the tick a crashed server comes back by itself, or -1 to stay down until restarted.
+; What survives: current-term, voted-for and log. Everything else is lost (Figure 2).
+to crash [ until-tick ]  ; server
+  if not up? [ stop ]
+  set up? false
+  set down-until until-tick
+  set role "follower"
+end
+
+to restart  ; server
+  if up? [ stop ]
+  set up? true
+  set down-until -1
+  set role "follower" set commit-index 0 set last-applied 0 set calendar []
+  set next-index [] set match-index [] set votes []
+  set countdown new-timeout
+end
+
+to restart-due
+  ask servers with [ not up? and down-until >= 0 and down-until <= ticks ] [ restart ]
+end
+
+to random-crashes
+  if crash-chance > 0 [
+    foreach sort servers [ s ->
+      ask s [ if up? and random-float 1 < crash-chance [ crash ticks + down-ticks ] ]
+    ]
+  ]
+end
+
+to restart-all
+  ask servers [ restart ]
+  paint
+end
+
+to crash-leader
+  let l max-one-of servers with [ up? and role = "leader" ] [ current-term ]
+  if l != nobody [ ask l [ crash -1 ] ]
+  paint
+end
+
+; A forever button: click a server to crash it, click again to restart it.
+to click-crash
+  ifelse mouse-down? [
+    if not mouse-was-down? [
+      set mouse-was-down? true
+      let t min-one-of servers [ distancexy mouse-xcor mouse-ycor ]
+      if t != nobody and [ distancexy mouse-xcor mouse-ycor ] of t < 2.5 [
+        ask t [ ifelse up? [ crash -1 ] [ restart ] ]
+      ]
+      paint
+    ]
+  ] [
+    set mouse-was-down? false
+  ]
+  display
+end
+
+;; ---------------------------------------------------------------- the network
+
+; Cut the current leader and the next servers around the ring (minority-size in all) off from the rest.
+; With no leader, the highest-numbered servers are cut off.
+to cut-off-leader
+  let l max-one-of servers with [ up? and role = "leader" ] [ current-term ]
+  let m max (list 1 min (list minority-size (num-servers - majority)))
+  ask servers [ set side 0 ]
+  ifelse l != nobody [
+    let start [ idx ] of l
+    ask servers with [ (idx - start + num-servers) mod num-servers < m ] [ set side 1 ]
+  ] [
+    ask servers with [ idx > num-servers - m ] [ set side 1 ]
+  ]
+  ask netlinks [ if [ side ] of end1 != [ side ] of end2 [ set cut? true net-style-link ] ]
+  set side-cut? true
+  paint
+end
+
+to heal-network
+  net-heal-all
+  set side-cut? false
+  paint
+end
+
+to net-after-drag-cut
+  paint
+end
+
+to cut-pair [ a b ]
+  ask [ netlink-with srv b ] of srv a [ set cut? true net-style-link ]
+end
+
+; Server number i, or nobody. Found in a sorted list, so it draws nothing from the generator (one-of would).
+to-report srv [ i ]
+  let ss sort servers
+  report ifelse-value i >= 1 and i <= length ss [ item (i - 1) ss ] [ nobody ]
+end
+
+;; ---------------------------------------------------------------- scripted scenarios
+
+to run-scenario
+  if scenario = "leader crash" [
+    ; crash the leader right after it has sent a round of heartbeats (O&O section 8.3)
+    if not crash-done? and ticks >= crash-at [
+      let l servers with [ up? and role = "leader" and last-hb = ticks - 1 ]
+      if any? l [
+        ask one-of l [ set crash-term current-term crash -1 ]
+        set crash-done? true
+        set crash-tick ticks
+      ]
+    ]
+  ]
+  if scenario = "minority leader" [
+    if ticks = cut-at [
+      set old-leader max-one-of servers with [ up? and role = "leader" ] [ current-term ]
+      if old-leader != nobody [ set old-ci-cut [ commit-index ] of old-leader ]
+      set cut-committed length committed
+      cut-off-leader
+    ]
+    if ticks = heal-at [
+      if old-leader != nobody [ set old-ci-heal [ commit-index ] of old-leader ]
+      set heal-committed length committed
+      heal-network
+    ]
+  ]
+  if scenario = "stale candidate" [
+    ; the highest-numbered follower is cut off alone, and fired as soon as it is healed
+    if ticks = cut-at [
+      set stale-who [ idx ] of max-one-of servers with [ role != "leader" ] [ idx ]
+      ask srv stale-who [ ask my-netlinks [ set cut? true net-style-link ] ]
+      set side-cut? true
+    ]
+    if ticks = heal-at and stale-who > 0 [
+      set term-at-heal max [ current-term ] of servers with [ idx != stale-who ]
+      heal-network
+      ask srv stale-who [ if up? and role != "leader" [ start-election ] ]
+    ]
+  ]
+  if holding? [ run-figure-8 ]
+end
+
+; Stand server i for election now (the script fires its timer).
+to fire [ i ]
+  ask srv i [ if up? and role != "leader" [ start-election ] ]
+  set fire-who i
+  set fire-tick ticks
+end
+
+; Fire again if the last try didn't win after 60 ticks (a split or refused vote).
+to refire [ i ]
+  if ticks - fire-tick >= 60 [ fire i ]
+end
+
+to next-phase [ p ]
+  set phase p
+  set phase-tick ticks
+end
+
+; O&O's Figure 8, played out with five servers and the paper's own terms (Info: FIGURE 8, PLAYED OUT).
+; Each step waits for an event, not a tick, so message delays can't reorder the story.
+to run-figure-8
+  if phase = 0 [ fire 2 next-phase 1 ]
+  ; S2 leads term 1; its plan goes to everyone and is committed (index 1, term 1)
+  if phase = 1 and [ role ] of srv 2 = "leader" [ ask srv 2 [ take-plan true ] next-phase 2 ]
+  if phase = 2 and all? servers [ commit-index >= 1 ] [ fire 1 next-phase 3 ]
+  ; (a) S1 leads term 2, and its plan (index 2, term 2) reaches only S2
+  if phase = 3 [
+    ifelse [ role ] of srv 1 = "leader" [
+      cut-pair 1 3 cut-pair 1 4 cut-pair 1 5
+      ask srv 1 [ take-plan true ]
+      set x-plan plan-count
+      next-phase 4
+    ] [ refire 1 ]
+  ]
+  ; (b) S1 crashes; S5 leads term 3 (votes from S3, S4 and itself) and takes a different plan for index 2, then crashes
+  if phase = 4 and [ length rlog ] of srv 2 >= 2 and ticks >= phase-tick + 20 [
+    ask srv 1 [ crash -1 ]
+    net-heal-all
+    fire 5
+    next-phase 5
+  ]
+  if phase = 5 [
+    ifelse [ role ] of srv 5 = "leader" [ ask srv 5 [ crash -1 take-plan false ] next-phase 6 ] [ refire 5 ]
+  ]
+  ; (c) S1 comes back, cut off from S4, and stands until it leads (term 4)
+  if phase = 6 and ticks >= phase-tick + 20 [ ask srv 1 [ restart ] cut-pair 1 4 fire 1 next-phase 7 ]
+  if phase = 7 [
+    ifelse [ role ] of srv 1 = "leader" [
+      ; S1 has heard from S2 and S3 that they hold its index-2 entry: S1 knows it is on a majority (S1, S2, S3)
+      if item 1 [ match-index ] of srv 1 >= 2 and item 2 [ match-index ] of srv 1 >= 2 [
+        ifelse scenario = "figure 8" [
+          ; a plan of term 4 arrives, and S1's links to S2 and S3 are cut, so it can't leave; S1 crashes 3 ticks later
+          cut-pair 1 2 cut-pair 1 3
+          ask srv 1 [ take-plan true ]
+          set crash-tick ticks + 3
+        ] [
+          ; (e): the plan of term 4 is free to reach S2 and S3
+          ask srv 1 [ take-plan true ]
+        ]
+        next-phase 8
+      ]
+    ] [ refire 1 ]
+  ]
+  if phase = 8 [
+    ifelse scenario = "figure 8" [
+      ; (d) S1 crashes; S5 comes back and stands until it leads (term 5), and overwrites index 2
+      if ticks >= crash-tick [
+        ask srv 1 [ crash ticks + restart-at ]
+        net-heal-all
+        ask srv 5 [ restart ]
+        fire 5
+        next-phase 9
+      ]
+    ] [
+      ; (e) once the term-4 entry is on S2 and S3, S1 crashes; S5 can no longer win
+      if [ role ] of srv 1 = "leader" and item 1 [ match-index ] of srv 1 >= 3 and item 2 [ match-index ] of srv 1 >= 3 [
+        ask srv 1 [ crash ticks + restart-at ]
+        net-heal-all
+        ask srv 5 [ restart ]
+        set holding? false
+        next-phase 10
+      ]
+    ]
+  ]
+  if phase = 9 [
+    ifelse [ role ] of srv 5 = "leader" [ set holding? false next-phase 10 ] [ refire 5 ]
+  ]
+end
+
+;; ---------------------------------------------------------------- the referee (no server sees this)
+
+to referee-new-leader  ; server, just elected
+  let t current-term
+  let p position t tl-terms
+  ifelse p = false [
+    set tl-terms lput t tl-terms
+    set tl-leaders lput (list idx) tl-leaders
+  ] [
+    if not member? idx item p tl-leaders [ set tl-leaders replace-item p tl-leaders lput idx item p tl-leaders ]
+  ]
+  ; Leader Completeness: every committed entry must be in the new leader's log
+  let i 1
+  let missing false
+  foreach committed [ id ->
+    if i > length rlog or item 1 item (i - 1) rlog != id [ set missing true ]
+    set i i + 1
+  ]
+  if missing [ set lc-violations lc-violations + 1 ]
+  if first-commit-tick >= 0 [ set leader-changes leader-changes + 1 ]
+  if crash-tick >= 0 and new-leader-tick < 0 and ticks >= crash-tick [ set new-leader-tick ticks ]
+  if scenario = "minority leader" and side-cut? and side = 0 and new-side-leader-tick < 0 [ set new-side-leader-tick ticks ]
+  if member? scenario [ "figure 8" "figure 8 (e)" ] and idx = 5 and phase >= 8 [ set late-s5-led? true ]
+  if scenario = "stale candidate" and ticks > heal-at [
+    set after-heal-leader? true
+    if idx = stale-who and missing [ set stale-led? true ]
+  ]
+end
+
+to referee-commit [ from to-index ]  ; leader
+  let i from + 1
+  while [ i <= to-index ] [
+    let id item 1 item (i - 1) rlog
+    ifelse length committed >= i [
+      if item (i - 1) committed != id [ set commit-conflicts commit-conflicts + 1 ]
+    ] [
+      set committed lput id committed
+    ]
+    set i i + 1
+  ]
+  if first-commit-tick < 0 [ set first-commit-tick ticks ]
+end
+
+to referee-check
+  ; the referee only watches: it draws nothing from the generator, so checking can never change a run
+  with-local-randomness [
+    ; Log Matching (Figure 3): logs that share an entry (same index and term) are identical up to it
+    let changed servers with [ changed? ]
+    ask changed [
+      let la rlog
+      ask other servers [ if not logs-match? la rlog [ set lm-violations lm-violations + 1 ] ]
+    ]
+    ask changed [ set changed? false ]
+    ; Leader Append-Only (Figure 3): a leader's log only grows
+    ask servers with [ role = "leader" and up? ] [
+      if length rlog < length lead-log or sublist rlog 0 length lead-log != lead-log [ set lao-violations lao-violations + 1 ]
+      set lead-log rlog
+    ]
+    if not any? servers with [ up? and role = "leader" and reach >= majority ] [ set ticks-without-leader ticks-without-leader + 1 ]
+    ; the minority-leader measures
+    if scenario = "minority leader" and side-cut? [
+      let ls servers with [ up? and role = "leader" ]
+      if count ls >= 2 and length remove-duplicates [ current-term ] of ls >= 2 [ set two-leaders? true ]
+    ]
+    if scenario = "minority leader" and ticks > heal-at and converge-tick < 0 and old-leader != nobody [
+      let l max-one-of servers with [ up? and role = "leader" ] [ current-term ]
+      if l != nobody and [ role ] of old-leader = "follower" [
+        let n [ commit-index ] of l
+        let pre sublist [ rlog ] of l 0 n
+        if all? servers with [ up? ] [ length rlog >= n and sublist rlog 0 n = pre ] [ set converge-tick ticks ]
+      ]
+    ]
+    ; Figure 8: the term-2 plan on a majority of logs, and lost from it later
+    if x-plan > 0 [
+      let have count servers with [ length rlog >= 2 and item 1 item 1 rlog = x-plan ]
+      if have >= majority and x-majority-tick < 0 [ set x-majority-tick ticks ]
+      if have < majority and x-majority-tick >= 0 and x-lost-tick < 0 [ set x-lost-tick ticks ]
+    ]
+  ]
+end
+
+to-report logs-match? [ la lb ]
+  let k min (list length la length lb)
+  while [ k > 0 and first item (k - 1) la != first item (k - 1) lb ] [ set k k - 1 ]
+  report k = 0 or sublist la 0 k = sublist lb 0 k
+end
+
+; How many servers a server can reach, itself included (up, over uncut links).
+to-report reach  ; server
+  report 1 + count my-netlinks with [ not cut? and [ up? ] of other-end ]
+end
+
+;; ---------------------------------------------------------------- drawing
+
+to paint
+  ; drawing only: it draws nothing from the generator, so the picture can never change a run
+  with-local-randomness [
+    ask servers [
+      set shape ifelse-value role = "leader" [ "crown-phone" ] [ "phone" ]
+      set color ifelse-value up? [ role-color ] [ grey - 3 ]
+      set label ifelse-value up? [ "" ] [ "crashed" ]
+      set label-color red + 1
+      put-tags (word name " · term " current-term) (ifelse-value not up? [ "" ] [ ifelse-value role = "leader" [ "leader" ] [ (word "voted " ifelse-value voted-for = 0 [ "--" ] [ (word "S" voted-for) ]) ] ])
+      let r countdown
+      let showing? up? and role != "leader"
+      ask my-halo [
+        setxy [ xcor ] of myself [ ycor ] of myself
+        set hidden? not showing?
+        set size 2.8 + 2.6 * max (list 0 min (list 1 (r / max (list 1 election-timeout-max))))
+        set color ifelse-value r <= 20 [ orange ] [ grey ]
+      ]
+    ]
+    ; the log table: the last 14 indexes
+    let longest max [ length rlog ] of servers
+    let start max (list 1 (longest - 13))
+    ask cells [
+      let s srv row
+      let i start + col - 1
+      ifelse s != nobody and i <= [ length rlog ] of s [
+        let ent item (i - 1) [ rlog ] of s
+        let c tcolor first ent
+        set hidden? false
+        let t first ent
+        let committed? i <= [ commit-index ] of s
+        ifelse committed? [ set shape "box" set color c ] [ set shape "box-open" set color c ]
+        ask digit [ set label t set label-color ifelse-value committed? [ black ] [ c ] set xcor [ xcor ] of myself - 0.25 + 0.13 * (length (word t) - 1) ]
+      ] [
+        set hidden? true
+        ask digit [ set label "" ]
+      ]
+    ]
+    let k 0
+    foreach head-tags [ t -> ask t [ set label start + k ] set k k + 1 ]
+    ask plan-line [
+      let n length committed
+      let shown sublist committed (max (list 0 (n - 5))) n
+      let j max (list 0 (n - 5))
+      let txt ""
+      foreach shown [ id -> set j j + 1 set txt (word txt (ifelse-value txt = "" [ "" ] [ "   " ]) j ". " item ((id - 1) mod length plan-names) plan-names) ]
+      set label ifelse-value n = 0 [ "the agreed list: nothing settled yet" ] [ (word "the agreed list: " txt) ]
+      set xcor min (list 30.4 (-3 + 0.27 * length label))
+    ]
+    ask banner [
+      ifelse applied-conflicts > 0 or commit-conflicts > 0 [
+        set label "TWO DIFFERENT PLANS SETTLED AT ONE INDEX" set label-color red
+      ] [
+        ifelse max-leaders-in-term > 1 [
+          set label "TWO LEADERS IN ONE TERM" set label-color red
+        ] [
+          set label (word "leader: " leader-text "     all calendars agree") set label-color grey + 2
+        ]
+      ]
+      set xcor min (list 30.4 (0.135 * length label))
+    ]
+    net-age-puffs
+  ]
+end
+
+to-report role-color  ; server
+  if role = "leader" [ report 44 ]
+  if role = "candidate" [ report orange ]
+  report 105
+end
+
+to-report tcolor [ t ]
+  report item ((t - 1) mod length term-colors) term-colors
+end
+
+; Two lines of text, centered under the caller.
+to put-tags [ t1 t2 ]
+  let x xcor let y ycor
+  ask tag1 [ set label t1 setxy min (list 30.4 (x + 0.27 * length t1)) (y - 2.1) ]
+  ask tag2 [ set label t2 setxy min (list 30.4 (x + 0.27 * length t2)) (y - 3.2) ]
+end
+
+;; ---------------------------------------------------------------- reporters for monitors, plots and experiments
+
+to-report leader-text
+  ; a filtered sorted list: sort-on over two or more agents would draw from the generator
+  let ls filter [ s -> [ up? and role = "leader" ] of s ] sort servers
+  if empty? ls [ report (word "none (highest term " highest-term ")") ]
+  report reduce [ [ a b ] -> (word a " and " b) ] map [ s -> (word [ name ] of s ", term " [ current-term ] of s) ] ls
+end
+
+to-report highest-term   ; over a sorted list: "[ ... ] of servers" would draw from the generator
+  report max map [ s -> [ current-term ] of s ] sort servers
+end
+
+to-report max-leaders-in-term
+  report ifelse-value empty? tl-leaders [ 0 ] [ max map length tl-leaders ]
+end
+
+to-report terms-with-leader
+  report length tl-terms
+end
+
+; Terms someone stood in that ended with no leader (a later term has begun).
+to-report split-terms
+  let h highest-term
+  report length filter [ t -> t < h and not member? t tl-terms ] stood-terms
+end
+
+to-report elections-held
+  report length stood-terms
+end
+
+to-report committed-count
+  report length committed
+end
+
+to-report safety-alarms
+  report commit-conflicts + applied-conflicts + lm-violations + lao-violations + lc-violations
+end
+
+to-report messages-lost
+  report msgs-sent - msgs-delivered - count msgs
+end
+
+to-report term-of [ i ]
+  let s srv i
+  report ifelse-value s = nobody [ 0 ] [ [ current-term ] of s ]
+end
+
+to-report commit-of [ i ]
+  let s srv i
+  report ifelse-value s = nobody [ 0 ] [ [ commit-index ] of s ]
+end
+
+to-report in-flight [ k ]
+  report count msgs with [ kind = k ]
+end
+
+; [ term leaders ] for every term from 1 to the highest, 0 for a term with no leader
+to-report leaders-per-term
+  report map [ t -> (list t ifelse-value member? t tl-terms [ length item (position t tl-terms) tl-leaders ] [ 0 ]) ] n-values highest-term [ t -> t + 1 ]
+end
+
+to-report downtime
+  report ifelse-value crash-tick >= 0 and new-leader-tick >= 0 [ new-leader-tick - crash-tick ] [ -1 ]
+end
+
+to-report leader-at-cut?
+  report old-leader != nobody
+end
+
+to-report minority-committed?
+  report not empty? filter [ id -> member? id committed ] minority-plans
+end
+
+to-report old-leader-role
+  report ifelse-value old-leader = nobody [ "none" ] [ [ role ] of old-leader ]
+end
+
+to-report x-committed-everywhere?
+  let r false
+  with-local-randomness [ set r x-plan > 0 and length committed >= 2 and item 1 committed = x-plan and all? servers [ length rlog >= 2 and item 1 item 1 rlog = x-plan ] ]
+  report r
+end
+
+to-report server-states
+  report map [ s -> [ (list name current-term voted-for role rlog commit-index calendar up?) ] of s ] sort servers
+end
+
+to-report rng-probe
+  report (list random-float 1 random-float 1 random 1000000)
+end
+
+; The network code, shared with the other distributed-systems models, follows.
+;; ---- shared: network.nls, do not edit here ----
+; The network of the distributed-systems teaching models: links that can be cut, messages that move along
+; them as dots, lost and delayed messages, and a cut line dragged with the mouse.
+; It is shared, byte for byte, by the distributed-systems teaching models: each model's build script pastes it
+; in, and a check confirms that the copies are identical.
+;
+; The model must declare:
+;   breeds msgs, puffs and markers; link breeds netlinks (the links that can be cut) and cutlines;
+;   msgs-own [ kind src dst lnk t-left t-total x0 y0 x1 y1 held? drop-at ... ]  (and its own fields after these)
+;   netlinks-own [ cut? ]   puffs-own [ life ]
+;   globals last-msg dragging? net-drop-chance net-delay-chance net-max-extra
+; and define:
+;   to-report net-hop-ticks [ b ]   ticks for a message from the caller to b
+;   to-report net-link-to [ b ]     the netlink a message to b travels on, or nobody if it can't be cut
+;   to net-deliver [ m ]            a message m has arrived (run by m); set held? true to keep it waiting at the door
+;   to-report msg-color [ k ]       the color of a message of kind k
+;   to net-after-drag-cut           run once links have been cut with the mouse
+;
+; Random draws are made only when a setting asks for them: no draw for a lost message unless
+; net-drop-chance > 0, none for a delay unless net-delay-chance > 0.
+
+; The caller sends a message of kind k to agent b. The message is left in last-msg for the model to fill in.
+to net-send [ k b ]
+  let d net-hop-ticks b
+  let l net-link-to b
+  if net-delay-chance > 0 [
+    if random-float 1 < net-delay-chance [ set d d + 1 + random net-max-extra ]
+  ]
+  let doom -1
+  if net-drop-chance > 0 [
+    if random-float 1 < net-drop-chance [ set doom ceiling (d / 2) ]
+  ]
+  hatch-msgs 1 [
+    set kind k set src myself set dst b set lnk l
+    set t-total d set t-left d
+    set x0 xcor set y0 ycor set x1 [ xcor ] of b set y1 [ ycor ] of b
+    set shape "dot" set size 0.9 set label "" set hidden? false set heading 0
+    set color msg-color k
+    set held? false set drop-at doom
+    set last-msg self
+  ]
+end
+
+; Messages move one tick along their link. One on a cut link is lost, and so is one that was doomed when sent
+; (halfway). Then the ones that have arrived are delivered, in random order; one the model holds stays at the door.
+to net-move
+  ask msgs [
+    ifelse (lnk != nobody and [ cut? ] of lnk) or t-left = drop-at [
+      net-puff
+      die
+    ] [
+      if t-left > 0 [
+        set t-left t-left - 1
+        let f 1 - t-left / t-total
+        setxy (x0 + f * (x1 - x0)) (y0 + f * (y1 - y0))
+      ]
+    ]
+  ]
+  let arrived msgs with [ t-left <= 0 ]
+  ask arrived [
+    set held? false
+    net-deliver self
+    if not held? [ die ]
+  ]
+end
+
+; A small red x where a message was lost (run by the message or by the agent it was lost at).
+to net-puff
+  hatch-puffs 1 [ set shape "x" set color red set size 1.1 set life 6 set label "" set hidden? false ]
+end
+
+to net-age-puffs
+  ask puffs [ set life life - 1 if life <= 0 [ die ] ]
+end
+
+to net-style-link  ; netlink
+  ifelse cut? [ set color red - 1 set shape "cut" set thickness 0.12 ] [ set color grey - 1 set shape "default" set thickness 0 ]
+end
+
+to net-heal-all
+  ask netlinks with [ cut? ] [ set cut? false net-style-link ]
+end
+
+; Drag across the view to cut every link the line crosses (a forever button).
+to net-draw-cut
+  ifelse mouse-down? [
+    ifelse not dragging? [
+      set dragging? true
+      create-markers 2 [ set shape "dot" set color red set size 0.6 set label "" setxy mouse-xcor mouse-ycor ]
+      ask min-one-of markers [ who ] [ create-cutline-with max-one-of markers [ who ] [ set color red set thickness 0.2 set shape "cut" ] ]
+    ] [
+      ask max-one-of markers [ who ] [ setxy mouse-xcor mouse-ycor ]
+    ]
+  ] [
+    if dragging? [
+      set dragging? false
+      let a min-one-of markers [ who ]
+      let b max-one-of markers [ who ]
+      let ax [ xcor ] of a let ay [ ycor ] of a let bx [ xcor ] of b let by [ ycor ] of b
+      ask markers [ die ]
+      ask netlinks [
+        if net-crosses? ax ay bx by ([ xcor ] of end1) ([ ycor ] of end1) ([ xcor ] of end2) ([ ycor ] of end2) [
+          set cut? true net-style-link
+        ]
+      ]
+      net-after-drag-cut
+    ]
+  ]
+  display
+end
+
+; Does the segment a-b cross the segment c-e?
+to-report net-crosses? [ ax ay bx by cx cy ex ey ]
+  let d1 net-orient cx cy ex ey ax ay
+  let d2 net-orient cx cy ex ey bx by
+  let d3 net-orient ax ay bx by cx cy
+  let d4 net-orient ax ay bx by ex ey
+  report d1 * d2 < 0 and d3 * d4 < 0
+end
+
+to-report net-orient [ px py qx qy rx ry ]
+  report (qx - px) * (ry - py) - (qy - py) * (rx - px)
+end
+;; ---- end of shared: network.nls ----
+; @widget-color num-servers blue
+; @widget-color seed blue
+; @widget-color randomized-timeouts? blue
+; @widget-color election-timeout-min blue
+; @widget-color election-timeout-max blue
+; @widget-color heartbeat-every blue
+; @widget-color new-plan-every lime
+; @widget-color drop-chance cyan
+; @widget-color delay-chance cyan
+; @widget-color crash-chance cyan
+; @widget-color down-ticks cyan
+; @widget-color leader-crash-chance cyan
+; @widget-color minority-size cyan
+; @widget-color scenario gray
+; @widget-color show-terms-on-dots? gray
+; @widget-color count-old-terms? red
+; @widget-color vote-for-any-log? red
+; @widget-color link-delay gray
+; @widget-color max-extra-delay gray
+; @widget-color max-batch gray
+; @widget-color crash-at gray
+; @widget-color cut-at gray
+; @widget-color heal-at gray
+; @widget-color restart-at gray
+]]></code>
+  <widgets>
+    <note x="10" y="10" backgroundDark="0" fontSize="12" width="230" markdown="false" height="170" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">START HERE. Five friends keep one numbered list of plans in a group chat. Each phone (S1 to S5) holds its own copy. One friend organizes at a time: the leader. The others copy what it sends. The moving dots are messages; the table on the right of the picture is every phone's list.
+Press setup, then go. Then follow TRY THIS under the picture.</note>
+    <button x="10" y="185" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="73" display="setup">setup</button>
+    <button x="88" y="185" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="73" display="go">go</button>
+    <button x="166" y="185" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="74" display="go once">go</button>
+    <note x="10" y="235" backgroundDark="0" fontSize="11" width="230" markdown="false" height="48" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">1. THE GROUP
+(press setup after changing these)</note>
+    <slider x="10" step="1" y="285" max="7" width="230" display="num-servers" height="50" min="3" direction="Horizontal" default="5.0" variable="num-servers"></slider>
+    <slider x="10" step="1" y="340" max="1000" width="230" display="seed" height="50" min="1" direction="Horizontal" default="1.0" variable="seed"></slider>
+    <note x="10" y="400" backgroundDark="0" fontSize="11" width="230" markdown="false" height="48" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">2. ELECTIONS. Each phone waits a
+random time in this range, then stands.</note>
+    <switch x="10" y="450" height="40" on="true" variable="randomized-timeouts?" width="230" display="randomized-timeouts?"></switch>
+    <slider x="10" step="10" y="495" max="400" width="230" display="election-timeout-min" height="50" min="20" direction="Horizontal" default="100.0" variable="election-timeout-min" units="ticks"></slider>
+    <slider x="10" step="10" y="550" max="400" width="230" display="election-timeout-max" height="50" min="20" direction="Horizontal" default="200.0" variable="election-timeout-max" units="ticks"></slider>
+    <slider x="10" step="5" y="605" max="100" width="230" display="heartbeat-every" height="50" min="5" direction="Horizontal" default="50.0" variable="heartbeat-every" units="ticks"></slider>
+    <note x="10" y="665" backgroundDark="0" fontSize="11" width="230" markdown="false" height="48" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">3. PLANS. A new plan reaches whoever
+thinks it leads, every so often.</note>
+    <slider x="10" step="5" y="715" max="200" width="230" display="new-plan-every" height="50" min="0" direction="Horizontal" default="40.0" variable="new-plan-every" units="ticks"></slider>
+    <button x="10" y="770" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="230" display="suggest a plan now">suggest-plan</button>
+    <note x="10" y="820" backgroundDark="0" fontSize="11" width="230" markdown="false" height="26" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">4. FAULTS YOU CAN CAUSE</note>
+    <slider x="10" step="0.05" y="848" max="0.5" width="230" display="drop-chance" height="50" min="0" direction="Horizontal" default="0.0" variable="drop-chance"></slider>
+    <slider x="10" step="0.05" y="903" max="1" width="230" display="delay-chance" height="50" min="0" direction="Horizontal" default="0.2" variable="delay-chance"></slider>
+    <button x="10" y="958" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="230" display="click a server to crash or restart it">click-crash</button>
+    <button x="10" y="1003" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="110" display="crash the leader">crash-leader</button>
+    <button x="130" y="1003" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="110" display="restart all">restart-all</button>
+    <slider x="10" step="0.0005" y="1048" max="0.005" width="230" display="crash-chance" height="50" min="0" direction="Horizontal" default="0.0" variable="crash-chance" units="per tick"></slider>
+    <slider x="10" step="10" y="1103" max="500" width="230" display="down-ticks" height="50" min="10" direction="Horizontal" default="150.0" variable="down-ticks" units="ticks"></slider>
+    <slider x="10" step="0.05" y="1158" max="0.5" width="230" display="leader-crash-chance" height="50" min="0" direction="Horizontal" default="0.0" variable="leader-crash-chance" units="per plan"></slider>
+    <note x="10" y="1218" backgroundDark="0" fontSize="11" width="230" markdown="false" height="26" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">5. THE NETWORK</note>
+    <button x="10" y="1246" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="110" display="cut off the leader">cut-off-leader</button>
+    <button x="130" y="1246" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="110" display="heal">heal-network</button>
+    <slider x="10" step="1" y="1291" max="3" width="230" display="minority-size" height="50" min="1" direction="Horizontal" default="2.0" variable="minority-size" units="servers"></slider>
+    <button x="10" y="1346" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="230" display="draw a cut (drag in the view)">net-draw-cut</button>
+    <note x="10" y="1396" backgroundDark="0" fontSize="11" width="230" markdown="false" height="26" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">6. SCENARIOS (scripted stories)</note>
+    <chooser x="10" y="1424" height="45" variable="scenario" current="0" width="230" display="scenario">
+      <choice type="string" value="none"></choice>
+      <choice type="string" value="leader crash"></choice>
+      <choice type="string" value="minority leader"></choice>
+      <choice type="string" value="figure 8"></choice>
+      <choice type="string" value="figure 8 (e)"></choice>
+      <choice type="string" value="stale candidate"></choice>
+    </chooser>
+    <switch x="10" y="1474" height="40" on="false" variable="show-terms-on-dots?" width="230" display="show-terms-on-dots?"></switch>
+    <note x="10" y="1524" backgroundDark="0" fontSize="11" width="230" markdown="false" height="48" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">7. BROKEN ON PURPOSE. Each breaks one
+of Raft's rules. Off is real Raft.</note>
+    <switch x="10" y="1574" height="40" on="false" variable="count-old-terms?" width="230" display="count-old-terms?"></switch>
+    <switch x="10" y="1619" height="40" on="false" variable="vote-for-any-log?" width="230" display="vote-for-any-log?"></switch>
+    <note x="10" y="1669" backgroundDark="0" fontSize="11" width="230" markdown="false" height="48" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">8. TIMING (fine as they are;
+for the curious)</note>
+    <slider x="10" step="1" y="1719" max="20" width="230" display="link-delay" height="50" min="1" direction="Horizontal" default="5.0" variable="link-delay" units="ticks"></slider>
+    <slider x="10" step="1" y="1774" max="30" width="230" display="max-extra-delay" height="50" min="1" direction="Horizontal" default="10.0" variable="max-extra-delay" units="ticks"></slider>
+    <slider x="10" step="1" y="1829" max="10" width="230" display="max-batch" height="50" min="1" direction="Horizontal" default="4.0" variable="max-batch" units="entries"></slider>
+    <slider x="10" step="10" y="1884" max="5000" width="230" display="crash-at" height="50" min="0" direction="Horizontal" default="400.0" variable="crash-at" units="ticks"></slider>
+    <slider x="10" step="10" y="1939" max="5000" width="230" display="cut-at" height="50" min="0" direction="Horizontal" default="400.0" variable="cut-at" units="ticks"></slider>
+    <slider x="10" step="10" y="1994" max="5000" width="230" display="heal-at" height="50" min="0" direction="Horizontal" default="1000.0" variable="heal-at" units="ticks"></slider>
+    <slider x="10" step="10" y="2049" max="2000" width="230" display="restart-at" height="50" min="0" direction="Horizontal" default="300.0" variable="restart-at" units="ticks later"></slider>
+    <view x="250" wrappingAllowedX="false" y="10" frameRate="20.0" minPycor="-16" height="396" showTickCounter="true" patchSize="12.0" fontSize="10" wrappingAllowedY="false" width="732" maxPycor="16" updateMode="1" maxPxcor="30" minPxcor="-30" tickCounterLabel="ticks"></view>
+    <note x="250" y="416" backgroundDark="0" fontSize="11" width="732" markdown="false" height="125" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">THE PICTURE. Left: the phones on a ring. Gold with a crown = leader; orange = candidate (asking for votes); blue-gray = follower; dark = crashed. The ring around a phone is its election timer: it shrinks, and turns orange just before the phone stands for election.
+Dots: blue = request vote; green = vote yes; red = vote no; orange = append entries (plans); small light gray = heartbeat; turquoise = append ok; magenta = append refused. A red x is a lost message.
+Right: each phone's list. The number in a box is the term the plan was added in, and the color goes with the term (1 green, 2 yellow, 3 blue, 4 pink...). A filled box is committed (safe); an open box is not yet.</note>
+    <note x="250" y="546" backgroundDark="0" fontSize="11" width="732" markdown="false" height="52" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">COLOR KEY (in tools that color settings): blue = the servers and how Raft runs; lime = the work it is given; cyan = faults and the network; gray = scenarios, display and timing; red = broken on purpose (off is real Raft).</note>
+    <note x="250" y="603" backgroundDark="0" fontSize="11" width="732" markdown="false" height="400" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">TRY THIS
+
+1. Watch an election. setup, go. The rings shrink; the first to run out turns orange, sends blue requests, gets green votes and turns gold. Whoever waits least stands first.
+
+2. Watch plans spread. Orange dots carry plans out, turquoise replies come back. Open boxes fill in once the leader has a plan on a majority of phones: it is committed.
+
+3. Crash a follower. Press click a server, then click a follower. The leader goes on with four. Click it again: its list catches up.
+
+4. Crash the leader. Press crash the leader. Silence, a ring runs out, a new term, a new color in the table.
+
+5. Cut off the leader. Press cut off the leader. Two crowns, in two terms. The old leader's new boxes stay open: it can't commit. Press heal: it steps down, and its open boxes are replaced.
+
+6. Split votes. scenario leader crash, randomized-timeouts? off, delay-chance 0, setup, go. After the crash all four stand at once, every vote splits, and the term climbs forever. Turn randomized-timeouts? back on.
+
+7. Figure 8. scenario figure 8, setup, go: the term-2 plan (yellow 2) reaches three of five phones and is still replaced. Now turn on count-old-terms? and run it again: red alarm. Then try figure 8 (e).
+
+8. A stale candidate. scenario stale candidate, setup, go: one follower is cut off, then comes back with a high term and no recent plans. It can't win. Turn on vote-for-any-log? and run it again.
+
+9. Play. Seven servers, drop-chance 0.3, crash-chance, draw a cut. Can you make the alarm go off without a broken-rule switch? (You can't.)</note>
+    <monitor x="994" precision="0" y="10" height="60" fontSize="11" width="300" display="leader">leader-text</monitor>
+    <monitor x="994" precision="0" y="75" height="60" fontSize="11" width="145" display="highest term">highest-term</monitor>
+    <monitor x="1149" precision="0" y="75" height="60" fontSize="11" width="145" display="committed plans">committed-count</monitor>
+    <monitor x="994" precision="0" y="140" height="60" fontSize="11" width="145" display="elections held">elections-held</monitor>
+    <monitor x="1149" precision="0" y="140" height="60" fontSize="11" width="145" display="split votes">split-terms</monitor>
+    <monitor x="994" precision="0" y="205" height="60" fontSize="11" width="145" display="ticks without a leader">ticks-without-leader</monitor>
+    <monitor x="1149" precision="0" y="205" height="60" fontSize="11" width="145" display="messages lost">messages-lost</monitor>
+    <monitor x="994" precision="0" y="270" height="60" fontSize="11" width="300" display="safety alarms (should stay 0)">safety-alarms</monitor>
+    <monitor x="994" precision="0" y="335" height="50" fontSize="11" width="145" display="leaders in a term (max)">max-leaders-in-term</monitor>
+    <monitor x="1149" precision="0" y="335" height="50" fontSize="11" width="145" display="logs mismatch">lm-violations</monitor>
+    <monitor x="994" precision="0" y="390" height="50" fontSize="11" width="145" display="leader rewrote its log">lao-violations</monitor>
+    <monitor x="1149" precision="0" y="390" height="50" fontSize="11" width="145" display="new leader lacks plans">lc-violations</monitor>
+    <monitor x="994" precision="0" y="445" height="50" fontSize="11" width="145" display="commit clash">commit-conflicts</monitor>
+    <monitor x="1149" precision="0" y="445" height="50" fontSize="11" width="145" display="calendar clash">applied-conflicts</monitor>
+    <plot x="994" autoPlotX="true" yMax="5.0" autoPlotY="true" yAxis="term" y="505" xMin="0.0" height="200" legend="true" xMax="100.0" yMin="0.0" width="300" xAxis="ticks" display="term per server">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="S1" color="-13728063" legend="true"><setup></setup><update>plot term-of 1</update></pen>
+      <pen interval="1.0" mode="0" display="S2" color="-2717424" legend="true"><setup></setup><update>plot term-of 2</update></pen>
+      <pen interval="1.0" mode="0" display="S3" color="-14176672" legend="true"><setup></setup><update>plot term-of 3</update></pen>
+      <pen interval="1.0" mode="0" display="S4" color="-4179669" legend="true"><setup></setup><update>plot term-of 4</update></pen>
+      <pen interval="1.0" mode="0" display="S5" color="-7453523" legend="true"><setup></setup><update>plot term-of 5</update></pen>
+      <pen interval="1.0" mode="0" display="S6" color="-15294331" legend="true"><setup></setup><update>plot term-of 6</update></pen>
+      <pen interval="1.0" mode="0" display="S7" color="-8418163" legend="true"><setup></setup><update>plot term-of 7</update></pen>
+    </plot>
+    <plot x="994" autoPlotX="true" yMax="5.0" autoPlotY="true" yAxis="index" y="710" xMin="0.0" height="200" legend="true" xMax="100.0" yMin="0.0" width="300" xAxis="ticks" display="commit index per server">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="S1" color="-13728063" legend="true"><setup></setup><update>plot commit-of 1</update></pen>
+      <pen interval="1.0" mode="0" display="S2" color="-2717424" legend="true"><setup></setup><update>plot commit-of 2</update></pen>
+      <pen interval="1.0" mode="0" display="S3" color="-14176672" legend="true"><setup></setup><update>plot commit-of 3</update></pen>
+      <pen interval="1.0" mode="0" display="S4" color="-4179669" legend="true"><setup></setup><update>plot commit-of 4</update></pen>
+      <pen interval="1.0" mode="0" display="S5" color="-7453523" legend="true"><setup></setup><update>plot commit-of 5</update></pen>
+      <pen interval="1.0" mode="0" display="S6" color="-15294331" legend="true"><setup></setup><update>plot commit-of 6</update></pen>
+      <pen interval="1.0" mode="0" display="S7" color="-8418163" legend="true"><setup></setup><update>plot commit-of 7</update></pen>
+    </plot>
+    <plot x="994" autoPlotX="true" yMax="2.0" autoPlotY="true" yAxis="leaders" y="915" xMin="0.0" height="160" legend="false" xMax="100.0" yMin="0.0" width="300" xAxis="term" display="leaders per term">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="1" display="leaders" color="-2839539" legend="true"><setup></setup><update>if ticks mod 10 = 0 [ plot-pen-reset foreach leaders-per-term [ p -&gt; plotxy item 0 p item 1 p ] ]</update></pen>
+    </plot>
+    <plot x="994" autoPlotX="true" yMax="10.0" autoPlotY="true" yAxis="messages" y="1080" xMin="0.0" height="220" legend="true" xMax="100.0" yMin="0.0" width="300" xAxis="ticks" display="messages in flight">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="request vote" color="-13791810" legend="true"><setup></setup><update>plot in-flight "vote?"</update></pen>
+      <pen interval="1.0" mode="0" display="vote yes" color="-10899396" legend="true"><setup></setup><update>plot in-flight "vote yes"</update></pen>
+      <pen interval="1.0" mode="0" display="vote no" color="-2674135" legend="true"><setup></setup><update>plot in-flight "vote no"</update></pen>
+      <pen interval="1.0" mode="0" display="append" color="-955883" legend="true"><setup></setup><update>plot in-flight "append"</update></pen>
+      <pen interval="1.0" mode="0" display="heartbeat" color="-3355444" legend="true"><setup></setup><update>plot in-flight "heartbeat"</update></pen>
+      <pen interval="1.0" mode="0" display="append ok" color="-14835848" legend="true"><setup></setup><update>plot in-flight "append ok"</update></pen>
+      <pen interval="1.0" mode="0" display="append no" color="-5825686" legend="true"><setup></setup><update>plot in-flight "append no"</update></pen>
+    </plot>
+  </widgets>
+  <info><![CDATA[## What is it?
+
+This is the **last model in a series of three** on distributed systems, in this order: **CAP first**, **Paxos second**, **Raft last** (this model). The Paxos model chooses one value; this one keeps a whole list.
+
+The friends from the Paxos model now plan more than one dinner. Their group chat keeps a numbered list of plans: "1. tacos on Friday, 2. a hike on Saturday, 3. pho on Sunday...". Every friend's phone keeps its own copy of the list. Phones die, messages go missing, and sometimes the chat splits into two rooms. Still, everyone must end up with the same plans in the same order.
+
+**Raft** is a way to run that chat. Diego Ongaro and John Ousterhout introduced it in 2014, in the paper "In Search of an Understandable Consensus Algorithm" (Ongaro and Ousterhout 2014, called "the paper" from here on). They wrote it because they found Paxos hard to understand and to build on, and they designed Raft to be easier to learn.
+
+**The name.** The paper does not explain the name. It introduces Raft as "a consensus algorithm called Raft", the result of an experiment to design something with better properties than Paxos, and says nothing about where the word comes from. Ongaro explained it in a post to the raft-dev mailing list (Ongaro 2015): it is not quite an acronym, but the authors were thinking of the words reliable, replicated, redundant and fault-tolerant, of logs and what can be built from them, and of the island of Paxos and how to escape it. The draft of the paper used a randomly generated placeholder name until the authors settled on Raft in September 2012, after a vote at a group meeting.
+
+Raft's trick is to let one friend organize at a time:
+
+- the **servers** are the phones, `S1` to `S5` on the ring;
+
+- the **leader** is the friend organizing for now (gold, with a crown). Only the leader adds plans; the others copy what it sends;
+
+- a **term** is one organizer's turn, numbered 1, 2, 3... A new term begins whenever someone decides the organizer has gone quiet and calls a vote;
+
+- the **log** is the list of plans. The table on the right shows every phone's copy, one row per phone;
+
+- **committed** means safe to write in the calendar: that plan can never be taken back.
+
+The moving dots are messages. You can lose them, delay them, crash phones, cut the network, and break two of Raft's rules on purpose to see why they are there.
+
+![An election and the first plans (seed 1). The first ring to run out turns its phone orange; it asks for votes, wins, and turns gold. Then plans go out as orange dots, and boxes fill in once a plan is on a majority of phones.](file:info/election.gif)
+
+
+## Why a list, not one decision
+
+The Paxos model in this series chooses one value. Real systems need a whole sequence of them. A database copied onto five machines stays the same on all five only if every copy carries out the same commands in the same order. That is a **replicated state machine**: the same list, carried out in order, gives the same result everywhere (the paper, section 2).
+
+Here, each phone's "state machine" is its calendar. A phone writes a plan into its calendar only once it knows the plan is committed, and always in list order. The line under the table, `the agreed list`, shows the plans settled so far.
+
+
+## Terms and elections
+
+Every phone is in one of three roles:
+
+- **follower** (blue-gray): it answers messages and copies the leader;
+
+- **candidate** (orange): it is asking for votes;
+
+- **leader** (gold, with a crown).
+
+Each follower runs an **election timer**, drawn as the ring around it. Every message from the leader starts the ring again. If the ring runs out, the follower decides the leader has gone quiet:
+
+1. it adds one to its term, turns orange and votes for itself;
+
+2. it sends **request vote** (blue) to everyone else;
+
+3. each phone gives at most one vote per term, first come, first served, and answers **vote yes** (green) or **vote no** (red);
+
+4. with votes from a majority (3 of 5), the candidate becomes the leader and at once sends a **heartbeat** (small light-gray dot) to everyone.
+
+The size of a majority, as the model computes it (`majority`):
+
+![latex: q = \left\lfloor \frac{n}{2} \right\rfloor + 1](file:info/eq-majority.png)
+
+Here `q` is the number of phones that make a majority and `n` is the number of phones (`num-servers`): 3 of 5, 3 of 4.
+
+Because each phone votes once per term, and any two majorities share a phone, there can never be two leaders in the same term.
+
+Terms work as a clock that only goes forward. Any message carrying a higher term than a phone's own makes that phone take the higher term and become a follower. That is how an old leader finds out it has been replaced.
+
+### Why the timers are random
+
+If every follower's ring ran out at the same moment, they would all stand at once, each vote for itself, and nobody would get a majority: a **split vote**. They would all wait the same time and split again, forever. Raft draws each wait at random from a range (the paper suggests 150 to 300 milliseconds), so usually one phone stands well before the others and wins (section 5.2). Here the range is `election-timeout-min` to `election-timeout-max` ticks. See "Split votes" below.
+
+
+## How plans spread
+
+When the leader gets a new plan, it adds it to its own list, tagged with its current term, and sends it to everyone in an **append entries** message (orange). With each plan it also sends the index and term of the entry just before it.
+
+- **The consistency check.** A follower accepts only if its own list has an entry at that index with that term. Then it adds the new plans and answers **append ok** (turquoise).
+
+- **Repairing a follower.** If the check fails, the follower answers **append refused** (magenta). The leader steps back one entry and tries again, and again, until the two lists agree. Then the follower's wrong tail is deleted and replaced with the leader's entries.
+
+- **Committing.** Once a plan from the leader's current term is on a majority of phones, the leader marks it committed. Every later message tells the followers how far the committed part goes, and they write those plans into their calendars.
+
+In the table, the number in each box is the term in which the plan was added, and the color goes with the term, as in the paper's own figures: green 1, yellow 2, blue 3, pink 4. A **filled** box is committed (as far as that phone knows); an **open** box is not yet.
+
+Because of the consistency check, two lists that hold the same index with the same term are identical all the way up to it. The paper calls this the Log Matching Property.
+
+
+## Where plans come from
+
+Every `new-plan-every` ticks, a new plan reaches every phone that believes it is the leader. Normally that is one phone. The button `suggest a plan now` does the same at once.
+
+This is a shortcut. In a real system, a client sends its request to a server, gets told who the leader is, and tries again there. The paper leaves clients to a longer version (section 7), and so does this model. The shortcut has one useful effect: during a cut ("A cut network, and CAP"), an old leader that doesn't know it has been replaced keeps getting plans. They pile up in its list as open boxes, and they never become committed.
+
+
+## What survives a crash
+
+Click a phone with `click a server to crash or restart it`, or press `crash the leader`. A crashed phone turns dark, says "crashed", and messages that reach it are lost.
+
+- **Kept,** as if written to disk before answering any message: its term, who it voted for in that term, and its list. The table keeps showing the list while the phone is down.
+
+- **Lost:** its role, how much it knows is committed, and its calendar. A restarted phone comes back as a follower and rebuilds its calendar from its list as the leader tells it what is committed.
+
+The vote must be kept. A phone that forgot it had voted could vote twice in one term, and two candidates could both win it. The Paxos model's `acceptors-forget?` switch shows the same lesson for Paxos.
+
+
+## Two rules that keep it safe
+
+The mechanisms so far are not quite enough. Raft adds two rules.
+
+- **Only an up-to-date candidate can win.** A request vote carries the index and term of the candidate's last entry. A phone refuses its vote if its own list is more up to date: its last entry has a later term, or the same term and a longer list (section 5.4.1). Every committed plan is on a majority, any winner needs a majority's votes, and those two majorities share a phone. So the winner already holds every committed plan, and plans only ever flow from the leader outward. The switch `vote-for-any-log?` breaks this rule ("A stale candidate").
+
+- **A leader counts copies only of its own term's plans.** A plan from an earlier term can sit on a majority of phones and still be replaced later. The leader commits it only indirectly, when a plan of its own term after it is committed (section 5.4.2). The switch `count-old-terms?` breaks this rule. The next section shows why it matters.
+
+The paper lists five properties that Raft keeps at all times (Figure 3 there). The model's referee checks every one of them, all the time, and counts every break in the monitors under `safety alarms`:
+
+- **Election safety:** at most one leader per term (`two leaders/term` should stay at 1 or less);
+
+- **Leader append-only:** a leader never deletes or rewrites its own list (`leader rewrote`);
+
+- **Log matching:** lists that share an entry are identical up to it (`logs mismatch`);
+
+- **Leader completeness:** a new leader holds every committed plan (`new leader lacks`);
+
+- **State machine safety:** no two phones write different plans at the same place in their calendars (`calendar clash`, and `commit clash` for two leaders committing different plans at one index).
+
+
+## Figure 8, played out
+
+The paper's Figure 8 shows, in five small panels, why the second rule is needed. The scenario `figure 8` plays it out with five phones and the paper's own terms. Each step waits for an event, so random message delays can't reorder the story.
+
+1. S2 leads term 1. Its plan reaches everyone and is committed (the green 1 in every row).
+
+2. **(a)** S1 leads term 2. Its plan, a yellow 2, reaches only S2.
+
+3. **(b)** S1 crashes. S5 stands and wins term 3 with votes from S3, S4 and itself. (S2 refuses: its list ends in term 2, later than S5's.) S5 takes a different plan for index 2, a blue 3, and crashes before sending it.
+
+4. **(c)** S1 comes back and wins term 4. It copies its yellow 2 to S3. Now that plan is on S1, S2 and S3: a majority. But it is **not committed**, because it is not from S1's term. S1 takes a plan of term 4 and crashes before it can send it.
+
+5. **(d)** S5 comes back and wins term 5 with votes from S2, S3 and S4: its list ends in term 3, later than theirs. It overwrites the yellow 2 everywhere with its blue 3. That is allowed, because the yellow 2 was never committed.
+
+![The figure 8 scenario (seed 1). Watch index 2: the yellow 2 spreads to three of five phones in panel (c) and is still replaced by the blue 3 in panel (d).](file:info/fig8.gif)
+
+![The four panels of the same run, at the end of each step. Compare them with Figure 8 of Ongaro and Ousterhout (2014).](file:info/fig8-panels.png)
+
+Now turn on `count-old-terms?` and run it again. In (c), S1 counts three copies of the yellow 2 and commits it, and writes it into its calendar. In (d), S5's blue 3 is committed at the same index. When S1 restarts, it rebuilds its calendar from its new list and writes the blue 3 at index 2. Two different plans settled at one place: the banner turns red.
+
+![The same run with `count-old-terms?` on (seed 1, tick 700): the alarm, and the clash counted under `calendar clash`.](file:info/fig8-broken.png)
+
+The scenario `figure 8 (e)` plays the paper's last panel instead. In (c), S1's term-4 plan reaches S2 and S3 before S1 crashes. That plan is committed by counting, and the yellow 2 before it is committed with it. Now S5 can never win: S2 and S3 refuse it, because their lists end in term 4. One of them leads instead, and the yellow 2 stays.
+
+
+## Split votes
+
+Set `scenario` to `leader crash`, turn off `randomized-timeouts?`, set `delay-chance` to 0, and press `setup` and `go`. (With fixed timeouts, the phones' first timers are spaced 10 ticks apart, as if they were switched on one after another, so S1 leads first.)
+
+Soon after tick 400 the leader crashes, just after sending a round of heartbeats. All four followers heard that round at the same moment, so all four rings run out at the same moment. Each stands, votes for itself, and refuses the others. Every term splits. The term climbs forever and nobody leads.
+
+![Fixed timeouts after the leader's crash (seed 1). All four phones turn orange together, again and again; the term climbs, and no crown appears.](file:info/split.gif)
+
+Turn `randomized-timeouts?` back on while it runs: within a few hundred ticks one phone stands first and wins.
+
+The paper measured the same thing on real servers (section 8.3, Figure 14). With no randomness, electing a new leader took over 10 seconds, because of repeated split votes. A few milliseconds of randomness were enough to fix most of it.
+
+This is the lesson of the Paxos model's section "Why it can't always finish" (the FLP result), met again. Raft never needs timing to be right to stay safe. It needs timing, here the random timers, to make progress.
+
+
+## A cut network, and CAP
+
+Press `cut off the leader`: the leader and the next phone around the ring (`minority-size` 2 in all) lose their links to the other three.
+
+- The old leader doesn't know it has been cut off. It stays gold and keeps adding plans, but it can't get any of them onto a majority, so they stay open boxes.
+
+- On the other side, a ring runs out, a phone wins a higher term, and the three of them go on committing.
+
+- For a while there are **two crowns**, in two different terms. Only one of them can commit.
+
+- Press `heal`. The old leader hears the higher term, steps down, and its open boxes are replaced by the new leader's plans.
+
+![The minority leader scenario during the cut (seed 1, tick 800). Two leaders in different terms; the old leader's plans (open boxes) pile up and never commit.](file:info/minority.png)
+
+![The same run after the heal (seed 1, tick 1150). Every list agrees again; the old leader's plans are gone.](file:info/minority-healed.png)
+
+Like Paxos, this is the **CP** choice from the CAP theorem model. The minority side can't commit, so nothing it did needs taking back.
+
+
+## A stale candidate
+
+The scenario `stale candidate` cuts one follower off on its own at `cut-at`. Alone, it keeps standing for election and raising its term, while the others commit plans without it. At `heal-at` it comes back and stands at once, with a higher term than anyone and an old list.
+
+- **With the rule:** its high term makes the leader step down, but nobody votes for it, because their lists are more up to date. Another phone wins the next term, and the stale phone catches up.
+
+- **With `vote-for-any-log?` on:** everyone votes for it. It leads, and it overwrites committed plans with its own. The banner turns red.
+
+![The stale candidate with `vote-for-any-log?` on (seed 1, tick 1200). The phone that missed the plans (S4 here) won, and its list replaced committed ones: every box from index 7 on is its term 6.](file:info/stale.png)
+
+A returning phone with a high term disturbs an election even under the rule. The paper adds a fix for servers that have been removed from the group (section 6); this model leaves it out with the rest of membership changes ("What is left out").
+
+
+## Raft and Paxos
+
+**What is the same.**
+
+- The same faults: machines stop and come back, and messages are late, lost or out of order. Nobody lies.
+
+- The same majorities: any two share a member, and that member carries what was decided forward.
+
+- The same bargain with timing: safety never depends on it, progress does. Paxos's stable leader needs timeouts too.
+
+- Ongaro and Ousterhout say Raft gives a result equivalent to (multi-)Paxos, and is as efficient.
+
+**What is different.**
+
+- **Terms and ballots.** Both are numbers that only go up and make old leaders obsolete. A Paxos ballot belongs to one proposer by construction (`3A`). A Raft term is won by at most one server, through a vote.
+
+- **The election is phase 1.** The paper describes Raft's election as the first of consensus's two phases. In Paxos, promises carry accepted values back to the new proposer, which must propose them again. In Raft, the election restriction means the winner already holds every committed entry, so entries flow only from the leader outward.
+
+- **A strong leader.** In Paxos a leader is a speed-up, not needed for safety. In Raft everything goes through the leader.
+
+- **A list without holes.** Multi-Paxos decides each slot of the list on its own and may leave gaps to fill. Raft's lists grow in order, and the consistency check keeps them identical up to any shared entry.
+
+- **Old entries keep their old terms.** A new Paxos leader proposes an old value again under its own new ballot. A Raft leader copies old entries with their original term numbers. That is why it can't count copies of them to commit them: the Figure 8 rule.
+
+The paper's authors designed Raft to be easier to understand, and tested that: of 43 students who learned both, 33 scored higher on a quiz about Raft than on one about Paxos (section 8.1). The authors note that the students' own impressions may have been biased. Both algorithms solve the same problem; the Paxos model shows the single-decision core they share.
+
+
+## How to use it
+
+![The top of the screen in NetLogo 7.0.4, 300 ticks after `setup` (seed 1). Settings on the left (the first four of eight groups show here), the picture in the middle with the notes under it, the counts and plots on the right.](file:info/interface.png)
+
+The settings on the left come in eight groups:
+
+1. **The group:** `num-servers` (3 to 7) and the `seed`. Press `setup` after changing them.
+
+2. **Elections:** `randomized-timeouts?`, the range `election-timeout-min` to `election-timeout-max`, and `heartbeat-every`.
+
+3. **Plans:** `new-plan-every` (0 for none) and `suggest a plan now`.
+
+4. **Faults you can cause:** `drop-chance`, `delay-chance`, `click a server to crash or restart it`, `crash the leader`, `restart all`, random crashes with `crash-chance` and `down-ticks`, and `leader-crash-chance`: the chance that a leader crashes in the middle of sending a new plan, after only some phones have it.
+
+5. **The network:** `cut off the leader`, `heal`, `minority-size`, and `draw a cut` (press it, then drag a line across the links you want to cut).
+
+6. **Scenarios:** the `scenario` chooser (`leader crash`, `minority leader`, `figure 8`, `figure 8 (e)`, `stale candidate`) and `show-terms-on-dots?`, which writes each message's term on its dot.
+
+7. **Broken on purpose:** `count-old-terms?` and `vote-for-any-log?`. Off is real Raft.
+
+8. **Timing:** best left alone at first. `link-delay`, `max-extra-delay`, `max-batch` (how many plans one message carries), and the ticks the scenarios use (`crash-at`, `cut-at`, `heal-at`, `restart-at`).
+
+**The color key.** In tools that color settings (NetLogo 7.0.4 keeps its own look), each group of settings has one color, with the same meanings across the three models of this series:
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th style="background-color:#f2f2f2;color:#222222;text-align:left">Color</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">Settings</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">What it means</th></tr>
+<tr><td style="background-color:#cfe2ff;color:#08306b">blue</td><td style="background-color:#cfe2ff;color:#08306b">num-servers, seed (group 1); randomized-timeouts?, election-timeout-min, election-timeout-max, heartbeat-every (group 2)</td><td style="background-color:#cfe2ff;color:#08306b">The servers and how Raft runs</td></tr>
+<tr><td style="background-color:#e2f7b5;color:#2f4400">lime</td><td style="background-color:#e2f7b5;color:#2f4400">new-plan-every (group 3)</td><td style="background-color:#e2f7b5;color:#2f4400">The work the servers are given</td></tr>
+<tr><td style="background-color:#c9f4f8;color:#003b44">cyan</td><td style="background-color:#c9f4f8;color:#003b44">drop-chance, delay-chance, crash-chance, down-ticks, leader-crash-chance (group 4); minority-size (group 5)</td><td style="background-color:#c9f4f8;color:#003b44">Faults and the network</td></tr>
+<tr><td style="background-color:#e0e0e0;color:#222222">gray</td><td style="background-color:#e0e0e0;color:#222222">scenario, show-terms-on-dots? (group 6); link-delay, max-extra-delay, max-batch, crash-at, cut-at, heal-at, restart-at (group 8)</td><td style="background-color:#e0e0e0;color:#222222">Scenarios, display and timing</td></tr>
+<tr><td style="background-color:#ffd6d6;color:#6b0000">red</td><td style="background-color:#ffd6d6;color:#6b0000">count-old-terms?, vote-for-any-log? (group 7)</td><td style="background-color:#ffd6d6;color:#6b0000">Broken on purpose (off is real Raft)</td></tr>
+</table>
+
+**Colors in the view.** The three roles:
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th style="background-color:#f2f2f2;color:#222222;text-align:left">Color</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">Role</th></tr>
+<tr><td style="background-color:#d3dce8;color:#1c2a3a">blue-gray</td><td style="background-color:#d3dce8;color:#1c2a3a">Follower</td></tr>
+<tr><td style="background-color:#ffe0b8;color:#5c2c00">orange</td><td style="background-color:#ffe0b8;color:#5c2c00">Candidate, asking for votes</td></tr>
+<tr><td style="background-color:#fbe08a;color:#4a3600">gold, with a crown</td><td style="background-color:#fbe08a;color:#4a3600">Leader</td></tr>
+</table>
+
+The messages:
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th style="background-color:#f2f2f2;color:#222222;text-align:left">Color</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">Message</th></tr>
+<tr><td style="background-color:#cfe2ff;color:#08306b">blue</td><td style="background-color:#cfe2ff;color:#08306b">Request vote</td></tr>
+<tr><td style="background-color:#cdeccd;color:#0f3d0f">green</td><td style="background-color:#cdeccd;color:#0f3d0f">Vote yes</td></tr>
+<tr><td style="background-color:#ffd6d6;color:#6b0000">red</td><td style="background-color:#ffd6d6;color:#6b0000">Vote no</td></tr>
+<tr><td style="background-color:#ececec;color:#222222">small light-gray dot</td><td style="background-color:#ececec;color:#222222">Heartbeat</td></tr>
+<tr><td style="background-color:#ffe0b8;color:#5c2c00">orange</td><td style="background-color:#ffe0b8;color:#5c2c00">Append entries (a new plan or plans)</td></tr>
+<tr><td style="background-color:#bfeee6;color:#00423a">turquoise</td><td style="background-color:#bfeee6;color:#00423a">Append ok</td></tr>
+<tr><td style="background-color:#ffd0f0;color:#5c0047">magenta</td><td style="background-color:#ffd0f0;color:#5c0047">Append refused</td></tr>
+</table>
+
+The boxes in the table, by the term in which a plan was added:
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th style="background-color:#f2f2f2;color:#222222;text-align:left">Color</th><th style="background-color:#f2f2f2;color:#222222;text-align:left">Term</th></tr>
+<tr><td style="background-color:#cdeccd;color:#0f3d0f">green</td><td style="background-color:#cdeccd;color:#0f3d0f">1</td></tr>
+<tr><td style="background-color:#fff3a8;color:#4a4000">yellow</td><td style="background-color:#fff3a8;color:#4a4000">2</td></tr>
+<tr><td style="background-color:#cfe2ff;color:#08306b">blue</td><td style="background-color:#cfe2ff;color:#08306b">3</td></tr>
+<tr><td style="background-color:#ffd3e6;color:#5c0033">pink</td><td style="background-color:#ffd3e6;color:#5c0033">4</td></tr>
+</table>
+
+A filled box is committed (as far as that phone knows); an open box is not yet. Later terms repeat the colors.
+
+On the right:
+
+- `leader` names the leader and its term, or both leaders during a cut.
+
+- `safety alarms` should stay at 0. Under it, six small monitors count each kind of break ("Two rules that keep it safe").
+
+- `split votes` counts the terms that ended with no leader.
+
+- The plots show each phone's term, each phone's commit index, the number of leaders in each term (never more than 1 unless a rule is broken), and the messages in flight by kind.
+
+`go once` runs one tick.
+
+
+## Things to notice
+
+- **The ring tells you who stands next.** It turns orange just before it runs out.
+
+- **A box can be on a majority and still open.** In the figure 8 scenario, look at index 2 in panel (c).
+
+- **A restarted phone's boxes turn open.** It has forgotten how much is committed, until the leader's next message tells it. Its list is still there.
+
+- **A new leader can't commit the old boxes at once.** They fill in only when a plan of its own term is committed after them.
+
+- **The minority never guesses.** During a cut, the old leader's new boxes stay open.
+
+
+## Things to try
+
+- Seven phones, `drop-chance` 0.3, `crash-chance` 0.001. Can you make `safety alarms` rise without a broken-on-purpose switch? (In the model's stress runs, 60 runs in all, none ever did.)
+
+- Set `election-timeout-max` to 105 (a narrow random range) and use the `leader crash` scenario with `delay-chance` 0. How long are the elections now?
+
+- Make `heartbeat-every` longer than `election-timeout-min`. What happens to a perfectly healthy leader?
+
+- With four phones, a majority is three. What does a 2-2 `draw a cut` do?
+
+- Crash a follower for a long time while plans keep coming. When it comes back, watch the magenta refusals as the leader steps back to find where their lists agree.
+
+
+## What the model shows, in numbers
+
+The claims below were written down, with their pass marks, before the model was run. Each was checked over seeds 1 to 20 in NetLogo 7.0.4, at the default settings unless named.
+
+- **Never two leaders in one term, and the lists never disagree.** Under 20% of messages lost, 30% delayed and random crashes, for 5000 ticks, every one of the paper's five properties held in **20 of 20** seeds, at two crash rates (0.05% and 0.2% per phone per tick). Plans kept being committed throughout: 81 to 121 per run at the lower rate.
+
+- **Some stress tests were milder than planned.** Each claim also said how much should happen, so that a pass would mean something. At the lower crash rate the leader crashed less often than expected: fewer than 5 terms with a leader in 16 of the 20 seeds, and fewer than 3 changes of leader in 11. At the higher rate, 3 seeds still had fewer than 5 terms with a leader. At either rate, a follower's uncommitted entry was seldom overwritten (in 5 of 40 runs). Those marks were not met, and the report says so. The other scenarios show overwriting every time.
+
+- **Crashes aimed at the leader.** So a further test, with its pass marks written down before it ran, crashed the leader in the middle of sending a plan (`leader-crash-chance` 0.1), on top of the same lost and late messages and random crashes. It met every mark in **20 of 20** seeds:
+  - 6 to 12 such crashes per run;
+  - 7 to 15 terms with a leader;
+  - uncommitted entries overwritten in every run (2 to 8 each time);
+  - the paper's five properties held throughout.
+
+- **Fixed timeouts split forever.** After the leader's crash, four phones with the same timeout split every vote for 2000 ticks, in **20 of 20** seeds: 19 split votes in a row.
+
+- **Random timeouts don't.** With timeouts drawn from 100 to 200 ticks, a new leader came 112 to 257 ticks after the crash, in **20 of 20** seeds, with at most one split vote. With a narrow range (100 to 105), it took 113 to 1237 ticks and up to 17 split votes.
+
+- **The minority never commits.** In the minority leader scenario the old leader's 15 plans during the cut were never committed, the other side elected a new leader and committed 8 to 12 plans, two leaders held the role at once, and every list agreed within 48 ticks of the heal: **20 of 20** on each count.
+
+- **Figure 8.** With the rule, the term-2 plan reached a majority and was still replaced, and nothing committed was ever lost, in **20 of 20**. With `count-old-terms?` on, two plans were settled at one index in **20 of 20**. In panel (e), S5 never won, in **20 of 20**.
+
+- **The election restriction.** The stale phone never led with the rule, and always led and overwrote committed plans without it: **20 of 20** each.
+
+- **Same seed, same run.** Two runs of the same seed gave identical results, down to every phone's list and the random-number generator's state.
+
+![Electing a new leader after a crash. Left: ticks until a new leader (log scale); with fixed timeouts there was none in 2000 ticks (x's). Right: split votes on the way.](file:info/claims-chart.png)
+
+
+## What is left out
+
+- **Membership changes.** Adding or removing phones safely needs a two-step change through a joint configuration (the paper's section 6). Here the group is fixed at `setup`.
+
+- **Snapshots.** Real lists are trimmed by saving a snapshot of the state machine. The paper leaves this to a longer version (section 7), and so does the model.
+
+- **Clients,** as "Where plans come from" says.
+
+- **Faster repair.** The leader steps back one entry at a time; the paper mentions a faster way in its longer version.
+
+- **Duplicated messages.** The network loses, delays and reorders messages, but never sends one twice.
+
+
+## Assumptions
+
+- **A tick is a step of time.** A message takes `link-delay` ticks per hop; election timeouts are 100 to 200 ticks by default, about ten round trips, the ratio the paper recommends.
+
+- **Clocks are perfect.** Every phone counts ticks the same way.
+
+- **Plans appear at the leader** ("Where plans come from").
+
+- **The table shows the last 14 places** of the longest list. The `index` row says which.
+
+- **Messages that arrive in the same tick** are handled in a random order, drawn from the seed.
+
+- **The referee sees everything.** No phone sees the monitors or the banner.
+
+
+## NetLogo features
+
+- Messages are turtles that move along links. The network code (links, moving dots, cutting, losing and delaying messages, the drag-a-cut line) is shared, character for character, with the CAP theorem and Paxos models.
+
+- The table's boxes are turtles with two shapes, filled and open; the numbers in them are carried by invisible turtles (`tags`), as is the text under each phone.
+
+- The election timer's ring is a turtle whose size follows the timer.
+
+- The referee keeps plain lists, so the model needs no extensions.
+
+- Watching never changes a run. The drawing and the referee run inside `with-local-randomness`, and the monitors and plots read the phones through sorted lists (`sort servers`), because `[ ... ] of servers`, `one-of` and `sort-on` draw from the random-number generator. So a run is the same whether or not anything watches it, even a program that reads the monitors with the model's own generator. (NetLogo's window already keeps its monitors and plots apart from the model's generator: 300 ticks in the window and 300 ticks headless give the same numbers.)
+
+
+## Related models
+
+- **The CAP theorem model** (the same series, first): copies of one value under a network cut, with a CP or an AP policy.
+
+- **The Paxos model** (the same series, second): one decision by ballots and majorities, dueling proposers, a stable leader, and the FLP result.
+
+
+## How to cite
+
+Tuoti, T. (2026). *Raft* (version 1.0.0) [NetLogo model]. GitHub: https://github.com/well-noted/distributed-systems-abm.
+
+
+## Credits and references
+
+**Sources for the model**
+
+- Ongaro, D. and Ousterhout, J. (2014). In search of an understandable consensus algorithm. In *Proceedings of the 2014 USENIX Annual Technical Conference (USENIX ATC '14)*, pp. 305-319. Philadelphia: USENIX Association. The source of the algorithm as modeled here: Figure 2's rules, Figure 3's properties, the election restriction and the commit rule (section 5.4), Figure 8, and the election timing results (section 8.3).
+
+- Ongaro, D. (2015). Why the "Raft" name? Post to the raft-dev mailing list, December 15, 2015. https://groups.google.com/g/raft-dev/c/95rZqptGpmU. For where the name comes from.
+
+- Lamport, L. (2001). Paxos made simple. *ACM SIGACT News* 32(4): 51-58. For the comparison with Paxos. (The journal details come from the standard citation; the copy consulted doesn't print them.)
+
+**Data**
+
+- None. The model uses no outside data.
+
+**Software**
+
+- Wilensky, U. (1999). *NetLogo*. Center for Connected Learning and Computer-Based Modeling, Northwestern University, Evanston, IL. https://ccl.northwestern.edu/netlogo/
+
+
+## Copyright and license
+
+Copyright 2026 Thomas Tuoti.
+
+This model is free software: you can redistribute it and modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty.
+]]></info>
+  <turtleShapes>
+    <shape name="phone" rotatable="false" editableColorIndex="0">
+      <rectangle endX="230" startY="50" marked="true" color="-1920102913" endY="295" startX="70" filled="true"></rectangle>
+      <rectangle endX="210" startY="78" marked="false" color="471737599" endY="250" startX="90" filled="true"></rectangle>
+      <circle x="137" y="257" marked="false" color="471737599" diameter="26" filled="true"></circle>
+    </shape>
+    <shape name="crown-phone" rotatable="false" editableColorIndex="0">
+      <rectangle endX="230" startY="50" marked="true" color="-1920102913" endY="295" startX="70" filled="true"></rectangle>
+      <rectangle endX="210" startY="78" marked="false" color="471737599" endY="250" startX="90" filled="true"></rectangle>
+      <circle x="137" y="257" marked="false" color="471737599" diameter="26" filled="true"></circle>
+      <polygon color="-1920102913" filled="true" marked="true"><point x="70" y="45"></point><point x="70" y="0"></point><point x="110" y="25"></point><point x="150" y="0"></point><point x="190" y="25"></point><point x="230" y="0"></point><point x="230" y="45"></point></polygon>
+    </shape>
+    <shape name="ring" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="false"></circle>
+      <circle x="8" y="8" marked="true" color="-1920102913" diameter="284" filled="false"></circle>
+    </shape>
+    <shape name="box" rotatable="false" editableColorIndex="0">
+      <rectangle endX="285" startY="15" marked="true" color="-1920102913" endY="285" startX="15" filled="true"></rectangle>
+    </shape>
+    <shape name="box-open" rotatable="false" editableColorIndex="0">
+      <rectangle endX="285" startY="15" marked="true" color="-1920102913" endY="285" startX="15" filled="false"></rectangle>
+      <rectangle endX="275" startY="25" marked="true" color="-1920102913" endY="275" startX="25" filled="false"></rectangle>
+      <rectangle endX="265" startY="35" marked="true" color="-1920102913" endY="265" startX="35" filled="false"></rectangle>
+    </shape>
+    <shape name="none" rotatable="false" editableColorIndex="0">
+    </shape>
+    <shape name="dot" rotatable="false" editableColorIndex="0">
+      <circle x="90" y="90" marked="true" color="-1920102913" diameter="120" filled="true"></circle>
+    </shape>
+    <shape name="x" rotatable="false" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true"><point x="270" y="75"></point><point x="225" y="30"></point><point x="30" y="225"></point><point x="75" y="270"></point></polygon>
+      <polygon color="-1920102913" filled="true" marked="true"><point x="30" y="75"></point><point x="75" y="30"></point><point x="270" y="225"></point><point x="225" y="270"></point></polygon>
+    </shape>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true"><point x="150" y="5"></point><point x="40" y="250"></point><point x="150" y="205"></point><point x="260" y="250"></point></polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+        <line x="0.0" visible="true"><dash value="1.0"></dash><dash value="0.0"></dash></line>
+        <line x="0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+    <shape name="cut" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+        <line x="0.0" visible="true"><dash value="3.0"></dash><dash value="3.0"></dash></line>
+        <line x="0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup repeat 300 [ go ]</previewCommands>
+  <experiments>
+    <experiment name="r1-stress" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="5000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0.0005"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r1b-heavy" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="5000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0.002"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r1c-leader" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="5000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0.0005"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0.1"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r4a-fixed" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="2500">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;leader crash&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r4b-random" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="2500">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;leader crash&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r4c-narrow" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="2500">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="105"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;leader crash&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r5-minority" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;minority leader&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r6-fig8-kept" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1500">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;figure 8&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r6-fig8-broken" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1500">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;figure 8&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r6-fig8e-kept" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1500">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;figure 8 (e)&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r7-stale-kept" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;stale candidate&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="r7-stale-broken" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;stale candidate&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-r1" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="5000">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0.0005"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;none&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-r5" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;minority leader&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-r6" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1500">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>max-leaders-in-term</metric>
+        <metric>terms-with-leader</metric>
+        <metric>highest-term</metric>
+        <metric>elections-held</metric>
+        <metric>split-terms</metric>
+        <metric>committed-count</metric>
+        <metric>lm-violations</metric>
+        <metric>lao-violations</metric>
+        <metric>lc-violations</metric>
+        <metric>commit-conflicts</metric>
+        <metric>applied-conflicts</metric>
+        <metric>refused-appends</metric>
+        <metric>overwritten</metric>
+        <metric>leader-changes</metric>
+        <metric>first-commit-tick</metric>
+        <metric>ticks-without-leader</metric>
+        <metric>crash-tick</metric>
+        <metric>crash-term</metric>
+        <metric>new-leader-tick</metric>
+        <metric>downtime</metric>
+        <metric>leader-at-cut?</metric>
+        <metric>old-ci-cut</metric>
+        <metric>old-ci-heal</metric>
+        <metric>minority-committed?</metric>
+        <metric>length minority-plans</metric>
+        <metric>cut-committed</metric>
+        <metric>heal-committed</metric>
+        <metric>new-side-leader-tick</metric>
+        <metric>two-leaders?</metric>
+        <metric>converge-tick</metric>
+        <metric>old-leader-role</metric>
+        <metric>x-plan</metric>
+        <metric>x-majority-tick</metric>
+        <metric>x-lost-tick</metric>
+        <metric>x-committed-everywhere?</metric>
+        <metric>late-s5-led?</metric>
+        <metric>phase</metric>
+        <metric>stale-who</metric>
+        <metric>term-at-heal</metric>
+        <metric>after-heal-leader?</metric>
+        <metric>stale-led?</metric>
+        <metric>leader-crashes</metric>
+        <metric>plans-offered</metric>
+        <metric>msgs-sent</metric>
+        <metric>messages-lost</metric>
+        <metric>server-states</metric>
+        <metric>rng-probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="num-servers"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="randomized-timeouts?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-min"><value value="100"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="election-timeout-max"><value value="200"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heartbeat-every"><value value="50"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="new-plan-every"><value value="40"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="drop-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="delay-chance"><value value="0.2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="down-ticks"><value value="150"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="leader-crash-chance"><value value="0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="minority-size"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="scenario"><value value="&quot;figure 8&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="count-old-terms?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="vote-for-any-log?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="show-terms-on-dots?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="link-delay"><value value="5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-extra-delay"><value value="10"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-batch"><value value="4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="crash-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="cut-at"><value value="400"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="heal-at"><value value="1000"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="restart-at"><value value="300"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+  </experiments>
+</model>

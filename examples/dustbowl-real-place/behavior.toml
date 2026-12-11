@@ -1,0 +1,45 @@
+# The agent behavior library's settings (behavior.toml).
+# Plain NetLogo 7.0.4 code is generated from them in behavior.nls.
+
+[breeds.homesteads]
+paradigm = "random-utility"
+topology = "moore-radius"
+payoff_reporter = "net-income / 1000"
+satisfaction_reporter = "satisfaction"
+enabled_paradigms = [
+    "random-utility",
+    "satisficing",
+    "prospect-theory",
+    "q-learning",
+    "cultural-imitation",
+    "consumat",
+    "planned-behavior",
+]
+
+[[breeds.homesteads.options]]
+name = "expand"
+utility = "expand-utility"
+control = "max (list 0 (1 - debt-load))"
+
+[[breeds.homesteads.options]]
+name = "hold"
+utility = "hold-utility"
+
+[[breeds.homesteads.options]]
+name = "retire"
+utility = "retire-utility"
+
+[[breeds.homesteads.options]]
+name = "conserve"
+utility = "conserve-utility"
+
+[[breeds.homesteads.decisions]]
+name = "AAA contract"
+
+[[breeds.homesteads.decisions.options]]
+name = "sign"
+utility = "sign-utility"
+
+[[breeds.homesteads.decisions.options]]
+name = "decline"
+utility = "decline-utility"

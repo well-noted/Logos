@@ -1,0 +1,63 @@
+/* A model exported as a web page (page.tsx): the page around the app's own tabs. The app's
+   editing controls have no use in a page and are hidden; everything else is the app's. */
+
+/* The app's styles keep the body from scrolling (its window scrolls its own parts), so the page
+   is the window's height and each tab scrolls inside itself, as in the app: the Interface in its
+   .canvas-scroll, the Info in its .info-host, the Code in .page-code. */
+html, body { margin: 0; height: 100%; background: var(--bg-panel); color: var(--text); }
+#app { height: 100%; }
+
+.logos-page { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.page-head, .page-notice, .page-loading, .page-log, .page-foot { flex: none; }
+
+.page-head {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  background: var(--bg-side, var(--bg-panel));
+}
+.page-head h1 { font-size: 1.15rem; margin: 0; font-weight: 600; }
+.page-pick { display: flex; align-items: center; gap: 6px; }
+.page-tabs { display: flex; gap: 2px; }
+.page-tabs button {
+  border: 1px solid var(--border); background: transparent; color: var(--text);
+  padding: 4px 12px; border-radius: 6px; cursor: pointer; font: inherit;
+}
+.page-tabs button.on { background: var(--bg-selected); color: var(--text); border-color: var(--accent); font-weight: 600; }
+.page-spacer { flex: 1; }
+
+.page-notice {
+  max-height: 20vh; overflow: auto;
+  margin: 10px 16px 0; padding: 8px 12px; border-radius: 6px;
+  border: 1px solid var(--warning, #b7791f); color: var(--text);
+}
+.page-notice p { margin: 4px 0; }
+.page-loading { margin: 10px 16px 0; color: var(--text-muted); }
+
+.page-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.page-body > .split { flex: 1 1 0; min-height: 0; }
+
+.page-code {
+  margin: 0; padding: 12px 16px; overflow: auto; flex: 1 1 0; min-height: 0;
+  font-family: var(--code-font, ui-monospace, monospace); font-size: 13px; line-height: 1.45;
+  white-space: pre; tab-size: 2;
+}
+
+.page-log { border-top: 1px solid var(--border); max-height: 25vh; display: flex; flex-direction: column; }
+.page-log header { display: flex; justify-content: space-between; align-items: center; padding: 4px 16px; color: var(--text-muted); }
+.page-log pre { margin: 0; padding: 4px 16px 8px; overflow: auto; font-size: 12px; }
+.page-log .err { color: var(--error, #c53030); }
+
+.page-foot { padding: 6px 16px 8px; color: var(--text-muted); font-size: 0.9em; max-height: 40vh; overflow: auto; }
+.page-about summary { cursor: pointer; }
+.page-about p { max-width: 70ch; }
+
+/* The app's editing controls: a page edits nothing. */
+.logos-page .iface-bar > .group:first-child,
+.logos-page .iface-bar [aria-label="Pop out view"],
+.logos-page .label-warning,
+.logos-page .code-bar,
+.logos-page .unbound-tray { display: none !important; }
+
+@media (max-width: 700px) {
+  .page-head { gap: 8px; padding: 8px 12px; }
+}

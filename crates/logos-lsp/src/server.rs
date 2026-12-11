@@ -1,13 +1,14 @@
-//! The language server (`logos lsp`, Part S). It speaks the Language Server Protocol over a
+//! The language server (`logos lsp`). It speaks the Language Server Protocol over a
 //! [`Connection`] (standard input and output for `logos lsp`) and works on `.nlogox` models and
 //! `.nls` include files.
 //!
 //! Everything a request needs is computed on the main thread from the open documents and Logos's
-//! parser. NetLogo is needed for two things, which a worker thread does through the bridge so
-//! that requests never wait for it: the primitive table (D-01), and compile errors
-//! (`workspace.check`, D-07). Diagnostics are published twice after an edit: the parser's syntax
+//! parser. NetLogo is used for two things, which a worker thread does through the bridge so
+//! that requests never wait for it: the primitive table, and compile errors
+//! (`workspace.check`). Diagnostics are published twice after an edit: the parser's syntax
 //! errors at once, then NetLogo's compile errors when the check for that version of the code
-//! returns. Checks for older versions are dropped.
+//! returns. Checks for older versions are dropped. When NetLogo's table can't be had, code
+//! without extensions is parsed with Logos's own, which has no extensions' primitives.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -68,6 +69,10 @@ struct Opened {
     modified: Option<SystemTime>,
 }
 
+/// What the server does without NetLogo, for the editor's warning.
+const WITHOUT_NETLOGO: &str = "only Logos's parser checks the code, with Logos's own primitive \
+     table, and names in procedures aren't resolved in code that uses extensions";
+
 fn worker(config: Option<BridgeConfig>, jobs: Receiver<Job>, done: Sender<Done>) {
     let mut bridge: Option<Bridge> = None;
     let mut unavailable = false;
@@ -90,19 +95,16 @@ fn worker(config: Option<BridgeConfig>, jobs: Receiver<Job>, done: Sender<Done>)
             match &config {
                 None => {
                     unavailable = true;
-                    let _ = done.send(Done::Unavailable(
-                        "NetLogo 7.0.4 or the Logos bridge was not found, so names in \
-                         procedures aren't resolved and only Logos's parser checks the code"
-                            .into(),
-                    ));
+                    let _ = done.send(Done::Unavailable(format!(
+                        "NetLogo 7.0.4 or the Logos bridge was not found, so {WITHOUT_NETLOGO}"
+                    )));
                 }
                 Some(c) => match Bridge::spawn(&checking(c)) {
                     Ok(b) => bridge = Some(b),
                     Err(e) => {
                         unavailable = true;
                         let _ = done.send(Done::Unavailable(format!(
-                            "NetLogo could not be started ({e}), so names in procedures \
-                             aren't resolved and only Logos's parser checks the code"
+                            "NetLogo could not be started ({e}), so {WITHOUT_NETLOGO}"
                         )));
                     }
                 },
@@ -197,7 +199,7 @@ struct Server<'c> {
 }
 
 /// Runs the server on `connection` until the client shuts it down. `bridge` is how to start
-/// NetLogo; without it, the server works from Logos's parser alone.
+/// NetLogo; without it, the server works from Logos's parser and its own primitive table.
 pub fn serve(connection: Connection, bridge: Option<BridgeConfig>) -> Result<(), String> {
     let (id, _params) = connection
         .initialize_start()
@@ -384,6 +386,21 @@ impl Server<'_> {
         }
     }
 
+    /// Keeps the primitive table for a list of extensions and rebuilds the programs that use
+    /// that list.
+    fn loaded(&mut self, extensions: Vec<String>, language: Arc<Language>) {
+        let roots: Vec<FileKey> = self
+            .programs
+            .values()
+            .filter(|p| p.extensions == extensions)
+            .map(|p| p.root.clone())
+            .collect();
+        self.languages.insert(extensions, language);
+        for r in roots {
+            self.rebuild(&r);
+        }
+    }
+
     fn rebuild(&mut self, root: &FileKey) {
         let wanted: std::cell::RefCell<Option<Vec<String>>> = Default::default();
         let program = {
@@ -536,6 +553,15 @@ impl Server<'_> {
                     ..Default::default()
                 });
             }
+            for w in crate::warnings::warnings(&m.view.code) {
+                out.push(lsp::Diagnostic {
+                    range: lsp_range(m.range(&w.range)),
+                    severity: Some(lsp::DiagnosticSeverity::WARNING),
+                    source: Some("logos".into()),
+                    message: w.message,
+                    ..Default::default()
+                });
+            }
             keys.push(m.key.clone());
             if let Some(uri) = self.uri_of(&m.key) {
                 self.notify::<lsp::notification::PublishDiagnostics>(
@@ -566,17 +592,20 @@ impl Server<'_> {
     fn done(&mut self, d: Done) {
         match d {
             Done::Primitives(extensions, Ok(language)) => {
-                self.languages
-                    .insert(extensions.clone(), Arc::from(language));
-                let roots: Vec<FileKey> = self
-                    .programs
-                    .values()
-                    .filter(|p| p.extensions == extensions)
-                    .map(|p| p.root.clone())
-                    .collect();
-                for r in roots {
-                    self.rebuild(&r);
+                self.loaded(extensions, Arc::from(language));
+            }
+            // Code without extensions is parsed with Logos's own table instead.
+            Done::Primitives(extensions, Err(e)) if extensions.is_empty() => {
+                if self.netlogo_available {
+                    self.log(
+                        lsp::MessageType::WARNING,
+                        format!(
+                            "NetLogo couldn't give its primitive table ({e}), so Logos's own \
+                             is used"
+                        ),
+                    );
                 }
+                self.loaded(extensions, logos_syntax::builtin::language());
             }
             Done::Primitives(extensions, Err(e)) => {
                 if self.netlogo_available {

@@ -1,0 +1,166 @@
+---
+title: Unidade 0. Conheça o Logos
+for: student
+summary: Abra um modelo pronto, execute-o, altere-o, olhe dentro de um agente e leia o código. Depois, confira o que aprendeu com tarefas curtas.
+time: cerca de 45 minutos
+needs: NetLogo 7, para a Biblioteca de modelos
+format: 1
+---
+
+A modelagem baseada em agentes consiste em construir um mundo pequeno com criaturas simples, dar a cada uma algumas regras e observar o que a multidão toda faz. Você ainda não vai escrever nada. Esta unidade é um tour: você executa um modelo que já está pronto, mexe nele e descobre onde fica cada coisa.
+
+O modelo é o **Wolf Sheep Predation**. Os lobos perseguem as ovelhas, e as ovelhas comem grama.
+
+**O que você será capaz de fazer depois**
+
+- Encontrar as abas **Interface**, **Informações** e **Código**, e dizer para que serve cada uma.
+- Preparar um modelo, executá-lo e pará-lo, e mudar um controle deslizante entre as execuções.
+- Ler um gráfico e olhar dentro de um agente.
+- Encontrar os dois procedimentos, `setup` e `go`, que todo modelo executa.
+
+# A janela
+
+## As abas do modelo
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+O Logos abriu o modelo na aba **Interface**, seu principal centro de controle para executar e observar a simulação. Aqui você encontra botões para iniciar e pausar a ação, controles deslizantes para ajustar o modelo, gráficos ao vivo para acompanhar tendências e o quadrado preto onde vivem as criaturas, chamado de **view**.
+
+Para ajudar você a se orientar no espaço de trabalho, olhe as duas linhas de abas no topo da janela:
+
+- **Linha de cima (abas do espaço de trabalho):** alterna entre tudo o que você tem aberto no momento, como este modelo e os experimentos que você criar depois.
+- **Segunda linha (abas do modelo):** alterna entre as diferentes partes do modelo atual. São elas: **Interface** (selecionada agora), onde você controla e observa a simulação; **Informações**, o guia do autor que explica como o modelo funciona e o que experimentar; e **Código**, as instruções do modelo escritas em código.
+
+Você pode ignorar as abas **Fluxograma** e **Visualização 3D** por enquanto. Vamos usar só estas três principais para começar.
+
+## Escolha uma versão
+open: tab interface
+point: widget:model-version
+check: widget:model-version = 1 | A versão com grama está escolhida | Abra a lista e escolha sheep-wolves-grass; agora aparece {value}.
+
+Este modelo tem duas versões. Em **sheep-wolves** não há grama, então as ovelhas não têm o que comer. Queremos a cadeia alimentar completa: grama, ovelhas e lobos. Abra a lista **model-version** e escolha **sheep-wolves-grass**.
+
+# Execute
+
+## Prepare o modelo
+point: widget:setup
+check: ticks >= 0 | O mundo está preparado | Pressione setup.
+
+Pressione **setup**. Ele constrói o mundo inicial: ovelhas, lobos e grama. Nada se move ainda.
+
+## Inicie
+point: widget:go
+check: ticks > 0 | O modelo está em execução | Pressione go; o contador de ticks no canto superior direito deve aumentar.
+
+Pressione **go** e veja os **ticks** no canto superior direito da janela aumentarem. O modelo executa um **tick** após o outro. Um tick é um passo do relógio do modelo, e cada criatura age uma vez por tick.
+
+## Pare
+point: widget:go
+check: running = no | O modelo está parado | Pressione go de novo para parar.
+
+Pressione **go** de novo para parar. O botão **go** funciona como um interruptor. Um clique liga o modelo, o próximo clique o desliga.
+
+## Leia o gráfico
+point: widget:populations
+focus: widget:view
+
+Um **plot** é um gráfico. Este desenha uma linha para as ovelhas, uma para os lobos e uma para a grama, e acrescenta um ponto a cada tick. Pressione **go**, observe por um minuto e depois pare. Muitas vezes as linhas sobem e descem em sequência: mais ovelhas alimentam mais lobos, e mais lobos deixam menos ovelhas. Se uma linha cair a zero, aquele tipo se extinguiu. Isso também pode acontecer. Lembre-se desse formato, tire uma captura de tela ou faça um esboço em um papel qualquer.
+
+# Mexa nele
+
+## Mude uma configuração
+point: widget:initial-number-sheep
+check: widget:initial-number-sheep != 100 | Você moveu o controle deslizante | O controle deslizante ainda está em {value}; arraste-o para um novo número.
+
+Um **slider** é uma configuração que você pode mudar. Este define com quantas ovelhas o modelo começa. Ele começou em 100. Arraste-o para um novo número.
+
+## Execute de novo
+point: widget:setup
+also: widget:go
+check: running = yes | O modelo está em execução de novo | Pressione setup e depois go.
+
+Primeiro pressione **setup** (1) para construir o novo mundo. Depois pressione **go** (2). Observe o gráfico. O setup apagou as linhas antigas, então compare com o que você lembra da execução anterior. O formato é diferente? Mudar uma coisa e executar de novo é o coração da modelagem.
+
+## Pare
+point: widget:go
+check: running = no | O modelo está parado | Pressione go para parar o modelo.
+
+Pressione **go** de novo para parar o modelo.
+
+## Clique em uma ovelha
+point: widget:view
+check: inspecting = yes | Você selecionou uma ovelha para ver suas propriedades internas | Clique diretamente em uma das ovelhas dentro da visualização preta (pressione setup antes, se ainda não houver ovelhas visíveis).
+
+Cada ovelha e cada lobo na simulação é um **agente** individual: uma criatura independente, com seu próprio conjunto de números e suas próprias regras.
+
+Para inspecionar um agente de perto, clique diretamente em qualquer ovelha dentro da **view** preta (se a visualização estiver vazia, pressione **setup** primeiro para povoar o mundo). Um painel vai abrir no lado direito mostrando as variáveis internas dessa ovelha, como suas coordenadas (`xcor` e `ycor`), a direção para a qual ela está virada (`heading`) e quanta `energy` ela tem agora.
+
+# Olhe por dentro
+
+## Leia sobre o modelo
+open: tab info
+point: tab.info
+focus: page.content
+write: Com suas palavras, o que acontece quando uma ovelha ou um lobo fica sem energia, e como eles se recarregam?
+model: Uma ovelha ou um lobo que fica sem energia morre. Os dois perdem energia ao se mover e a recuperam comendo: lobos comem ovelhas, e ovelhas comem grama.
+
+Antes de continuar, veja a aba **Informações**: é onde o autor explica as regras e as suposições do modelo. Role até a seção **sheep-wolves-grass** para ver como a simulação trata a sobrevivência.
+
+## Encontre setup e go
+open: tab code
+point: tab.code
+focus: page.content
+
+O Logos abriu a aba **Código**, onde as regras do modelo são escritas em uma linguagem de programação chamada **NetLogo**. O NetLogo organiza as instruções em blocos com nome, chamados de **procedimentos**. Cada um começa com `to` (seguido do nome) e termina com `end`.
+
+Embora um modelo possa ter muitos procedimentos auxiliares, dois procedimentos centrais conduzem toda a simulação:
+
+- `to setup` é executado quando você clica no botão **setup** para construir o mundo inicial.
+- `to go` é executado repetidamente, uma vez por tick, enquanto o botão **go** está ativo.
+
+Para ver como eles funcionam por dentro, pressione **Ctrl+F** para abrir a barra de busca e procure primeiro por `to setup`; depois procure por `to go` para ver o laço principal da simulação.
+
+# Tarefas
+
+## Tarefa 1: ajuste e execute
+open: tab interface
+point: widget:initial-number-sheep
+also: widget:setup, widget:go
+check: widget:initial-number-sheep = 50 | O controle deslizante initial-number-sheep está em 50 | Agora está em {value}. Arraste o controle deslizante initial-number-sheep até mostrar 50.
+check: ticks-since-setup >= 100 | O modelo chegou a pelo menos 100 ticks | O modelo está no tick {value}. Clique em setup para reiniciar, depois pressione go e espere o contador passar de 100 antes de parar.
+
+Vamos fazer um teste de referência. Primeiro, arraste o controle deslizante **initial-number-sheep** até 50 e clique em **setup** para reiniciar o mundo e levar o contador de ticks de volta a 0. Quando estiver pronto, clique em **go** e veja a simulação passar de 100 ticks. Depois clique em **go** de novo para pausar.
+
+## Tarefa 2: informe um número
+open: tab interface
+point: widget:wolves
+check: running = no | O modelo está parado agora | A simulação ainda está em execução! Clique em go para pausar e o número de lobos parar de mudar.
+check: answer = @widget:wolves | Você digitou a contagem atual do monitor de lobos | Você digitou {value}, que não corresponde ao monitor. Veja a caixa wolves na interface e digite só esse número.
+write: Quantos lobos há?
+
+Confirme que a simulação da Tarefa 1 está pausada, para a população ficar estável. Encontre o monitor **wolves**, a caixa pequena que mostra quantos lobos estão vivos agora, e digite abaixo esse número exato (por exemplo, 23).
+
+## Tarefa 3: explique o que você viu
+point: widget:populations
+write: O que mudou no gráfico com 50 ovelhas, e o que você acha que causou essas diferenças?
+model: Com menos ovelhas no início, os lobos têm menos comida, então a população de lobos costuma chegar ao pico mais tarde e fica menor. Enquanto isso, a população de ovelhas se recupera mais devagar, dando à grama mais tempo para crescer de novo. Como o modelo usa aleatoriedade, as curvas exatas variam de uma execução para outra: foque no padrão geral, não em uma única linha.
+
+Veja o gráfico de populações da sua execução com 50 ovelhas e compare com o que você lembra da execução com 100 ovelhas, ou com uma captura de tela que você tenha feito dela.
+
+# Finish
+
+Bom trabalho! Você explorou como um modelo completo funciona no Logos, desde navegar pelas três abas e ajustar controles deslizantes até ler gráficos e inspecionar procedimentos por dentro. Antes de passar para a próxima unidade, em que você vai construir um modelo do zero, teste o que aprendeu com duas perguntas rápidas.
+
+question: O que o botão setup faz?
+answer: Ele limpa o mundo e constrói um estado inicial novo, pronto para o go.
+wrong: Ele avança a simulação um tick por vez.
+wrong: Ele salva suas mudanças no arquivo do modelo.
+why: O setup reinicia o ambiente e cria os agentes iniciais com base nas configurações atuais dos controles deslizantes. Depois que o mundo está construído, o go executa a simulação tick a tick.
+
+question: Suponha que você ajuste initial-number-sheep enquanto uma simulação já está em execução. Como iniciar uma nova execução com esse novo número?
+answer: Pressione setup e depois go.
+wrong: Pressione go de novo, porque o modelo se atualiza sozinho quando você move o controle deslizante.
+wrong: Feche e abra o modelo de novo para o novo valor do controle deslizante valer.
+why: Mover um controle deslizante não muda retroativamente uma execução ativa. Pressionar setup limpa a execução antiga e constrói um novo mundo com os valores atualizados, e o go inicia a execução.

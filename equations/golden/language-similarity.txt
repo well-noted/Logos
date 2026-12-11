@@ -1,0 +1,12 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: language-similarity
+# file: eq-memetics.nls
+# reporter: language-similarity-s
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[0.5 0.5] | [[1 0] [0 1]] | [[1 0] [0 1]] | [[1 0] [0 1]] => 0x3ff0000000000000
+[0.5 0.5] | [[1 0] [0 1]] | [[1 0] [0 1]] | [[0 1] [1 0]] => 0x0000000000000000
+[0.5 0.5] | [[0.9 0.1] [0.1 0.9]] | [[0.9 0.1] [0.1 0.9]] | [[0.7 0.3] [0.3 0.7]] => 0x3fe9c18f9c18f9c1
+[0.2 0.3 0.5] | [[0.7 0.2 0.1] [0.1 0.8 0.1] [0.2 0.2 0.6]] | [[0.7 0.2 0.1] [0.1 0.8 0.1] [0.2 0.2 0.6]] | [[0.6 0.3 0.1] [0.2 0.7 0.1] [0.1 0.1 0.8]] => 0x3ff046156a194ed7
+[0.5 0.5] | [[0 0] [0 0]] | [[1 1] [1 1]] | [[1 1] [1 1]] => error: Division by zero.
+[1] | [[0.5]] | [[0.5]] | [[0.25]] => 0x3fe0000000000000

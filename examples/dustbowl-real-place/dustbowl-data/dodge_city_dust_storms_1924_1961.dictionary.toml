@@ -1,0 +1,31 @@
+description = "Dust storms at Dodge City, Kansas, each calendar year 1924-1961: the number of days on which dust was reported in the U.S. Weather Bureau station's original daily records, and the number the authors' climatic index predicted. Transcribed by hand from Table 1 of the paper (scanned reprint, p. 450) and checked against the scan. The authors note that about 80% of dust storms there occur from January through May, virtually none from June through September, and that as a rule the more dust storms in a year, the more severe they were. A 2026 review (Forman, Sweeney and Marin, Frontiers in Earth Science 14, doi:10.3389/feart.2026.1879741) gives 121 for 1937, 100 for 1939 and 509 for 1931-1940 from the same record; the table here reads 123, 102 and 518."
+source = "Chepil, W.S., F.H. Siddoway, and D.V. Armbrust (1963). Climatic index of wind erosion conditions in the Great Plains. Soil Science Society of America Proceedings 27(4): 449-452. Table 1, Predicted and actual number of dust storms for Dodge City, Kans. Reprint in the USDA ARS Wind Erosion Research Unit's publication archive (contribution no. 793)."
+url = "https://infosys.ars.usda.gov/WindErosion/publications/Andrew_pdf/793.pdf"
+retrieved = "2026-10-28"
+format = "csv"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Calendar year."
+
+[[column]]
+name = "dust_storm_days_actual"
+type = "integer"
+unit = "days"
+description = "Days on which dust was reported at Dodge City."
+
+[[column]]
+name = "dust_storm_days_predicted"
+type = "integer"
+unit = "days"
+description = "Days predicted by the authors' 3-year climatic index (N = -4.1 + 0.24 C3)."
+
+[[column]]
+name = "prediction_note"
+type = "string"
+description = "The table's mark on the prediction: underestimate or overestimate; empty for none."
+
+[sensitivity]
+class = "public"
+indigenous = false

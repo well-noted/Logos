@@ -1,4 +1,4 @@
-//! `logos lsp` (the language server, Part S) and `logos convert` (A9).
+//! `logos lsp` (the language server) and `logos convert`.
 
 use std::path::PathBuf;
 
@@ -10,7 +10,7 @@ pub const LSP_USAGE: &str = "\
 pub const CONVERT_USAGE: &str = "\
   logos convert FILE.nlogo [OUTPUT.nlogox]";
 
-/// The NetLogo version the editor features use. Models in Phase 1 are all 7.0.4.
+/// The NetLogo version the editor features use. Models are all 7.0.4.
 const VERSION: &str = "7.0.4";
 
 fn bridge_config() -> Result<BridgeConfig, String> {
@@ -30,7 +30,8 @@ pub fn lsp(args: &[&str]) -> Result<(), String> {
         ["--no-netlogo"] => true,
         _ => return Err(format!("usage:\n{LSP_USAGE}")),
     };
-    // Without NetLogo the server still runs, on Logos's parser alone, and tells the editor why.
+    // Without NetLogo the server still runs, on Logos's parser and its own primitive table, and
+    // tells the editor why.
     let config = if no_netlogo {
         None
     } else {

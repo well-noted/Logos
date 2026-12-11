@@ -1,7 +1,27 @@
-//! The Logos bridge protocol, Rust side. The specification is `protocol/PROTOCOL.md`; this
-//! crate and `bridge/` must change together with it.
+//! The Logos bridge protocol, Rust side. The specification is `protocol/PROTOCOL.md`; this crate
+//! and `bridge/` must change together with it.
+//!
+//! The protocol is JSON-RPC 2.0 for control messages and binary frames for bulk data. This crate
+//! holds the types both ends of the seam share, with no I/O of its own beyond reading and writing
+//! a frame:
+//!
+//! - `frame`: the envelope of every message on the wire, a length, a kind and a payload
+//!   (PROTOCOL.md section 2).
+//! - `value`: [`NlValue`], a NetLogo value as it appears in a message (section 7).
+//! - `binary`: data frames (turtle columns, patch data, view pictures; section 6).
+//! - `experiment`: the messages of the `experiment.*` methods (section 5.4).
+//! - `display`: values shown the way NetLogo's interface shows them (monitors, the Command
+//!   Center, inspectors).
+//!
+//! The request and response envelopes, and [`PROTOCOL_VERSION`], are in this file. Both engines
+//! answer the same protocol: the JVM bridge (`bridge/`, NetLogo itself) and the native engine
+//! (`logos-native-bridge`), so a client written for one works with the other.
+//!
+//! The one rule: a change here is a change to the protocol. Update `protocol/PROTOCOL.md`, the
+//! Java side in `bridge/`, and the version, in the same change.
 
 pub mod binary;
+pub mod display;
 pub mod experiment;
 pub mod frame;
 pub mod value;
@@ -171,6 +191,10 @@ pub struct OpenResult {
     pub model_version: Option<String>,
     pub compiled: bool,
     pub errors: Vec<ModelError>,
+    /// The primitives the model's code uses that the engine lacks, lower case: only the
+    /// native engine's bridge gives these (they fail when they run there); empty from NetLogo.
+    #[serde(default)]
+    pub unsupported: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -182,12 +206,12 @@ pub struct OpenParams<'a> {
 pub struct CommandParams<'a> {
     pub workspace: WorkspaceId,
     pub source: &'a str,
-    /// Frames to send after the commands when no run is active (G15).
+    /// Frames to send after the commands when no run is active.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<SnapshotSpec>,
 }
 
-/// Which frames a snapshot sends (protocol 1, G15).
+/// Which frames a snapshot sends (protocol 1).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct SnapshotSpec {
     pub view: bool,
@@ -275,17 +299,16 @@ pub struct RunParams<'a> {
     pub source: &'a str,
     pub repeat: Option<u64>,
     pub stream: &'a RunStreams,
-    /// Pause after each iteration, in milliseconds (G2).
+    /// Pause after each iteration, in milliseconds.
     #[serde(skip_serializing_if = "is_zero")]
     pub delay_millis: f64,
-    /// NetLogo's speed slider position, -50 (slowest) to 50 (fastest); `None` runs unpaced
-    /// (G2).
+    /// NetLogo's speed slider position, -50 (slowest) to 50 (fastest); `None` runs unpaced.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub speed: Option<f64>,
-    /// A reporter checked after each iteration; the run ends when it reports true (G6).
+    /// A reporter checked after each iteration; the run ends when it reports true.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stop_when: Option<&'a str>,
-    /// Who runs the command. Only the observer in Phase 2 (D-26).
+    /// Who runs the command. Only the observer.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agents: Option<RunAgents>,
 }
@@ -294,8 +317,7 @@ fn is_zero(v: &f64) -> bool {
     *v == 0.0
 }
 
-/// The agents a run's command runs as (D-26): `{ "kind": "observer" }` until agent forever
-/// buttons come.
+/// The agents a run's command runs as: only `{ "kind": "observer" }` is supported.
 #[derive(Debug, Clone, Serialize)]
 pub struct RunAgents {
     pub kind: String,
@@ -310,7 +332,7 @@ pub struct RunOptions {
     pub stop_when: Option<String>,
 }
 
-/// Changes to a run in progress (`workspace.runSettings`, G2). `None` leaves a setting as
+/// Changes to a run in progress (`workspace.runSettings`). `None` leaves a setting as
 /// it is.
 #[derive(Debug, Clone, Default)]
 pub struct RunSettings {
@@ -362,7 +384,7 @@ pub enum RunEnd {
     Halted,
     /// A runtime error.
     Error,
-    /// The run's `stopWhen` reporter reported true (protocol 1, G6).
+    /// The run's `stopWhen` reporter reported true (protocol 1).
     Condition,
 }
 
@@ -386,7 +408,7 @@ pub struct PrimitivesParams<'a> {
 }
 
 /// Result of `engine.primitives`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PrimitivesResult {
     pub netlogo_version: String,
@@ -410,7 +432,7 @@ pub struct PrimitivesResult {
     pub type_masks: std::collections::BTreeMap<String, i64>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 pub struct AgentVariables {
     pub observer: Vec<VariableInfo>,
     pub turtle: Vec<VariableInfo>,
@@ -418,20 +440,20 @@ pub struct AgentVariables {
     pub link: Vec<VariableInfo>,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub struct VariableInfo {
     pub name: String,
     #[serde(rename = "type")]
     pub kind: ArgType,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub struct ConstantInfo {
     pub name: String,
     pub value: Json,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum BreedKind {
     Turtle,
@@ -439,7 +461,7 @@ pub enum BreedKind {
     UndirectedLink,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BreedPrimitiveInfo {
     #[serde(flatten)]
@@ -447,7 +469,7 @@ pub struct BreedPrimitiveInfo {
     pub breed_kind: BreedKind,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PrimitiveKind {
     Command,
@@ -455,7 +477,7 @@ pub enum PrimitiveKind {
 }
 
 /// One primitive's syntax as NetLogo defines it (`org.nlogo.core.Syntax`).
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PrimitiveInfo {
     /// Lower case, with the extension prefix: `fd`, `nw:generate-random`.
@@ -483,7 +505,7 @@ pub struct PrimitiveInfo {
 }
 
 /// An argument or return type: NetLogo's type bit mask and its name for it.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct ArgType {
     pub name: String,
     pub mask: u32,
@@ -507,7 +529,7 @@ pub struct CheckResult {
     pub errors: Vec<ModelError>,
 }
 
-/// Params of `workspace.recompile` (protocol 1, G5).
+/// Params of `workspace.recompile` (protocol 1).
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecompileParams<'a> {
@@ -544,7 +566,7 @@ pub struct Loss {
     pub agents: Option<u64>,
 }
 
-/// Result of `workspace.plots` (protocol 1, G4).
+/// Result of `workspace.plots` (protocol 1).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlotsResult {
     pub plots: Vec<Plot>,
@@ -582,7 +604,7 @@ pub struct PlotPen {
     pub points: Vec<(f64, f64, bool, u32)>,
 }
 
-/// The `run.plots` notification: plot changes since the last plots sent (G4).
+/// The `run.plots` notification: plot changes since the last plots sent.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunPlots {
@@ -605,7 +627,7 @@ pub struct PlotChange {
     pub removed_pens: Vec<String>,
 }
 
-/// The `experiment.progress` notification (protocol 1, G11).
+/// The `experiment.progress` notification (protocol 1).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExperimentProgress {

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** workspace.program (B5 reference). */
+/** workspace.program. */
 class ProgramInfoTest {
     private static final String CODE = """
             globals [ total max-age ]

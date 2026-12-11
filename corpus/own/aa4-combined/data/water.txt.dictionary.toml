@@ -1,0 +1,57 @@
+description = "The water sources of Long House Valley (springs and other surface water): 108 records of 6 numbers: number, meters north, meters east (local grid), type, start date and end date. Read by the model and placed on patches with xcor = 24.5 + int((east - 2392) / 93.5) and ycor = 45 + int(37.6 + ((north - 7954) / 93.5))."
+source = "NetLogo Models Library, Artificial Anasazi (Stonedahl, F. and Wilensky, U. (2010). NetLogo Artificial Anasazi model. http://ccl.northwestern.edu/netlogo/models/ArtificialAnasazi. Center for Connected Learning and Computer-Based Modeling, Northwestern University), a light adaptation of Marco Janssen's NetLogo replication (Janssen, M. A. (2009). Understanding Artificial Anasazi. Journal of Artificial Societies and Social Simulation 12(4) 13; codebase https://www.comses.net/codebases/2222/releases/1.1.0/) of the Artificial Anasazi model of Dean, Gumerman, Epstein, Axtell, Swedlund, Parker and McCarroll (Dean et al. 2000; see also Axtell et al. 2002). Copied into this repository unchanged."
+format = "whitespace-separated numbers in one line; 108 records of 6 values"
+license = "Creative Commons Attribution-NonCommercial-ShareAlike 3.0 (corpus/own/aa4-combined/LICENSE.md: the files in data/ were copied from the NetLogo 7.0.4 Models Library copy of Artificial Anasazi, Copyright 2010 Uri Wilensky; the model's Info tab carries the BSD notice of the original Ascape code and the full statement)."
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+sha256 = "66ef17c5de2731b2712735b0fc812ccfb179e09507c90ad5d0360d0b76551665"
+
+[era]
+from = 800
+to = 1400
+basis = "retrodicted"
+
+[[column]]
+name = "number"
+type = "integer"
+description = "Water source number (3 to 123)."
+
+[[column]]
+name = "meter_north"
+type = "number"
+unit = "m (model grid)"
+description = "Meters north on the model's local grid (0 to 10900)."
+
+[[column]]
+name = "meter_east"
+type = "number"
+unit = "m (model grid)"
+description = "Meters east on the model's local grid (0 to 6375)."
+
+[[column]]
+name = "water_type"
+type = "integer"
+description = "Type code (1 to 4); the model's code tests it; meaning not documented in this tree."
+
+[[column]]
+name = "start_date"
+type = "integer"
+unit = "year AD"
+description = "Year the source begins to hold water."
+
+[[column]]
+name = "end_date"
+type = "integer"
+unit = "year AD"
+description = "Year the source stops (up to 1300)."
+
+[known_gaps_and_cautions]
+coordinates = "Positions of springs and water sources on the model's own grid; not coarsened or altered here."
+source_gap = "The Info tab and LICENSE.md name the model and its authors but not the primary sources of this file (survey, tree-ring or hydrology publications); the full titles and venues of Dean et al. 2000 and Axtell et al. 2002 are not in this tree. UNKNOWN: primary source and any rights beyond the CC BY-NC-SA statement."
+indigenous = "Long House Valley is in Arizona and was lived in by the people the model calls Anasazi; no source read here names the nations descended from them or the present-day authority over the land, so none is named. No permission or authority is recorded in this tree."
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one."

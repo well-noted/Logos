@@ -47,7 +47,7 @@ pub enum Source {
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct ModelEntry {
     pub id: String,
-    /// Corpus set from the Phase 0 spec, for example "C3".
+    /// Corpus set, as the manifest names it.
     pub set: String,
     pub source: Source,
     /// Relative path. For `repo`, relative to `corpus/`. For `netlogo-install`,
@@ -534,13 +534,30 @@ license = "various"
     }
 
     /// The real manifest must always parse, and every file committed to the
-    /// repository must match its recorded hash.
+    /// repository must match its recorded hash. The recordings in `reference/` aren't
+    /// published with the source (corpus/reference/README.md), so a tree without them
+    /// skips their entries.
     #[test]
     fn repository_manifest_is_valid_and_repo_files_match() {
         let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus");
         let m = Manifest::load(&corpus.join("manifest.toml")).unwrap();
         let roots = roots_with(&corpus, None);
         for entry in m.models.iter().filter(|e| e.source == Source::Repo) {
+            let path = entry.path.as_str();
+            if path.starts_with("published/") && !corpus.join(path).exists() {
+                eprintln!(
+                    "skipped: repository_manifest_is_valid_and_repo_files_match: `{}`: the published third-party models are held back from this tree",
+                    entry.id
+                );
+                continue;
+            }
+            if path.starts_with("reference/") && !corpus.join(path).exists() {
+                eprintln!(
+                    "skipped: repository_manifest_is_valid_and_repo_files_match: `{}`: NetLogo                      7.0.4's recordings (corpus/reference) aren't in this tree; they aren't                      published yet",
+                    entry.id
+                );
+                continue;
+            }
             assert_eq!(
                 check_model(&roots, entry).unwrap(),
                 Status::Ok,

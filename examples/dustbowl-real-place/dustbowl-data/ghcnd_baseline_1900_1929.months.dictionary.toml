@@ -1,0 +1,42 @@
+# Made by Logos from the recipe for dustbowl-data/ghcnd_baseline_1900_1929.months.csv in logos.toml (docs/derived-data.md).
+description = "Derived by Logos from ghcnd_baseline_1900_1929.csv: by month, TMAX_MEAN = mean of TMAX. The stations' mean maximum temperature in each month, for the model's normal heat. Made from the source by the recipe in logos.toml; edit the recipe, not this file."
+source = "Derived by Logos from dustbowl-data/ghcnd_baseline_1900_1929.csv. That file's source: Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012). Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ. Retrieved through NOAA NCEI's Access Data Service (dataset daily-summaries, metric units)."
+url = "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00013985,USC00140365,USC00141522,USC00143855&startDate=1900-01-01&endDate=1929-12-31&dataTypes=PRCP,TMAX&format=csv&units=metric&includeStationName=true"
+retrieved = "2026-10-28"
+format = "csv"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Year."
+
+[[column]]
+name = "month"
+type = "integer"
+description = "Month, 1 to 12."
+
+[[column]]
+name = "TMAX_MEAN"
+type = "number"
+unit = "degrees C"
+description = "mean of TMAX by month."
+
+[derived]
+method = 1
+recipe = """{"output":"dustbowl-data/ghcnd_baseline_1900_1929.months.csv","source":"dustbowl-data/ghcnd_baseline_1900_1929.csv","description":"The stations' mean maximum temperature in each month, for the model's normal heat","date":"DATE","period":"month","columns":[{"name":"TMAX_MEAN","of":"TMAX","stat":"mean"}]}"""
+recipe_sha256 = "0ce73cd79713f11963c0b68b0bceffdc9c4f8a2e10e46ca3bf76433a8b9bdfe7"
+made = "2026-10-29T02:54:40Z"
+rows = 360
+output_sha256 = "c6f8043069534fcdb761b71de05e6a5e592496e750a32fae44264185e41cc0f7"
+source_rows = 32422
+skipped_rows = 0
+not_numbers = 0
+
+[[derived.sources]]
+path = "dustbowl-data/ghcnd_baseline_1900_1929.csv"
+bytes = 1910569
+sha256 = "021eab5147099f74871fdc17ac03c0b55e9aa7a4af278b93a766cff2324a702d"
+
+[sensitivity]
+class = "public"
+indigenous = false

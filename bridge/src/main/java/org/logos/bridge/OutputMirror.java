@@ -14,7 +14,7 @@ import org.nlogo.nvm.PrimaryWorkspace;
  * <p>HeadlessWorkspace at v7.0.4 mirrors its output to its primary workspace when
  * {@code setMirrorHeadlessOutput(true)} is set; this is that primary workspace. The
  * workspace itself is made silent, so nothing is printed twice. It keeps the Output widget's
- * text for {@code export-output} as before.
+ * text for {@code export-output}.
  */
 final class OutputMirror implements PrimaryWorkspace {
     private final BiConsumer<String, Boolean> sink;

@@ -329,6 +329,64 @@ pub fn models_including(dir: &Path, nls: &Path) -> Vec<PathBuf> {
 mod tests {
     use super::*;
 
+    fn table() -> Language {
+        let t: logos_protocol::PrimitivesResult = serde_json::from_value(serde_json::json!({
+            "netlogoVersion": "test", "constants": [], "keywords": ["to", "end"],
+            "primitives": [{
+                "name": "ask", "kind": "command", "left": null, "args": [{"name": "agentset", "mask": 0xff}, {"name": "commands", "mask": 0x800}], "returns": null,
+                "defaultArgCount": 2, "minimumArgCount": 2, "variadic": false, "precedence": 0,
+                "isRightAssociative": false, "agentClass": "OTPL", "blockAgentClass": null,
+                "introducesContext": true, "canBeConcise": false, "extension": null
+            }],
+            "typeMasks": {
+                "number": 1, "list": 8, "command": 0x100, "reporter": 0x200, "reference": 0x400,
+                "commandBlock": 0x800, "reporterBlock": 0x1000, "repeatable": 0x2000,
+                "optional": 0x4000, "codeBlock": 0x8000, "symbol": 0x10000, "wildcard": 0xff,
+                "commandPrecedence": 0, "normalPrecedence": 10
+            }
+        }))
+        .unwrap();
+        Language::from_table(&t).unwrap()
+    }
+
+    /// An include file in a folder below the model sees the model's declarations.
+    #[test]
+    fn includes_in_a_subfolder_see_the_models_names() {
+        let dir = std::env::temp_dir().join(format!("logos-lsp-inc-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("code")).unwrap();
+        let model = dir.join("m.nlogox");
+        let code = "__includes [ \"code/a.nls\" ]\nto go\n  meow\nend\nto helper\nend\n";
+        std::fs::write(
+            &model,
+            format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<model>\n  <code><![CDATA[{code}]]></code>\n</model>\n"),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("code/a.nls"),
+            "to meow\n  helper\n  nothing-here\nend\n",
+        )
+        .unwrap();
+        let lang = Arc::new(table());
+        let read = |k: &FileKey| std::fs::read_to_string(k.path()?).ok();
+        let p = Program::build(FileKey::Path(normalize(&model)), &read, &|_| {
+            Some(lang.clone())
+        });
+        assert_eq!(p.members.len(), 2);
+        assert!(
+            p.analysis.syntax_errors(0).is_empty(),
+            "{:?}",
+            p.analysis.syntax_errors(0)
+        );
+        let errors: Vec<&str> = p
+            .analysis
+            .syntax_errors(1)
+            .iter()
+            .map(|e| e.message.as_str())
+            .collect();
+        assert_eq!(errors, ["Nothing named NOTHING-HERE has been defined."]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn maps_model_code_positions() {
         let code = "globals [g]\r\nto go\r\n  set g 1 ; caf\u{e9} &\r\nend";

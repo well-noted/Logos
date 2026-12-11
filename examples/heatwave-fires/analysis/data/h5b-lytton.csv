@@ -1,0 +1,8 @@
+"BehaviorSpace results (NetLogo 7.0.4)","Table version 2.0"
+"examples/heatwave-fires/heatwave-fires.nlogox"
+"h5b-lytton"
+"11/15/2026 23:29:02:395 -0700"
+"min-pxcor","max-pxcor","min-pycor","max-pycor"
+"0","437","0","268"
+"[run number]","place","background","code-13-burns?","grass-curing","weather","ignitions","lightning-count","hold-ffmc","suppression?","attack-hours","catch-ha","neighborhood","no-slope?","no-wind?","no-drought-memory?","seed","[step]","rng-probe","burned-ha","held-count","caught-count","largest-fire-ha","median-fire-ha","stopped-share","fire-sizes","grid-digest","bui-branch-hours","lytton-metrics","max fwi-1941","max fwi-2021"
+"1","Lytton (2021 fire)","fuels","true","80","2021","2021 Lytton start","22","80","false","4","4","16","false","false","false","1","360","[0.6677461945023765 0.9052266063113514 882806]","8887","1","0","8887","8887","0","[8887]","[8887 1.2290961909864701E8 2.2235098575945348E13]","0","[8887 83607 29 6.270677016887582E-4 -1 0.27443874316743816 300]","41.97242356565524","44.876798057167505"

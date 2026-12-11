@@ -1,4 +1,4 @@
-//! Experiment results as Parquet (Part E, E2).
+//! Experiment results as Parquet.
 //!
 //! One file per experiment, one row per measurement, with the same columns as BehaviorSpace's
 //! table output: `[run number]`, the variables, `[step]`, the metrics. Column types come from
@@ -221,6 +221,8 @@ fn unique_names(names: Vec<String>) -> Vec<String> {
 pub struct FileInfo<'a> {
     pub model_path: &'a str,
     pub netlogo_version: &'a str,
+    /// Which engine ran and which tool's language it ran.
+    pub identity: &'a crate::provenance::EngineIdentity,
 }
 
 /// Writes the measurements of `runs` (in the order given) to a Parquet file.
@@ -325,10 +327,20 @@ pub fn write_parquet(
     let mut metadata = std::collections::HashMap::new();
     metadata.insert("logos.experiment".to_owned(), experiment.name.clone());
     metadata.insert("logos.model".to_owned(), info.model_path.to_owned());
+    metadata.insert("logos.engine".to_owned(), info.identity.engine.clone());
+    metadata.insert("logos.tool".to_owned(), info.identity.tool.clone());
     metadata.insert(
-        "logos.netlogoVersion".to_owned(),
-        info.netlogo_version.to_owned(),
+        "logos.toolVersion".to_owned(),
+        info.identity.tool_version.clone(),
     );
+    // NetLogo's own version, for readers that don't know the fields above; a native run has none
+    // and records its engine label instead, as its provenance does.
+    let version_key = if info.identity.engine == "netlogo" {
+        "logos.netlogoVersion"
+    } else {
+        "logos.engineVersion"
+    };
+    metadata.insert(version_key.to_owned(), info.netlogo_version.to_owned());
     let schema = Arc::new(Schema::new_with_metadata(fields, metadata));
     let batch = RecordBatch::try_new(schema.clone(), arrays)?;
 
@@ -544,9 +556,44 @@ mod tests {
             &FileInfo {
                 model_path: "m.nlogox",
                 netlogo_version: "7.0.4",
+                identity: &crate::provenance::EngineIdentity::from_label("7.0.4"),
             },
         )
         .unwrap();
+        let schema = ParquetRecordBatchReaderBuilder::try_new(std::fs::File::open(&path).unwrap())
+            .unwrap()
+            .schema()
+            .clone();
+        let get = |k: &str| schema.metadata().get(k).cloned();
+        assert_eq!(get("logos.engine").as_deref(), Some("netlogo"));
+        assert_eq!(get("logos.tool").as_deref(), Some("NetLogo"));
+        assert_eq!(get("logos.toolVersion").as_deref(), Some("7.0.4"));
+        assert_eq!(get("logos.netlogoVersion").as_deref(), Some("7.0.4"));
+        assert_eq!(get("logos.engineVersion"), None);
+        // A native run's file names its engine label, not a NetLogo version.
+        let native = dir.join("native.parquet");
+        write_parquet(
+            &native,
+            &experiment,
+            &[&run],
+            &FileInfo {
+                model_path: "m.nlogox",
+                netlogo_version: "native-0.0.0",
+                identity: &crate::provenance::EngineIdentity::from_label("native-0.0.0"),
+            },
+        )
+        .unwrap();
+        let native =
+            ParquetRecordBatchReaderBuilder::try_new(std::fs::File::open(&native).unwrap())
+                .unwrap()
+                .schema()
+                .metadata()
+                .clone();
+        assert_eq!(
+            native.get("logos.engineVersion").map(String::as_str),
+            Some("native-0.0.0")
+        );
+        assert_eq!(native.get("logos.netlogoVersion"), None);
         let back = read_parquet(&path).unwrap();
         assert_eq!(
             back.columns,

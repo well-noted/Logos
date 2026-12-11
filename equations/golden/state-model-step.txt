@@ -1,0 +1,13 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: state-model-step
+# file: eq-sociology.nls
+# reporter: state-model-step
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[1 0 0] | 0.015 | 3 | 0.5 | 0.1 | 1 | 0.25 | 0.01 | 0.05 | 0.1 | 1 => [0x3ff028f5c28f5c29 0x3fdaaaaaaaaaaaac 0x3f847ae147ae147b]
+[1.5 0.5 0.2] | 0.015 | 3 | 0.5 | 0.1 | 1 | 0.25 | 0.01 | 0.05 | 0.1 | 1 => [0x3ff7b19c6cc1802d 0x3feb2c234f72c234 0x3fc4cccccccccccd]
+[2 1 0.5] | 0.015 | 3 | 0.5 | 0.1 | 1 | 0.25 | 0.01 | 0.05 | 0.1 | 0.1 => [0x3fffda642a730f74 0x3ff0129e4129e413 0x3fdf74bc6a7ef9db]
+[0.1 0 0] | 0.015 | 3 | 0.5 | 0.1 | 1 | 0.9 | 0.01 | 0.05 | 0.1 | 1 => [0x3fb9f8a0902de00e 0x3f7b4e81b4e81b50 0x3f1a36e2eb1c432d]
+[1 0.05 0.01] | 0.015 | 3 | 0.5 | 0.1 | 1 | 0.25 | 0.01 | 0.05 | 0.1 | 0 => [0x3ff0000000000000 0x3fa999999999999a 0x3f847ae147ae147b]
+[2 1 0.5] | 0.015 | 3 | 0 | 0.1 | 1 | 0.25 | 0.01 | 0.05 | 0.1 | 5 => [0x3ff8cccccccccccc 0x3ffd555555555557 0x3fb3333333333330]
+[1 0 6] | 0.015 | 3 | 0.5 | 0.1 | 1 | 0.25 | 0.01 | 0.05 | 0.1 | 1 => error: Division by zero.

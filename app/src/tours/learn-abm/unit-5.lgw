@@ -1,0 +1,240 @@
+---
+title: Unit 5. People and landscape
+for: student
+summary: Run a model of farmers who wear out their fields and let them rest, find which few settings decide who persists, then let households differ and see which strategy wins.
+time: about 5 hours
+needs: Units 1 and 4 help
+format: 1
+---
+
+Every farmer who ever lived has faced the same choice: work a field again, or let it rest. A worked field gives food now and wears out the soil. A field left alone grows back -- first grass, then shrubs, then forest -- and forest soil is the best of all. A household that farms hard eats well and wears out its land; one that farms lightly eats less, and its land lasts.
+
+This unit uses a model of that choice, **Shifting Fields**. Households farm the land around their house, split when they have more than they need, and move when their land is poor.
+
+First you run it and find which of its settings decide whether households last. Then you change how a new household is made, so that children can differ from their parents, and see which way of farming wins.
+
+**What you will be able to do afterwards**
+
+- Compare runs at a low, a middle, and a high value of a setting, on the map and in the plot.
+- Say what the plots of a model with booms and crashes show, and what they hide.
+- Find the line of code where a new agent is made, and change what it inherits.
+- Add variation with a switch and a slider, and use colors to follow who is descended from whom.
+- Use numbers to say which strategies win, and why.
+
+# Get to know the fields
+
+## Open the starter
+open: starter shifting-fields
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos has saved a personal copy of **Shifting Fields** to your Documents folder under *Learn ABM / Unit 5*, and opened it. If your Documents folder lives in OneDrive, the copy is in OneDrive too.
+
+On the map, the color of the ground shows how long it has rested. The red houses are households.
+
+If you click away from the tab a step points at, the card folds into a small chip that says *Paused*; press **Take me back** on it. **Esc** pauses the walkthrough the same way, and **Go on** on the chip resumes it.
+
+Everything you need is already on the Interface. Two more controls sit at the bottom of the sliders, **variation?** and **variation-chance**. They are for later; nothing in the code reads them yet.
+
+## Read the Info tab
+open: tab info
+point: tab.info
+focus: page.content
+
+Read the Info tab. It lists what happens in each tick, which is one year, and has a table of what each color on the map means.
+
+Look for two things: the two traits every household has, and the rule that makes a household split in two.
+
+## Run it
+open: tab interface
+point: widget:go
+also: widget:setup, widget:households
+check: ticks-since-setup >= 500 | The model has run for 500 ticks | Press setup, then go, and let the tick counter pass 500.
+write: Run it to 500 ticks. Describe the plot and the map: what happens to the number of households, to fertility, and to the colors of the land?
+model: Little happens for the first 30 to 50 years: the 15 households farm 2 fields each, and none has enough to split. Then the number grows (about 60 by year 100 in all four runs I tried), and between years 150 and 300 it booms to over 200 in some runs, while the map fills with tan and light green as the land is farmed. After that the number often falls fast -- from 278 in year 300 to 42 in year 500 in one run, from 121 in year 200 to 13 in year 300 in another -- and then rises again. Average fertility stays above 0.8 for the whole run, because only a few patches are farmed at a time. Your run will differ; the booms and crashes are what to look for.
+
+Press **setup** (the button on the model's Interface, not the top menu), then **go**. The model stops by itself at **500 ticks**, so that every run is the same length. If it runs slowly, drag the **Speed** slider to the right.
+
+Watch the map, the **households** monitor, and the plot.
+
+# One setting at a time
+
+## Fields per household
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 5 | fields-per-household is 5 | fields-per-household is {value}; drag it to 5.
+check: ticks-since-setup >= 500 | The model has run for 500 ticks | Press setup, then go, and let the tick counter pass 500.
+write: Predict, then run it with 5 fields per household (up from 2). What do you expect for the households, and what do you see?
+model: With 5 fields per household, 6 of 8 runs I tried died out before tick 500, and the land left behind was worn: average fertility 0.43, and only 6 percent forest. At the default of 2, 2 of 8 died out, fertility stayed near 0.97, and a third of the land was forest. More fields mean more food in the short run and more wear: households that farm hard split sooner, run out of good land sooner, and then have too little to eat.
+
+Set **fields-per-household** to 5. Write what you expect to happen, then run it.
+
+## And 3
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 3 | fields-per-household is 3 | fields-per-household is {value}; drag it to 3.
+check: ticks-since-setup >= 500 | The model has run for 500 ticks | Press setup, then go, and let the tick counter pass 500.
+write: Now try 3, and then 1. Does the effect rise or fall steadily?
+model: No. At 1 field, all 8 runs died out, because a field gives at most 8 units after its cost, and a household eats 14. At 2, 6 of 8 survived. At 3, 3 of 8 survived. At 5, 2 of 8. So households live only in a narrow range, 2 or 3 fields: farming too little means not eating enough, and farming too much means wearing out the land.
+
+Run it at 3, then at 1, and compare the results with 5 and 2.
+
+## Bad years
+open: tab interface
+point: widget:bad-year-chance
+also: widget:fields-per-household, widget:setup, widget:go
+check: widget:fields-per-household = 2 | fields-per-household is back at 2 | fields-per-household is {value}; put it back to 2.
+check: widget:bad-year-chance = 30 | bad-year-chance is 30 | bad-year-chance is {value}; drag it to 30.
+check: ticks-since-setup >= 500 | The model has run for 500 ticks | Press setup, then go, and let the tick counter pass 500.
+write: Put fields-per-household back at 2. Then run with bad-year-chance at 0, at 10, and at 30. What does a bad year do to the households and to the land?
+model: With no bad years, none of 8 runs died out, and the population ended at about 158 households on average, with much of the land bare (57 percent) and only 9 percent forest. With a bad year in 1 year of 10, 2 of 8 runs died out and the average was 104. With bad years in 3 years of 10, all 8 died out. A bad year halves every harvest, and households that eat 14 units a year have little in store to fall back on, so a string of bad years ends a household. Bad years also keep the numbers down: without them there are far more households and far more bare ground.
+
+Put **fields-per-household** back to **2**. Then run **bad-year-chance** at **0**, then **10**, then **30**.
+
+Each time, look at the map, the plot, and the **% bare** and **% forest** monitors.
+
+# Where children come from
+
+## Find where a household splits
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | The Code tab is open | Open the Code tab.
+write: Find the procedure split. What does hatch do, and what does the new household inherit from its parent?
+model: hatch 1 [ ... ] makes a copy of the household that runs it, with the same value in every variable: the same fields, the same move-below, the same color. The commands in the brackets then change the copy; here they move it to a patch within 6 of the parent. The parent also gives away half of its store (set store store / 2 comes before hatch, so the child starts with that half). So every child farms exactly as its parent did, and nothing changes from one generation to the next, however many there are.
+
+Open the **Code** tab and find **split**. It is short.
+
+Read what is inside the square brackets after `hatch 1`, and the comment above it.
+
+## Plan the variation
+open: tab code
+point: tab.code
+focus: page.content
+write: A child could differ from its parent in the two traits, fields and move-below. How? Say how big a change you would allow, how often one would happen, and how you could tell which households descend from a changed one.
+model: For example: each trait has a chance, set by a slider, to change by one small step up or down -- fields by 1 (never below 1), move-below by 0.05 (kept between 0 and 1). A child that changed gets a new random color, which its own children then inherit, so each color marks a line of descent. That is the plan this unit uses, and you can make it your own: bigger steps, rarer changes, or a trait that can only move one way.
+
+Plan before you write code. Decide three things: how big a change is, how often one happens, and how you will see it on the map.
+
+# Assignment
+
+## Write the variation
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to mutate | You wrote a mutate procedure | Add a procedure called mutate that changes the traits of a child.
+check: code has if variation? | split only calls it when the switch is on | In split, inside the hatch block, run mutate only if variation? is on.
+check: code has variation-chance | The chance comes from the slider | Use variation-chance as the percent chance that each trait changes.
+check: changed >= 2 | Your changes are marked | Put a comment beginning CHANGED above everything you add or change (mutate, and the call in split). You have marked {value}.
+
+Write a procedure **mutate**, and call it from the **hatch** block in **split**, but only when the **variation?** switch is on.
+
+Inside **mutate**:
+
+- Each of the two traits changes with a chance of **variation-chance** percent, by one small step up or down.
+- If either trait changed, the child takes a new color.
+
+...
+
+Try writing it yourself first. If you get stuck, here is one way to do it, to compare with yours.
+
+```
+; CHANGED: each trait has a chance, variation-chance percent, to change by a small step, up or
+; down. A child that changed anything takes a new color, which its own children then inherit.
+to mutate
+  let changed? false
+  if random-float 100 < variation-chance [
+    set fields max list 1 (fields + one-of [ -1 1 ])
+    set changed? true
+  ]
+  if random-float 100 < variation-chance [
+    set move-below min list 1 (max list 0 (move-below + one-of [ -0.05 0.05 ]))
+    set changed? true
+  ]
+  if changed? [ set color 15 + 10 * random 12 ]
+end
+```
+
+And in **split**, put this in place of the comment inside the brackets:
+
+```
+    if variation? [
+      mutate
+    ]
+```
+
+Press **Apply** in the top-left corner of the editor. If the model is running, pause it first; Apply does not work while it runs.
+
+## Switch off: one color
+open: tab interface
+point: widget:variation?
+also: widget:colors, widget:setup, widget:go
+check: applied = yes | Your code is applied | Press Apply in the top-left corner of the Code tab, then come back here.
+check: widget:variation? = off | variation? is off | Turn the variation? switch off.
+check: ticks-since-setup >= 100 | The model has run for 100 ticks | Press setup, then go, and let the tick counter pass 100.
+check: widget:colors < 2 | There is one color | colors says {value}. With the switch off, every household is red, and every child is a copy.
+
+Turn **variation?** off and run 100 ticks.
+
+The **colors** monitor should say 1, and every household should be red: each child is a copy of its parent.
+
+## Switch on: several colors
+open: tab interface
+point: widget:variation?
+also: widget:variation-chance, widget:colors, widget:setup, widget:go
+check: widget:variation? = on | variation? is on | Turn the variation? switch on.
+check: widget:variation-chance = 20 | variation-chance is 20 | variation-chance is {value}; drag it to 20.
+check: ticks-since-setup >= 200 | The model has run for 200 ticks | Press setup, then go, and let the tick counter pass 200.
+check: widget:colors > 1 | There are several colors | colors says {value}. Wait for some households to split, or raise variation-chance.
+
+Turn **variation?** on, set **variation-chance** to **20**, and run **200 ticks**.
+
+New colors appear on the map as households split. **colors** counts them; **mean fields** and **mean move-below** show the average of each of the two traits.
+
+If you see no new colors, wait a little longer. A household can only change when it splits.
+
+## Which strategies win
+open: tab interface
+point: widget:mean fields
+also: widget:mean move-below, widget:fields-per-household
+check: widget:variation? = on | variation? is on | Turn the variation? switch on.
+check: ticks-since-setup >= 500 | The model has run for 500 ticks | Press setup, then go, and let the tick counter pass 500.
+write: Run it to 500 ticks, several times, with variation on at 20 and fields-per-household at 2, then at 4. What happens to mean fields and to mean move-below, and what does that say about which strategies win? Answer in about 100 words.
+model: Over 16 runs for each start, the households that survived to tick 500 ended up farming far more than they began with: from a start of 2 fields, the 14 surviving runs averaged between 10.8 and 18.6 fields; from a start of 4, the 7 surviving runs averaged between 12.7 and 15.4. The move-below threshold fell to about 0.3 (from 0.4) in every run (0.26 to 0.38). So with variation, the winning strategies farm far more than any fixed value that did well, and wait longer before moving. The reason is competition: a household that farms more fields splits sooner and has more descendants, whatever the cost to the land, and the land is shared. This is not the best strategy for everyone; with no variation, fixed values near 2 did best. The winners are the strategies that beat each other. Survival from a start of 4 fields was a little better with variation (7 of 16 runs, against 2 of 10 without), though that is too few runs to be sure.
+
+This question has no single answer. Say what you saw, and why you think it happened.
+
+## Look at the colors
+open: tab interface
+point: widget:view
+write: Look at the map with several colors. Does one color take over, or do several persist? What does that say about the lines of descent of the surviving households?
+model: Several lines of descent persist; none takes over. In 14 surviving runs (variation on at 20 percent, starting from 2 fields) there were 6 to 12 colors left at tick 500, and the largest line held between 16 and 47 percent of the households, usually a quarter to a third. Lines that wore out their land died with it, but with so many changes along the way there are many lines, each farming a little differently. Your run will differ, so say what you saw.
+
+Look at the colors on the map at tick 500. Each color is a **line of descent**: all the households that come from one household that once changed.
+
+# Finish
+
+Your copy of the model is in your Documents folder, under *Learn ABM / Unit 5*; if Documents lives in OneDrive, the copy is in OneDrive.
+
+Households that farm harder win against households that farm lightly, even when farming hard is bad for everyone. A model with only one way of farming could never show that. Letting households differ, and passing the difference on to their children, is what makes adaptation possible.
+
+question: Why do all the households in the starter model farm the same way, however long it runs?
+answer: A new household is a copy of its parent, so nothing can change from one generation to the next.
+wrong: Every household chooses the best strategy for itself.
+wrong: The sliders reset the households every year.
+why: hatch copies every variable of the parent, including the two traits. Without a step that changes them, selection has nothing to work on.
+
+question: With variation on, households that survive to tick 500 farm many more fields than any fixed setting that did well. What does this tell you?
+answer: A household that farms more splits sooner and has more descendants, so a strategy can win by competition even when it is worse for the whole population.
+wrong: Farming more fields is the best strategy for everyone.
+wrong: The model stops variation from working above 10 fields.
+why: Selection works on the households, not on the land. Farming harder helps a household and its descendants in the short run, and hurts the land they all share.
+
+question: A run of this model gives 278 households in year 300 and 42 in year 500. What should you conclude from one run?
+answer: That this model booms and crashes; to say what a setting does on average, you need many runs.
+wrong: That households starve when there are more than 250 of them.
+wrong: That fertility fell below 0.5 in year 500.
+why: In the four runs I looked at, the numbers of households in year 500 were 249, 42, 62, and 186, and fertility stayed above 0.9. One run is one example of a boom and a crash.

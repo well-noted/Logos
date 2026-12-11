@@ -35,7 +35,10 @@ class JsonTest {
     void doublesRoundTripExactly() throws Exception {
         double[] values = {
             0.1, 1.0 / 3.0, -2.5e-300, Double.MIN_VALUE, Double.MAX_VALUE, 1e21, 123456789.125,
-            -0.0
+            -0.0,
+            // Java 17 writes these as the decimal halfway to the next double, which reads back
+            // as that double (3.14159 * 1.0E20 * -2147483648).
+            Double.longBitsToDouble(0xc62107d4fa03a7f1L), Double.longBitsToDouble(0x462107d4fa03a7f1L)
         };
         for (double v : values) {
             Object back = Json.parse(Json.write(v));
@@ -45,6 +48,13 @@ class JsonTest {
                     Double.doubleToRawLongBits((Double) back),
                     "value " + v);
         }
+    }
+
+    @Test
+    void doublesJavaWritesHalfwayGetDigitsThatReadBack() {
+        assertEquals("-6.746513153720319E+29", Json.write(-6.746513153720319E29));
+        // Where Double.toString reads back, it is kept.
+        assertEquals("1.0E21", Json.write(1e21));
     }
 
     @Test

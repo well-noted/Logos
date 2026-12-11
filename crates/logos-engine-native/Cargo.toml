@@ -1,0 +1,96 @@
+[package]
+name = "logos-engine-native"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "The native engine: NetLogo's world, random numbers and an interpreter for models' code, written from documentation, observed behavior and research"
+
+[features]
+# `diffuse` and `diffuse4` on a GPU through wgpu; off by default, as wgpu is
+# large to build.
+gpu = ["dep:wgpu", "dep:pollster"]
+# One primitive changed on purpose, for the tests of Compare engines; only
+# tests turn it on, as a dev-dependency (`src/test_hooks.rs`).
+test-hooks = []
+# Calls and time per primitive and per procedure (`src/profile.rs`), for the speed work; off by
+# default, as counting slows every primitive.
+profile = []
+# The `llm` extension's primitives. `logos-capabilities`' own `llm-and-publishing` turns it on, as the
+# app's and the CLI's do theirs; the programs have those on by default.
+llm-and-publishing = ["dep:serde_json", "dep:logos-protected-data"]
+# Hot code compiled to machine code with Cranelift (`src/closure/jit.rs`): on at run time where
+# a build that has it is checked (x86-64 Windows and Linux, `layout::ON_BY_DEFAULT`) unless
+# `LOGOS_JIT=0`, and off elsewhere until `LOGOS_JIT` is set to anything but `0`; the feature
+# itself is off unless a crate asks for it.
+# The five Cranelift crates are held at one version; any other is a deliberate change.
+jit = [
+    "dep:cranelift-codegen",
+    "dep:cranelift-frontend",
+    "dep:cranelift-jit",
+    "dep:cranelift-module",
+    "dep:cranelift-native",
+]
+
+[dependencies]
+logos-platform-fs = { path = "../logos-platform-fs" }
+base64 = "0.22"
+# The `jit` feature's code generator (Apache-2.0 WITH LLVM-exception).
+cranelift-codegen = { version = "=0.137.0", optional = true }
+cranelift-frontend = { version = "=0.137.0", optional = true }
+cranelift-jit = { version = "=0.137.0", optional = true }
+cranelift-module = { version = "=0.137.0", optional = true }
+cranelift-native = { version = "=0.137.0", optional = true }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "png"] }
+# NetLogo's lists: persistent vectors that change at either end, or at an item, in near-constant
+# time, sharing the rest with the list they came from (MPL-2.0).
+imbl = { version = "7.0.2", default-features = false }
+logos-geo = { path = "../logos-geo" }
+logos-landscape = { path = "../logos-landscape" }
+logos-hubnet = { path = "../logos-hubnet" }
+multiplex = { path = "../multiplex" }
+logos-nw = { path = "../logos-nw" }
+logos-protocol = { path = "../logos-protocol" }
+# Java's `StrictMath` as fdlibm computes it (`strict` in this crate), bit for bit.
+logos-strictmath = { path = "../logos-strictmath" }
+logos-syntax = { path = "../logos-syntax" }
+logos-video = { path = "../logos-video" }
+png = "0.18"
+pollster = { version = "1", optional = true }
+rayon = "1"
+# JSON for the llm extension's requests and replies (MIT OR Apache-2.0).
+serde_json = { version = "1", optional = true, features = ["float_roundtrip"] }
+# The protected-data gate for `llm:` calls (`src/prims/llm_egress.rs`).
+logos-protected-data = { path = "../logos-protected-data", optional = true }
+thiserror = "2"
+wgpu = { version = "30", optional = true }
+
+# A web page (`wasm32`, the `logos-web` crate) has no serial ports, no TLS library that builds
+# without a C compiler and no threads; the engine there reports those primitives as not in a
+# web page. Elsewhere: the arduino extension's serial port (BSD-2-Clause OR Apache-2.0) and
+# HTTP for `fetch:url` and `gis:import-wms-drawing` (MIT OR Apache-2.0).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+serial2 = "0.2"
+ureq = "3"
+
+# The gogo extension's board, a USB HID device (hidapi, MIT): its own Rust on Windows and on
+# Linux (with basic-udev, MIT OR Apache-2.0), HIDAPI's C library (BSD-style) on macOS.
+[target.'cfg(windows)'.dependencies]
+hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+hidapi = { version = "2.6", default-features = false, features = ["linux-native-basic-udev"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+hidapi = { version = "2.6", default-features = false }
+
+[dev-dependencies]
+logos-bridge-client = { path = "../logos-bridge-client" }
+logos-llm = { path = "../logos-llm", features = ["stand-in"] }
+logos-nlogox = { path = "../logos-nlogox" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+tempfile = "3"
+toml = "0.8"

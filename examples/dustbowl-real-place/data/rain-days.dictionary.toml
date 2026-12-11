@@ -1,0 +1,47 @@
+description = "Days with rain in each month at Elkhart, Kansas (USC00142432), 1900 to 1939, counted from its daily record: a day counts with any precipitation recorded above 0; a month counts with at least 25 days recorded, and its count and rain are scaled to a month of 30 days. RWEQ's soil wetness takes the days with rain."
+source = "Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012). Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ. Retrieved through NOAA NCEI's Access Data Service (dataset daily-summaries, metric units)."
+url = "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USC00142432&startDate=1900-01-01&endDate=1939-12-31&dataTypes=PRCP,TMAX,TMIN&format=csv&units=metric&includeStationName=true"
+retrieved = "2026-11-11"
+format = "csv"
+license = "Public domain (a work of the U.S. government); NOAA asks to be cited"
+
+[derived]
+by = "crates/logos-geo/examples/dustbowl_morton.rs"
+rows = 407
+output_sha256 = "3e57b93abea7a78531c4883512f733c57867f8e07a25a2d46fa947295ce9c63d"
+
+[[derived.sources]]
+file = "ghcnd_elkhart_1900_1939.csv"
+sha256 = "27fad96b03671f0b84ced245a3e01ad4270f5d173d059f9c853477a563e5aebd"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Calendar year."
+
+[[column]]
+name = "month"
+type = "integer"
+description = "Calendar month, 1 to 12."
+
+[[column]]
+name = "rain_days"
+type = "number"
+unit = "days"
+description = "Days with rain, scaled to a month of 30 days."
+
+[[column]]
+name = "days_recorded"
+type = "integer"
+unit = "days"
+description = "Days of the month with a precipitation value."
+
+[[column]]
+name = "rain_mm"
+type = "number"
+unit = "mm"
+description = "The month's rain, scaled to a month of 30 days."
+
+[sensitivity]
+class = "public"
+indigenous = false

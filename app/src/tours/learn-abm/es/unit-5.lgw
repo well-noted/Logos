@@ -1,0 +1,240 @@
+---
+title: Unidad 5. Personas y paisaje
+for: student
+summary: Ejecuta un modelo de agricultores que desgastan sus campos y los dejan descansar, descubre qué pocos ajustes deciden quién persiste, y luego deja que los hogares sean distintos y mira qué estrategia gana.
+time: unas 5 horas
+needs: Ayudan las Unidades 1 y 4
+format: 1
+---
+
+Todo agricultor que ha existido ha enfrentado la misma decisión: trabajar un campo otra vez o dejarlo descansar. Un campo trabajado da comida ahora y desgasta el suelo. Un campo que se deja solo vuelve a crecer -- primero pasto, luego arbustos, luego bosque -- y el suelo del bosque es el mejor de todos. Un hogar que cultiva mucho come bien y desgasta su tierra; uno que cultiva poco come menos, pero su tierra dura.
+
+Esta unidad usa un modelo de esa decisión, **Shifting Fields**. Los hogares cultivan la tierra alrededor de su casa, se dividen cuando tienen más de lo que necesitan y se mudan cuando su tierra es pobre.
+
+Primero lo ejecutas y descubres cuáles de sus ajustes deciden si los hogares duran. Después cambias cómo se crea un hogar nuevo, para que los hijos puedan ser distintos de sus padres, y miras qué forma de cultivar gana.
+
+**Lo que podrás hacer después**
+
+- Comparar ejecuciones con un valor bajo, uno medio y uno alto de un ajuste, en el mapa y en la gráfica.
+- Decir qué muestran las gráficas de un modelo con auges y caídas, y qué ocultan.
+- Encontrar la línea de código donde se crea un agente nuevo y cambiar lo que hereda.
+- Agregar variación con un interruptor y un deslizador, y usar colores para seguir quién desciende de quién.
+- Usar números para decir qué estrategias ganan y por qué.
+
+# Conoce los campos
+
+## Abre el modelo inicial
+open: starter shifting-fields
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos guardó una copia personal de **Shifting Fields** en tu carpeta Documents, dentro de *Learn ABM / Unit 5*, y la abrió. Si tu carpeta Documents está en OneDrive, la copia también está en OneDrive.
+
+En el mapa, el color del suelo muestra cuánto tiempo ha descansado. Las casas rojas son los hogares.
+
+Si haces clic fuera de la pestaña a la que apunta un paso, la tarjeta se pliega en una pequeña etiqueta que dice *En pausa*; presiona **Llévame de vuelta** en ella. **Esc** pausa el recorrido guiado de la misma forma, y **Continuar** en la etiqueta lo reanuda.
+
+Todo lo que necesitas ya está en la Interfaz. Hay dos controles más al final de los deslizadores, **variation?** y **variation-chance**. Son para más adelante; por ahora nada en el código los lee.
+
+## Lee la pestaña Info
+open: tab info
+point: tab.info
+focus: page.content
+
+Lee la pestaña Info. Enumera lo que pasa en cada tick, que equivale a un año, y tiene una tabla con el significado de cada color del mapa.
+
+Busca dos cosas: los dos rasgos que tiene todo hogar y la regla que hace que un hogar se divida en dos.
+
+## Ejecútalo
+open: tab interface
+point: widget:go
+also: widget:setup, widget:households
+check: ticks-since-setup >= 500 | El modelo se ha ejecutado 500 ticks | Presiona setup, luego go, y deja que el contador de ticks pase de 500.
+write: Ejecútalo hasta 500 ticks. Describe la gráfica y el mapa: ¿qué pasa con el número de hogares, con la fertilidad y con los colores de la tierra?
+model: Pasa poco en los primeros 30 a 50 años: los 15 hogares cultivan 2 campos cada uno y ninguno tiene suficiente para dividirse. Luego el número crece (cerca de 60 hacia el año 100 en las cuatro ejecuciones que probé), y entre los años 150 y 300 sube a más de 200 en algunas ejecuciones, mientras el mapa se llena de beige y verde claro a medida que se cultiva la tierra. Después el número suele caer rápido -- de 278 en el año 300 a 42 en el año 500 en una ejecución, de 121 en el año 200 a 13 en el año 300 en otra -- y luego vuelve a subir. La fertilidad promedio se mantiene sobre 0.8 durante toda la ejecución, porque solo se cultivan unos pocos patches a la vez. Tu ejecución será distinta; lo que debes buscar son los auges y las caídas.
+
+Presiona **setup** (el botón de la Interfaz del modelo, no el menú superior) y luego **go**. El modelo se detiene solo en **500 ticks**, para que todas las ejecuciones tengan la misma duración. Si va lento, arrastra el deslizador **Velocidad** hacia la derecha.
+
+Observa el mapa, el monitor **households** y la gráfica.
+
+# Un ajuste a la vez
+
+## Campos por hogar
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 5 | fields-per-household es 5 | fields-per-household es {value}; arrástralo a 5.
+check: ticks-since-setup >= 500 | El modelo se ha ejecutado 500 ticks | Presiona setup, luego go, y deja que el contador de ticks pase de 500.
+write: Predice y luego ejecútalo con 5 campos por hogar (en vez de 2). ¿Qué esperas que pase con los hogares y qué ves?
+model: Con 5 campos por hogar, 6 de las 8 ejecuciones que probé se extinguieron antes del tick 500, y la tierra que quedó estaba desgastada: fertilidad promedio de 0.43 y solo 6 por ciento de bosque. Con el valor por defecto de 2, se extinguieron 2 de 8, la fertilidad se mantuvo cerca de 0.97 y un tercio de la tierra era bosque. Más campos significan más comida a corto plazo y más desgaste: los hogares que cultivan mucho se dividen antes, se quedan sin buena tierra antes y luego tienen muy poco para comer.
+
+Cambia **fields-per-household** a 5. Escribe qué esperas que pase y luego ejecútalo.
+
+## Y con 3
+open: tab interface
+point: widget:fields-per-household
+also: widget:setup, widget:go
+check: widget:fields-per-household = 3 | fields-per-household es 3 | fields-per-household es {value}; arrástralo a 3.
+check: ticks-since-setup >= 500 | El modelo se ha ejecutado 500 ticks | Presiona setup, luego go, y deja que el contador de ticks pase de 500.
+write: Ahora prueba con 3 y luego con 1. ¿El efecto sube o baja de forma constante?
+model: No. Con 1 campo, las 8 ejecuciones se extinguieron, porque un campo da como máximo 8 unidades después de su costo, y un hogar come 14. Con 2, sobrevivieron 6 de 8. Con 3, sobrevivieron 3 de 8. Con 5, 2 de 8. Así que los hogares viven solo en un rango estrecho, de 2 o 3 campos: cultivar muy poco significa no comer lo suficiente, y cultivar demasiado significa desgastar la tierra.
+
+Ejecútalo con 3, luego con 1, y compara los resultados con los de 5 y 2.
+
+## Años malos
+open: tab interface
+point: widget:bad-year-chance
+also: widget:fields-per-household, widget:setup, widget:go
+check: widget:fields-per-household = 2 | fields-per-household vuelve a ser 2 | fields-per-household es {value}; devuélvelo a 2.
+check: widget:bad-year-chance = 30 | bad-year-chance es 30 | bad-year-chance es {value}; arrástralo a 30.
+check: ticks-since-setup >= 500 | El modelo se ha ejecutado 500 ticks | Presiona setup, luego go, y deja que el contador de ticks pase de 500.
+write: Devuelve fields-per-household a 2. Luego ejecuta con bad-year-chance en 0, en 10 y en 30. ¿Qué le hace un año malo a los hogares y a la tierra?
+model: Sin años malos, ninguna de las 8 ejecuciones se extinguió, y la población terminó con unos 158 hogares en promedio, con gran parte de la tierra desnuda (57 por ciento) y solo 9 por ciento de bosque. Con un año malo cada 10 años, 2 de 8 ejecuciones se extinguieron y el promedio fue 104. Con años malos en 3 de cada 10 años, las 8 se extinguieron. Un año malo reduce a la mitad todas las cosechas, y los hogares que comen 14 unidades al año tienen poca reserva, así que una racha de años malos termina con un hogar. Los años malos también mantienen bajos los números: sin ellos hay muchos más hogares y mucha más tierra desnuda.
+
+Devuelve **fields-per-household** a **2**. Luego ejecuta con **bad-year-chance** en **0**, después en **10** y después en **30**.
+
+Cada vez, mira el mapa, la gráfica y los monitores **% bare** y **% forest**.
+
+# De dónde vienen los hijos
+
+## Encuentra dónde se divide un hogar
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | La pestaña Código está abierta | Abre la pestaña Código.
+write: Encuentra el procedimiento split. ¿Qué hace hatch y qué hereda el hogar nuevo de su padre o madre?
+model: hatch 1 [ ... ] crea una copia del hogar que lo ejecuta, con el mismo valor en cada variable: los mismos campos, el mismo move-below, el mismo color. Los comandos entre corchetes cambian después la copia; aquí la mueven a un patch a 6 o menos del original. El original también cede la mitad de su reserva (set store store / 2 va antes de hatch, así que el hijo empieza con esa mitad). Por eso cada hijo cultiva exactamente como su padre o madre, y nada cambia de una generación a la siguiente, sin importar cuántas haya.
+
+Abre la pestaña **Código** y busca **split**. Es corto.
+
+Lee lo que hay dentro de los corchetes después de `hatch 1` y el comentario que está arriba.
+
+## Planea la variación
+open: tab code
+point: tab.code
+focus: page.content
+write: Un hijo podría diferir de su padre o madre en los dos rasgos, fields y move-below. ¿Cómo? Di qué tan grande sería el cambio que permitirías, con qué frecuencia ocurriría y cómo podrías saber qué hogares descienden de uno que cambió.
+model: Por ejemplo: cada rasgo tiene una probabilidad, fijada por un deslizador, de cambiar un paso pequeño hacia arriba o hacia abajo -- fields en 1 (nunca por debajo de 1), move-below en 0.05 (entre 0 y 1). Un hijo que cambió recibe un color aleatorio nuevo, que luego heredan sus propios hijos, así que cada color marca una línea de descendencia. Ese es el plan que usa esta unidad, y puedes hacerlo tuyo: pasos más grandes, cambios menos frecuentes, o un rasgo que solo pueda moverse en un sentido.
+
+Planea antes de escribir código. Decide tres cosas: qué tan grande es un cambio, con qué frecuencia ocurre y cómo lo verás en el mapa.
+
+# Tarea
+
+## Escribe la variación
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to mutate | Escribiste un procedimiento mutate | Agrega un procedimiento llamado mutate que cambie los rasgos de un hijo.
+check: code has if variation? | split solo lo llama cuando el interruptor está activado | En split, dentro del bloque hatch, ejecuta mutate solo si variation? está activado.
+check: code has variation-chance | La probabilidad viene del deslizador | Usa variation-chance como el porcentaje de probabilidad de que cada rasgo cambie.
+check: changed >= 2 | Tus cambios están marcados | Pon un comentario que empiece con CHANGED encima de todo lo que agregues o cambies (mutate y la llamada en split). Has marcado {value}.
+
+Escribe un procedimiento **mutate** y llámalo desde el bloque **hatch** de **split**, pero solo cuando el interruptor **variation?** esté activado.
+
+Dentro de **mutate**:
+
+- Cada uno de los dos rasgos cambia con una probabilidad de **variation-chance** por ciento, un paso pequeño hacia arriba o hacia abajo.
+- Si cambió alguno de los dos rasgos, el hijo toma un color nuevo.
+
+...
+
+Primero intenta escribirlo tú. Si te atascas, aquí tienes una forma de hacerlo para comparar con la tuya.
+
+```
+; CHANGED: each trait has a chance, variation-chance percent, to change by a small step, up or
+; down. A child that changed anything takes a new color, which its own children then inherit.
+to mutate
+  let changed? false
+  if random-float 100 < variation-chance [
+    set fields max list 1 (fields + one-of [ -1 1 ])
+    set changed? true
+  ]
+  if random-float 100 < variation-chance [
+    set move-below min list 1 (max list 0 (move-below + one-of [ -0.05 0.05 ]))
+    set changed? true
+  ]
+  if changed? [ set color 15 + 10 * random 12 ]
+end
+```
+
+Y en **split**, pon esto en lugar del comentario dentro de los corchetes:
+
+```
+    if variation? [
+      mutate
+    ]
+```
+
+Presiona **Aplicar** en la esquina superior izquierda del editor. Si el modelo se está ejecutando, páusalo primero; Aplicar no funciona mientras se ejecuta.
+
+## Interruptor apagado: un color
+open: tab interface
+point: widget:variation?
+also: widget:colors, widget:setup, widget:go
+check: applied = yes | Tu código está aplicado | Presiona Aplicar en la esquina superior izquierda de la pestaña Código y luego vuelve aquí.
+check: widget:variation? = off | variation? está desactivado | Desactiva el interruptor variation?.
+check: ticks-since-setup >= 100 | El modelo se ha ejecutado 100 ticks | Presiona setup, luego go, y deja que el contador de ticks pase de 100.
+check: widget:colors < 2 | Hay un solo color | colors dice {value}. Con el interruptor apagado, todos los hogares son rojos y cada hijo es una copia.
+
+Desactiva **variation?** y ejecuta 100 ticks.
+
+El monitor **colors** debería decir 1 y todos los hogares deberían ser rojos: cada hijo es una copia de su padre o madre.
+
+## Interruptor encendido: varios colores
+open: tab interface
+point: widget:variation?
+also: widget:variation-chance, widget:colors, widget:setup, widget:go
+check: widget:variation? = on | variation? está activado | Activa el interruptor variation?.
+check: widget:variation-chance = 20 | variation-chance es 20 | variation-chance es {value}; arrástralo a 20.
+check: ticks-since-setup >= 200 | El modelo se ha ejecutado 200 ticks | Presiona setup, luego go, y deja que el contador de ticks pase de 200.
+check: widget:colors > 1 | Hay varios colores | colors dice {value}. Espera a que algunos hogares se dividan o sube variation-chance.
+
+Activa **variation?**, pon **variation-chance** en **20** y ejecuta **200 ticks**.
+
+Aparecen colores nuevos en el mapa a medida que los hogares se dividen. **colors** los cuenta; **mean fields** y **mean move-below** muestran el promedio de cada uno de los dos rasgos.
+
+Si no ves colores nuevos, espera un poco más. Un hogar solo puede cambiar cuando se divide.
+
+## Qué estrategias ganan
+open: tab interface
+point: widget:mean fields
+also: widget:mean move-below, widget:fields-per-household
+check: widget:variation? = on | variation? está activado | Activa el interruptor variation?.
+check: ticks-since-setup >= 500 | El modelo se ha ejecutado 500 ticks | Presiona setup, luego go, y deja que el contador de ticks pase de 500.
+write: Ejecútalo hasta 500 ticks, varias veces, con variación activada en 20 y fields-per-household en 2, y luego en 4. ¿Qué pasa con mean fields y con mean move-below, y qué dice eso sobre qué estrategias ganan? Responde en unas 100 palabras.
+model: En 16 ejecuciones para cada inicio, los hogares que sobrevivieron hasta el tick 500 terminaron cultivando mucho más de lo que tenían al comienzo: desde un inicio de 2 campos, las 14 ejecuciones que sobrevivieron promediaron entre 10.8 y 18.6 campos; desde un inicio de 4, las 7 ejecuciones que sobrevivieron promediaron entre 12.7 y 15.4. El umbral move-below bajó a cerca de 0.3 (desde 0.4) en todas las ejecuciones (0.26 a 0.38). Así que con variación, las estrategias ganadoras cultivan mucho más que cualquier valor fijo que funcionó bien, y esperan más antes de mudarse. La razón es la competencia: un hogar que cultiva más campos se divide antes y tiene más descendientes, sin importar el costo para la tierra, y la tierra es compartida. Esta no es la mejor estrategia para todos; sin variación, los valores fijos cerca de 2 funcionaron mejor. Los ganadores son las estrategias que vencen a las demás. La supervivencia desde un inicio de 4 campos fue un poco mejor con variación (7 de 16 ejecuciones, frente a 2 de 10 sin ella), aunque son muy pocas ejecuciones para estar seguros.
+
+Esta pregunta no tiene una sola respuesta. Di lo que viste y por qué crees que pasó.
+
+## Mira los colores
+open: tab interface
+point: widget:view
+write: Mira el mapa con varios colores. ¿Un color domina o persisten varios? ¿Qué dice eso sobre las líneas de descendencia de los hogares que sobreviven?
+model: Persisten varias líneas de descendencia; ninguna domina. En 14 ejecuciones que sobrevivieron (variación activada en 20 por ciento, comenzando con 2 campos) quedaban entre 6 y 12 colores en el tick 500, y la línea más grande tenía entre 16 y 47 por ciento de los hogares, por lo general entre un cuarto y un tercio. Las líneas que desgastaron su tierra murieron con ella, pero con tantos cambios en el camino hay muchas líneas, cada una cultivando un poco distinto. Tu ejecución será distinta, así que di lo que viste.
+
+Mira los colores del mapa en el tick 500. Cada color es una **línea de descendencia**: todos los hogares que vienen de un hogar que alguna vez cambió.
+
+# Finish
+
+Tu copia del modelo está en tu carpeta Documents, dentro de *Learn ABM / Unit 5*; si Documents está en OneDrive, la copia está en OneDrive.
+
+Los hogares que cultivan más ganan frente a los que cultivan poco, incluso cuando cultivar mucho es malo para todos. Un modelo con una sola forma de cultivar nunca podría mostrar eso. Dejar que los hogares sean distintos y que pasen la diferencia a sus hijos es lo que hace posible la adaptación.
+
+question: ¿Por qué todos los hogares del modelo inicial cultivan de la misma forma, sin importar cuánto tiempo se ejecute?
+answer: Un hogar nuevo es una copia de su padre o madre, así que nada puede cambiar de una generación a la siguiente.
+wrong: Cada hogar elige la mejor estrategia para sí mismo.
+wrong: Los deslizadores reinician los hogares cada año.
+why: hatch copia todas las variables del original, incluidos los dos rasgos. Sin un paso que los cambie, la selección no tiene sobre qué actuar.
+
+question: Con variación activada, los hogares que sobreviven hasta el tick 500 cultivan muchos más campos que cualquier ajuste fijo que funcionó bien. ¿Qué te dice esto?
+answer: Un hogar que cultiva más se divide antes y tiene más descendientes, así que una estrategia puede ganar por competencia incluso cuando es peor para toda la población.
+wrong: Cultivar más campos es la mejor estrategia para todos.
+wrong: El modelo impide que la variación funcione por encima de 10 campos.
+why: La selección actúa sobre los hogares, no sobre la tierra. Cultivar más ayuda a un hogar y a sus descendientes a corto plazo, y daña la tierra que todos comparten.
+
+question: Una ejecución de este modelo da 278 hogares en el año 300 y 42 en el año 500. ¿Qué debes concluir de una sola ejecución?
+answer: Que este modelo tiene auges y caídas; para decir qué hace un ajuste en promedio, necesitas muchas ejecuciones.
+wrong: Que los hogares pasan hambre cuando son más de 250.
+wrong: Que la fertilidad bajó de 0.5 en el año 500.
+why: En las cuatro ejecuciones que revisé, el número de hogares en el año 500 fue 249, 42, 62 y 186, y la fertilidad se mantuvo sobre 0.9. Una ejecución es un ejemplo de un auge y una caída.

@@ -1,0 +1,249 @@
+description = "One row per run of the claim experiments: 20 seeds each of takeover, out-migration, drift and takeover with adorn-daughters? on (80 rows). Values are the run-end summaries the model reports; the model was not re-run to make this file."
+source = "The model's own BehaviorSpace tables (claims-*.csv in the run records; NetLogo 7.0.4, seeds 1 to 20, default settings, run 2026-11-15), unpacked into one column per value by analysis/tools/make_analysis_data.py."
+license = "GPL-3.0-or-later (the model's license; see LICENSE.md)"
+format = "csv"
+error = "None: saved model output, not measured or digitized. The same seed gives the same numbers on every run."
+
+[[column]]
+name = "mechanism"
+type = "text"
+description = "Narrowing mechanism of the run: takeover, out-migration or drift; takeover-adorn is takeover with adorn-daughters? on."
+
+[[column]]
+name = "seed"
+type = "integer"
+description = "Random seed of the run (1 to 20)."
+
+[[column]]
+name = "m417_share_2475"
+type = "number"
+description = "R1a-M417 share of the men alive at 2475 BCE (0 to 1)."
+
+[[column]]
+name = "early_graves_2850_2800"
+type = "number"
+description = "Graves of men aged 15 or more of the early lines (not R1a-M417) per 25 years, 2850 to 2800 BCE."
+
+[[column]]
+name = "early_graves_2750_2725"
+type = "number"
+description = "The same count per 25 years, 2750 to 2725 BCE."
+
+[[column]]
+name = "m417_graves_share_2900_2600"
+type = "number"
+description = "R1a-M417 share of men's graves, 2900 to 2600 BCE."
+
+[[column]]
+name = "m417_graves_share_2600_2300"
+type = "number"
+description = "R1a-M417 share of men's graves, 2600 to 2300 BCE."
+
+[[column]]
+name = "lineage_wealth_rbc"
+type = "number"
+description = "Middle phase, men's adult graves: rank-biserial correlation of wealth (six-measure score) of R1a-M417 men against the other men; positive means R1a-M417 graves are richer. -2 if a group is empty."
+
+[[column]]
+name = "small_sample_rbc6"
+type = "number"
+description = "The same correlation on 6 middle-phase men's graves drawn at random; -2 if a group is empty."
+
+[[column]]
+name = "reproductive_advantage"
+type = "number"
+description = "Sons reaching 15 per man-generation, R1a-M417 men against the others, minus 1, 2725 to 2475 BCE (0.29 is 29 % more sons). -2 if undefined."
+
+[[column]]
+name = "richest_late_child_is_girl"
+type = "integer"
+description = "1 if the late phase's richest child grave (children aged 1 to 19, five-measure material score) is a girl's, else 0; -1 if there is none."
+
+[[column]]
+name = "adna_m417_early"
+type = "integer"
+description = "In a sample of 11 men's graves from before 2600 BCE: number of R1a-M417 men (Papac et al. found 3 of 11)."
+
+[[column]]
+name = "adna_lineages_early"
+type = "integer"
+description = "Number of distinct lineages in that early sample."
+
+[[column]]
+name = "adna_m417_late"
+type = "integer"
+description = "In a sample of 11 men's graves from 2600 BCE or later: number of R1a-M417 men."
+
+[[column]]
+name = "adna_lineages_late"
+type = "integer"
+description = "Number of distinct lineages in that late sample."
+
+[[column]]
+name = "early_gini"
+type = "number"
+description = "Gini coefficient of adult grave wealth (six-measure score, 0 to 6), early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "early_mean"
+type = "number"
+description = "Mean adult grave wealth (0 to 6 scale), early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "early_abs"
+type = "number"
+description = "Absolute Gini (Gini times the mean) of adult grave wealth, early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "early_top10"
+type = "number"
+description = "Share of adult wealth held by the richest 10 % of graves, early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "early_cgini"
+type = "number"
+description = "Gini coefficient of non-adults' grave wealth (five-measure material score), early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "early_cmean"
+type = "number"
+description = "Mean non-adults' grave wealth (material score), early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "early_cabs"
+type = "number"
+description = "Absolute Gini of non-adults' grave wealth, early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "middle_gini"
+type = "number"
+description = "Gini coefficient of adult grave wealth (six-measure score, 0 to 6), middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "middle_mean"
+type = "number"
+description = "Mean adult grave wealth (0 to 6 scale), middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "middle_abs"
+type = "number"
+description = "Absolute Gini (Gini times the mean) of adult grave wealth, middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "middle_top10"
+type = "number"
+description = "Share of adult wealth held by the richest 10 % of graves, middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "middle_cgini"
+type = "number"
+description = "Gini coefficient of non-adults' grave wealth (five-measure material score), middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "middle_cmean"
+type = "number"
+description = "Mean non-adults' grave wealth (material score), middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "middle_cabs"
+type = "number"
+description = "Absolute Gini of non-adults' grave wealth, middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "late_gini"
+type = "number"
+description = "Gini coefficient of adult grave wealth (six-measure score, 0 to 6), late phase (2475-2300 BCE)."
+
+[[column]]
+name = "late_mean"
+type = "number"
+description = "Mean adult grave wealth (0 to 6 scale), late phase (2475-2300 BCE)."
+
+[[column]]
+name = "late_abs"
+type = "number"
+description = "Absolute Gini (Gini times the mean) of adult grave wealth, late phase (2475-2300 BCE)."
+
+[[column]]
+name = "late_top10"
+type = "number"
+description = "Share of adult wealth held by the richest 10 % of graves, late phase (2475-2300 BCE)."
+
+[[column]]
+name = "late_cgini"
+type = "number"
+description = "Gini coefficient of non-adults' grave wealth (five-measure material score), late phase (2475-2300 BCE)."
+
+[[column]]
+name = "late_cmean"
+type = "number"
+description = "Mean non-adults' grave wealth (material score), late phase (2475-2300 BCE)."
+
+[[column]]
+name = "late_cabs"
+type = "number"
+description = "Absolute Gini of non-adults' grave wealth, late phase (2475-2300 BCE)."
+
+[[column]]
+name = "ages_early_infans"
+type = "number"
+description = "Percent of the buried who were infans (age under 10), early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "ages_early_juvenis"
+type = "number"
+description = "Percent of the buried who were juvenis (age 10 to 19), early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "ages_early_adultus"
+type = "number"
+description = "Percent of the buried who were adultus (age 20 to 39), early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "ages_early_maturus"
+type = "number"
+description = "Percent of the buried who were maturus (age 40 or older), early phase (about 2900-2700 BCE)."
+
+[[column]]
+name = "ages_middle_infans"
+type = "number"
+description = "Percent of the buried who were infans (age under 10), middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "ages_middle_juvenis"
+type = "number"
+description = "Percent of the buried who were juvenis (age 10 to 19), middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "ages_middle_adultus"
+type = "number"
+description = "Percent of the buried who were adultus (age 20 to 39), middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "ages_middle_maturus"
+type = "number"
+description = "Percent of the buried who were maturus (age 40 or older), middle phase (2700-2475 BCE)."
+
+[[column]]
+name = "ages_late_infans"
+type = "number"
+description = "Percent of the buried who were infans (age under 10), late phase (2475-2300 BCE)."
+
+[[column]]
+name = "ages_late_juvenis"
+type = "number"
+description = "Percent of the buried who were juvenis (age 10 to 19), late phase (2475-2300 BCE)."
+
+[[column]]
+name = "ages_late_adultus"
+type = "number"
+description = "Percent of the buried who were adultus (age 20 to 39), late phase (2475-2300 BCE)."
+
+[[column]]
+name = "ages_late_maturus"
+type = "number"
+description = "Percent of the buried who were maturus (age 40 or older), late phase (2475-2300 BCE)."
+
+[sensitivity]
+class = "public"
+indigenous = false

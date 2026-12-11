@@ -1,0 +1,112 @@
+; Three more equations in plain NetLogo, beside the ones in terrain.nls: the topographic wetness
+; index, soil creep (hillslope diffusion) and walking time. They are what a model gets from the
+; landscape extension's wetness-index, hillslope-diffusion and walking-time when it runs in NetLogo
+; 7.0.4, which doesn't have that extension, and they give the same numbers in NetLogo 7.0.4 and in
+; Logos (tools/landscape/equations_nls_check.py runs them on both and compares every number as a
+; double).
+;
+; Written from the methods the extension's documentation names (landscape/primitives.toml) and the
+; papers they cite: Beven and Kirkby (1979) for the wetness index; Culling (1960) for soil creep as
+; linear diffusion; Dijkstra (1959) for the search and Tobler (1993) for the walking speed. No
+; source of any program was read.
+;
+; This file needs terrain.nls (include it first: it sets up the grid, `ls-setup`, and gives the
+; neighbors, the grid lists and the priority queue used here). Grids are lists of numbers with one
+; number to each patch, in the order of the extension's patch numbers; a patch with no data holds
+; -9999 (see terrain.nls).
+;
+; A model uses them like this (the procedures a model gets are one `update-<result>` each, which
+; read and write patch variables through `ls-get` and `ls-put`):
+;
+;   to update-wetness-index [ cell-size ]
+;     ls-setup cell-size
+;     let accumulation ls-get [ p -> [ flow-accumulation ] of p ]
+;     let slopes ls-get [ p -> [ slope ] of p ]
+;     ls-put [ [ p v ] -> ask p [ set wetness-index v ] ] ls-wetness-index accumulation slopes
+;   end
+
+; landscape:wetness-index: ln (a / tan beta) for each cell, where a is the flow accumulation (cells)
+; times the cell size, meters of contour, and beta the slope in degrees (Beven and Kirkby 1979).
+; -9999 where the accumulation or the slope has no data, where the accumulation is 0 or less and
+; where the slope is not between 0 and 90 degrees (the index has no value on level ground).
+to-report ls-wetness-index [ accumulations slopes ]
+  report (map [ [ acc beta ] -> ls-wetness-index-of acc beta ] accumulations slopes)
+end
+
+to-report ls-wetness-index-of [ acc beta ]
+  if ls-missing? acc or ls-missing? beta or acc <= 0 [ report -9999 ]
+  if not (beta > 0 and beta < 90) [ report -9999 ]
+  let tangent (sin beta) / (cos beta)
+  report ln (acc * ls-cell / tangent)
+end
+
+; landscape:hillslope-diffusion: the change in elevation in meters over `dt` years from soil creep,
+; linear diffusion dz/dt = kappa (d2z/dx2 + d2z/dy2) (Culling 1960), with `kappa` in square meters
+; per year: kappa dt / L^2 times the sum over the four neighbors that share an edge (north, east,
+; south, west) of (neighbor - cell), where L is the cell size. Nothing crosses an edge of the world
+; or goes to or from a cell without data, so the changes add up to zero: creep moves soil and
+; makes none. The model adds the change to its elevation. It is one explicit step, stable while
+; kappa dt / L^2 is at most a quarter: a longer step stops with an error. -9999 where the cell has
+; no data.
+to-report ls-hillslope-diffusion [ z kappa dt ]
+  if not (kappa >= 0 and dt >= 0) [
+    error (word "the diffusivity and the time step must be 0 or more, not " kappa " and " dt)
+  ]
+  let rate kappa * dt / (ls-cell * ls-cell)
+  if rate > 0.25 [
+    error (word "the diffusion step is too long to be stable: kappa x dt / cell size squared is " rate ", and must be at most 0.25. Take shorter steps.")
+  ]
+  report n-values ls-count [ i -> ls-hillslope-diffusion-at z i rate ]
+end
+
+to-report ls-hillslope-diffusion-at [ z i rate ]
+  let zc item i z
+  if ls-missing? zc [ report -9999 ]
+  let total 0
+  foreach [ 0 2 4 6 ] [ k ->
+    let nb ls-nz z i k
+    if not ls-missing? nb [ set total total + (nb - zc) ]
+  ]
+  report rate * total
+end
+
+; landscape:walking-time: the least time in seconds to walk to each cell from the nearest of
+; `sources` (grid cells), by Tobler's (1993) hiking function on each step's own slope: a step of
+; length L (the cell size, or its diagonal) with rise dz takes 0.6 L exp (3.5 |dz / L + 0.05|)
+; seconds, so uphill and downhill differ. Dijkstra's (1959) search on the eight neighbors. -9999
+; where there is no elevation and where no source can reach.
+to-report ls-walking-time [ z sources ]
+  let n ls-count
+  let best array:from-list n-values n [ 1e300 ]
+  let settled array:from-list n-values n [ false ]
+  ls-heap-new 8 * n + 16
+  foreach sources [ s ->
+    if not ls-missing? item s z and array:item best s != 0 [
+      array:set best s 0
+      ls-heap-push 0 s
+    ]
+  ]
+  while [ ls-heap-size > 0 ] [
+    let top ls-heap-pop
+    let so-far item 0 top
+    let c item 1 top
+    if not array:item settled c [
+      array:set settled c true
+      foreach range 8 [ k ->
+        let nb ls-nb c k
+        if nb >= 0 [
+          if not ls-missing? item nb z and not array:item settled nb [
+            let length-m ls-step k
+            let rise-per-meter ((item nb z) - (item c z)) / length-m
+            let through so-far + 0.6 * length-m * exp (3.5 * abs (rise-per-meter + 0.05))
+            if through < array:item best nb [
+              array:set best nb through
+              ls-heap-push through nb
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+  report map [ c -> ifelse-value (array:item settled c) [ array:item best c ] [ -9999 ] ] range n
+end

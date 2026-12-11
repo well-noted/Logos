@@ -1,4 +1,4 @@
-// A4: every built-in theme meets WCAG 2.2 AA contrast for the pairs the interface uses.
+// Every built-in theme meets WCAG 2.2 AA contrast for the pairs the interface uses.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BUILT_IN, contrast, contrastProblems, customTheme, parseCustomTheme } from "../src/themes";

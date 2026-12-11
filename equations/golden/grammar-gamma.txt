@@ -1,0 +1,14 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-gamma
+# file: eq-memetics.nls
+# reporter: grammar-gamma
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0.3 | 0 => 0x3fe6a61f975855d8
+0.3 | 0.1 => 0x3fe8134f091eb50b
+0 | 0 => 0x0000000000000000
+0.9 | 0.5 => 0x3fef72b773b98182
+1 | 0 => error: Division by zero.
+0 | 1 => 0x3fea827999fcef34
+0.5 | 1e300 => error: math operation produced a number too large for NetLogo
+0 | 1e-310 => 0x1fd1297872d9cbae

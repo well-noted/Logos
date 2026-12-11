@@ -1,0 +1,14 @@
+{
+  "name": "logos-latex-png",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turns LaTeX into the PNG fallback and the Markdown line for a model's Info tab",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "latex-png": "latex-png.mjs" },
+  "scripts": { "test": "node --test tests/*.test.mjs" },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.84",
+    "mathjax-full": "3.2.2"
+  }
+}

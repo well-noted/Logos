@@ -1,0 +1,46 @@
+; eq-physics.nls: physics (forces, oscillators, Euler steps of mechanics) as plain NetLogo reporters (Logos equation library).
+;
+; Plain NetLogo 7.0.4 only: NetLogo and Logos run this same file and give the same numbers, bit
+; for bit (equations/golden, tools/equations/golden.py). No globals, breeds or -own here; inputs
+; and locals use names a model is unlikely to use for a global (docs/equations-in-code.md).
+; Add a reporter by appending it at the end of the file.
+
+; Kuramoto model, one Euler step (Kuramoto; Acebron et al. 2005, eq. 1 with K_ij = K / N, the
+; mean-field case):
+;   d theta_i / dt = omega_i + (K / N) sum_j sin(theta_j - theta_i)
+; The sum runs over j = 1..N in list order (first item first), is added up before the division by
+; N is applied, and includes j = i (whose term is sin 0 = 0). phases-now: the list of phases in
+; radians; freqs-omega: the list of natural frequencies (radians per unit of time), same length;
+; coupling-k: K; dt-step: the time step. NetLogo's sin takes degrees, so each difference is
+; converted with * 180 / pi. Returns the list of phases one time step later.
+to-report kuramoto-step [ phases-now freqs-omega coupling-k dt-step ]
+  let count-n length phases-now
+  let new-phases []
+  let index-i 0
+  foreach phases-now [ phase-i ->
+    let sine-sum 0
+    foreach phases-now [ phase-j -> set sine-sum sine-sum + sin ((phase-j - phase-i) * 180 / pi) ]
+    set new-phases lput (phase-i + dt-step * ((item index-i freqs-omega) + coupling-k / count-n * sine-sum)) new-phases
+    set index-i index-i + 1
+  ]
+  report new-phases
+end
+
+; Lennard-Jones energy (Lennard-Jones 1931): the interaction energy of two neutral particles at
+; distance r, a repulsion that falls as r^-n plus an attraction that falls as r^-6:
+;   V(r) = lambda-rep r^-n - lambda-att r^-6
+; The 1931 paper does not fix n; n = 12 is the later convention and the default. repulsion-lambda
+; and attraction-lambda: the two coefficients; distance-r: the separation; index-n: the exponent
+; of the repulsion. Energy is in the units of the coefficients over the distance to the power.
+to-report lennard-jones-energy [ repulsion-lambda attraction-lambda distance-r index-n ]
+  report repulsion-lambda * (distance-r ^ (0 - index-n)) - attraction-lambda * (distance-r ^ -6)
+end
+
+; Coulomb's law (Coulomb 1786, fourth memoir): the force between two charges falls with the
+; inverse square of the distance, repulsive for like charges and attractive for unlike ones. In
+; the closed form F = k q1 q2 / r^2 a positive result is repulsive and a negative one attractive.
+; The constant coulomb-k sets the units (8.9875517923e9 N m^2 / C^2 for coulombs and meters).
+; charge-1 and charge-2: the charges; distance-r: the separation.
+to-report coulomb-force [ coulomb-k charge-1 charge-2 distance-r ]
+  report coulomb-k * charge-1 * charge-2 / (distance-r * distance-r)
+end

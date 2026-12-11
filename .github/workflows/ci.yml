@@ -1,0 +1,129 @@
+# Continuous integration for Logos.
+#
+# Windows only, as Logos is. NetLogo, R, a model server and the recorded NetLogo answers
+# are not on the runner, so the tests that need them are `#[ignore]`d or skip with a message.
+#
+# Runs on every push and pull request to `main`, and by hand from the Actions tab.
+
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+  # Nightly schedule, disabled:
+  # schedule:
+  #   - cron: "17 5 * * *"   # once a night, 05:17 UTC; the job below would have to skip a night
+  #                          # when the branch has not changed
+
+permissions:
+  contents: read
+
+# A newer run of the same branch replaces one still going, so no minutes are spent on an old one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: "10"
+  RUST_BACKTRACE: "1"
+  # The tests that start NetLogo's HubNet server keep it to this computer.
+  LOGOS_HUBNET_ADDRESS: 127.0.0.1
+
+jobs:
+  checks:
+    name: Build and check (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # rust-toolchain.toml picks the stable channel with rustfmt and clippy; rustup installs it.
+      - name: Show the tools
+        run: |
+          rustc --version
+          cargo --version
+          node --version
+          npm --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # One cache for the whole job; release builds only, so the cache stays small.
+          shared-key: ci-release
+          # Save the cache even when a check is red, so the next run starts warm.
+          cache-on-failure: true
+
+      # The notebook tests run real analyses in the runner's own Python, which has none of these.
+      - name: Python packages for the notebook tests
+        run: |
+          python --version
+          python -m pip install --disable-pip-version-check numpy pandas matplotlib
+
+      # Each check below runs even when an earlier one failed, so one red run shows everything
+      # that is wrong. The job is red if any step is.
+      # The engine a model exported as a web page carries (crates/logos-web, WebAssembly): the
+      # front end's build puts it in the page template (app/dist/web), which the app ships.
+      - name: Web page engine (wasm32)
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release -p logos-web --target wasm32-unknown-unknown
+
+      - name: Front end, install
+        working-directory: app
+        run: npm ci
+
+      - name: Front end, build
+        working-directory: app
+        run: npm run build
+
+      - name: Front end, type check
+        if: success() || failure()
+        working-directory: app
+        run: npx tsc --noEmit -p .
+
+      - name: Front end, tests
+        if: success() || failure()
+        working-directory: app
+        run: npm test
+
+      - name: Build the workspace (release)
+        if: success() || failure()
+        run: cargo build --workspace --release
+
+      - name: Rust tests (release)
+        if: success() || failure()
+        run: cargo test --workspace --release --no-fail-fast
+
+      - name: Rust tests (release, without default features)
+        if: success() || failure()
+        run: cargo test --release -p logos-capabilities -p logos-cli -p logos-engine-native --no-default-features
+
+      - name: Clippy
+        if: success() || failure()
+        run: cargo clippy --workspace --release --all-targets -- -D warnings
+
+      - name: Clippy (without default features)
+        if: success() || failure()
+        run: cargo clippy --release -p logos-capabilities -p logos-app -p logos-cli -p logos-engine-native -p logos-experiment --all-targets --no-default-features -- -D warnings
+
+      - name: Text encoding check
+        if: success() || failure()
+        run: cargo run --release -p xtask -- check-encoding
+
+      - name: Engine interface document check
+        if: success() || failure()
+        run: cargo run --release -p xtask -- check-engine-interface

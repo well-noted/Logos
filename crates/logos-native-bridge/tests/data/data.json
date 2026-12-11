@@ -1,0 +1,497 @@
+{
+  "array": [
+    {
+      "ok": "{{array: 10 \"twenty\" 30}}"
+    },
+    {
+      "ok": 3.0
+    },
+    {
+      "ok": 10.0
+    },
+    {
+      "ok": "twenty"
+    },
+    {
+      "ok": [
+        10.0,
+        "twenty",
+        30.0
+      ]
+    },
+    {
+      "ok": []
+    }
+  ],
+  "array-bad-index": {
+    "error": "bridge returned an error: Extension exception: 3 is not a valid index into an array of length 3 (code 1002)"
+  },
+  "csv": [
+    {
+      "ok": [
+        "a",
+        1.0,
+        true,
+        2.5,
+        ""
+      ]
+    },
+    {
+      "ok": [
+        "x",
+        "y z",
+        -3.0
+      ]
+    },
+    {
+      "ok": [
+        "quoted, text",
+        "say \"hi\""
+      ]
+    },
+    {
+      "ok": "a,1,true,2.5,\"b,c\",\"say \"\"hi\"\"\",[1 2]"
+    },
+    {
+      "ok": "a;1"
+    },
+    {
+      "ok": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          1.0,
+          2.0
+        ]
+      ]
+    },
+    {
+      "ok": "a,b\n1,2"
+    },
+    {
+      "ok": [
+        " 1 ",
+        " x "
+      ]
+    },
+    {
+      "ok": [
+        1000.0,
+        "0x10",
+        true
+      ]
+    }
+  ],
+  "table": [
+    {
+      "ok": "{{table: [[\"turtle\" \"cuter\"] [1 [2 3]] [[1 \"a\"] true]]}}"
+    },
+    {
+      "ok": 3.0
+    },
+    {
+      "ok": "cuter"
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": 7.0
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": [
+        "turtle",
+        1.0,
+        [
+          1.0,
+          "a"
+        ]
+      ]
+    },
+    {
+      "ok": [
+        "cuter",
+        [
+          2.0,
+          3.0
+        ],
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          "turtle",
+          "cuter"
+        ],
+        [
+          1.0,
+          [
+            2.0,
+            3.0
+          ]
+        ],
+        [
+          [
+            1.0,
+            "a"
+          ],
+          true
+        ]
+      ]
+    },
+    {
+      "ok": true
+    }
+  ],
+  "table-bad-key": {
+    "error": "bridge returned an error: Extension exception: (turtle 0) is not a valid table key (a table key may only be a number, a string, true or false, or a list whose items are valid keys) (code 1002)"
+  },
+  "table-change": [
+    {
+      "ok": [
+        [
+          1.0,
+          "one"
+        ],
+        [
+          [
+            1.0,
+            "a"
+          ],
+          true
+        ],
+        [
+          4.0,
+          5.0
+        ]
+      ]
+    },
+    {
+      "ok": 3.0
+    },
+    {
+      "ok": "one"
+    }
+  ],
+  "table-clear": [
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": "{{table: []}}"
+    }
+  ],
+  "table-equal": [
+    {
+      "ok": true
+    },
+    {
+      "ok": false
+    },
+    {
+      "ok": "{{table: [[\"a\" 1]]}}"
+    }
+  ],
+  "table-from": [
+    {
+      "ok": [
+        [
+          "a",
+          3.0
+        ],
+        [
+          "b",
+          2.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          1.0,
+          3.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          "x",
+          1.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          [
+            0.0,
+            3.0,
+            6.0,
+            9.0
+          ]
+        ],
+        [
+          1.0,
+          [
+            1.0,
+            4.0,
+            7.0
+          ]
+        ],
+        [
+          2.0,
+          [
+            2.0,
+            5.0,
+            8.0
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": 0.0
+    }
+  ],
+  "table-from-json": [
+    {
+      "ok": [
+        [
+          "a",
+          1.0
+        ],
+        [
+          "b",
+          [
+            1.0,
+            2.5,
+            "x",
+            true
+          ]
+        ],
+        [
+          "c",
+          {
+            "display": "{{table: [[\"d\" \"e\"] [\"f\" {{table: []}}]]}}",
+            "extension": "table"
+          }
+        ],
+        [
+          "g",
+          1000.0
+        ],
+        [
+          "h",
+          -0.25
+        ],
+        [
+          "i",
+          "é\n\"q\""
+        ],
+        [
+          "z",
+          false
+        ],
+        [
+          "y",
+          7.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        "a",
+        "b",
+        "c",
+        "g",
+        "h",
+        "i",
+        "z",
+        "y"
+      ]
+    },
+    {
+      "ok": "{{table: [[\"a\" 1] [\"b\" [1 2.5 \"x\" true]] [\"c\" {{table: [[\"d\" \"e\"] [\"f\" {{table: []}}]]}}] [\"g\" 1000] [\"h\" -0.25] [\"i\" \"é\\n\\\"q\\\"\"] [\"z\" false] [\"y\" 7]]}}"
+    },
+    {
+      "ok": "{\"a\":1.0,\"b\":[1.0,2.5,\"x\",true],\"c\":{\"d\":\"e\",\"f\":{}},\"g\":1000.0,\"h\":-0.25,\"i\":\"é\\n\\\"q\\\"\",\"z\":false,\"y\":7.0}"
+    },
+    {
+      "ok": "e"
+    }
+  ],
+  "table-from-json-array": {
+    "error": "bridge returned an error: Extension exception: The string given to FROM-JSON was not valid. java.lang.IllegalStateException: Expected BEGIN_ARRAY but was NUMBER at line 1 column 3 path $[0] (code 1002)"
+  },
+  "table-from-json-duplicate": {
+    "error": "bridge returned an error: Extension exception: The string given to FROM-JSON was not valid. duplicate key: a (code 1002)"
+  },
+  "table-from-json-file": [
+    {
+      "ok": [
+        [
+          "name",
+          "from a file"
+        ],
+        [
+          "values",
+          [
+            1.0,
+            2.5,
+            "three"
+          ]
+        ],
+        [
+          "nested",
+          {
+            "display": "{{table: [[\"ok\" true] [\"count\" 2]]}}",
+            "extension": "table"
+          }
+        ]
+      ]
+    }
+  ],
+  "table-from-json-lenient": [
+    {
+      "ok": [
+        [
+          "a",
+          1.0
+        ],
+        [
+          "b",
+          "two"
+        ],
+        [
+          "c",
+          [
+            "x",
+            2.0
+          ]
+        ]
+      ]
+    }
+  ],
+  "table-from-json-missing-file": {
+    "error": "bridge returned an error: Extension exception: FILES/no-such-table.json does not exist. (code 1002)"
+  },
+  "table-from-json-no-value": {
+    "error": "bridge returned an error: Extension exception: The string given to FROM-JSON was not valid. com.google.gson.stream.MalformedJsonException: Expected value at line 1 column 7 path $. (code 1002)"
+  },
+  "table-from-json-null": [
+    {
+      "ok": [
+        [
+          "n",
+          null
+        ],
+        [
+          "l",
+          [
+            1.0,
+            null
+          ]
+        ]
+      ]
+    },
+    {
+      "ok": "{{table: [[\"n\" <null>] [\"l\" [1 <null>]]]}}"
+    },
+    {
+      "ok": "{\"l\":[1.0,null]}"
+    }
+  ],
+  "table-from-json-number-key": [
+    {
+      "ok": [
+        "1"
+      ]
+    }
+  ],
+  "table-from-json-pairs": [
+    {
+      "ok": [
+        [
+          "a",
+          1.0
+        ],
+        [
+          "b",
+          2.0
+        ]
+      ]
+    }
+  ],
+  "table-from-json-unclosed": {
+    "error": "bridge returned an error: Extension exception: The string given to FROM-JSON was not valid. java.io.EOFException: End of input at line 1 column 8 path $. (code 1002)"
+  },
+  "table-group-agents": [
+    {
+      "ok": [
+        [
+          15.0,
+          8.0
+        ],
+        [
+          55.0,
+          6.0
+        ],
+        [
+          105.0,
+          6.0
+        ]
+      ]
+    },
+    {
+      "ok": 581039746.0
+    }
+  ],
+  "table-group-agents-draws": [
+    {
+      "ok": 1506707979.0
+    }
+  ],
+  "table-missing": {
+    "error": "bridge returned an error: Extension exception: No value for leopard in table. (code 1002)"
+  },
+  "table-to-json": [
+    {
+      "ok": "{\"a\":1.0,\"b\":2.5,\"c\":\"say \\\"hi\\\"\\n\\tok \\\\ end\",\"d\":[1.0,[2.0,true]],\"e\":false,\"f\":{\"g\":-3.0}}"
+    },
+    {
+      "ok": "{}"
+    },
+    {
+      "ok": "{\"big\":1.0E20,\"small\":1.0E-4,\"neg\":-0.5,\"whole\":3.0}"
+    },
+    {
+      "ok": "{\"1.0\":2.0}"
+    },
+    {
+      "ok": "{\"l\":[],\"t\":[\"x\",\"y\"]}"
+    }
+  ],
+  "table-to-json-html": [
+    {
+      "ok": "{\"h\":\"\\u003ca \\u0026 b\\u003d\\u0027c\\u0027\\u003e \\u003d d\"}"
+    },
+    {
+      "ok": "{\"\\u003ck\\u003e\":1.0}"
+    }
+  ],
+  "table-to-json-nobody": [
+    {
+      "ok": "{\"n\":{}}"
+    }
+  ]
+}

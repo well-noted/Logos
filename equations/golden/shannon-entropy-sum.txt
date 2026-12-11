@@ -1,0 +1,24 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: shannon-entropy-sum
+# file: eq-networks.nls
+# reporter: entropy-of-probs
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[0.5 0.5] | 1 => 0x3fe62e42fefa39ef
+[0.5 0.5] | 1.4426950408889634 => 0x3ff0000000000000
+[0.25 0.25 0.25 0.25] | 1 => 0x3ff62e42fefa39ef
+[1] | 1 => 0x0000000000000000
+[0 1] | 1 => 0x0000000000000000
+[0.9 0.1] | 1 => 0x3fd4ce28d0ccf92c
+[0.1 0.2 0.3 0.4] | 1 => 0x3ff47a486cb9a5e4
+[0.1 0.2 0.3 0.4] | -1 => 0xbff47a486cb9a5e4
+[0.1 0.2 0.3 0.4] | 0 => 0x0000000000000000
+[] | 1 => 0x0000000000000000
+[0 0] | 1 => 0x0000000000000000
+[-0.5 1.5] | 1 => error: Can't take logarithm of -0.5.
+[2 3] | 1 => 0xc012ba809bc050c3
+[1e-300 0.5] | 1 => 0x3fd62e42fefa39ef
+[4.9e-324 1] | 1 => 0x00000000000002e8
+[1e300] | 1 => 0xfed01dec9d9c1ad2
+[0.3333333333333333 0.3333333333333333 0.3333333333333333] | 1 => 0x3ff193ea7aad030a
+[0.5 0.25 0.125 0.125] | 1e300 => 0x7e3cfb0a84d67277

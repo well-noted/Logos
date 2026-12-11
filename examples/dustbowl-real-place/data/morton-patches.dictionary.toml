@@ -1,0 +1,155 @@
+description = "The model's patches: a 12-mile square of Morton County, Kansas (townships 32 and 33 south, ranges 41 and 42 west of the sixth principal meridian), one row for each quarter-quarter section (a patch of 40 acres, 1/4 mile on a side). pxcor counts quarter-quarters from the west and pycor from the south. Each patch's place is its section's outline cut evenly in sixteen; its elevation is the mean over the quarter-quarter; its soil is the largest component with horizons of the soil map unit at its middle (a map unit holds several soils; the others are left out). A soil with no horizons in the survey (water, pits) is written as ground that doesn't blow: 100 percent clay. Where the survey gives a horizon no value, 20 cm of depth, 1.4 g/cm3, an available water capacity of 0.15, or 0 percent is written; a surface horizon with no texture is passed over for the first horizon that has one. morton-plss.csv names each patch's township, range, section, quarter, map unit and soil."
+source = "Public Land Survey System data from the Bureau of Land Management, which provides it as is and says it might contain errors or omissions; it is not a legal survey. Elevation courtesy of the U.S. Geological Survey, 3D Elevation Program. Soil Survey Staff, Natural Resources Conservation Service, United States Department of Agriculture. Soil Survey Geographic (SSURGO) Database. Available online at https://sdmdataaccess.sc.egov.usda.gov."
+url = "https://gis.blm.gov/arcgis/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer ; https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer ; https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
+retrieved = "2026-11-11"
+format = "csv"
+license = "Public domain (works of the U.S. Geological Survey, the USDA Natural Resources Conservation Service and the Bureau of Land Management)"
+
+[derived]
+by = "crates/logos-geo/examples/dustbowl_morton.rs"
+rows = 2304
+output_sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[[derived.sources]]
+file = "plss-sections-morton.geojson"
+sha256 = "7946b8067a97cdc3fdcfa7f64c465b72e9ae9b3b45990edc7c6edee6b7364dbd"
+
+[[derived.sources]]
+file = "elevation-3dep-window.tif"
+sha256 = "4316c8e633ddbbf047893322370d2e205c70955a182a95626abfd19ed299601a"
+
+[[derived.sources]]
+file = "ssurgo-mapunit-polygons.json"
+sha256 = "dbd37d7d204ad0f68225169fc7bf9337cffbe4c8ee10a8b139fb1ab76c1ce6e4"
+
+[[derived.sources]]
+file = "ssurgo-components.json"
+sha256 = "df0a7e06ac6cbc963cc7396ee5c88e82903d4b664d624af359dc9a8092d04dfb"
+
+[[derived.sources]]
+file = "ssurgo-horizons.json"
+sha256 = "264fcf62a3c2caefcc8e0decc5b45169905a36e3520494cc940e1329f13c670e"
+
+[[column]]
+name = "pxcor"
+type = "integer"
+description = "The patch's column, from the west, 0 to 47."
+
+[[column]]
+name = "pycor"
+type = "integer"
+description = "The patch's row, from the south, 0 to 47."
+
+[[column]]
+name = "elevation_m"
+type = "number"
+unit = "m"
+description = "Mean elevation of the quarter-quarter section (USGS 3DEP, NAVD88)."
+
+[[column]]
+name = "section_id"
+type = "integer"
+description = "The patch's section: township, range and section as one number, 324107 being section 7 of T32S R41W."
+
+[[column]]
+name = "quarter_id"
+type = "integer"
+description = "The patch's quarter section's number in the window, from 0 at the north-west, row by row; four patches share one."
+
+[[column]]
+name = "weg"
+type = "number"
+description = "The soil's wind erodibility group, 1 (most erodible) to 8; group 4L is written 4.5 (SSURGO component.weg)."
+
+[[column]]
+name = "wei"
+type = "number"
+unit = "tons/acre/year"
+description = "The soil's wind erodibility index (SSURGO component.wei)."
+
+[[column]]
+name = "capability"
+type = "integer"
+description = "Land capability class without irrigation, 1 to 8; 1 to 4 are fit for crops (SSURGO component.nirrcapcl; 8 where the survey gives none)."
+
+[[column]]
+name = "depth_cm"
+type = "number"
+unit = "cm"
+description = "Thickness of the surface horizon: what the model's topsoil of 1 is."
+
+[[column]]
+name = "density_g_cm3"
+type = "number"
+unit = "g/cm3"
+description = "Bulk density of the surface horizon at 1/3 bar (SSURGO chorizon.dbthirdbar_r)."
+
+[[column]]
+name = "awc"
+type = "number"
+unit = "cm/cm"
+description = "Available water capacity of the surface horizon (SSURGO chorizon.awc_r)."
+
+[[column]]
+name = "sand"
+type = "number"
+unit = "%"
+description = "Sand of the surface horizon, percent by weight of the fraction under 2 mm."
+
+[[column]]
+name = "silt"
+type = "number"
+unit = "%"
+description = "Silt of the surface horizon."
+
+[[column]]
+name = "clay"
+type = "number"
+unit = "%"
+description = "Clay of the surface horizon."
+
+[[column]]
+name = "om"
+type = "number"
+unit = "%"
+description = "Organic matter of the surface horizon."
+
+[[column]]
+name = "caco3"
+type = "number"
+unit = "%"
+description = "Calcium carbonate of the surface horizon (0 where the survey gives none)."
+
+[[column]]
+name = "sub_sand"
+type = "number"
+unit = "%"
+description = "Sand of the horizon below the surface horizon (the surface horizon's where there is none below)."
+
+[[column]]
+name = "sub_silt"
+type = "number"
+unit = "%"
+description = "Silt of the horizon below."
+
+[[column]]
+name = "sub_clay"
+type = "number"
+unit = "%"
+description = "Clay of the horizon below."
+
+[[column]]
+name = "sub_om"
+type = "number"
+unit = "%"
+description = "Organic matter of the horizon below."
+
+[[column]]
+name = "sub_caco3"
+type = "number"
+unit = "%"
+description = "Calcium carbonate of the horizon below."
+
+[sensitivity]
+class = "public"
+indigenous = false

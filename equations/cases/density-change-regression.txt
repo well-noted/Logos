@@ -1,0 +1,7 @@
+# density-change-regression: log-density-x | log-instability-y | coef-a0 | coef-a1 | coef-a2
+1 | 0.5 | 0.1 | -0.2 | -0.3
+0 | 0 | 0.1 | -0.2 | -0.3
+2.5 | 1.5 | 0 | -0.1 | -0.05
+-1 | -1 | 0.05 | 0.1 | 0.1
+1e300 | 1e300 | 0 | 1e-300 | 1e-300
+0.3 | 0.7 | 0.25 | 0 | 0

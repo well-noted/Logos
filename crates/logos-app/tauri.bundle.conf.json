@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "windows": {
+      "nsis": {
+        "template": "installer/installer.nsi"
+      }
+    },
+    "fileAssociations": [
+      {
+        "ext": ["lga"],
+        "name": "Logos assignment",
+        "description": "Logos assignment",
+        "role": "Editor"
+      },
+      {
+        "ext": ["lgs"],
+        "name": "Logos submission",
+        "description": "Logos submission",
+        "role": "Editor"
+      }
+    ],
+    "resources": {
+      "../../bridge/build/libs/logos-bridge-0.0.0.jar": "logos-bridge-0.0.0.jar",
+      "../../examples/": "models/",
+      "../../THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
+    }
+  }
+}

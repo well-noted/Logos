@@ -1,4 +1,4 @@
-//! Problems to show in an editor. Compile errors come from NetLogo (D-07); Logos's own parser
+//! Problems to show in an editor. Compile errors come from NetLogo; Logos's own parser
 //! adds the syntax errors it finds elsewhere in the code, since NetLogo stops at its first
 //! error.
 

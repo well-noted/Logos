@@ -1,0 +1,209 @@
+; eq-sociology.nls: sociology (thresholds, segregation, conflict) as plain NetLogo reporters (Logos equation library).
+;
+; Plain NetLogo 7.0.4 only: NetLogo and Logos run this same file and give the same numbers, bit
+; for bit (equations/golden, tools/equations/golden.py). No globals, breeds or -own here; inputs
+; and locals use names a model is unlikely to use for a global (docs/equations-in-code.md).
+; Add a reporter by appending it at the end of the file.
+
+; Granovetter threshold model, one step: the share of a group that acts next, when each person
+; acts once the share already acting reaches their own threshold. Granovetter (1978, p. 1424-1425)
+; writes r(t+1) = F(r(t)), where F(x) is the share of people whose threshold is at most x.
+; share-r: the share acting now (0 to 1); thresholds-list: one threshold per person, as shares
+; (0 to 1). Everyone is assumed to see the whole group's share (a mixed population, no network).
+; Iterating the call finds the equilibrium: it stops where the result equals share-r.
+to-report granovetter-next-share [ share-r thresholds-list ]
+  let n-count length thresholds-list
+  let n-acting 0
+  foreach thresholds-list [ theta-i ->
+    if theta-i <= share-r [ set n-acting n-acting + 1 ]
+  ]
+  report n-acting / n-count
+end
+
+; Schelling's rule for one agent (1971): reports 1 when the agent stays and 0 when it wants to move.
+; Schelling's verbal rule: an agent stays if at least a stated share of its neighbors are like
+; itself (his first examples use one half, then one third and two thirds; neighbors are the four
+; or eight surrounding squares). like-count: neighbors like the agent; neighbor-count: all
+; neighbors that are occupied; threshold-share: the share of like neighbors it demands (0 to 1).
+; An agent with no neighbors stays (reports 1), since nothing is unlike it.
+to-report schelling-stays [ like-count neighbor-count threshold-share ]
+  if neighbor-count = 0 [ report 1 ]
+  ifelse like-count / neighbor-count >= threshold-share [ report 1 ] [ report 0 ]
+end
+
+; Epstein's probability of arrest (Epstein 2002, Proc. Natl. Acad. Sci. 99 suppl. 3, p. 7243):
+;   P = 1 - exp(-k (C / A))
+; the chance that an active agent is arrested, from the cops C and the active agents A within its
+; vision (A counts the agent itself, so A is at least 1). k-arrest: the constant k (the paper uses
+; 2.3, chosen so that P is about 0.9 when C = A). Epstein's rule then compares grievance
+; minus risk (G - R P, with R the agent's risk aversion) with the threshold T.
+to-report epstein-arrest-probability [ k-arrest cops-c actives-a ]
+  report 1 - exp (0 - k-arrest * (cops-c / actives-a))
+end
+
+; Lanchester's square law, one Euler step (Lanchester 1916, Aircraft in Warfare, ch. 5, sec. 21):
+;   db/dt = -c r      (Blue loses c for each Red unit in action)
+;   dr/dt = -k b      (Red loses k for each Blue unit in action)
+; b, r: the two forces' numbers now; c, k: constants for the fighting value of a unit (c = k when
+; the units are equally good). Both new strengths come from the old pair, and the list is
+; [blue red]. The step does not stop at zero: a force below zero is annihilated, so take the larger
+; of 0 and the entry. With c = k, b^2 - r^2 stays constant in the continuous law (Lanchester sec. 27).
+to-report lanchester-square-step [ blue-b red-r red-value-c blue-value-k dt-step ]
+  let blue-next blue-b - dt-step * (red-value-c * red-r)
+  let red-next red-r - dt-step * (blue-value-k * blue-b)
+  report (list blue-next red-next)
+end
+; Exponential growth, Turchin 2009 (Ann. N.Y. Acad. Sci. 1162, printed p. 11):
+;   dN/dt = r N
+; Reports the derivative (the rate of change of the population), not a step.
+to-report exponential-growth-rate [ n-now growth-r ]
+  report growth-r * n-now
+end
+
+; Per-capita surplus, Turchin 2009 (printed p. 10): rho(N) = c_1 (1 - N / K), the share of
+; production above what the population needs, falling to 0 at the carrying capacity.
+; surplus-c1 is the constant c_1.
+to-report surplus-per-capita [ n-now capacity-k surplus-c1 ]
+  report surplus-c1 * (1 - n-now / capacity-k)
+end
+
+; Growth rate from the surplus, Turchin 2009 (printed p. 10): r = c_2 rho(N), with rho from
+; surplus-per-capita. growth-c2 is the constant c_2.
+to-report growth-rate-from-surplus [ growth-c2 surplus-now ]
+  report growth-c2 * surplus-now
+end
+
+; Logistic growth as a derivative, Turchin 2009 (Eq 1, printed p. 11):
+;   dN/dt = r_0 N (1 - N / K),   r_0 = c_1 c_2
+; Reports the rate of change; logistic-growth-step in eq-ecology.nls is the Euler step.
+to-report population-logistic-rate [ n-now growth-r0 capacity-k ]
+  report growth-r0 * n-now * (1 - n-now / capacity-k)
+end
+
+; State resources, Turchin 2009 (Eq 2, printed p. 11):
+;   dS/dt = rho_0 N (1 - N / K) - beta N
+; The state taxes a share of the surplus (rho_0 = c_1 c_3, the per-capita taxation rate at low
+; density) and spends beta N (beta the per-capita expenditure rate). Reports dS/dt.
+to-report state-resources-rate [ n-now capacity-k tax-rho0 expense-beta ]
+  report tax-rho0 * n-now * (1 - n-now / capacity-k) - expense-beta * n-now
+end
+
+; Internal warfare, Turchin 2009 (Eq 3, printed p. 11):
+;   dW/dt = a N^2 - b W - alpha S
+; Conflict starts in proportion to the square of density (a N^2), fades exponentially (b W) and
+; is restrained by state resources (alpha S). Reports dW/dt.
+to-report internal-war-rate [ n-now war-w state-s conflict-a fade-b restrain-alpha ]
+  report conflict-a * n-now * n-now - fade-b * war-w - restrain-alpha * state-s
+end
+
+; The full state model, Turchin 2009 (Eq 4, printed p. 11): population N, state resources S and
+; internal-war intensity W, with the carrying capacity cut by war, K(W) = k_max - c W:
+;   dN/dt = r_0 N (1 - N / K(W)) - d N W
+;   dS/dt = rho_0 N (1 - N / K(W)) - beta N
+;   dW/dt = a N^2 - b W - alpha S
+; Reports the list [dN/dt dS/dt dW/dt]. The printed second line has "bN"; Eq 2 and the Fig 7
+; caption (beta = 0.25, b = 0.05) point to beta N, which is what is computed here. Reports an
+; error when K(W) is 0. The paper keeps all variables nonnegative: state-model-step does that.
+to-report state-model-rates [ n-now state-s war-w growth-r0 kmax-k cap-c death-d tax-rho0 expense-beta conflict-a fade-b restrain-alpha ]
+  let capacity-now kmax-k - cap-c * war-w
+  report (list
+    (growth-r0 * n-now * (1 - n-now / capacity-now) - death-d * n-now * war-w)
+    (tax-rho0 * n-now * (1 - n-now / capacity-now) - expense-beta * n-now)
+    (conflict-a * n-now * n-now - fade-b * war-w - restrain-alpha * state-s))
+end
+
+; One Euler step of the full state model (state-model-rates), keeping N, S and W at or above 0
+; as the paper requires. state-now: the list [N S W]; the other arguments as for
+; state-model-rates, then the time step. Reports the list [N S W] one time step later.
+to-report state-model-step [ state-now growth-r0 kmax-k cap-c death-d tax-rho0 expense-beta conflict-a fade-b restrain-alpha dt-step ]
+  let rate-list (state-model-rates (item 0 state-now) (item 1 state-now) (item 2 state-now) growth-r0 kmax-k cap-c death-d tax-rho0 expense-beta conflict-a fade-b restrain-alpha)
+  report (list
+    (max (list 0 ((item 0 state-now) + dt-step * (item 0 rate-list))))
+    (max (list 0 ((item 1 state-now) + dt-step * (item 1 rate-list))))
+    (max (list 0 ((item 2 state-now) + dt-step * (item 2 rate-list)))))
+end
+
+; The stateless model, Turchin 2009 (Eqs 5 and 6, printed p. 12):
+;   dN/dt = r N (1 - N / K) - W N
+;   dW/dt = a N^2 - b W
+; Reports the list [dN/dt dW/dt]. Its single stable equilibrium means cycles need noise.
+to-report stateless-model-rates [ n-now war-w growth-r capacity-k conflict-a fade-b ]
+  report (list
+    (growth-r * n-now * (1 - n-now / capacity-k) - war-w * n-now)
+    (conflict-a * n-now * n-now - fade-b * war-w))
+end
+
+; Population-change regression, Turchin 2009 (printed p. 14), without its error term:
+;   X(t+1) - X(t) = a_0 + a_1 X(t) + a_2 Y(t)
+; with X the log of population density and Y the log of an instability index. Reports the
+; fitted change in X for the coefficients a_0, a_1 and a_2.
+to-report density-change-regression [ log-density-x log-instability-y coef-a0 coef-a1 coef-a2 ]
+  report coef-a0 + coef-a1 * log-density-x + coef-a2 * log-instability-y
+end
+
+; Period of the predator-prey cycle near its neutrally stable point, Turchin 2009 (printed p. 3):
+;   T = 2 pi / sqrt (r d)
+; prey-r: the intrinsic rate of increase of the prey; fall-d: the rate the predator declines
+; without prey. Reports an error when r d is negative or 0.
+to-report lotka-volterra-period [ prey-r fall-d ]
+  report 2 * pi / sqrt (prey-r * fall-d)
+end
+
+; Mean ultrasociality of a polity, Turchin, Currie, Turner and Gavrilets 2013 (PNAS, Methods,
+; printed p. 5): U-bar = sum_j sum_i u_ij / S, where u_ij is 0 or 1 for trait i of community j
+; and S is the number of communities. community-traits: a list of S lists of 0 and 1. Summed
+; community by community, in list order.
+to-report polity-ultrasociality-mean [ community-traits ]
+  let trait-sum 0
+  foreach community-traits [ trait-row ->
+    foreach trait-row [ trait-u -> set trait-sum trait-sum + trait-u ]
+  ]
+  report trait-sum / (length community-traits)
+end
+
+; Power of the attacking polity, Turchin et al. 2013 (printed p. 5): P_att = 1 + beta U-bar_att S_att
+; power-beta translates ultrasociality into power. ubar-att: the attacking polity mean
+; ultrasociality; size-att: its size in communities.
+to-report attack-power [ ubar-att size-att power-beta ]
+  report 1 + power-beta * ubar-att * size-att
+end
+
+; Power of the defending cell, Turchin et al. 2013 (printed p. 5):
+;   P_def = 1 + beta U-bar_def S_def + gamma E_def
+; elevation-e is the defending cell elevation in km and elev-gamma the elevation coefficient.
+to-report defense-power [ ubar-def size-def power-beta elev-gamma elevation-e ]
+  report 1 + power-beta * ubar-def * size-def + elev-gamma * elevation-e
+end
+
+; Success of an attack, Turchin et al. 2013 (printed p. 6):
+;   P_success = (P_att - P_def) / (P_att + P_def)
+; The attack fails when this is below 0; when it succeeds the cell is annexed. Reports an error
+; when both powers sum to 0.
+to-report attack-success [ power-att power-def ]
+  report (power-att - power-def) / (power-att + power-def)
+end
+
+; Ethnocide, Turchin et al. 2013 (printed p. 6):
+;   P_ethnocide = eps_min + (eps_max - eps_min) M-bar_att - gamma_1 E_def
+; mil-mean: the attacker military-technology trait values summed and divided by their number
+; (0 to 1). A negative result means no ethnocide: the value is reported as the formula gives it.
+to-report ethnocide-probability [ eps-min eps-max mil-mean elev-gamma1 elevation-e ]
+  report eps-min + (eps-max - eps-min) * mil-mean - elev-gamma1 * elevation-e
+end
+
+; Disintegration, Turchin et al. 2013 (printed p. 6), constrained to the range 0 to 1:
+;   P_disint = delta_0 + delta_s S - delta_a U-bar
+; polity-size: S; ubar-now: the complexity level U-bar. A larger polity is likelier to fall
+; apart and a more complex one less likely.
+to-report disintegration-probability [ delta-zero delta-size delta-complex polity-size ubar-now ]
+  let raw-prob delta-zero + delta-size * polity-size - delta-complex * ubar-now
+  report max (list 0 (min (list 1 raw-prob)))
+end
+
+; Equilibrium of a trait under mutation both ways, Turchin et al. 2013 (printed p. 6):
+;   u-bar = mu_01 / (mu_01 + mu_10)
+; mu_01 is the rate of change from 0 to 1 and mu_10 from 1 to 0 (the paper has mu_01 much
+; smaller than mu_10). Reports an error when both are 0.
+to-report trait-mutation-equilibrium [ mu-zero-one mu-one-zero ]
+  report mu-zero-one / (mu-zero-one + mu-one-zero)
+end

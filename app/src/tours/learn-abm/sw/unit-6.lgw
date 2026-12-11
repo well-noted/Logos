@@ -1,0 +1,311 @@
+---
+title: Kitengo cha 6. Mitandao na kuunganisha upya
+for: student
+summary: Tazama maambukizi yakisafiri kwenye duara la watu, andika msimbo unaounganisha upya baadhi ya links, pima mtandao kwa kiendelezi cha nw, na changanua jinsi kuunganisha upya kunavyobadilisha mlipuko wa ugonjwa.
+time: takriban saa 6
+needs: Vitengo vya 1 na 4 vinasaidia; unahitaji Python kwa hatua ya daftari
+format: 1
+---
+
+Maambukizi hayasambai kwenye umati kwa bahati nasibu. Husafiri kupitia viungo kati ya watu: nani anaishi na nani, nani anafanya kazi karibu na nani, nani anakutana na nani. Umbo la mtandao huo wa viungo hubadilisha kinachotokea kwa maambukizi.
+
+Katika kitengo hiki watu wamekaa kwenye duara na wameunganishwa na majirani zao wa karibu. Maambukizi huanza kwa mtu mmoja na husafiri kupitia viungo. Utaandika msimbo unaoweka **viungo upya** kwa baadhi ya links (badala ya link ya jirani wa karibu, unaweka link kwa mtu yeyote kwenye duara). Kisha utauliza: inahitaji kuunganisha upya kiasi gani ili kubadilisha mlipuko wa ugonjwa?
+
+**Utakachoweza kufanya baadaye**
+
+- Kueleza link ni nini katika NetLogo, na kutengeneza, kuhesabu na kubadilisha links.
+- Kuandika reporter inayotumia kiendelezi cha `nw` kupima wastani wa urefu wa njia wa mtandao na mkusanyiko wake.
+- Kueleza **small world** ni nini: mtandao ambamo kila mtu yuko hatua chache kutoka kwa wengine, na marafiki bado wanajuana.
+- Kurudia mbinu ya Kitengo cha 4, kwa marudio na uchanganuzi wa vigezo, kwenye swali jipya.
+
+# Duara
+
+## Fungua kianzio
+open: starter rewire-and-spread
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos imehifadhi nakala yako ya **Rewire and Spread** kwenye folda yako ya Documents chini ya *Learn ABM / Unit 6*, na kuifungua. Ikiwa folda yako ya Documents iko OneDrive, nakala iko OneDrive pia. Mwonekano ni tupu hadiubonyeze **setup**. Ibonyeze, na watu wanakaa kwenye duara. Kila mtu ameunganishwa na watu wawili wa karibu kila upande; mistari ni links.
+
+Ukiondoka kwenye kichupo ambacho hatua inakielekeza, kadi inajikunja kuwa kijichipu kinachosema *Imesimamishwa*; bonyeza **Nirudishe** juu yake. **Esc** husimamisha mwongozo wa hatua kwa hatua vivyo hivyo, na **Endelea** kwenye kijichipu huuendeleza.
+
+Vitelezi huweka idadi ya watu, idadi ya majirani ambao kila mtu ameunganishwa nao kila upande, wangapi wanaanza wakiwa wagonjwa, maambukizi yanavyopatikana kwa urahisi, na jinsi mtandao unavyojengwa. Kichaguzi cha **network-type** na kitelezi cha **rewire-percent** viko kwenye Kiolesura, lakini bado hakuna kinachovitumia.
+
+## Soma kichupo cha Maelezo
+open: tab info
+point: tab.info
+focus: page.content
+
+Soma kichupo cha Maelezo. Kinasema kila mtu hufanya nini katika tick moja, na vifuatiliaji vinaonyesha nini.
+
+## Endesha mlipuko kwenye duara
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% ever sick
+check: ticks > 0 | Modeli imeendeshwa | Bonyeza setup, kisha go.
+write: Iendeshe mara tatu, ukibonyeza setup kila mara. Andika **% ever sick** na tick ambapo inasimama. Tazama rangi nyekundu: maambukizi yanatembeaje kwenye duara?
+model: Kwenye duara maambukizi hutambaa kama tao jekundu linalopanuka polepole, kwa sababu yanaweza kupita kwa majirani wanne waliounganishwa tu. Katika uendeshaji 20, uendeshaji wa kawaida ulifikia karibu robo ya watu (asilimia 25 kwa wastani) na ulichukua takriban ticks 31. Uendeshaji mmoja mmoja hutofautiana sana, kutoka asilimia chache ya watu hadi nusu yao: mtu wa kwanza anaweza kutoambukiza yeyote, na duara halina njia ya mkato kuzunguka pengo.
+
+Bonyeza **setup** (kitufe kwenye Kiolesura cha modeli, si menyu ya juu), kisha **go**. Tazama rangi nyekundu ikisogea. Iendeshe mara tatu na uandike unachoona. Kadi haiwezi kuhesabu uendeshaji wako, kwa hiyo inatiki baada ya wa kwanza.
+
+# Unganisha links upya
+
+## Soma jinsi duara linavyojengwa
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Kichupo cha Msimbo kimefunguliwa | Fungua kichupo cha Msimbo.
+
+Fungua kichupo cha **Msimbo** na utafute **make-network**. Maelezo yake yanasema kwa sasa inajenga duara tu; unakaribia kubadilisha hilo. Inapitia watu kwa mpangilio na kumwunganisha kila mtu na watu **neighbors-each-side** wanaofuata.
+
+**link** huunganisha watu wawili. `create-link-with` hutengeneza moja, na watu wawili kwenye ncha zake ni `end1` na `end2`.
+
+Kichaguzi cha **network-type** kiko kwenye Kiolesura, na bado hakuna msimbo unaokisoma.
+
+## Andika kuunganisha upya
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to rewire-links | Umeandika procedure ya rewire-links | Ongeza procedure iitwayo rewire-links inayopokea asilimia ya kuunganisha upya.
+check: code has n-of how-many links | Inachagua links hizo nyingi kwa bahati nasibu | Tumia n-of how-many links kuchagua links za kubadilisha.
+check: changed >= 1 | Procedure mpya imewekewa alama | Weka maoni yanayoanza na CHANGED juu ya rewire-links. Umeweka alama {value}.
+
+Andika procedure **rewire-links** inayopokea asilimia na kubadilisha sehemu hiyo ya links. Kwa kila link inayochagua, inabakiza ncha moja na kubadilisha ncha nyingine na mtu yeyote kwenye duara ambaye ncha ya kwanza haijaunganishwa naye. Idadi ya links lazima isibadilike.
+
+...
+
+Hii ni njia moja ya kuiandika. Jaribu mwenyewe kwanza, kisha tumia hii kulinganisha. Inahesabu kila link inayobadilisha kwenye global **rewired**, ambayo kifuatiliaji kinaonyesha:
+
+```
+; CHANGED: replace a share of the links. Each link chosen keeps one end and swaps the other for
+; a person it is not yet linked to, chosen from the whole ring. The number of links stays the same.
+to rewire-links [ percent ]
+  let how-many round (percent / 100 * count links)
+  ask n-of how-many links [
+    let keeper end1
+    let stranger one-of turtles with [ self != keeper and not link-neighbor? keeper ]
+    if stranger != nobody [
+      ask keeper [ create-link-with stranger ]
+      set rewired rewired + 1
+      die
+    ]
+  ]
+end
+```
+
+Hapa `die` huondoa link ya zamani; link inaweza kufa, kama turtle. Ongeza procedure chini ya kichupo cha Msimbo. Usibonyeze Apply bado: hatua inayofuata inamalizia msimbo.
+
+## Unganisha kichaguzi
+open: tab code
+point: tab.code
+focus: page.content
+check: code has network-type = "small world" | make-network inasoma kichaguzi | Ndani ya make-network, jenga duara kwanza, kisha unganisha upya ikiwa network-type ni "small world" au "random".
+check: changed >= 2 | Mabadiliko yote mawili yamewekewa alama | Weka maoni yanayoanza na CHANGED juu ya rewire-links na juu ya make-network. Umeweka alama {value}.
+
+Sasa **make-network** inapaswa kusoma kichaguzi:
+
+- **ring** huliacha duara kama lilivyo.
+- **small world** ni duara lililounganishwa upya kwa **rewire-percent**.
+- **random** ni duara lililounganishwa upya kwa asilimia 100.
+
+Hamisha loops za **make-network** kwenye procedure mpya iitwayo **make-ring**. Kisha andika **make-network** mpya inayojenga duara na kuliunganisha upya kulingana na **network-type**. Badilisha pia maoni ya zamani, na uanze mapya na CHANGED. Kisha bonyeza **Tumia** kwenye kona ya juu kushoto ya kihariri.
+
+...
+
+```
+; CHANGED: build the ring, then rewire it as the chooser says.
+to make-network
+  make-ring
+  if network-type = "small world" [ rewire-links rewire-percent ]
+  if network-type = "random" [ rewire-links 100 ]
+end
+```
+
+## Ijaribu
+open: tab interface
+point: widget:network-type
+also: widget:rewire-percent, widget:setup
+check: applied = yes | Msimbo wako umetumika | Bonyeza Tumia kwenye kona ya juu kushoto ya kichupo cha Msimbo, kisha rudi hapa.
+check: widget:network-type = small world | network-type ni small world | network-type ni {value}; chagua small world.
+check: widget:rewire-percent = 10 | rewire-percent ni 10 | rewire-percent ni {value}; iburute hadi 10.
+check: widget:links >= 200 | Kuna links 200 | Kifuatiliaji cha links kinasema {value}. Bonyeza setup. Kinapaswa kusema 200 bila kujali kuunganisha upya.
+check: widget:links <= 200 | Si zaidi ya links 200 | Kifuatiliaji cha links kinasema {value}. Bonyeza setup. Kinapaswa kusema 200 bila kujali kuunganisha upya.
+check: widget:rewired >= 20 | Links 20 ziliunganishwa upya | Kifuatiliaji cha rewired kinasema {value}. Bonyeza setup. Asilimia 10 ya links 200 ni 20.
+check: widget:rewired <= 20 | Si zaidi ya links 20 zilizounganishwa upya | Kifuatiliaji cha rewired kinasema {value}. Bonyeza setup. Asilimia 10 ya links 200 ni 20.
+
+Chagua **small world**, weka **rewire-percent** iwe **10**, na bonyeza **setup**. Kwenye mwonekano, links nyingi bado ni fupi, na chache zinavuka duara. **rewired** inapaswa kusema **20** (asilimia 10 ya links 200), na **links** bado inapaswa kusema **200**.
+
+Jaribu asilimia 50, kisha chagua **random**. Inapaswa kuunganisha upya links zote 200, na duara linapaswa kugeuka kuwa msukosuko.
+
+# Pima mtandao
+
+## Vipimo viwili
+open: tab code
+point: tab.code
+focus: page.content
+check: code has extensions [ nw ] | Kiendelezi cha nw kimepakiwa | Ongeza extensions [ nw ] juu kabisa ya msimbo.
+check: code has nw:mean-path-length | Unatumia nw kupima urefu wa njia | Andika reporter ya average-path-length kwa nw:mean-path-length.
+check: code has nw:clustering-coefficient | Unatumia nw kupima mkusanyiko | Andika reporter ya average-clustering kwa nw:clustering-coefficient.
+check: changed >= 4 | Mabadiliko yako yamewekewa alama | Weka maoni yanayoanza na CHANGED juu ya kila reporter mbili, na juu ya procedures mbili zilizotangulia. Umeweka alama {value}.
+
+Namba mbili zinaelezea umbo la mtandao:
+
+- **Wastani wa urefu wa njia** ni idadi ya links kwenye njia fupi zaidi kati ya watu wawili, ikikadiriwa kwa jozi zote. Thamani ndogo inamaanisha kila mtu yuko hatua chache kutoka kwa wengine.
+- **Mkusanyiko** unasema mara ngapi marafiki wa mtu ni marafiki wao kwa wao, kwa kipimo cha 0 hadi 1.
+
+Kianzio kina reporters mbili za vipimo hivi zinazoripoti 0, na maoni yanayosema hivyo. Badilisha reporters zote mbili na maoni yake, na uanze kila maoni mapya na CHANGED. Kiendelezi cha `nw` (nyongeza ya NetLogo kwa mitandao) hufanya kazi:
+
+1. Ongeza `extensions [ nw ]` juu kabisa ya msimbo.
+2. Jaza reporters mbili.
+3. Bonyeza **Tumia** kwenye kona ya juu kushoto ya kihariri.
+
+```
+; CHANGED: the average number of links on the shortest route between two people.
+; It reports -1 if the network has come apart into pieces.
+to-report average-path-length
+  nw:set-context turtles links
+  let p nw:mean-path-length
+  report ifelse-value is-number? p [ p ] [ -1 ]
+end
+
+; CHANGED: the average of everyone's clustering coefficient.
+to-report average-clustering
+  nw:set-context turtles links
+  report mean [ nw:clustering-coefficient ] of turtles
+end
+```
+
+## Zisome
+open: tab interface
+point: widget:path length
+also: widget:clustering, widget:network-type, widget:setup
+check: applied = yes | Msimbo wako umetumika | Bonyeza Tumia kwenye kona ya juu kushoto ya kichupo cha Msimbo, kisha rudi hapa.
+check: widget:path length > 0 | Kifuatiliaji cha path length kinaonyesha namba | Bonyeza setup. path length inasema {value}.
+check: widget:clustering > 0 | Kifuatiliaji cha clustering kinaonyesha namba | Bonyeza setup. clustering inasema {value}.
+write: Jaza path length na clustering kwa duara, kwa small world kwa asilimia 5 na 25, na kwa random. Unagundua nini?
+model: Hizi ni wastani wa mitandao mingi, kwa hiyo kubonyeza setup mara moja kunatoa namba tofauti kidogo (kwa asilimia 5, mitandao 100 ilitoa urefu wa njia kutoka 5.5 hadi 7.7, na setup moja inaweza kusema 5.8). Duara: urefu wa njia 12.9, mkusanyiko 0.50 (duara ni lilelile kila mara). Small world kwa asilimia 5: njia 6.2, mkusanyiko 0.44. Kwa asilimia 25: njia 4.0, mkusanyiko 0.23. Random: njia takriban 3.5, mkusanyiko takriban 0.04 (mitandao 5 kati ya 40 ya random ilitengana, na kwa hiyo reporter inasema -1). Kuunganisha upya asilimia 5 ya links hupunguza urefu wa njia nusu (12.9 hadi 6.2) na hupunguza mkusanyiko kidogo sana (0.50 hadi 0.44): unaweza kutoka kwa yeyote hadi yeyote kwa hatua chache, na marafiki wa watu bado wanajuana. Huo ndio small world. Ili kupunguza mkusanyiko unahitaji kuunganisha upya zaidi sana.
+
+Chagua kila mtandao, bonyeza **setup**, na usome vifuatiliaji. Rekodi thamani ambazo swali linaomba.
+
+...
+
+Mitandao ya small world ilivutia kwa sababu iko kila mahali: mitandao ya kijamii, miunganisho ya ubongo, na gridi za umeme. Links chache ndefu hubadilisha umbali sana na mitaa karibu hakuna.
+
+## Inachofanya kwa mlipuko wa ugonjwa
+open: tab interface
+point: widget:go
+also: widget:% ever sick
+check: ticks-since-setup >= 10 | Modeli imeendeshwa kwa angalau ticks 10 | Bonyeza setup, kisha go.
+write: Endesha mlipuko mara chache kwenye duara, kwenye small world kwa asilimia 5, na kwenye mtandao wa random. Je, kuunganisha upya kunasaidia maambukizi au watu?
+model: Kunasaidia maambukizi. Katika uendeshaji 20 wenye infection-chance ileile ya asilimia 20, kwenye duara robo tu ya watu huambukizwa kwa wastani (asilimia 25); kwa kuunganisha upya asilimia 5, zaidi ya nusu huambukizwa (asilimia 55), na kwa asilimia 25, zaidi ya watu wanne kati ya watano (asilimia 84). Links ndefu huruhusu maambukizi kuruka kuvuka duara badala ya kutambaa kulizunguka. Mlipuko pia huisha mapema kwenye mtandao wa random (ticks 23, ikilinganishwa na 31 kwenye duara). Hata hivyo uendeshaji mmoja unasema kidogo hapa: **% ever sick** ya uendeshaji mmoja inatofautiana kutoka asilimia 2 hadi 100.
+
+Endesha kila mtandao mara chache. Mipangilio ileile inatoa uendeshaji tofauti sana: milipuko mingine huisha baada ya watu wachache, na mingine hufikia karibu kila mtu.
+
+# Changanua vigezo
+
+## Chagua mtandao kwanza
+open: tab interface
+point: widget:network-type
+check: widget:network-type = small world | network-type ni small world | network-type ni {value}; chagua small world.
+
+Sasa rudia mbinu ya Kitengo cha 4 kwenye swali hili: kuunganisha upya kunabadilisha mlipuko kiasi gani? Uchanganuzi wa vigezo hubadilisha kitelezi kimoja na kuacha kila kitu kingine kama kilivyo sasa kwenye Kiolesura. Kwa hiyo kwanza chagua **small world** kwa **network-type**.
+
+## Kuunganisha upya kunahusu kiasi gani
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | Fomu ya uchanganuzi mpya imefunguliwa | Bonyeza Uchanganuzi mpya wa vigezo… kwenye paneli ya Majaribio.
+
+Bonyeza **Uchanganuzi mpya wa vigezo…** kwenye paneli ya **Majaribio**.
+
+## Fomu
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = rewire-percent | Badilisha rewire-percent | Unabadilisha {value}; chagua rewire-percent.
+check: sweep.values = 0, 5, 25, 100 | Thamani 0, 5, 25, 100 | Thamani ni {value}; andika 0, 5, 25, 100.
+check: sweep.runs >= 100 | Angalau uendeshaji 100 kwa kila thamani | Una uendeshaji {value} kwa kila thamani; ufanye angalau 100.
+check: sweep.stop-tick = 400 | Kila uendeshaji unasimama kwenye tick 400 | Kila uendeshaji unasimama kwenye tick {value}; ufanye 400.
+
+Jaza fomu:
+
+1. Badilisha **rewire-percent** kwa thamani **0, 5, 25, 100**.
+2. Weka uendeshaji **100** kwa kila thamani. Uendeshaji wa modeli hii hutofautiana sana, kwa hiyo unahitaji mwingi.
+3. Simamisha kila uendeshaji kwenye tick **400**.
+4. Rekodi **% ever sick** na **path length**. Fomu inavipa majina kama vifuatiliaji vya modeli; vinarekodi `percent-ever-infected` na `average-path-length`.
+5. Unda jaribio na uliendeshe.
+
+Unapochagua **rewire-percent**, fomu hujaza kisanduku cha thamani na `0, 10, 100`; zibadilishe kwa thamani zako. Pia inatiki **sick now** ili irekodiwe; iondolee tiki, kwa sababu huihitaji. Kwenye ukurasa wa jaribio, puuza mstari unaosema sharti la kusimama halijawekwa; maana yake ni kwamba kila uendeshaji unaenda hadi tick 400. Bonyeza **Endesha** ndani ya ukurasa, si menyu ya **Endesha** juu ya dirisha.
+
+## Soma matokeo
+point: run.results
+check: run.progress shown | Ukurasa wa kundi umefunguliwa | Bonyeza Endesha kwenye ukurasa wa jaribio.
+write: Wastani na mtawanyiko wa asilimia-iliyoambukizwa ni nini kwa kila thamani ya kuunganisha upya? Je, wastani unaongezeka hatua kwa hatua kadiri kuunganisha upya kunavyoongezeka?
+model: Katika uendeshaji 100 kwa kila thamani nilipata: kuunganisha upya asilimia 0, wastani wa asilimia 28 wagonjwa (SD 19); asilimia 5, 59 (SD 31); asilimia 25, 90 (SD 17); asilimia 100, 84 (SD 26). Wastani unapanda kwa kasi mwanzoni kisha unatulia: baada ya takriban asilimia 25 ya kuunganisha upya hakuna faida zaidi, kwa sababu kufikia hapo maambukizi tayari yanafikia karibu kila mtu anayeweza kufikiwa. Mtawanyiko ni mkubwa kwenye kila safu, na kwenye kila safu baadhi ya uendeshaji hufifia kwa sababu mtu wa kwanza haambukizi karibu yeyote (chini ya asilimia 10 ya watu waliugua katika uendeshaji 17 kati ya 100 kwenye duara, 7 kwa asilimia 5, 3 kwa asilimia 25, na 9 kwa asilimia 100). Ikiwa namba zako zinatofautiana kidogo, hakikisha network-type ilikuwa small world na tick ya kusimama ilikuwa 400; mbegu zimerekebishwa.
+
+Fungua kichupo cha Matokeo. Soma wastani na **SD** (mkengeuko sanifu, mtawanyiko wa uendeshaji) kwa kila thamani ya **rewire-percent**. Kwenye jedwali la path length, safu ya asilimia 100 pia inahesabu mitandao ya random iliyotengana, ambayo inaripoti -1, kwa hiyo wastani wake ni chini ya 3.5 ya iliyounganika.
+
+## Uendeshaji ngapi?
+point: run.next
+write: Logos inasema nini kuhusu idadi ya uendeshaji ambayo mpangilio unahitaji, na je, inalingana na ulichofanya?
+model: Inasema takriban uendeshaji 98 kwa kila mpangilio: idadi kubwa zaidi ambayo kipimo chochote kinahitaji, ambapo mgawo wa tofauti unaacha kubadilika kwa zaidi ya 0.01. Kwa **% ever sick**, duara linahitaji 81, asilimia 5 inahitaji 93, asilimia 25 inahitaji 91, na asilimia 100 inahitaji 85; 98 inatoka kwa path length kwa asilimia 100, ambayo uendeshaji wake unajumuisha mitandao iliyotengana (-1). Kwa uendeshaji 40 tu, hakuna kilichotulia. Kipimo kinahitaji uendeshaji mwingi kwa sababu mlipuko ama unaanza kwa kasi au unafifia, na sehemu ya uendeshaji inayofanya kila moja hutulia polepole. Kwa hiyo 100 ilitosha tu, na 20 ingekuwa haba sana. Hiki ndicho kanuni ya CV inafanyia: inakuambia wakati bado huna uendeshaji wa kutosha.
+
+Tumia namba ambayo Logos inatoa, kama ulivyofanya katika Kitengo cha 4. Ikisema uendeshaji wako haukutulia, endesha zaidi. Ikiwa Logos haitoi namba (kwa sababu uchanganuzi haukubadilisha namba kwa zaidi ya thamani mbili), soma jambo hilohilo kwenye grafu ya **CV** (mgawo wa tofauti) kwenye daftari.
+
+# Kazi ya kufanya
+
+## Idadi ya kuunganisha upya
+open: tab interface
+point: widget:rewire-percent
+also: widget:rewired, widget:links, widget:setup
+check: widget:network-type = small world | network-type ni small world | network-type ni {value}; chagua small world.
+check: widget:rewire-percent = 20 | rewire-percent ni 20 | rewire-percent ni {value}; iburute hadi 20.
+check: widget:rewired >= 40 | Links 40 ziliunganishwa upya | rewired inasema {value}. Bonyeza setup. Asilimia 20 ya links 200 ni 40.
+check: widget:rewired <= 40 | Si zaidi ya links 40 zilizounganishwa upya | rewired inasema {value}. Bonyeza setup. Asilimia 20 ya links 200 ni 40.
+check: widget:links >= 200 | Idadi ya links haikubadilika | links inasema {value}. Lazima ibaki 200.
+check: widget:links <= 200 | Si zaidi ya links 200 | links inasema {value}. Lazima ibaki 200.
+
+Linganisha msimbo wako na kitelezi. Kwenye **rewire-percent** 20, **rewired** lazima iseme 40 na **links** lazima bado iseme 200. Jaribu pia 0 na 100.
+
+## Kichaguzi
+open: tab interface
+point: widget:network-type
+also: widget:path length, widget:setup
+check: widget:network-type = ring | network-type ni ring | network-type ni {value}; chagua ring.
+check: widget:path length > 10 | Path length ya duara ni zaidi ya 10 | path length inasema {value}. Bonyeza setup ukiwa umechagua ring.
+check: widget:rewired >= 0 | Hakuna kilichounganishwa upya | rewired inasema {value}. Bonyeza setup.
+check: widget:rewired <= 0 | Si zaidi ya links 0 zilizounganishwa upya | rewired inasema {value}. Bonyeza setup.
+
+Chagua kila mtandao kati ya mitatu na bonyeza **setup**. Duara linapaswa kuonyesha path length zaidi ya 10 na **rewired** 0. **random** inapaswa kuunganisha upya links 200 na kuonyesha path length chini ya 6, au -1 ikiwa mtandao huo wa random ulitengana; katika hali hiyo bonyeza setup tena.
+
+## Andika ripoti ya unyeti
+open: panel results
+point: run.notebook
+write: Andika ripoti fupi: jinsi mitandao inavyotofautiana kwa viwango kadhaa vya kuunganisha upya (path length, mkusanyiko, na mlipuko), na ripoti ya unyeti kuhusu uchanganuzi: uendeshaji ulioutumia na kwa nini, wastani na mtawanyiko kwa kila kiwango, na unachoweza na usichoweza kuhitimisha.
+model: Ripoti nzuri ina sehemu mbili. Ya kwanza inalinganisha mitandao: duara lina njia ndefu (12.9) na mkusanyiko wa juu (0.50); links chache za random hupunguza urefu wa njia nusu (6.2 kwa asilimia 5) huku mkusanyiko ukibadilika kidogo tu (0.44); kwa asilimia 100 njia ni takriban 3 na mkusanyiko takriban 0. Ya pili inaripoti uchanganuzi: idadi ya uendeshaji na kwa nini (kutoka CV), wastani na SD kwa kila kiwango cha kuunganisha upya, na hitimisho ambalo data inaruhusu: kuunganisha upya kunafanya maambukizi yafikie watu zaidi (asilimia 28 hadi 59 hadi 90), kukiwa na kutulia, lakini uendeshaji wa mpangilio mmoja hutofautiana kutoka asilimia chache hadi karibu kila mtu, kwa hiyo uendeshaji mmoja hausemi kitu. Inapaswa kusema modeli inachoacha: watu wanaobadilisha links zao, watu wanaopona na kuambukizwa tena, na umbo la mtandao halisi.
+
+Andika ripoti kwenye daftari au kwa maneno yako mwenyewe, ukitumia matokeo ya uchanganuzi wako.
+
+# Finish
+
+Nakala yako ya modeli na matokeo ya uchanganuzi ziko kwenye folda yako ya Documents, chini ya *Learn ABM / Unit 6*; ikiwa Documents iko OneDrive, ziko OneDrive.
+
+Duara lenye links chache ndefu ni small world: njia fupi, na marafiki wanaojuana. Maambukizi yaleyale yanayotambaa kuzunguka duara yanaruka kuvuka small world. Na kama katika Kitengo cha 4, uendeshaji mmoja wa mpangilio mmoja unakuambia kidogo sana.
+
+question: Kuunganisha upya asilimia 5 ya links kwenye duara hupunguza nusu wastani wa urefu wa njia lakini hubadilisha mkusanyiko kidogo sana. Kwa nini?
+answer: Links chache ndefu hutengeneza njia za mkato kuvuka duara zima, huku links nyingi, na hivyo makundi mengi ya marafiki, zikibaki kama zilivyokuwa.
+wrong: Kuunganisha upya kunaondoa watu kwenye mtandao.
+wrong: Mkusanyiko unahesabu links, na idadi ya links haikubadilika.
+why: Urefu wa njia ni wastani wa jozi zote, kwa hiyo njia chache za mkato hufupisha njia nyingi. Mkusanyiko unahesabu marafiki wa marafiki, na kila njia ya mkato huvunja hilo kwa watu wachache tu.
+
+question: Msimbo wako wa kuunganisha upya unatumia die kuondoa link. Nini kingetokea kwa idadi ya links ikiwa ungesahau kutengeneza mpya?
+answer: Ingeshuka, kwa moja kwa kila link iliyobadilishwa.
+wrong: Ingebaki ileile, kwa sababu link inarudi yenyewe.
+wrong: Ingepanda, kwa sababu link ya zamani inabaki na mpya inaongezwa.
+why: Kubadilisha link ni kuua moja na kutengeneza moja. Kuangalia kwamba links bado inasema 200 baada ya kuunganisha upya kunajaribu kwamba umeviweka viwili sambamba.
+
+question: Mipangilio ileile kwenye mtandao uleule inaweza kutoa mlipuko unaofikia asilimia 3 ya watu au asilimia 99. Hii inamaanisha nini kwa jinsi unavyolinganisha mitandao miwili?
+answer: Linganisha wastani wa uendeshaji mwingi, pamoja na mtawanyiko, na uamue idadi ya uendeshaji kutoka kwa mgawo wa tofauti.
+wrong: Linganisha uendeshaji bora zaidi kwenye kila mtandao.
+wrong: Tumia mbegu tofauti ya bahati nasibu kila mara hadi mitandao itoe jibu ulilotarajia.
+why: Mlipuko unaoanza kwa mtu mmoja mgonjwa ama unaanza kwa kasi au unaisha kwa bahati. Uendeshaji mmoja unaonyesha kipi kilitokea, si uwezekano wa kila matokeo.

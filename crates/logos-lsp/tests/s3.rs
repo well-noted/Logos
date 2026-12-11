@@ -1,6 +1,6 @@
-//! S3: renaming is safe. Every procedure and every global declared in the code of AA4 and of
+//! Renaming is safe. Every procedure and every global declared in the code of AA4 and of
 //! a sample of 50 corpus models is renamed with the language server's rename; the renamed
-//! model must compile in NetLogo, and its structure (`workspace.program`, as in B5) must be
+//! model must compile in NetLogo, and its structure (`workspace.program`) must be
 //! the original's with only that name changed. Uses in widgets and BehaviorSpace experiments
 //! are renamed too. Needs NetLogo 7.0.4 and the bridge jar:
 //!

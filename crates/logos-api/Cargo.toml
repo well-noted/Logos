@@ -1,0 +1,25 @@
+[package]
+name = "logos-api"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "The local API service: JSON-RPC 2.0 over a WebSocket on 127.0.0.1, calling the capability layer"
+
+[dependencies]
+logos-capabilities = { path = "../logos-capabilities" }
+logos-secrets = { path = "../logos-secrets" }
+# Random session tokens (MIT OR Apache-2.0).
+getrandom = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Hashes of local agents' keys (MIT OR Apache-2.0).
+sha2 = "0.10"
+thiserror = "2"
+# WebSocket server and client, synchronous (MIT OR Apache-2.0).
+tungstenite = "0.30"
+
+[dev-dependencies]
+logos-project = { path = "../logos-project" }
+tempfile = "3"

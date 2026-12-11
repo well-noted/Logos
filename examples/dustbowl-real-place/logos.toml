@@ -1,0 +1,225 @@
+[landscape.place]
+crs = "The Public Land Survey's own grid: townships 32 and 33 south, ranges 41 and 42 west of the sixth principal meridian, each section cut evenly in sixteen. Not a projection: a patch is 38.6 to 40.5 acres. Coordinates are meters east and north of the window's south-west corner"
+patch_size_m = 402.336
+width = 48
+height = 48
+min_pxcor = 0
+min_pycor = 0
+envelope = [0.0, 19312.128, 0.0, 19312.128]
+
+[landscape.world]
+name = "Morton County, Kansas, in the 1930s"
+era = 1935
+era_label = "the 1930s"
+era_set = "as-it-was"
+mixed_eras = true
+uses = ["relief", "section", "quarter", "soil-weg", "soil-wei", "capability", "soil-depth-cm", "soil-density", "soil-awc", "sand", "silt", "clay", "organic-matter", "caco3", "wind"]
+
+[landscape.groups]
+land = ["relief", "section", "quarter"]
+records = ["census", "rain-days"]
+soils = ["soil-weg", "soil-wei", "capability", "soil-depth-cm", "soil-density", "soil-awc", "sand", "silt", "clay", "organic-matter", "caco3", "sub-sand", "sub-silt", "sub-clay", "sub-organic-matter", "sub-caco3"]
+weather = ["wind"]
+
+[landscape.era_sets.as-it-was]
+weather = 1935
+
+[landscape.era_sets.land-1935-weather-2017]
+weather = 2017
+
+[landscape.layers.relief]
+kind = "relief"
+group = "land"
+file = "data/morton-patches.csv"
+column = "elevation_m"
+basis = "observed"
+confidence = 0.95
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.section]
+kind = "survey"
+group = "land"
+file = "data/morton-patches.csv"
+column = "section_id"
+basis = "observed"
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.quarter]
+kind = "survey"
+group = "land"
+file = "data/morton-patches.csv"
+column = "quarter_id"
+basis = "observed"
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.soil-weg]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "weg"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.soil-wei]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "wei"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.capability]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "capability"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.soil-depth-cm]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "depth_cm"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.soil-density]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "density_g_cm3"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.soil-awc]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "awc"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.sand]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "sand"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.silt]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "silt"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.clay]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "clay"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.organic-matter]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "om"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.caco3]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "caco3"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.sub-sand]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "sub_sand"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.sub-silt]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "sub_silt"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.sub-clay]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "sub_clay"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.sub-organic-matter]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "sub_om"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.sub-caco3]
+kind = "soils"
+group = "soils"
+file = "data/morton-patches.csv"
+column = "sub_caco3"
+basis = "observed"
+confidence = 0.85
+sha256 = "172ac0e711958d8a8c1ae3789739f61b08dbe2922241c7586e0bd67a8628e449"
+
+[landscape.layers.wind]
+kind = "series"
+group = "weather"
+file = "data/dodge-city-wind-1935-months.csv"
+basis = "observed"
+confidence = 0.69
+sha256 = "d427c3e8c4979f79309dbb7ee10ad2fc246b357d29898dd38ccdc54ca3721a88"
+
+[landscape.layers.wind.variants.2017]
+file = "data/morton-wind-months.csv"
+basis = "observed"
+confidence = 0.69
+sha256 = "6d42b26eeacec46fb42ad73ec0c00550d4a79ce33e7d6a39d91c090a3034dede"
+
+[landscape.layers.census]
+kind = "series"
+group = "records"
+file = "data/morton-county-census.csv"
+basis = "observed"
+sha256 = "ff4a75e568b9402c22c03099d9a91617d63bbc5c4e5bfaa0792c0cbcd988341b"
+
+[landscape.layers.rain-days]
+kind = "series"
+group = "records"
+file = "data/rain-days.csv"
+basis = "observed"
+sha256 = "3e57b93abea7a78531c4883512f733c57867f8e07a25a2d46fa947295ce9c63d"

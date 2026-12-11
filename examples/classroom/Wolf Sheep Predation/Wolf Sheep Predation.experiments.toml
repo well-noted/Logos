@@ -1,0 +1,81 @@
+format = 1
+
+# The worked example's three parts (docs/classroom.md). Parts A and B each vary one slider and
+# lock the others at the model's defaults, so the runs differ in that one setting only. In Part C
+# the student runs the model by hand and takes snapshots.
+
+[presets."Part A"]
+instructions = """Part A: how much energy wolves get from eating a sheep.
+
+Before you run: write your hypothesis. Will more energy per sheep mean more wolves at the end, or fewer?
+Then press Start, look at the experiment, and Run it. Read the summary on the Results tab."""
+parameters = [{ name = "wolf-gain-from-food", values = ["10", "20", "30", "40"], min = 0.0, max = 100.0 }]
+locked = [
+    { name = "model-version", value = "\"sheep-wolves-grass\"" },
+    { name = "initial-number-sheep", value = "100" },
+    { name = "initial-number-wolves", value = "50" },
+    { name = "sheep-gain-from-food", value = "4" },
+    { name = "sheep-reproduce", value = "4" },
+    { name = "wolf-reproduce", value = "5" },
+    { name = "grass-regrowth-time", value = "30" },
+    { name = "show-energy?", value = "false" },
+]
+metrics = ["count sheep", "count wolves", "count grass / 4"]
+repetitions = 4
+stop_tick = 500
+questions = [
+    "How did the number of wolves at tick 500 change with wolf-gain-from-food? Use the means and the standard deviations.",
+    "Did any runs stop before tick 500? What happened in them?",
+    "Was your hypothesis supported? Why, or why not?",
+]
+
+[presets."Part B"]
+instructions = """Part B: how many wolves there are at the start.
+
+Write your hypothesis first: does starting with more wolves leave more wolves, or fewer, at the end?"""
+parameters = [{ name = "initial-number-wolves", values = ["10", "50", "100", "200"], min = 0.0, max = 250.0 }]
+locked = [
+    { name = "model-version", value = "\"sheep-wolves-grass\"" },
+    { name = "initial-number-sheep", value = "100" },
+    { name = "wolf-gain-from-food", value = "20" },
+    { name = "sheep-gain-from-food", value = "4" },
+    { name = "sheep-reproduce", value = "4" },
+    { name = "wolf-reproduce", value = "5" },
+    { name = "grass-regrowth-time", value = "30" },
+    { name = "show-energy?", value = "false" },
+]
+metrics = ["count sheep", "count wolves", "count grass / 4"]
+repetitions = 4
+stop_tick = 500
+questions = [
+    "What did the final tick tell you about the runs that started with 200 wolves?",
+    "Compare the sheep at the end across the four starting numbers of wolves. What pattern do you see?",
+    "Was your hypothesis supported? Why, or why not?",
+]
+
+[presets."Part C"]
+instructions = """Part C: watch one run yourself.
+
+On the Interface tab, press setup, then go, and watch the sheep, the wolves and the grass. Press Snapshot at each moment below, and write what you see in its note."""
+kind = "observe"
+parameters = []
+locked = [
+    { name = "model-version", value = "\"sheep-wolves-grass\"" },
+    { name = "initial-number-sheep", value = "100" },
+    { name = "initial-number-wolves", value = "50" },
+    { name = "wolf-gain-from-food", value = "20" },
+    { name = "sheep-gain-from-food", value = "4" },
+    { name = "sheep-reproduce", value = "4" },
+    { name = "wolf-reproduce", value = "5" },
+    { name = "grass-regrowth-time", value = "30" },
+]
+metrics = []
+repetitions = 1
+stop_tick = 0
+questions = [
+    "What happens to the sheep after the wolves reach their highest number?",
+]
+snapshots = [
+    { name = "At tick 100", questions = ["How many sheep and wolves are there?"] },
+    { name = "When the wolves peak", questions = ["What are the sheep and the grass doing?"] },
+]

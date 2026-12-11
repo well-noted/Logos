@@ -1,0 +1,248 @@
+---
+title: Decision rules and tournaments
+for: researcher, instructor
+summary: Give a model's agents a decision rule from the behavioral literature, swap it for another, and hold a tournament that compares the rules from the same starting conditions.
+time: 45 to 60 minutes, with a minute or two of waiting
+needs: NetLogo 7, for the Models Library, and Python with pandas and matplotlib for the notebook. Do Your first sweep first: it shows what an experiment and its runs are.
+format: 1
+---
+
+How agents decide is often the least certain part of a model. Logos's **behavior library** writes eight decision rules from the behavioral literature into any model as plain NetLogo. Each rule is a *paradigm*: a published account of how people choose, such as learning from rewards or settling for "good enough". You can swap one for another and compare them fairly. You work with the iterated Prisoner's Dilemma, where players meet in pairs, each cooperates or defects, and their points depend on both choices.
+
+**What you will be able to do afterwards**
+
+- Give a model's agents a decision rule, say what its options and payoff are, and wire it into setup and go.
+- Swap one rule for another with one click.
+- Set up and run a tournament that compares rules from the same starting conditions, with a measure that answers your question.
+- Read the tournament's results and notebook, and say whether one rule did better than another or than chance.
+
+# Set up
+
+## Make a copy you can edit
+open: library Sample Models/Social Science/Prisoner's Dilemma/Prisoner's Dilemma N-Person Iterated.nlogox
+open: tab interface
+point: menu.file
+check: model has rules | You work in your copy, PD rules | The model is {value}; choose File › Save Model As… and name the copy PD rules.
+
+This model comes from NetLogo's **Models Library**, so it opens only if NetLogo 7 is installed. You can't change a Models Library model. Logos will also save new files next to the model, such as the rule's code (`behavior.nls`). So make your own copy first. Choose **File › Save Model As…**, name the copy `PD rules`, and save it in a folder of your own, such as Documents. Then keep working in this window. It now holds your copy, and the title bar says *PD rules*.
+
+## The game and its open slot
+point: widget:n-unknown
+near: widget:n-tit-for-tat, widget:Average Payoff
+
+Each slider (a control you drag to set a number) sets how many turtles, the model's agents, play one fixed strategy: always cooperate, always defect, tit-for-tat (do what this partner did last time), and so on. Each tick, one step of the model, turtles pair up and play one round. The table beside the sliders gives the points: 3 each if both cooperate, 1 each if both defect, and when one cooperates and the other defects, 5 to the defector and 0 to the cooperator.
+
+The **unknown** strategy is an open slot. The model's code says it "defaults to tit-for-tat" and asks "can you do better?" Instead of writing a strategy by hand, you will give the unknown players a decision rule from the literature.
+
+## Choose the engine
+open: command view.engine
+point: settings.engine
+
+Logos can run a model with its own engine (the part that runs the model's code) or with NetLogo. This tour needs the **Logos native engine**. Settings is open at **Running models**. If it already says **Logos native engine**, there is nothing to do. If not, choose it. Logos then asks to reopen the model; press **Reopen now**.
+
+Later you will run the model 30 times, 500 rounds each. The native engine does that in seconds. When the status bar at the bottom of the window says *Native engine*, press **Next** first, then close Settings.
+
+# A decision rule
+
+## Open Agent behavior
+open: command model.behavior
+point: behavior.breed
+
+Logos has opened the **Agent behavior** page for you. It shows the Module Library, the decision rules Logos can write into a model. Next time, open it with **Model › Add to this model › Add a behavior module…**. A rule is given to a *breed*, a kind of agent. This model has none of its own, so leave **Breed** at `turtles`, every player. Every turtle will carry the rule, but only the unknown players will act on what it chooses.
+
+## Pick a rule
+point: behavior.paradigms
+
+Each box in this list is one decision model. Click **Q-learning with one state**. Each agent keeps a value for each option (its *Q-values*), learned from the points it gets, and mostly picks the option with the higher value. With a small chance, `q-epsilon` (0.1), it picks at random instead, so it keeps trying the other option. The paper it comes from is named above the options.
+
+## Start both moves even
+point: behavior.payoff
+
+**Options** are what the rule chooses between. Logos already put `cooperate` and `defect`. A utility is a value some rules give an option before any learning. Set both **Utility** boxes to `0` (Logos starts them at 1.0 and 0.5), so neither move starts out ahead.
+
+## What the rule learns from
+point: behavior.payoff
+focus: behavior.payoff-reporter
+
+The **Payoff** is what the rule learns from. In this model, each player shows the points it won this round as its `label`, the number drawn beside it in the view, and a player with no partner this round won nothing. In the **Payoff** box, type `ifelse-value partnered? [ label ] [ 0 ]`. It reads: if this player had a partner this round (`partnered?`), use its label, its points; if not, use 0.
+
+## Apply it
+point: behavior.apply
+check: behavior.state has applied. | The rule is applied | Press Apply.
+
+Press **Apply**. Logos writes the rule into `behavior.nls` beside the model, as plain NetLogo, so the model still runs in NetLogo without Logos. It includes that file in the model (the `__includes` line), gives the turtles the rule's variables (`action`, `q-values` and a few more), and adds the rule's parameters as sliders. **Review changes** shows every change, and Edit › Undo takes it all back in one step.
+
+A message then appears. It means the model's code must be checked again with a second **Apply** button, the one above the code. Close the message. Don't press that Apply yet: you will press it in the Code tab after one more change.
+
+## Start it in setup
+point: behavior.wiring
+
+A rule acts only where the model calls it. `setup` and `go` are procedures (named blocks of code) that the **setup** and **go** buttons run. Scroll down to **In the model**. Its buttons work only after you pressed **Apply** in the step before. Each button grays out once its line is in the code. Apply already added the calls to `setup` and `go`, because **Also add the calls to setup and go** is ticked by default. So you only press **Add to setup** on the first row if you unticked that box; otherwise this line is there already, and you can press Next.
+
+## Learn, then choose
+point: behavior.wiring
+
+If you unticked that box, add the lines yourself. In `go` the order matters. Each line goes just before `tick`, so the line added last runs last. First press **Add to go** on the **last** row, the one that passes each player its points. Then press **Add to go** on the middle row, the one that chooses the move. Each player first learns from this round's points, then chooses its move for the next round. The list on this page does not change its order. The code has the lines in the order you pressed the buttons, and that is the order that counts.
+
+# Rules to compare
+
+## Choose the rules for a tournament
+point: behavior.tab-tournament
+focus: behavior.tournament-rules
+
+One run of one rule says little: the game is random. A fair comparison runs each rule many times from the same starting conditions. That is a tournament, and setting one up also lets you swap rules with one click.
+
+At the top of the Agent behavior page, click **Tournament**. Logos starts with three rules checked (Random utility, Satisficing and Prospect theory), and Q-learning unchecked. Make exactly these three checked: check **Q-learning with one state**, keep **Satisficing** and **Random utility, logit choice** checked, and uncheck **Prospect theory** and any others:
+
+- **Q-learning with one state**, the rule you set up.
+- **Satisficing**: a player keeps its move while its payoff reaches its *aspiration*, a level it hopes for, and tries something else when it doesn't. The aspiration drifts toward what it actually gets.
+- **Random utility, logit choice**: with both utilities at 0 it picks either move with even odds, so it is the baseline, a player that doesn't learn at all.
+
+Leave out imitation, CONSUMAT and the others that copy what peers chose: every turtle carries the rule, but only the unknown players play what it chose, so there is nothing real to copy.
+
+## Set up the tournament
+point: behavior.tournament-size
+near: behavior.tournament-setup
+check: behavior.tournament-done shown | The tournament is set up | Set Steps per run to 500 and press Set up tournament.
+
+Keep **Replicates per rule** at 10. Each rule is run 10 times, each with its own *random seed*: a number that fixes all of the model's random choices, so a run can be repeated exactly. Set **Steps per run** (rounds, or ticks, in each run; the second number box, 200 at first) to `500`, and press **Set up tournament**: 30 runs.
+
+## What the tournament is
+point: behavior.tournament-done
+
+Logos wrote all three rules into `behavior.nls`, and an experiment into the model, `turtles-paradigm-tournament`. It varies a new *chooser* (a drop-down on the Interface), `turtles-paradigm`, over the three rules, and a variable `replicate` from 1 to 10 that sets each run's random seed.
+
+So the three rules start from the same ten setups. After the first round their different choices send the games apart, so a rule's ten runs show its average and its spread.
+
+...
+
+The experiment is in the format of BehaviorSpace, NetLogo's tool for running a model many times, so NetLogo can run it too. Don't open the experiment yet: first, put the rule to work.
+
+# Play
+
+## Change the unknown strategy
+open: tab code
+point: tab.code
+focus: page.content
+
+The rule chooses each turtle's `action`, but the model still plays its own strategies. In the **Code** tab, press Ctrl+F (Cmd+F on a Mac) and type `can you do better`. The first match is the comment just above `to unknown`, the procedure (a named block of code) the unknown players run, which reads:
+
+- `to unknown`
+- `  set num-unknown-games num-unknown-games + 1`
+- `  set partner-defected? item ([who] of partner) partner-history`
+- `  ifelse (partner-defected?) [`
+- `    set defect-now? true`
+- `  ] [`
+- `    set defect-now? false`
+- `  ]`
+- `end`
+
+Select the whole `to unknown` procedure, from `to unknown` down to its `end`, and paste this over it: `to unknown / set num-unknown-games num-unknown-games + 1 / set partner-defected? item ([who] of partner) partner-history / set defect-now? (action = "defect") / end` (with line breaks between statements). Make sure you replaced `to unknown`, not `to tit-for-tat` just above it, which looks alike.
+
+## Apply the code
+point: tab.code
+focus: page.content
+
+Press **Apply** above the code. Logos checks your code together with the rules in `behavior.nls`, then loads it. The Interface then gets the new `turtles-paradigm` drop-down on its right. If the code has a mistake, the **Problems** list under the code names the line.
+
+...
+
+Now the unknown players play what the rule chose; everyone else plays as before.
+
+## Run it
+open: tab interface
+point: widget:turtles-paradigm
+near: widget:setup, widget:go, widget:Average Payoff
+
+On the right of the Interface is the new chooser (a drop-down), **turtles-paradigm**, set to `q-learning`; scroll right if you don't see it. At the bottom of the window, open **Command Center**. It is a box where you type NetLogo commands, and Logos runs them at once. Click in its box, paste this line and press Enter:
+
+`random-seed 1 setup repeat 500 [ go ] show unknown-score / max list 1 num-unknown-games`
+
+It fixes the random numbers with a *seed*, sets up, plays exactly 500 rounds, and shows the unknown players' average points per game: **2.64**. With the same seed you get the same number every time. If you get a different number, go back and check four things: both utilities are 0; the payoff reads exactly as in Options and payoff; the go lines were added last row first; and your edit is in `to unknown`.
+
+**Average Payoff** is a plot (a chart) on the Interface. Each line is one strategy's average points so far; the magenta line is the unknown players.
+
+## Swap the rule
+point: widget:turtles-paradigm
+near: widget:Average Payoff
+check: widget:turtles-paradigm = satisficing | turtles-paradigm is satisficing | Set turtles-paradigm to satisficing.
+
+Now set **turtles-paradigm** to `satisficing`, and run the same line again (press the up arrow in the Command Center box, then Enter). The unknown players now get **2.50** points per game. Only how they decide changed; the game, the opponents, the seed and the code are the same. Q-learning did better here, but this is one game with one seed: another seed could tell a different story. That is why the tournament runs ten of each.
+
+# Tournament
+
+## Open the tournament
+open: panel experiments
+point: panel.experiments
+check: doc = experiment | The experiment's page is open | Click turtles-paradigm-tournament in the Experiments panel.
+
+In the **Experiments** panel, click **turtles-paradigm-tournament** to open its page.
+
+## Measure what answers your question
+point: experiments.metrics
+check: experiments.metrics has unknown-score | The unknown players' payoff is measured | Add unknown-score / max list 1 num-unknown-games as the first line.
+
+The experiment records the *reporters* the rules provide (a reporter is NetLogo code that gives a value): the share of turtles choosing each option, how settled their choices are, and so on. They count every turtle, though, and only the unknown players act on their choice. Add the measure the question is about. Click at the very start of the first line in the box **Measure runs using these reporters**. Type `unknown-score / max list 1 num-unknown-games` and press Enter, so it sits on its own first line. It goes first so that the first table in the results shows this measure. That is the unknown players' average points per game played (the `max` avoids dividing by 0 before the first game). Click outside the box to keep it.
+
+## Run the tournament
+point: experiments.run
+check: run.progress shown | The run's page is open | Press Run.
+
+Press **Run**. The 30 runs of 500 rounds each take a few seconds on the native engine. A page for this run opens and shows its progress.
+
+## Read the results
+point: run.results
+
+Open **Results** on the run's page. The first table is your measure, by rule, over its ten runs: Q-learning about **2.59** points per game, satisficing **2.52** and the coin-flipping baseline **2.50**, each with a standard deviation (SD, the spread of single runs) near 0.05. In the chart, each dot is one run. The seeds are fixed, so your numbers should match these. (The 2.64 in Run it came from one seed; this is the mean of ten.) If they don't match, check that Steps per run was 500 and that your measure is the first line of the reporters.
+
+## Is a difference real?
+point: run.results
+
+A mean of ten runs is itself uncertain, and so is the difference of two means: its *standard error* is √(SD₁²/10 + SD₂²/10). Q-learning against the coin: 2.594 − 2.496 = 0.098, standard error 0.025, about **4** standard errors, unlikely to be chance. Q-learning against satisficing: 0.076, standard error 0.023, about **3.3**, likely but less sure. Satisficing against the coin: 0.022, standard error 0.021, about **1**: from ten runs each, they can't be told apart. So Q-learning has a small edge, 3 to 4 percent; to be surer, raise the replicates.
+
+## Open the notebook
+point: run.notebook
+check: doc = notebook | The notebook is open | Press Open in new notebook.
+
+This step needs Python with pandas and matplotlib on your computer. If Python is missing, press **Skip step** until you reach the Finish. Press **Open in new notebook**. Logos writes a Jupyter notebook, a document of cells that mix code, charts and notes, beside the model, with the analyses it suggested for a tournament.
+
+## Choose your measure
+focus: page.content
+
+In the **Decision rule tournament** cell, press **Change…**. A dialog opens. Set *Primary tournament outcome metric* (the measure the charts show) to `unknown-score / max list 1 num-unknown-games`, leave *Metrics* as it is, and press **Change**.
+
+## Run the notebook
+focus: page.content
+
+Press **Run all** and wait for the cells to fill; the first run starts Python and can take a minute.
+
+## Read the notebook
+focus: page.content
+
+The **Decision rule tournament** cell draws each rule's measure over the 500 rounds, with a band for the spread of its ten runs, and the final values as bars (they start at 0, so differences of 3 percent look small). Under them, the *Observations* name the highest and the lowest rule, and which are *within one standard deviation* of each other: a cruder test than the standard errors in the step before, since it uses the spread of single runs, not of means; where the two disagree, trust the standard errors.
+
+...
+
+The cells below follow single rules. The satisficers' aspiration falls from 5 to about 0.4. It is averaged over every turtle and every round, including rounds without a partner, which pay 0, so it sits far below the 2.5 points a game pays. A player then shifts mostly after a round that paid 0: being cheated, or having no partner. The no-partner rounds make satisficing shift for no reason, which may be why it does no better than a coin. The last card of this tour suggests how to test that. Modeling choices like the payoff reporter shape a result as much as the rule does. Keep the notebook beside the model as the record of the analysis.
+
+# Finish
+
+You gave a model's players a decision rule from the literature, swapped it, and held a fair tournament between three rules with a measure of your own. To go on: see whether satisficing improves when players with no partner don't learn that round. On the Agent behavior page, find the field that sets which turtles learn, type `turtles with [ partnered? ]` there, press **Apply**, and run the tournament again; raise the replicates to 30; or check **A mixed population of the checked rules**. **Save a completion record…** below writes a file of your steps and answers for an instructor. **Experiments in depth** covers replicates and seeds further, and **Teach with an assignment** shows how to hand a model like this to students.
+
+question: What does a tournament share between the rules it compares?
+answer: The same starting conditions: each replicate's seed gives every rule the same setup.
+wrong: The same games from start to end, round for round.
+wrong: The same payoff in every round.
+why: The seed fixes the setup. After the first round the rules choose differently, so the games part ways; that is why each rule needs several runs.
+
+question: Why was a coin-flipping rule in the tournament?
+answer: As a baseline: a rule only matters if it beats a player that doesn't learn.
+wrong: Because a tournament needs at least three rules.
+wrong: Because random utility is always the best rule.
+why: With equal utilities, random utility picks either move with even odds. Q-learning's 2.59 means something only next to the 2.50 a coin gets.
+
+question: The rules' share of cooperating turtles counts every turtle. Why add a measure of your own?
+answer: Only the unknown players act on the rule's choice, so the question needs their points.
+wrong: Because the shares are only recorded at the end of a run.
+wrong: Because a tournament can't use the rules' own reporters.
+why: A measure answers a question only if it counts the right agents. Here the question is how well the unknown players do.

@@ -1,0 +1,51 @@
+/* The cards around the data panel on the Landscape tab (landcards.tsx, landpanel.tsx). Theme variables only. Prefix: lnd-. */
+
+.lnd-card { color: var(--text); font-size: 13px; line-height: 1.4; display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--bg-panel); }
+.lnd-card h2 { font-size: 16px; margin: 0; }
+.lnd-card .grow { flex: 1; }
+.lnd-card .muted, .lnd-panel .muted { color: var(--text-muted); }
+.lnd-card .small { font-size: 12px; }
+.lnd-card .ok { color: var(--ok); }
+.lnd-card code { font-family: var(--code-font); font-size: 12px; }
+.lnd-head { display: flex; align-items: center; gap: 8px; }
+.lnd-x { border: 0; background: transparent; color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+.lnd-x:hover { background: var(--bg-hover); }
+.lnd-flat { margin: 0; padding: 6px 8px; border-inline-start: 3px solid var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); }
+.lnd-made-row { display: flex; gap: 6px; align-items: baseline; }
+
+.lnd-rows { display: grid; gap: 8px; }
+.lnd-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start; }
+.lnd-row .lnd-ic { text-align: center; font-size: 15px; }
+.lnd-row.done .lnd-ic { color: var(--ok); }
+.lnd-row.failed .lnd-ic, .lnd-row.cancelled .lnd-ic { color: var(--warning); }
+.lnd-t { margin-bottom: 4px; }
+.lnd-w { white-space: nowrap; color: var(--text-muted); padding-top: 1px; }
+.lnd-fail { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--warning); border-radius: 6px; background: color-mix(in srgb, var(--warning) 8%, transparent); }
+.lnd-fail-btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.lnd-foot { display: flex; align-items: center; gap: 8px; }
+
+.lnd-made { display: grid; gap: 0; border: 1px solid var(--border); border-radius: 6px; }
+.lnd-mrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; padding: 5px 9px; border-bottom: 1px solid var(--border); }
+.lnd-mrow:last-child { border-bottom: 0; }
+.lnd-next { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+
+/* The Data panel over the map */
+.lnd-panel {
+  position: absolute; z-index: 7; top: 0; right: 0; bottom: 0; width: min(680px, 100%); box-sizing: border-box; overflow: auto;
+  padding: 12px 14px 16px; background: var(--bg-panel); color: var(--text); border-inline-start: 1px solid var(--control-border); box-shadow: -6px 0 18px rgba(0, 0, 0, .12);
+  display: grid; gap: 12px; align-content: start;
+}
+.lnd-panel .lnd-sticky { position: sticky; top: -12px; z-index: 2; }
+.lnd-empty { display: grid; gap: 8px; }
+.lnd-empty .lnd-head h2 { font-size: 18px; }
+.lnd-empty p { margin: 0; }
+.lnd-empty .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lnd-said { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-hover); font-size: 12.5px; display: flex; gap: 8px; align-items: center; }
+.lnd-said .grow { flex: 1; }
+.lnd-said button { border: 0; background: transparent; color: var(--text); cursor: pointer; font-size: 16px; line-height: 1; }
+.lnd-addmine { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.lnd-ro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; }
+.lnd-world { position: absolute; z-index: 7; right: 12px; top: 12px; max-height: calc(100% - 24px); overflow-y: auto; overflow-x: hidden; width: min(460px, calc(100% - 24px)); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); border-radius: 8px; }
+@media (max-width: 760px) { .lnd-panel { width: 100%; } }
+/* A long credit or citation wraps inside the card instead of running past its edge. */
+.lnd-card > *, .lnd-card [role="cell"], .lnd-card p { min-width: 0; overflow-wrap: anywhere; }

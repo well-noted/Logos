@@ -1,0 +1,16 @@
+# Data dictionary for fixture-S1-flat-wind-n16.csv
+name = "fixture-S1-flat-wind-n16.csv"
+what = "Test case S1 of the spread specification: one start in the middle (row 10, column 10, rows counted from the north) of a 21 x 21 grid of 100 m patches, flat ground, fuel C-7, FFMC 90, BUI 80, steady wind of 15 km/h blowing toward the east, spread along 16 directions. Each cell is the minute at which fire reaches that patch, from the specification's reference program. Nothing random is in it."
+source = "S1-flat-wind-n16.csv from the model's fixtures, made by fixtures/fire_spread_ref.py (a reference written from the fire-spread specification)."
+license = "GPL-3.0-or-later, same as the model (Copyright 2026 Thomas Tuoti). No outside data; the fuel constants and equations are the Canadian Forest Fire Behavior Prediction System's (Forestry Canada Fire Danger Group 1992; Wotton, Alexander and Taylor 2009)."
+error = "Exact output of the specification's reference program for this case; nothing random is in it, so there is no measurement error."
+format = "csv, no header, 21 rows by 21 columns, minutes (floating point)"
+
+[[column]]
+name = "column 1 to 21"
+type = "float"
+description = "Minutes until fire reaches the patch; empty if it never does within the run."
+
+[sensitivity]
+class = "public"
+indigenous = false

@@ -1,0 +1,63 @@
+# Machine-checked claims about the equations Logos packages. One entry per claim: the statement in
+# words, what it applies to, and each rung it has reached, named. A Lean proof is about the
+# mathematics in exact arithmetic; the property tests tie the same statement to the code, with their
+# tolerance stated.
+#
+# `status` of a Lean entry: "written" (the file exists, Lean has not checked it yet) or "checked"
+# (`lake build` passed with no `sorry` and `#print axioms` lists only Lean's standard three).
+
+[[claim]]
+id = "multiplex.interconnectedness"
+statement = """For any multiplex in which a node's copies in two layers are linked only where it \
+is active in both, equation 2 of Baggio et al. (2016) equals the sum over nodes of k(k - 1) \
+divided by N L (L - 1), k being the number of layers a node is active in. It is between 0 and 1; \
+0 when no node is in two layers, 1 when every node is in every layer, 1/N when one node is in \
+every layer and the others in at most one. Removing nodes, layers or links, with N and L held at \
+their starting values, never raises it, so I / I0 stays between 0 and 1 and never rises along a \
+robustness curve."""
+applies-to = ["multiplex:interconnectedness", "multiplex:relative-interconnectedness"]
+in-reals = [
+  { file = "verification/lean/Logos/Multiplex/Interconnectedness.lean", theorems = [
+    "equationTwo_eq", "interconnectedness_mem_Icc", "interconnectedness_eq_zero",
+    "interconnectedness_eq_one", "interconnectedness_eq_inv", "interconnectedness_mono",
+    "relative_mem_Icc", "relative_antitone"], status = "written" },
+]
+on-code = [
+  # Random multiplexes drawn by proptest (removals_only_take_copies_away,
+  # an_experiment_takes_copies_away_the_same_way, the_measures_on_any_network) and 400 seeded
+  # cases from the crate's MT19937 (the_seeded_cases), over 3 cascades x 3 activity directions x
+  # removals of nodes, layers, groups and links the model removes: copies after a removal are a
+  # subset of copies before (Multiplex::copies, flag of node i in layer a at a*N + i);
+  # interlayer_links() equals the tensor's double sum evaluated directly; I and I / I0 in [0, 1],
+  # I / I0 never rising. Under the cascade "none" a link the model removes changes no copy until
+  # the next snapshot. I / I0 can pass 1 when the model adds links after the reference
+  # (the_relative_measure_can_pass_one_when_the_model_adds_links).
+  { rung = "property", test = "crates/multiplex/tests/properties.rs", tolerance = "exact sums; one rounding of the quotient" },
+]
+
+[[claim]]
+id = "landscape.erosion-step.balance"
+statement = """Over one year of erosion-step or the LandDyn method, what eroded plus what the \
+soil cap held back plus what the limiter added plus what was made at edges where neighbors' \
+factors differ equals what was laid down plus what was dropped on bare rock plus what left \
+through the edges of the region that changed. The terms are counted separately: the changes \
+at the cells, and the fluxes across the edges between cells. With one density, nothing is made \
+at the edges between cells; in a world that wraps both ways with data everywhere, nothing \
+leaves. The cap and the bare-rock rule only shrink a change toward 0."""
+applies-to = ["landscape:erosion-step", "landscape:stream-power", "landscape:usped"]
+on-code = [
+  { rung = "property", test = "crates/logos-landscape/tests/properties.rs::erosion_balances_sediment", tolerance = "1e-10 of the volumes moved" },
+  { rung = "property", test = "crates/logos-landscape/tests/properties.rs::landdyn_balances_sediment", tolerance = "1e-10 of the volumes moved" },
+]
+
+[[claim]]
+id = "landscape.water-step.conservation"
+statement = """Every water step leaves every depth at 0 or more. Rain equals the change in \
+stored water plus what infiltrated plus what left at the outlets, less what the clamp to 0 \
+added; and the clamp adds at most 8 machine epsilons of a cell's turnover (its depth before the \
+flows plus dt / L times the sizes of its four edge flows), so it only ever removes rounding."""
+applies-to = ["landscape:water-step", "landscape:stable-dt"]
+on-code = [
+  { rung = "property", test = "crates/logos-landscape/tests/properties.rs::water_is_conserved_and_the_clamp_is_rounding", tolerance = "1e-10 of the water involved; clamp at most CLAMP_BOUND" },
+  { rung = "property", test = "crates/logos-landscape/tests/properties.rs::the_clamp_is_rounding_at_any_time_step", tolerance = "as above, up to 10 times the stable step" },
+]

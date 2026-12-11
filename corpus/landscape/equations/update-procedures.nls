@@ -1,0 +1,68 @@
+; The procedures a model gets when it uses a landscape equation "in my code": one `update-<result>`
+; for each of the eight equations of Logos's Module Library that have plain NetLogo code (the wind
+; step is in wind-erosion.nls and is called from the model's own weather and soil, see its header).
+; Each reads patch variables and writes one with `ls-get` and `ls-put` (terrain.nls, equations.nls),
+; so NetLogo 7.0.4 and Logos run the same code and give the same numbers. The names of the patch
+; variables here (elevation, slope, relief, flow-accumulation, cost-per-meter, travel-cost,
+; wetness-index, elevation-change, walking-seconds) are the defaults; applying an equation in the
+; app renames them to the model's own and checks them against the model's names first.
+; tools/landscape/equations_nls_check.py runs this file, with the library, in both engines.
+;
+; The model declares the variables it uses:
+;   patches-own [ elevation slope relief flow-accumulation cost-per-meter travel-cost
+;                 wetness-index elevation-change walking-seconds ]
+
+; Slope in degrees (Horn 1981) from elevation, meters. A patch beside the edge of the world or beside a
+; patch without data counts the missing neighbor as itself (the extension's default).
+to update-slope [ cell-size ]
+  ls-setup cell-size
+  let z ls-get [ p -> [ elevation ] of p ]
+  ls-put [ [ p v ] -> ask p [ set slope v ] ] ls-slope z true
+end
+
+; Hillshade, 0 to 255 (Horn 1981): the sun at `azimuth` degrees, heading, and `altitude` degrees
+; above the horizon.
+to update-hillshade [ cell-size azimuth altitude ]
+  ls-setup cell-size
+  let z ls-get [ p -> [ elevation ] of p ]
+  ls-put [ [ p v ] -> ask p [ set relief v ] ] ls-hillshade z true azimuth altitude
+end
+
+; Flow accumulation, single direction (D8, O'Callaghan and Mark 1984): the number of cells whose
+; water passes through each cell, itself included.
+to update-flow-accumulation [ cell-size ]
+  ls-setup cell-size
+  let z ls-get [ p -> [ elevation ] of p ]
+  ls-put [ [ p v ] -> ask p [ set flow-accumulation v ] ] ls-flow-accumulation z
+end
+
+; Cost distance (Dijkstra 1959): the least accumulated cost of reaching each patch from the nearest of
+; `start-patches`, from the cost per meter of crossing each patch.
+to update-cost-distance [ cell-size start-patches ]
+  ls-setup cell-size
+  let costs ls-get [ p -> [ cost-per-meter ] of p ]
+  ls-put [ [ p v ] -> ask p [ set travel-cost v ] ] ls-cost-distance costs (map [ p -> ls-index p ] sort start-patches)
+end
+
+; Topographic wetness index, ln (a / tan slope) (Beven and Kirkby 1979), from flow accumulation and slope.
+to update-wetness-index [ cell-size ]
+  ls-setup cell-size
+  let accumulation ls-get [ p -> [ flow-accumulation ] of p ]
+  let slopes ls-get [ p -> [ slope ] of p ]
+  ls-put [ [ p v ] -> ask p [ set wetness-index v ] ] ls-wetness-index accumulation slopes
+end
+
+; The change in elevation, meters, from one step of soil creep of `dt` years at `kappa` square meters
+; per year (Culling 1960). The model adds it to its elevation.
+to update-hillslope-diffusion [ cell-size kappa dt ]
+  ls-setup cell-size
+  let z ls-get [ p -> [ elevation ] of p ]
+  ls-put [ [ p v ] -> ask p [ set elevation-change v ] ] ls-hillslope-diffusion z kappa dt
+end
+
+; The least time in seconds to walk to each patch from the nearest of `start-patches` (Tobler 1993).
+to update-walking-time [ cell-size start-patches ]
+  ls-setup cell-size
+  let z ls-get [ p -> [ elevation ] of p ]
+  ls-put [ [ p v ] -> ask p [ set walking-seconds v ] ] ls-walking-time z (map [ p -> ls-index p ] sort start-patches)
+end

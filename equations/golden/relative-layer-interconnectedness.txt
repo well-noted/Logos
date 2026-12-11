@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: relative-layer-interconnectedness
+# file: eq-networks.nls
+# reporter: relative-layer-interconnectedness
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+3 | [[[0 1]] [[0 1]]] | [[[0 1] [1 2]] [[0 1] [1 2]]] => 0x3fe5555555555555
+3 | [[[0 1] [1 2]] [[0 1] [1 2]]] | [[[0 1] [1 2]] [[0 1] [1 2]]] => 0x3ff0000000000000
+3 | [[] []] | [[[0 1]] [[0 1]]] => 0x0000000000000000
+3 | [[[0 1]] [[0 1]]] | [[[0 1]] []] => error: the reference network had no node in two layers, so there is nothing to compare with
+5 | [[[0 1] [2 3]] [[0 1] [3 4]] [[0 1]]] | [[[0 1] [2 3] [3 4]] [[0 1] [2 3] [3 4]] [[0 1] [2 4]]] => 0x3fe13b13b13b13b1
+7 | [[[0 1] [1 2] [3 4]] [[0 1] [5 6]] [[1 2]]] | [[[0 1] [1 2] [3 4] [5 6]] [[0 1] [5 6] [3 4]] [[1 2] [3 4] [0 6]]] => 0x3fd2d2d2d2d2d2d3
+4 | [[[0 1]] [[2 3]] [[0 1] [2 3]]] | [[[0 1] [2 3]] [[0 1] [2 3]] [[0 1] [2 3]]] => 0x3fd5555555555555
+2 | [[[0 1]]] | [[[0 1]]] => error: the reference network had no node in two layers, so there is nothing to compare with
+3 | [[[0 1]] [[0 9]]] | [[[0 1]] [[0 1]]] => error: Can't find element 9 of the list [2 1 0], which is only of length 3.

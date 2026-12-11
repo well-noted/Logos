@@ -1,0 +1,111 @@
+{
+  "distance-low": {
+    "error": "bridge returned an error: Extension exception: Cannot set observer distance below 1.0 (code 1002)"
+  },
+  "empty": [
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": 0.0
+    },
+    {
+      "ok": 0.0
+    }
+  ],
+  "empty-angles": [
+    {
+      "ok": [
+        {
+          "display": "<double[]>"
+        }
+      ]
+    },
+    {
+      "ok": [
+        {
+          "display": "<double[]>"
+        }
+      ]
+    }
+  ],
+  "on-no-window": [
+    {
+      "ok": 0.0
+    }
+  ],
+  "patch-view": {
+    "error": "bridge returned an error: Extension exception: Error in processing your reporter. java.lang.NullPointerException: Cannot invoke \"org.nlogo.app.App.workspace()\" because the return value of \"org.nlogo.app.App$.app()\" is null (code 1002)"
+  },
+  "patch-view-empty-title": {
+    "error": "bridge returned an error: Extension exception: Window title cannot be empty.\nThis is the identifier for your window (code 1002)"
+  },
+  "replaced-and-removed": [
+    {
+      "ok": 2.0
+    },
+    {
+      "ok": 1.0
+    }
+  ],
+  "turtle-view": [
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": 0.0
+    }
+  ],
+  "turtle-view-angles": [
+    {
+      "ok": [
+        {
+          "display": "<double[]>"
+        }
+      ]
+    },
+    {
+      "ok": [
+        {
+          "display": "<double[]>"
+        }
+      ]
+    }
+  ],
+  "turtle-view-bad-reporter": {
+    "error": "bridge returned an error: Extension exception: Error in processing your reporter. org.nlogo.nvm.RuntimePrimitiveException: Division by zero. (code 1002)"
+  },
+  "turtle-view-bad-reporter-count": [
+    {
+      "ok": 0.0
+    }
+  ],
+  "turtle-view-empty-title": {
+    "error": "bridge returned an error: Extension exception: Window title cannot be empty.\nThis is the identifier for your window (code 1002)"
+  },
+  "turtle-view-setters": [
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": 0.0
+    }
+  ],
+  "turtle-view-trimmed": [
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": 0.0
+    }
+  ],
+  "update-missing": {
+    "error": "bridge returned an error: Extension exception: No Variable Visualization window with title nope (code 1002)"
+  },
+  "update-turtle-missing": {
+    "error": "bridge returned an error: Extension exception: No Variable Visualization window with title nope (code 1002)"
+  }
+}

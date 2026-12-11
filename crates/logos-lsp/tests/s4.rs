@@ -1,4 +1,4 @@
-//! S4: compile errors from `workspace.check`, mapped into the editor's text, point at the
+//! Compile errors from `workspace.check`, mapped into the editor's text, point at the
 //! same place NetLogo reports when it opens the model with that code. Needs NetLogo 7.0.4:
 //!
 //! ```text

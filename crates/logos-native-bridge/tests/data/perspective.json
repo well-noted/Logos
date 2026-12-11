@@ -1,0 +1,131 @@
+{
+  "follow": [
+    {
+      "ok": "(turtle 1)"
+    }
+  ],
+  "follow-clear-all": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "follow-clear-links": [
+    {
+      "ok": "(turtle 1)"
+    }
+  ],
+  "follow-clear-turtles": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "follow-died": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "follow-me": [
+    {
+      "ok": "(turtle 0)"
+    }
+  ],
+  "follow-patch": {
+    "error": "bridge returned an error: FOLLOW expected input to be a turtle but got the patch (patch 0 0) instead. (code 1002)"
+  },
+  "follow-resize-world": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "follow-then-watch": [
+    {
+      "ok": "(turtle 0)"
+    }
+  ],
+  "none": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "reset": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "ride": [
+    {
+      "ok": "(turtle 1)"
+    }
+  ],
+  "ride-me": [
+    {
+      "ok": "(turtle 1)"
+    }
+  ],
+  "ride-me-die": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "ride-nobody": {
+    "error": "bridge returned an error: RIDE expected input to be a turtle but got NOBODY instead. (code 1002)"
+  },
+  "watch-clear-all": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "watch-clear-links": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "watch-clear-patches": [
+    {
+      "ok": "(patch 1 1)"
+    }
+  ],
+  "watch-link": [
+    {
+      "ok": "(link 0 1)"
+    }
+  ],
+  "watch-link-clear-turtles": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "watch-link-died": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "watch-link-made-again": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "watch-me": [
+    {
+      "ok": "(patch 0 1)"
+    }
+  ],
+  "watch-nobody": {
+    "error": "bridge returned an error: WATCH expected input to be an agent but got NOBODY instead. (code 1002)"
+  },
+  "watch-patch": [
+    {
+      "ok": "(patch 1 2)"
+    }
+  ],
+  "watch-patch-clear-turtles": [
+    {
+      "ok": "nobody"
+    }
+  ],
+  "watch-patch-resize-world": [
+    {
+      "ok": "nobody"
+    }
+  ]
+}

@@ -4,13 +4,13 @@
 //! cargo test -p logos-experiment -- --ignored --test-threads=1 --nocapture
 //! ```
 //!
-//! E1 (NetLogo's suite): the BehaviorSpace test cases in NetLogo's own repository
-//! (`test/lab` at v7.0.4) give the same table output through Logos. The NetLogo source tree is
+//! NetLogo's suite: the BehaviorSpace test cases in NetLogo's own repository
+//! (`test/lab` at v7.0.4) give the same table output through Logos. The NetLogo checkout is
 //! read from `LOGOS_NETLOGO_SRC` (default `corpus/.cache/NetLogo-7.0.4`); the test is skipped
 //! when it isn't there.
-//! A3/E1: AA4-Combined's `N3-limit1` gives the same table as NetLogo's headless BehaviorSpace
+//! AA4-Combined's `N3-limit1` gives the same table as NetLogo's headless BehaviorSpace
 //! (reference table in corpus/reference).
-//! A6: runs on parallel workspaces in one bridge give the same results as one at a time.
+//! Runs on parallel workspaces in one bridge give the same results as one at a time.
 //!
 //! `LOGOS_WORKERS` sets the number of parallel workspaces (default: number of cores, at most 8).
 
@@ -119,7 +119,7 @@ fn table(
     (text, outcome)
 }
 
-/// E2: writes the outcome as Parquet, reads it back and compares every value with the table
+/// Writes the outcome as Parquet, reads it back and compares every value with the table
 /// output. Returns the differences.
 fn parquet_differences(outcome: &ExperimentOutcome, table_text: &str) -> Vec<String> {
     let dir = temp_dir("e2");
@@ -132,6 +132,7 @@ fn parquet_differences(outcome: &ExperimentOutcome, table_text: &str) -> Vec<Str
         &FileInfo {
             model_path: "model",
             netlogo_version: NETLOGO_VERSION,
+            identity: &logos_experiment::provenance::EngineIdentity::from_label(NETLOGO_VERSION),
         },
     )
     .unwrap();
@@ -233,8 +234,8 @@ const NETLOGO_CASES: &[(&str, &str, i64)] = &[
     ("testSimpleLists", "globals [n]", 4),
     // Not included: testStats and testStatsExcludeMetrics. Their -table.csv files are inputs
     // to NetLogo's statistics test, which doesn't compare table output, and they don't match
-    // what NetLogo 7.0.4's headless BehaviorSpace writes for those experiments (checked
-    // 2026-10-11; Logos's output does match it).
+    // what NetLogo 7.0.4's headless BehaviorSpace writes for those experiments (Logos's output
+    // does match it).
 ];
 
 fn netlogo_src() -> Option<PathBuf> {
@@ -269,10 +270,10 @@ fn check_case(
 }
 
 #[test]
-#[ignore = "needs NetLogo 7.0.4, the bridge jar and NetLogo's source tree"]
-fn e1_netlogo_behaviorspace_suite() {
+#[ignore = "needs NetLogo 7.0.4, the bridge jar and NetLogo's test models"]
+fn netlogo_behaviorspace_suite() {
     let Some(src) = netlogo_src() else {
-        eprintln!("NetLogo source tree not found; set LOGOS_NETLOGO_SRC. Skipped.");
+        eprintln!("NetLogo test models not found; set LOGOS_NETLOGO_SRC. Skipped.");
         return;
     };
     let lab = src.join("test/lab");
@@ -385,20 +386,27 @@ fn compare_aa4(bridge: &Bridge, name: &str, reference_path: &Path) -> usize {
 
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
-fn a3_aa4_n3_limit1_matches_netlogo_behaviorspace() {
-    let bridge = spawn();
+fn aa4_n3_limit1_matches_netlogo_behaviorspace() {
     let reference = repo().join("corpus/reference/aa4-n3-limit1-netlogo-7.0.4.csv");
+    if !reference.is_file() {
+        eprintln!(
+            "skipped: aa4_n3_limit1_matches_netlogo_behaviorspace: NetLogo 7.0.4's reference \
+             table (corpus/reference) isn't in this tree; it isn't published yet"
+        );
+        return;
+    }
+    let bridge = spawn();
     let differences = compare_aa4(&bridge, "N3-limit1", &reference);
     bridge.shutdown().unwrap();
     assert_eq!(differences, 0);
 }
 
-/// E1 for AA4's other experiments. Each is compared with
+/// AA4's other experiments, as NetLogo's suite does. Each is compared with
 /// `aa4-<experiment in lower case>-netlogo-7.0.4.csv` in `LOGOS_AA4_REFERENCES` (default
 /// `corpus/reference`); experiments without a reference table are reported and skipped.
 #[test]
 #[ignore = "needs NetLogo 7.0.4, the bridge jar and reference tables"]
-fn e1_aa4_all_experiments() {
+fn aa4_all_experiments() {
     let dir = std::env::var_os("LOGOS_AA4_REFERENCES")
         .map(PathBuf::from)
         .unwrap_or_else(|| repo().join("corpus/reference"));
@@ -427,10 +435,10 @@ fn e1_aa4_all_experiments() {
     assert!(failed.is_empty(), "differences in {failed:?}");
 }
 
-/// A6: AA4 with eight seeds on parallel workspaces matches the same runs on one workspace.
+/// AA4 with eight seeds on parallel workspaces matches the same runs on one workspace.
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
-fn a6_parallel_workspaces_match_one_at_a_time() {
+fn parallel_workspaces_match_one_at_a_time() {
     let dir = temp_dir("a6");
     let file = dir.join("a6.xml");
     std::fs::write(

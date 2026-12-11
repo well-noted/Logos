@@ -1,0 +1,2059 @@
+[
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "January",
+      "rain-words": "0.3 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 0.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "January",
+      "rain-words": "0.3 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 1.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "February",
+      "rain-words": "0 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 2.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "March",
+      "rain-words": "0.1 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 3.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "April",
+      "rain-words": "0.8 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 4.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "May",
+      "rain-words": "2.1 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 5.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "June",
+      "rain-words": "1.1 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 6.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "July",
+      "rain-words": "2.6 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 7.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "August",
+      "rain-words": "0.6 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 8.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "September",
+      "rain-words": "1.4 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 9.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "October",
+      "rain-words": "7.3 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 10.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "November",
+      "rain-words": "0.8 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 11.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "December",
+      "rain-words": "0.3 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1930"
+    },
+    "tick": 12.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "January",
+      "rain-words": "0 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 13.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "February",
+      "rain-words": "1.1 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 14.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "March",
+      "rain-words": "1.1 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 15.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "April",
+      "rain-words": "1.9 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 16.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "May",
+      "rain-words": "1.8 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 17.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "June",
+      "rain-words": "1.4 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 18.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "July",
+      "rain-words": "0.5 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 19.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "August",
+      "rain-words": "2.9 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 20.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "September",
+      "rain-words": "0.9 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 21.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "October",
+      "rain-words": "1.3 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 22.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "November",
+      "rain-words": "0.2 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 23.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "December",
+      "rain-words": "1 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1931"
+    },
+    "tick": 24.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "January",
+      "rain-words": "1.1 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 25.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "February",
+      "rain-words": "0.4 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 26.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "March",
+      "rain-words": "2.2 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 27.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "April",
+      "rain-words": "2.7 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 28.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "May",
+      "rain-words": "0.3 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 29.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "June",
+      "rain-words": "4.5 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 30.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "July",
+      "rain-words": "0.5 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 31.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "August",
+      "rain-words": "0.6 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 32.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "September",
+      "rain-words": "0.9 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 33.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "October",
+      "rain-words": "0.6 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 34.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "November",
+      "rain-words": "0.3 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 35.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "December",
+      "rain-words": "0.4 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1932"
+    },
+    "tick": 36.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "January",
+      "rain-words": "0 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 37.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "February",
+      "rain-words": "0.3 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 38.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "March",
+      "rain-words": "0.5 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 39.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "9",
+      "month-name": "April",
+      "rain-words": "0.3 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 40.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "May",
+      "rain-words": "2.1 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 41.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "June",
+      "rain-words": "0.9 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 42.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.375,
+    "shows": {
+      "dust-days-this-month": "3",
+      "month-name": "July",
+      "rain-words": "0.1 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 43.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "August",
+      "rain-words": "2.9 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 44.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "September",
+      "rain-words": "3 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 45.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "October",
+      "rain-words": "0.6 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 46.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "November",
+      "rain-words": "1.1 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 47.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.0,
+    "shows": {
+      "dust-days-this-month": "0",
+      "month-name": "December",
+      "rain-words": "1.1 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1933"
+    },
+    "tick": 48.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.375,
+    "shows": {
+      "dust-days-this-month": "3",
+      "month-name": "January",
+      "rain-words": "0 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 49.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "February",
+      "rain-words": "2.4 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 50.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.75,
+    "shows": {
+      "dust-days-this-month": "6",
+      "month-name": "March",
+      "rain-words": "0.6 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 51.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "12",
+      "month-name": "April",
+      "rain-words": "0.2 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 52.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.875,
+    "shows": {
+      "dust-days-this-month": "7",
+      "month-name": "May",
+      "rain-words": "0.6 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 53.0
+  },
+  {
+    "counts": [
+      {
+        "part": 79.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "June",
+      "rain-words": "0.9 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 54.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "July",
+      "rain-words": "0.6 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 55.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.375,
+    "shows": {
+      "dust-days-this-month": "3",
+      "month-name": "August",
+      "rain-words": "2.2 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 56.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.375,
+    "shows": {
+      "dust-days-this-month": "3",
+      "month-name": "September",
+      "rain-words": "0.8 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 57.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.375,
+    "shows": {
+      "dust-days-this-month": "3",
+      "month-name": "October",
+      "rain-words": "0.7 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 58.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "November",
+      "rain-words": "0.2 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 59.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "8",
+      "month-name": "December",
+      "rain-words": "0.1 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1934"
+    },
+    "tick": 60.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "January",
+      "rain-words": "0.4 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 61.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "February",
+      "rain-words": "0 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 62.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "March",
+      "rain-words": "0.8 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 63.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "14",
+      "month-name": "April",
+      "rain-words": "0 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 64.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "9",
+      "month-name": "May",
+      "rain-words": "1.6 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 65.0
+  },
+  {
+    "counts": [
+      {
+        "part": 76.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "June",
+      "rain-words": "1.3 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 66.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "July",
+      "rain-words": "0.9 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 67.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.375,
+    "shows": {
+      "dust-days-this-month": "3",
+      "month-name": "August",
+      "rain-words": "2.1 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 68.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.75,
+    "shows": {
+      "dust-days-this-month": "6",
+      "month-name": "September",
+      "rain-words": "1 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 69.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.75,
+    "shows": {
+      "dust-days-this-month": "6",
+      "month-name": "October",
+      "rain-words": "0.4 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 70.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "November",
+      "rain-words": "0.7 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 71.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "December",
+      "rain-words": "0.2 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1935"
+    },
+    "tick": 72.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "January",
+      "rain-words": "0.5 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 73.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "9",
+      "month-name": "February",
+      "rain-words": "0 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 74.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "10",
+      "month-name": "March",
+      "rain-words": "0 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 75.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "15",
+      "month-name": "April",
+      "rain-words": "0.1 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 76.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "May",
+      "rain-words": "3.6 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 77.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.75,
+    "shows": {
+      "dust-days-this-month": "6",
+      "month-name": "June",
+      "rain-words": "0.8 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 78.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "July",
+      "rain-words": "1.6 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 79.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "August",
+      "rain-words": "0.1 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 80.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "9",
+      "month-name": "September",
+      "rain-words": "1.8 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 81.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "8",
+      "month-name": "October",
+      "rain-words": "0.4 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 82.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "10",
+      "month-name": "November",
+      "rain-words": "0 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 83.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "12",
+      "month-name": "December",
+      "rain-words": "0.6 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1936"
+    },
+    "tick": 84.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "9",
+      "month-name": "January",
+      "rain-words": "0 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 85.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "10",
+      "month-name": "February",
+      "rain-words": "0.5 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 86.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "13",
+      "month-name": "March",
+      "rain-words": "0.7 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 87.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "13",
+      "month-name": "April",
+      "rain-words": "0.5 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 88.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "9",
+      "month-name": "May",
+      "rain-words": "0.9 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 89.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.875,
+    "shows": {
+      "dust-days-this-month": "7",
+      "month-name": "June",
+      "rain-words": "2.9 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 90.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "July",
+      "rain-words": "1 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 91.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.125,
+    "shows": {
+      "dust-days-this-month": "1",
+      "month-name": "August",
+      "rain-words": "0.7 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 92.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "8",
+      "month-name": "September",
+      "rain-words": "0.2 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 93.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.875,
+    "shows": {
+      "dust-days-this-month": "7",
+      "month-name": "October",
+      "rain-words": "0.8 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 94.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.875,
+    "shows": {
+      "dust-days-this-month": "7",
+      "month-name": "November",
+      "rain-words": "0.2 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 95.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.75,
+    "shows": {
+      "dust-days-this-month": "6",
+      "month-name": "December",
+      "rain-words": "0.5 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1937"
+    },
+    "tick": 96.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "January",
+      "rain-words": "0 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 97.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.875,
+    "shows": {
+      "dust-days-this-month": "7",
+      "month-name": "February",
+      "rain-words": "0.7 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 98.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.875,
+    "shows": {
+      "dust-days-this-month": "7",
+      "month-name": "March",
+      "rain-words": "0.3 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 99.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "April",
+      "rain-words": "2 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 100.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "May",
+      "rain-words": "3.8 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 101.0
+  },
+  {
+    "counts": [
+      {
+        "part": 75.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.375,
+    "shows": {
+      "dust-days-this-month": "3",
+      "month-name": "June",
+      "rain-words": "2.7 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 102.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.75,
+    "shows": {
+      "dust-days-this-month": "6",
+      "month-name": "July",
+      "rain-words": "2.9 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 103.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.75,
+    "shows": {
+      "dust-days-this-month": "6",
+      "month-name": "August",
+      "rain-words": "0 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 104.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "September",
+      "rain-words": "4.6 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 105.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "October",
+      "rain-words": "1.2 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 106.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "November",
+      "rain-words": "0 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 107.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "December",
+      "rain-words": "0.6 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1938"
+    },
+    "tick": 108.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "January",
+      "rain-words": "1.2 in (a usual month has 0.3 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 109.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "8",
+      "month-name": "February",
+      "rain-words": "0.6 in (a usual month has 0.8 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 110.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "March",
+      "rain-words": "0.8 in (a usual month has 0.9 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 111.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "April",
+      "rain-words": "1.9 in (a usual month has 2.2 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 112.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 1.0,
+    "shows": {
+      "dust-days-this-month": "9",
+      "month-name": "May",
+      "rain-words": "2 in (a usual month has 2.9 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 113.0
+  },
+  {
+    "counts": [
+      {
+        "part": 73.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.25,
+    "shows": {
+      "dust-days-this-month": "2",
+      "month-name": "June",
+      "rain-words": "1.2 in (a usual month has 3.4 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 114.0
+  },
+  {
+    "counts": [
+      {
+        "part": 70.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.75,
+    "shows": {
+      "dust-days-this-month": "6",
+      "month-name": "July",
+      "rain-words": "1.1 in (a usual month has 3.1 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 115.0
+  },
+  {
+    "counts": [
+      {
+        "part": 70.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.375,
+    "shows": {
+      "dust-days-this-month": "3",
+      "month-name": "August",
+      "rain-words": "0.3 in (a usual month has 2.7 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 116.0
+  },
+  {
+    "counts": [
+      {
+        "part": 70.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.625,
+    "shows": {
+      "dust-days-this-month": "5",
+      "month-name": "September",
+      "rain-words": "0.3 in (a usual month has 2.3 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 117.0
+  },
+  {
+    "counts": [
+      {
+        "part": 70.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "October",
+      "rain-words": "0 in (a usual month has 1.5 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 118.0
+  },
+  {
+    "counts": [
+      {
+        "part": 70.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "November",
+      "rain-words": "0.1 in (a usual month has 1.2 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 119.0
+  },
+  {
+    "counts": [
+      {
+        "part": 70.0,
+        "whole": 79.0
+      }
+    ],
+    "haze": 0.5,
+    "shows": {
+      "dust-days-this-month": "4",
+      "month-name": "December",
+      "rain-words": "1.6 in (a usual month has 0.6 in)",
+      "soil-conservation?": "true",
+      "year": "1939"
+    },
+    "tick": 120.0
+  }
+]

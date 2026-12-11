@@ -1,0 +1,59 @@
+[package]
+name = "logos-capabilities"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "What Logos can do to a project, described once for the app, the local API, the MCP server and the assistant"
+
+[features]
+# The language-model and publishing capabilities. The programs (`logos-app`, `logos-cli`) turn this on by
+# default; a build of this crate alone has it off until asked.
+llm-and-publishing = ["logos-engine-native/llm-and-publishing", "logos-experiment/llm-and-publishing", "dep:logos-publish"]
+
+[dependencies]
+logos-engine-native = { path = "../logos-engine-native" }
+logos-experiment = { path = "../logos-experiment" }
+logos-geo = { path = "../logos-geo" }
+logos-landscape = { path = "../logos-landscape" }
+logos-lsp = { path = "../logos-lsp" }
+logos-llm = { path = "../logos-llm" }
+logos-nlogox = { path = "../logos-nlogox", features = ["schemars"] }
+logos-project = { path = "../logos-project" }
+logos-protocol = { path = "../logos-protocol" }
+# Publishing a model with its evidence, only with `llm-and-publishing`.
+logos-publish = { path = "../logos-publish", optional = true }
+# data.read: the file readers, and images as base64 (MIT OR Apache-2.0).
+logos-readers = { path = "../logos-readers" }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+logos-syntax = { path = "../logos-syntax" }
+# JSON Schemas generated from the parameter and result types (MIT).
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+toml = "0.8"
+toml_edit = "0.25"
+
+[target.'cfg(windows)'.dependencies]
+# A file's count of names (hard links), which std doesn't give on Windows.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+# The NetLogo 7.0.4 checks of the generated ecology code (tests/ecology.rs, ignored by default).
+logos-bridge-client = { path = "../logos-bridge-client" }
+# The export's round trip through NetLogo runs the model on the native engine before and after
+# (tests/netlogo_round_trip.rs, ignored by default).
+logos-native-bridge = { path = "../logos-native-bridge" }
+tempfile = "3"
+
+# The generated references describe the build with the feature on.
+[[example]]
+name = "reference"
+required-features = ["llm-and-publishing"]
+
+[[example]]
+name = "python"
+required-features = ["llm-and-publishing"]

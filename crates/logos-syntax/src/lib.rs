@@ -1,4 +1,4 @@
-//! Lossless lexing and structure parsing of NetLogo code (Phase 0, Spike B; D-11).
+//! Lossless lexing and structure parsing of NetLogo code.
 //!
 //! [`parse`] returns a [`rowan`] syntax tree in which every byte of the source belongs to
 //! exactly one token, so the tree's text is the source. The parser recognizes NetLogo's
@@ -6,20 +6,26 @@
 //! bracket and parenthesis nesting. It never stops at an error: problems are returned as
 //! [`SyntaxError`]s with their spans, and the tree still covers the whole source.
 //!
-//! [`parse_with`] also parses procedure bodies into statements and expressions (Phase 1, Part
-//! S), using the primitive table from the user's NetLogo (`engine.primitives`, D-01) and the
-//! program's declarations, and reports what each name refers to.
+//! [`parse_with`] also parses procedure bodies into statements and expressions, using the primitive table from the user's NetLogo (`engine.primitives`) and the
+//! program's declarations, and reports what each name refers to. Without NetLogo, [`builtin`]
+//! has Logos's own table, written from the NetLogo Dictionary.
 
 pub mod ast;
+pub mod builtin;
+mod declare;
 mod expr;
 pub mod ident;
 pub mod language;
+pub mod library;
 pub mod lexer;
+pub mod native;
 mod parser;
+pub mod stand_in;
 
 use std::ops::Range;
 
 pub use ast::{Breed, Declaration, Procedure, SourceFile, Structure};
+pub use declare::declaration_error;
 pub use expr::{Context, LocalDefinition, LocalKind, Owner, Reference, Target};
 pub use ident::segments;
 pub use language::Language;
@@ -133,6 +139,7 @@ impl rowan::Language for NetLogo {
 
 pub type SyntaxNode = rowan::SyntaxNode<NetLogo>;
 pub type SyntaxToken = rowan::SyntaxToken<NetLogo>;
+pub type SyntaxElement = rowan::SyntaxElement<NetLogo>;
 
 /// A problem in the source, with the byte range it applies to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -199,6 +206,22 @@ pub fn parse_with(source: &str, context: &Context) -> FullParse {
         parse: Parse { green, errors },
         references,
         locals,
+    }
+}
+
+/// Whether a new local name is taken, as NetLogo decides it (see `Names::name_clash`): for code
+/// that writes `let`s, inputs and anonymous procedure arguments and has to avoid the program's
+/// names.
+pub struct NameChecker<'a>(expr::Names<'a>);
+
+impl<'a> NameChecker<'a> {
+    pub fn new(context: &Context<'a>) -> NameChecker<'a> {
+        NameChecker(expr::Names::new(context))
+    }
+
+    /// NetLogo's error for a local variable of this kind named `name`, or None if it is free.
+    pub fn clash(&self, name: &str, kind: LocalKind) -> Option<String> {
+        self.0.name_clash(&name.to_ascii_lowercase(), kind, false)
     }
 }
 

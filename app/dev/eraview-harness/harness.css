@@ -1,0 +1,25 @@
+/* The Era view harness page only (dev). The host frame here is a stand-in for the place picker page and the Landscape panel. */
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--font-size); }
+.hx-nav { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 16px; font-size: 12px; border-bottom: 1px solid var(--border); background: var(--bg-side); }
+.hx-nav a { color: var(--text); cursor: pointer; }
+.hx-nav a[aria-current="true"] { font-weight: 600; }
+.hx-nav .sep { width: 1px; height: 14px; background: var(--border); }
+.hx-steps { display: flex; gap: 8px; align-items: center; padding: 10px 16px 0; font-size: 12px; color: var(--text-muted); }
+.hx-steps .on { color: var(--text); font-weight: 600; }
+.hx-steps .bar { width: 24px; height: 1px; background: var(--border); }
+.hx-host { display: grid; grid-template-columns: minmax(0, 1fr) 680px; min-height: 100vh; }
+.hx-host.land .hx-card { box-shadow: -6px 0 18px rgba(0, 0, 0, .08); }
+.hx-map { background: repeating-linear-gradient(45deg, var(--bg-side) 0 14px, var(--bg) 14px 28px); color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 12px; }
+.hx-map span { font-size: 11px; }
+.hx-card { background: var(--bg-panel); padding: 14px 20px 24px; min-width: 0; }
+.hx-log { margin-top: 12px; font-size: 11px; color: var(--text-muted); border-top: 1px dashed var(--border); padding-top: 6px; }
+.hx-switch { display: inline-flex; gap: 2px; align-items: center; font-size: 12px; border: 1px solid var(--control-border); border-radius: 14px; padding: 1px 3px; }
+.hx-switch > span { padding: 0 4px; color: var(--text-muted); }
+.hx-switch a { padding: 1px 8px; border-radius: 10px; color: var(--text); }
+.hx-switch a[aria-current="true"] { background: var(--bg-selected); font-weight: 600; }
+.hx.phone { max-width: 390px; }
+.hx.phone .hx-host { grid-template-columns: 1fr; grid-template-rows: 200px auto; min-height: 0; }
+.hx.phone .hx-card { padding: 12px 14px 20px; }
+.hx.phone .hx-steps { flex-wrap: wrap; }
+@media (max-width: 1100px) { .hx-host { grid-template-columns: minmax(0, 1fr) 560px; } }
+@media (max-width: 760px) { .hx-host { grid-template-columns: 1fr; grid-template-rows: 200px auto; } }

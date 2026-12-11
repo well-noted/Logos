@@ -1,0 +1,252 @@
+---
+title: Unit 2. Schelling segregation
+for: student
+summary: Run a model of neighbors who each want a few of their own kind nearby, find the setting where the town stops settling, then read the code and change a rule.
+time: about 4 hours
+needs: Unit 1 helps, but you can start here
+format: 1
+---
+
+A town has two kinds of households, orange and blue. Each household looks at the eight patches around it and wants some share of the households there to be its own kind. If it has less than it wants, it is **unhappy** (it wants to move) and moves to another place; otherwise it stays.
+
+Nobody in the model wants a town split into two halves. The wish is modest. The question is what the town looks like once everyone who wanted to move has moved.
+
+This unit has two halves. First you **experiment**: you run the model, change a setting, and look for the moment the town changes. Then you **read the code** someone else wrote, and you change one rule in it.
+
+**What you will be able to do afterwards**
+
+- Run a model several times at one setting, and say why one run is not enough.
+- Find a tipping point by moving a slider while the model runs.
+- Read a model you did not write: find its procedures and say what each does.
+- Change a rule, write a reporter, and leave comments that say what you changed.
+
+# Look first
+
+## Open the starter
+open: starter neighbors
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos has saved a personal copy of the model, called **Neighbors**, to your Documents folder under *Learn ABM / Unit 2*, and opened it. If your Documents folder lives in OneDrive, the copy is in OneDrive too. The copy is yours; Logos will never overwrite your changes.
+
+If you click away from the tab a step points at, the card folds into a small chip that says *Paused*. Press **Take me back** on the chip to go on. **Esc** pauses the walkthrough the same way, and **Go on** on the chip resumes it.
+
+The black square is the town. Each patch is a plot of land, and a square on a patch is a household. A patch with no square on it is a free plot.
+
+## Read the Info tab
+open: tab info
+point: tab.info
+focus: page.content
+
+Every model comes with an **Info** tab, which holds the author's own description of the model. Read this one first. It says what the model is, how it works, and what its two sliders do.
+
+As you read, look for two things: what makes a household **happy**, and what a household does when it is not.
+
+## Set it up
+open: tab interface
+point: widget:setup
+check: ticks >= 0 | The town is set up | Press setup.
+
+Go back to the **Interface** tab and press **setup**. The town fills with orange and blue households, mixed at random.
+
+Look at the monitors under the view. **percent-similar** is the share of all the households' neighbors that are of the household's own kind. **percent-unhappy** is the share of households that want to move.
+
+At the start, percent-similar is close to 50. With two kinds mixed at random, about half of anyone's neighbors are like them.
+
+# Experiment
+
+## One run at a fixed setting
+open: tab interface
+point: widget:go
+also: widget:density, widget:similar-wanted
+check: widget:density = 80 | density is 80 | density is {value}; drag the slider to 80.
+check: widget:similar-wanted = 30 | similar-wanted is 30 | similar-wanted is {value}; drag the slider to 30.
+check: ticks > 0 | A run has started | Press setup, then go.
+write: Run the model three times, pressing setup before each run. Write down percent-similar and the ticks at the end of each run. What do you notice?
+model: Each run ends with percent-similar near 73 percent, a little higher or lower each time (over 20 runs the average was 73.4, and no run was below 71 or above 76), after about 12 ticks (from 9 to 17). The town starts near 52 percent and ends near 73, so a wish that needs only one neighbor in three to be alike produces a town where three neighbors in four are alike. The runs differ a little because every run starts from a different random town.
+
+Set **density** to 80 and **similar-wanted** to 30. Each household now wants at least 30 percent of its neighbors to be its own kind.
+
+1. Press **setup**, then **go**. The model stops by itself when nobody is unhappy.
+2. Write down percent-similar and the ticks counter when it stops.
+3. Do this three times, pressing **setup** before each run.
+
+...
+
+One run tells you little about a model that uses chance. Each setup draws a new random town, so two runs at the same setting end differently. That is why you run the model three times, and why Unit 4 asks how many runs are enough.
+
+## A higher wish
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:similar-wanted = 50 | similar-wanted is 50 | similar-wanted is {value}; drag the slider to 50.
+check: widget:percent-similar > 80 | percent-similar passed 80 | Press setup, then go, and wait for the model to stop. percent-similar is {value} now.
+write: At 50, what did percent-similar come to, and how many ticks did the town need to settle? Compare these with your results at 30.
+model: At 50 the town ends near 88 percent similar (from 87 to 90 over 20 runs) and needs about 17 ticks, against 73 percent and about 12 ticks at 30. A higher wish gives more alike neighbors and takes longer to settle, because more households are unhappy at each step, and moving one household can make its new neighbors unhappy.
+
+Set **similar-wanted** to 50 and run the model again. Households now want half their neighbors to be like them. Press **setup** first, then **go**.
+
+## Slide while it runs
+open: tab interface
+point: widget:similar-wanted
+also: widget:percent-unhappy, widget:go
+check: widget:similar-wanted >= 76 | similar-wanted is 76 or more | similar-wanted is {value}; raise it to 76 or more.
+check: widget:percent-unhappy > 20 | A good share of households are unhappy | percent-unhappy is {value}. Raise similar-wanted and press go again; if the model has stopped, go starts it.
+
+You can change a slider while the model runs, and the next tick uses the new value. Use this to find where the town changes.
+
+1. Set **similar-wanted** to 60. Press **setup**, then **go**, and wait for the town to settle. **go** switches itself off when it does.
+2. Raise the slider a little at a time (to 65, 70, 72), and press **go** again after each change. Each time, **go** checks the town again with the new number, and runs again if anyone is unhappy.
+3. Keep going to 76 and above. Watch **percent-unhappy** and the ticks. A town that has not settled by tick 500 stops there, which is the sign that it never will.
+
+...
+
+Up to about 70, the town settles each time you raise the slider, though it takes longer each time. Around 75 it takes a long time. From 76 on, **percent-unhappy** stays high and the town does not settle: the model runs to tick 500 and stops there with most households still unhappy.
+
+## Where does it tip?
+open: tab interface
+point: widget:percent-unhappy
+write: At which value of similar-wanted did the town stop settling? Explain it in terms of neighbors: a household has at most eight.
+model: Between 75 and 76. At 75, a household with eight neighbors needs six of them to be its own kind (75 percent of eight is six), and the town settles, though slowly (about 170 ticks on average over 10 runs at density 80, against 12 at 30). At 76 or more, a household with eight neighbors needs seven alike, and a free plot picked at random almost never has seven alike among its neighbors, so households keep moving and the town never settles (it runs on to the tick 500 limit). About 88 percent stay unhappy (at density 80, over 10 runs).
+
+The tipping point is a number of neighbors, not a percentage. A household has at most eight neighbors, so its wish counts whole neighbors: 75 percent of eight is six, and 76 percent needs seven. Nothing in the model changes at 75.5, yet the town changes.
+
+...
+
+Many real systems tip like this. A little more of something that has so far made little difference suddenly makes a large difference, because a rule that counts whole things crosses a line.
+
+# Read the code
+
+## Find what an unhappy household does
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | The Code tab is open | Open the Code tab.
+write: In your own words, what does an unhappy household do in relocate?
+model: It picks one free patch at random from the whole town and moves there. It does not look at who the neighbors would be, so a household can move from a place it dislikes to a place it likes even less, and then it moves again.
+
+Open the **Code** tab and find three procedures: **go**, **update-households**, and **relocate**. Read **go** first. It is the model's clock, and it calls the other two.
+
+Then read **relocate**, the rule for an unhappy household. This is the procedure you will change.
+
+## Plan the change
+open: tab code
+point: tab.code
+focus: page.content
+write: Households move without looking where they go. Suppose they moved only to a free patch where they would be happy. What should happen when there is no such patch? What could go wrong?
+model: An unhappy household that finds no patch where it would be happy should stay where it is. What could go wrong: if the wish is high, there may be no happy patch for anyone, and then nobody moves and nobody is happy, so the model runs on to the tick 500 limit. Looking at every free patch takes time too, so it is cheaper to look at a few picked at random.
+
+Plan the change before you write it. Think about three things:
+
+- what the household needs to know about a free patch before it moves there;
+- what it does if the answer is no everywhere;
+- how many patches it should look at.
+
+# Assignment
+
+## Two thresholds
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:density = 80 | density is 80 | density is {value}; drag the slider to 80.
+write: Run the original model at similar-wanted 30 and at 60, and watch the view. Describe the shapes the two colors make and what their edges look like.
+model: At 30 the colors form patches with ragged edges, and a lot of mixing along the borders: 73 percent of neighbors are alike. At 60 the colors form large, solid blocks with smooth edges and very few households on the wrong side of a border: 97 percent of neighbors are alike. A wish that is twice as high gives much bigger blocks, not only a bit more clustering.
+
+Before you change the code, look at what the current code makes. Run the model at **similar-wanted** 30 and at 60, with **density** at 80. Each time, look at the picture in the view as well as the monitors.
+
+## Write the change
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to-report happy-at? | You wrote a reporter that says whether a patch would make a household happy | In the Code tab, write a to-report procedure named happy-at?.
+check: code has up-to-n-of | relocate looks at a few free patches | In relocate, pick a few free patches with up-to-n-of, instead of one-of the whole town.
+check: changed >= 2 | Two changes are marked | Put a comment beginning CHANGED above each of the two procedures you write or change. You have marked {value}.
+
+Now change the rule: an unhappy household moves only to a free patch where it would be happy, and stays put if it finds none.
+
+You need two things:
+
+1. A **reporter** (a procedure that calculates and returns a value) that answers "would I be happy on this patch?".
+2. A new **relocate** that uses it.
+
+Write both, and put a comment above each that begins with the word CHANGED. When you are done, press **Apply** in the top-left corner of the editor. The next step tests your code.
+
+...
+
+If you get stuck, here is one way to do it. Try writing it yourself first, and use this to compare. The reporter counts the households on the patches around a free patch, and leaves you out, because you would have moved away from your old patch:
+
+```
+; CHANGED: would I be happy on this patch? My own patch doesn't count: I would have left it.
+to-report happy-at? [ spot ]
+  let me self
+  let near (turtles-on [ neighbors ] of spot) with [ self != me ]
+  let same count near with [ color = [ color ] of me ]
+  report same >= similar-wanted * count near / 100
+end
+```
+
+The new **relocate** picks up to 30 free patches at random, keeps the ones where you would be happy, and moves to one of them if there are any:
+
+```
+; CHANGED: an unhappy household only moves where it would be happy.
+to relocate
+  let free-spots up-to-n-of 30 patches with [ not any? turtles-here ]
+  let good-spots filter [ spot -> happy-at? spot ] sort free-spots
+  if not empty? good-spots [
+    move-to one-of good-spots
+  ]
+end
+```
+
+Replace the old **relocate** with the new one, add the reporter, and press **Apply**. Apply does not work while the model runs; if it is running, press **go** first to pause it.
+
+## Does it run?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: applied = yes | Your code is applied | Press Apply in the top-left corner of the Code tab, then come back here.
+check: widget:similar-wanted = 30 | similar-wanted is 30 | similar-wanted is {value}; click the slider and press the arrow keys to move it to 30.
+check: widget:percent-unhappy <= 1 | The town settled | Press setup, then go, and wait for the model to stop. percent-unhappy is {value} now.
+
+Test the new rule.
+
+1. Set **similar-wanted** to 30.
+2. Press **setup** (the button on the model's Interface, not the top menu).
+3. Press **go**.
+
+The town should settle, and **percent-unhappy** should come to 0.
+
+If the Code tab shows a problem after Apply, read the message: it gives the line. The usual mistakes are a missing bracket, or a missing space inside one. NetLogo wants `[ spot -> ... ]` with spaces.
+
+## Compare the two models
+open: tab interface
+point: widget:similar-wanted
+write: Compare the new rule with the old one: where the tipping point is, what the town looks like, how long it takes to settle, and what changing density does. Say what each difference tells you about how households move.
+model: With the new rule the town settles more than twice as fast at a moderate wish (about 7 ticks at 50 and density 80, against about 17), and the patterns look much the same: about 87 percent similar, against 88. The tipping point moves down: at 70, some towns are still not settled at tick 300, with a few households left unhappy, because an unhappy household stays put whenever it finds no happy patch among the 30 it looks at, and then nobody is moving. So looking before you move makes a town settle quicker, and it can also leave a town stuck. Density matters little for the patterns (88 to 90 percent similar from density 50 to 90 in the old model), but it slows the settling a little (about 14 ticks at density 50, up to 20 at density 90): more households means more neighbors to be wrong about. The old rule is wasteful but cannot get stuck, since a random move can always change something.
+
+Run the new model at several values of **similar-wanted** (30, 50, 70) and at two densities (60 and 90), and compare the results with what you saw before. Keep a small table of what you find: one row for each setting, with percent-similar and the ticks it took.
+
+# Finish
+
+You read someone else's model, tested it, and changed one of its rules. Your copy of the model is in your Documents folder, under *Learn ABM / Unit 2*; if Documents lives in OneDrive, the copy is in OneDrive.
+
+Carry two things forward. First, a tipping point can come from a rule that counts whole things. Second, a rule that looks sensible (move only where you will be happy) can leave a system stuck in a way the clumsy rule never did.
+
+question: Why does the town stop settling between similar-wanted 75 and 76, when nothing about the rule seems to change?
+answer: A household has at most eight neighbors, so its wish counts whole neighbors, and 76 percent of eight is more than six, so it needs seven.
+wrong: The model has a bug that shows up above 75.
+wrong: At 76, households become more likely to move at random.
+why: 75 percent of eight neighbors is exactly six; anything above that needs seven. The rule did not change at 75.5; the number of alike neighbors a household must have did.
+
+question: You ran the model three times at the same setting and got three slightly different results. What does that tell you?
+answer: The model uses chance, so each run starts from a different random town; one run is not enough to say what a setting does.
+wrong: One of the three runs must contain a mistake.
+wrong: The sliders do not control the model exactly.
+why: Each setup places the households at random. The differences are small here because the town is large, but they are the reason you run a model several times.
+
+question: A household that moves only where it would be happy stays put when it finds no such place. What can this cause that the old rule never did?
+answer: A town where nobody is moving but some households are still unhappy.
+wrong: Households moving forever between the same two patches.
+wrong: Households disappearing from the grid.
+why: Under the old rule an unhappy household always moves somewhere, which can change what its new neighbors see. Under the new rule it can find nothing and stay, and if that is true of every unhappy household, nothing changes any more.

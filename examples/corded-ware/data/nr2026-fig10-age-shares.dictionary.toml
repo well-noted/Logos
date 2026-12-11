@@ -1,0 +1,39 @@
+description = "Age groups of the buried per phase in the Bohemian Corded Ware, in percent of age-determined graves: the paper's Figure 10."
+source = "Nørtoft, M. and Rohrlach, A.B. (2026). Cooperation and Competition: Changes in Wealth, Power, and Patrilines in the Czech Corded Ware Culture. Journal of Neolithic Archaeology 28: 215-263, doi:10.12766/jna.2026.7. Figure 10, p. 240."
+license = "CC BY 4.0 (the article); the digitized values are credited to it"
+format = "csv"
+error = "Under 0.1 percentage point (digitized from the figure's vector drawing; each phase sums to 100.0 %)."
+digitizing = "Read from the figure's vector drawing in the PDF (marker centers against the gridlines); tools/make_data.py records the values. Each phase sums to 100.0 %. Error under 0.1 percentage point. The underlying table is the paper's supplementary table S8.2.1.5.2."
+
+[[column]]
+name = "phase"
+type = "text"
+description = "early (about 2920-2700 BCE), middle (2700-2475 BCE) or late (2475-2300 BCE)."
+
+[[column]]
+name = "infans_pct"
+type = "number"
+unit = "%"
+description = "Aged 0 to 9."
+
+[[column]]
+name = "juvenis_pct"
+type = "number"
+unit = "%"
+description = "Aged 10 to 19."
+
+[[column]]
+name = "adultus_pct"
+type = "number"
+unit = "%"
+description = "Aged 20 to 39."
+
+[[column]]
+name = "maturus_pct"
+type = "number"
+unit = "%"
+description = "Aged 40 and over."
+
+[sensitivity]
+class = "public"
+indigenous = false

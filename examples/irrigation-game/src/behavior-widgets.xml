@@ -1,0 +1,29 @@
+    <chooser x="992" y="10" height="60" variable="farmers-paradigm" current="0" width="150" display="farmers-paradigm">
+      <choice type="string" value="random-utility"/>
+      <choice type="string" value="satisficing"/>
+      <choice type="string" value="prospect-theory"/>
+      <choice type="string" value="q-learning"/>
+      <choice type="string" value="cultural-imitation"/>
+      <choice type="string" value="consumat"/>
+      <choice type="string" value="bounded-confidence"/>
+      <choice type="string" value="planned-behavior"/>
+    </chooser>
+    <slider x="992" step="0.1" y="70" max="10" width="170" display="logit-beta" height="50" min="0" direction="Horizontal" default="1" variable="logit-beta"></slider>
+    <slider x="992" step="0.5" y="125" max="100" width="170" display="satisficing-init-aspiration" height="50" min="0" direction="Horizontal" default="5" variable="satisficing-init-aspiration"></slider>
+    <slider x="992" step="0.05" y="180" max="1" width="170" display="satisficing-adaptation-rate" height="50" min="0" direction="Horizontal" default="0.2" variable="satisficing-adaptation-rate"></slider>
+    <slider x="992" step="0.05" y="235" max="5" width="170" display="prospect-loss-lambda" height="50" min="1" direction="Horizontal" default="2.25" variable="prospect-loss-lambda"></slider>
+    <slider x="992" step="0.02" y="290" max="1" width="170" display="prospect-alpha-gain" height="50" min="0.1" direction="Horizontal" default="0.88" variable="prospect-alpha-gain"></slider>
+    <slider x="992" step="0.02" y="345" max="1" width="170" display="prospect-alpha-loss" height="50" min="0.1" direction="Horizontal" default="0.88" variable="prospect-alpha-loss"></slider>
+    <slider x="992" step="0.05" y="400" max="1" width="170" display="prospect-prelec-gamma" height="50" min="0.1" direction="Horizontal" default="0.65" variable="prospect-prelec-gamma"></slider>
+    <slider x="992" step="0.05" y="455" max="1" width="170" display="q-learning-rate" height="50" min="0" direction="Horizontal" default="0.2" variable="q-learning-rate"></slider>
+    <slider x="992" step="0.05" y="510" max="1" width="170" display="q-discount-gamma" height="50" min="0" direction="Horizontal" default="0" variable="q-discount-gamma"></slider>
+    <slider x="992" step="0.05" y="565" max="1" width="170" display="q-epsilon" height="50" min="0" direction="Horizontal" default="0.1" variable="q-epsilon"></slider>
+    <slider x="992" step="0.1" y="620" max="10" width="170" display="imitation-beta" height="50" min="0" direction="Horizontal" default="1.5" variable="imitation-beta"></slider>
+    <slider x="992" step="0.05" y="675" max="2" width="170" display="imitation-conformism-d" height="50" min="-1" direction="Horizontal" default="0.2" variable="imitation-conformism-d"></slider>
+    <slider x="992" step="0.05" y="730" max="1" width="170" display="consumat-satisfaction-min" height="50" min="0" direction="Horizontal" default="0.5" variable="consumat-satisfaction-min"></slider>
+    <slider x="992" step="0.05" y="785" max="1" width="170" display="consumat-uncertainty-max" height="50" min="0" direction="Horizontal" default="0.5" variable="consumat-uncertainty-max"></slider>
+    <slider x="992" step="0.05" y="840" max="1" width="170" display="confidence-epsilon" height="50" min="0" direction="Horizontal" default="0.25" variable="confidence-epsilon"></slider>
+    <slider x="992" step="0.05" y="895" max="0.5" width="170" display="confidence-mu" height="50" min="0" direction="Horizontal" default="0.25" variable="confidence-mu"></slider>
+    <slider x="992" step="0.05" y="950" max="1" width="170" display="tpb-attitude-weight" height="50" min="0" direction="Horizontal" default="0.4" variable="tpb-attitude-weight"></slider>
+    <slider x="992" step="0.05" y="1005" max="1" width="170" display="tpb-norm-weight" height="50" min="0" direction="Horizontal" default="0.3" variable="tpb-norm-weight"></slider>
+    <slider x="992" step="0.05" y="1060" max="1" width="170" display="tpb-control-weight" height="50" min="0" direction="Horizontal" default="0.3" variable="tpb-control-weight"></slider>

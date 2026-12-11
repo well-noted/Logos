@@ -1,0 +1,787 @@
+;; resilience-indicators.nls: early-warning signals of tipping points (critical slowing down), in plain NetLogo (Logos resilience-indicators library).
+;;
+;; A self-contained include: it reads no globals, turtles or patches of the model that includes
+;; it, and every reporter takes its series as an argument. All names start `ews-` (reporter and
+;; argument names), so they cannot clash with the including model's globals (locals are short
+;; names such as `n`, `m`, `out`: a model global of the same name would clash; rename it there).
+;;
+;; DATA
+;;   A series is a list of numbers in time order, equally spaced. A multivariate data set is a
+;;   list of columns: one list per variable, all the same length (variables are the species,
+;;   sites or sensors; the time index runs along each list). The file does not detrend, deseason
+;;   or interpolate: do that first (ews-detrend-linear removes a straight line).
+;;
+;; UNIVARIATE INDICATORS (one window of values x(1..n), by in-order sums; m = mean, d(i) = x(i) - m)
+;;   "sd"    sample standard deviation, sqrt(sum d^2 / (n - 1))
+;;   "cv"    coefficient of variation, sd / m (0 if m = 0)
+;;   "ar1"   lag-1 autocorrelation, sum d(i) d(i+1) / sum d(i)^2 (the window mean for both,
+;;           the denominator over all n values), 0 if the series is constant
+;;   "skew"  moment skewness, (sum d^3 / n) / (sum d^2 / n)^1.5, 0 if constant (signed)
+;;   "skew-abs"  the absolute value of "skew" (the R package's rolling skewness); choose either
+;;   "kurt"  moment kurtosis (not excess; 3 for a normal), (sum d^4 / n) / (sum d^2 / n)^2
+;;   "rr"    return rate: 1 / ar1 when ar1 > 0, else 0 (the inverse of the AR(1) first-order term)
+;;   "dr"    density ratio of the fitted AR(1) spectrum, the spectral density at frequency 0 over
+;;           that at the highest frequency: ((1 + ar1) / (1 - ar1))^2 (0 if ar1 = 1); spectral
+;;           reddening raises it
+;;
+;; TWO CALCULATION MODES (a window needs at least 4 values)
+;;   ROLLING. Window size w = round(n * pct / 100) values (halves round up), moved one value at a
+;;   time, giving n - w + 1 indicator values; the warning measure is Kendall's tau-b of those
+;;   values against time (ties in the values counted as in tau-b), by counting all pairs i < j.
+;;   EXPANDING. The window is x(1..t) for t = burn, burn + 1, .. n, giving the indicator series v.
+;;   ews-expanding-z standardizes a series by the mean and SD (n - 1) of the values up to and
+;;   including each one (0 for the first, and wherever the SD is 0). The strength of one or
+;;   several indicators (ews-expanding-strength) is: z of each indicator's series, each times
+;;   its direction (-1 for "rr", whose value falls toward a transition, else 1), summed entry by
+;;   entry into a composite, then z of that composite again. A signal is strength > threshold
+;;   (tail "one") or |strength| > threshold (tail "two"); the optional consecutive rule turns a
+;;   signal into a warning only when the value just before was also a signal (so two or more in
+;;   a row, warnings from the second onward). The i-th entry of an expanding list belongs to the
+;;   window ending at burn + i - 1 (0-based).
+;;
+;; MULTIVARIATE INDICATORS (p >= 2 variables, window of n > p + 1 values)
+;;   "meanSD" "maxSD"   mean / maximum of the p standard deviations
+;;   "meanAR" "maxAR"   mean / maximum of the p lag-1 autocorrelations
+;;   The next group works on the standardized columns (each (x - mean) / sd in the window): S is
+;;   their covariance matrix, which is the correlation matrix, and G the covariance matrix of
+;;   their first differences, sums in order, divided by n - 1 (n - 2 for G).
+;;   "eigenCOV"         largest eigenvalue of S
+;;   "maxCOV"           largest off-diagonal element of S
+;;   "pcaSD" "pcaAR"    SD / lag-1 autocorrelation of the first principal component (the
+;;                      eigenvector of the largest eigenvalue of S applied to the standardized columns)
+;;   "pcaVAR"           its explained variance: largest eigenvalue / sum of the eigenvalues
+;;   "eigenMAF"         - lambda / (sum of all the eigenvalues), lambda the smallest eigenvalue of the
+;;                      generalized problem G a = lambda S a (rises toward 0 from below as the
+;;                      maximum autocorrelation factor becomes more autocorrelated)
+;;   "mafAR" "mafSD"    lag-1 autocorrelation / SD of the projection on the eigenvector a of that
+;;                      smallest eigenvalue, scaled to unit length
+;;   "mutINFO"          multi-information of the columns after equal-frequency binning into 5 bins
+;;                      with infotheo's rule (see ews-rank-bins; equal values share a bin, so the
+;;                      bins can differ in size): the sum of the columns' entropies minus the joint
+;;                      entropy, natural logarithms. A window needs at least 5 values (the bin
+;;                      count) as well as more than variables + 1.
+;;   Eigenvalues come from the cyclic Jacobi method (rotations in the order p < q, at most 60
+;;   sweeps, stopping when the squared off-diagonal sum is below 1e-28 of the squared diagonal
+;;   sum); the generalized problem is reduced with the Cholesky factor of S. A window in which
+;;   a variable is constant stops with an error; exactly collinear variables make S singular
+;;   and may stop with an error or give meaningless values.
+;;   The multivariate expanding strength is z of z of the indicator series, the first of the
+;;   second pass skipped (ews-multi-expanding-strength); there is no composite of several.
+;;
+;; RANDOM NUMBERS
+;;   Every indicator is deterministic: no random numbers. ews-permutation-taus and
+;;   ews-permutation-score run inside `with-local-randomness` after `random-seed seed`: the caller's
+;;   generator is left exactly as it was, and the shuffled copies are fixed by `seed` alone
+;;   (one `shuffle` per copy, copies made one after another).
+;;
+;; REPORTERS
+;;   ews-uni-metric name xs                      -> number (one window)
+;;   ews-rolling-values xs name pct              -> list of indicator values, one per window
+;;   ews-rolling-tau xs name pct                 -> Kendall tau-b of those values against time
+;;   ews-expanding-values xs name burn           -> list of indicator values, windows ending at burn .. n
+;;   ews-expanding-z vals                        -> list standardized by its own expanding mean and SD
+;;   ews-composite lists                         -> entry-by-entry sum of lists
+;;   ews-expanding-strength xs names burn        -> strength of the composite of the named indicators
+;;   ews-signals strengths threshold tail        -> list of 0 / 1
+;;   ews-warnings signals consecutive?           -> list of 0 / 1
+;;   ews-expanding-warnings xs names burn threshold tail consecutive?
+;;                                               -> warnings of the strength of the named indicators
+;;   ews-multi-metric name cols                  -> number (one window)
+;;   ews-multi-rolling-values cols name pct, ews-multi-rolling-tau cols name pct
+;;   ews-multi-expanding-values cols name burn, ews-multi-expanding-strength cols name burn
+;;   ews-maf-lambda cols                         -> smallest eigenvalue lambda of G a = lambda S a
+;;   ews-permutation-taus xs name pct k seed     -> k taus of shuffled copies of xs
+;;   ews-permutation-score xs name pct k seed    -> (tau - mean of those) / their SD (k - 1)
+;;   ews-permutation-p xs name pct k seed        -> (1 + number of shuffled taus >= tau) / (k + 1)
+;;   ews-detrend-linear xs                       -> residuals of the least-squares line on 1..n
+;;   ews-mean xs, ews-sd xs, ews-ar1 xs, ews-kendall-tau ys
+;;   ews-drifting-ar1 n phi-start phi-end sigma, ews-ar1-series n phi sigma   (test series, draw random numbers)
+
+;; ---------------------------------------------------------------- one window
+
+to-report ews-mean [ews-xs]
+  let total 0
+  foreach ews-xs [ v -> set total total + v ]
+  report total / length ews-xs
+end
+
+to-report ews-sd [ews-xs]
+  let m ews-mean ews-xs
+  let ss 0
+  foreach ews-xs [ v -> set ss ss + (v - m) * (v - m) ]
+  report sqrt (ss / (length ews-xs - 1))
+end
+
+to-report ews-ar1 [ews-xs]
+  let m ews-mean ews-xs
+  let n length ews-xs
+  let num 0
+  let den 0
+  let i 0
+  while [i < n] [
+    let d item i ews-xs - m
+    set den den + d * d
+    if i < n - 1 [ set num num + d * (item (i + 1) ews-xs - m) ]
+    set i i + 1
+  ]
+  if den = 0 [ report 0 ]
+  report num / den
+end
+
+to-report ews-skew [ews-xs]
+  let m ews-mean ews-xs
+  let s2 0
+  let s3 0
+  foreach ews-xs [ v ->
+    let d v - m
+    set s2 s2 + d * d
+    set s3 s3 + d * d * d
+  ]
+  let n length ews-xs
+  let m2 s2 / n
+  if m2 = 0 [ report 0 ]
+  report (s3 / n) / (m2 * sqrt m2)
+end
+
+to-report ews-kurt [ews-xs]
+  let m ews-mean ews-xs
+  let s2 0
+  let s4 0
+  foreach ews-xs [ v ->
+    let d v - m
+    set s2 s2 + d * d
+    set s4 s4 + d * d * d * d
+  ]
+  let n length ews-xs
+  let m2 s2 / n
+  if m2 = 0 [ report 0 ]
+  report (s4 / n) / (m2 * m2)
+end
+
+to-report ews-return-rate [ews-xs]
+  let r ews-ar1 ews-xs
+  if r <= 0 [ report 0 ]
+  report 1 / r
+end
+
+to-report ews-density-ratio [ews-xs]
+  let r ews-ar1 ews-xs
+  if r = 1 [ report 0 ]
+  let q (1 + r) / (1 - r)
+  report q * q
+end
+
+to-report ews-uni-metric [ews-name ews-xs]
+  if length ews-xs < 4 [ error "ews: a window needs at least 4 values" ]
+  if ews-name = "sd" [ report ews-sd ews-xs ]
+  if ews-name = "cv" [
+    let m ews-mean ews-xs
+    if m = 0 [ report 0 ]
+    report ews-sd ews-xs / m
+  ]
+  if ews-name = "ar1" [ report ews-ar1 ews-xs ]
+  if ews-name = "skew" [ report ews-skew ews-xs ]
+  if ews-name = "skew-abs" [ report abs ews-skew ews-xs ]
+  if ews-name = "kurt" [ report ews-kurt ews-xs ]
+  if ews-name = "rr" [ report ews-return-rate ews-xs ]
+  if ews-name = "dr" [ report ews-density-ratio ews-xs ]
+  error (word "ews: unknown univariate indicator " ews-name)
+  report 0
+end
+
+;; ---------------------------------------------------------------- warning measures
+
+to-report ews-kendall-tau [ews-ys]
+  let n length ews-ys
+  let s 0
+  let ties 0
+  let i 0
+  while [i < n - 1] [
+    let yi item i ews-ys
+    let j i + 1
+    while [j < n] [
+      let yj item j ews-ys
+      ifelse yj > yi [ set s s + 1 ] [ ifelse yj < yi [ set s s - 1 ] [ set ties ties + 1 ] ]
+      set j j + 1
+    ]
+    set i i + 1
+  ]
+  let n0 n * (n - 1) / 2
+  if n0 - ties <= 0 [ report 0 ]
+  report s / sqrt (n0 * (n0 - ties))
+end
+
+to-report ews-window-size [ews-n ews-pct]
+  let w round (ews-n * ews-pct / 100)
+  if w < 4 or w > ews-n [ error (word "ews: a window of " w " values (" ews-pct " percent of " ews-n ") is outside 4 .. " ews-n) ]
+  report w
+end
+
+to-report ews-rolling-values [ews-xs ews-name ews-pct]
+  let n length ews-xs
+  let w ews-window-size n ews-pct
+  let out []
+  let i 0
+  while [i + w <= n] [
+    set out lput (ews-uni-metric ews-name sublist ews-xs i (i + w)) out
+    set i i + 1
+  ]
+  report out
+end
+
+to-report ews-rolling-tau [ews-xs ews-name ews-pct]
+  report ews-kendall-tau ews-rolling-values ews-xs ews-name ews-pct
+end
+
+to-report ews-expanding-values [ews-xs ews-name ews-burn]
+  if ews-burn < 4 or ews-burn > length ews-xs [ error "ews: burn-in must be from 4 to the series length" ]
+  let out []
+  let t ews-burn
+  while [t <= length ews-xs] [
+    set out lput (ews-uni-metric ews-name sublist ews-xs 0 t) out
+    set t t + 1
+  ]
+  report out
+end
+
+to-report ews-expanding-z [ews-vals]
+  let out []
+  let j 0
+  foreach ews-vals [ v ->
+    ifelse j < 1 [ set out lput 0 out ] [
+      let upto sublist ews-vals 0 (j + 1)
+      let sd ews-sd upto
+      ifelse sd = 0 [ set out lput 0 out ] [ set out lput ((v - ews-mean upto) / sd) out ]
+    ]
+    set j j + 1
+  ]
+  report out
+end
+
+to-report ews-composite [ews-lists]
+  let out item 0 ews-lists
+  foreach but-first ews-lists [ l ->
+    set out (map [ [a b] -> a + b ] out l)
+  ]
+  report out
+end
+
+to-report ews-signals [ews-str ews-threshold ews-tail]
+  if ews-tail = "two" [ report map [ s -> ifelse-value (abs s > ews-threshold) [1] [0] ] ews-str ]
+  report map [ s -> ifelse-value (s > ews-threshold) [1] [0] ] ews-str
+end
+
+to-report ews-warnings [ews-sig ews-consecutive?]
+  if not ews-consecutive? [ report ews-sig ]
+  let out []
+  let prev 0
+  foreach ews-sig [ s ->
+    set out lput (ifelse-value (s = 1 and prev = 1) [1] [0]) out
+    set prev s
+  ]
+  report out
+end
+
+to-report ews-expanding-strength [ews-xs ews-names ews-burn]
+  let lists map [ nm -> map [ v -> (ews-direction nm) * v ] ews-expanding-z ews-expanding-values ews-xs nm ews-burn ] ews-names
+  report ews-expanding-z ews-composite lists
+end
+
+;; the sign that makes a rise in the strength mean a move toward a transition
+to-report ews-direction [ews-name]
+  report ifelse-value (ews-name = "rr") [-1] [1]
+end
+
+to-report ews-expanding-warnings [ews-xs ews-names ews-burn ews-threshold ews-tail ews-consecutive?]
+  report ews-warnings (ews-signals (ews-expanding-strength ews-xs ews-names ews-burn) ews-threshold ews-tail) ews-consecutive?
+end
+
+to-report ews-detrend-linear [ews-xs]
+  let n length ews-xs
+  let sx n * (n + 1) / 2
+  let sxx n * (n + 1) * (2 * n + 1) / 6
+  let sy 0
+  let sxy 0
+  let i 1
+  foreach ews-xs [ y ->
+    set sy sy + y
+    set sxy sxy + i * y
+    set i i + 1
+  ]
+  let slope (n * sxy - sx * sy) / (n * sxx - sx * sx)
+  let icpt (sy - slope * sx) / n
+  let out []
+  set i 1
+  foreach ews-xs [ y ->
+    set out lput (y - (icpt + slope * i)) out
+    set i i + 1
+  ]
+  report out
+end
+
+;; ---------------------------------------------------------------- matrices (lists of rows)
+
+to-report ews-set [ews-m ews-i ews-j ews-v]
+  report replace-item ews-i ews-m (replace-item ews-j (item ews-i ews-m) ews-v)
+end
+
+to-report ews-transpose [ews-m]
+  report n-values length ews-m [ j -> map [ row -> item j row ] ews-m ]
+end
+
+;; covariance matrix of columns (sums in order over time, divided by n - 1)
+to-report ews-cov-matrix [ews-cols]
+  let p length ews-cols
+  let n length first ews-cols
+  let means map [ c -> ews-mean c ] ews-cols
+  let cen (map [ [c m] -> map [ v -> v - m ] c ] ews-cols means)
+  let out []
+  let i 0
+  while [i < p] [
+    let row []
+    let j 0
+    while [j < p] [
+      ifelse j < i [ set row lput (item i (item j out)) row ] [
+        let ci item i cen
+        let cj item j cen
+        let total 0
+        let t 0
+        while [t < n] [
+          set total total + (item t ci) * (item t cj)
+          set t t + 1
+        ]
+        set row lput (total / (n - 1)) row
+      ]
+      set j j + 1
+    ]
+    set out lput row out
+    set i i + 1
+  ]
+  report out
+end
+
+to-report ews-standardize-col [ews-c]
+  let m ews-mean ews-c
+  let sd ews-sd ews-c
+  report map [ v -> (v - m) / sd ] ews-c
+end
+
+to-report ews-standardize-cols [ews-cols]
+  report map [ c -> ews-standardize-col c ] ews-cols
+end
+
+;; the lower Cholesky factor L (L L' = A); stops with an error if A is not positive definite
+to-report ews-chol [ews-a]
+  let p length ews-a
+  let l n-values p [ a1 -> n-values p [ a2 -> 0 ] ]
+  let i 0
+  while [i < p] [
+    let j 0
+    while [j <= i] [
+      let s item j (item i ews-a)
+      let k 0
+      while [k < j] [
+        set s s - (item k (item i l)) * (item k (item j l))
+        set k k + 1
+      ]
+      ifelse i = j [
+        if s <= 0 [ error "ews: the covariance matrix is not positive definite (a constant or collinear variable in the window)" ]
+        set l ews-set l i j (sqrt s)
+      ] [
+        set l ews-set l i j (s / item j (item j l))
+      ]
+      set j j + 1
+    ]
+    set i i + 1
+  ]
+  report l
+end
+
+;; solves L y = b
+to-report ews-solve-lower [ews-l ews-b]
+  let y []
+  let i 0
+  while [i < length ews-b] [
+    let s item i ews-b
+    let k 0
+    while [k < i] [
+      set s s - (item k (item i ews-l)) * (item k y)
+      set k k + 1
+    ]
+    set y lput (s / item i (item i ews-l)) y
+    set i i + 1
+  ]
+  report y
+end
+
+;; solves L' x = y
+to-report ews-solve-upper [ews-l ews-y]
+  let p length ews-y
+  let x n-values p [ a1 -> 0 ]
+  let i p - 1
+  while [i >= 0] [
+    let s item i ews-y
+    let k i + 1
+    while [k < p] [
+      set s s - (item i (item k ews-l)) * (item k x)
+      set k k + 1
+    ]
+    set x replace-item i x (s / item i (item i ews-l))
+    set i i - 1
+  ]
+  report x
+end
+
+;; the columns p and q of every row rotated: (a, b) -> (c a - s b, s a + c b)
+to-report ews-rotate-row [ews-row ews-p ews-q ews-c ews-s]
+  let a item ews-p ews-row
+  let b item ews-q ews-row
+  report replace-item ews-p (replace-item ews-q ews-row (ews-s * a + ews-c * b)) (ews-c * a - ews-s * b)
+end
+
+to-report ews-rotate-cols [ews-m ews-p ews-q ews-c ews-s]
+  report map [ row -> ews-rotate-row row ews-p ews-q ews-c ews-s ] ews-m
+end
+
+;; eigen decomposition of a symmetric matrix by cyclic Jacobi rotations:
+;; (list eigenvalues eigenvectors), eigenvector i a list belonging to eigenvalue i
+to-report ews-eigen [ews-a]
+  let p length ews-a
+  let a ews-a
+  let v n-values p [ i -> n-values p [ j -> ifelse-value (i = j) [1] [0] ] ]
+  let sweep 0
+  let done? false
+  while [not done? and sweep < 60] [
+    let off 0
+    let dg 0
+    let ia 0
+    while [ia < p] [
+      set dg dg + (item ia (item ia a)) * (item ia (item ia a))
+      let ja ia + 1
+      while [ja < p] [
+        set off off + (item ja (item ia a)) * (item ja (item ia a))
+        set ja ja + 1
+      ]
+      set ia ia + 1
+    ]
+    ifelse off = 0 or off <= 1e-28 * dg [ set done? true ] [
+      let q1 0
+      while [q1 < p - 1] [
+        let q2 q1 + 1
+        while [q2 < p] [
+          let apq item q2 (item q1 a)
+          if apq != 0 [
+            let theta ((item q2 (item q2 a)) - (item q1 (item q1 a))) / (2 * apq)
+            let t 1
+            if theta != 0 [
+              set t (ifelse-value (theta > 0) [1] [-1]) / (abs theta + sqrt (theta * theta + 1))
+            ]
+            let c 1 / sqrt (t * t + 1)
+            let s t * c
+            set a ews-transpose (ews-rotate-cols (ews-transpose (ews-rotate-cols a q1 q2 c s)) q1 q2 c s)
+            set v ews-rotate-cols v q1 q2 c s
+          ]
+          set q2 q2 + 1
+        ]
+        set q1 q1 + 1
+      ]
+      set sweep sweep + 1
+    ]
+  ]
+  report (list (n-values p [ d -> item d (item d a) ]) (ews-transpose v))
+end
+
+to-report ews-index-of-max [ews-xs]
+  let best 0
+  let i 1
+  while [i < length ews-xs] [
+    if item i ews-xs > item best ews-xs [ set best i ]
+    set i i + 1
+  ]
+  report best
+end
+
+to-report ews-index-of-min [ews-xs]
+  let best 0
+  let i 1
+  while [i < length ews-xs] [
+    if item i ews-xs < item best ews-xs [ set best i ]
+    set i i + 1
+  ]
+  report best
+end
+
+;; ---------------------------------------------------------------- multivariate
+
+;; the first principal component's scores and the explained variance: (list scores explained)
+to-report ews-pc1 [ews-cols]
+  let z ews-standardize-cols ews-cols
+  let eg ews-eigen ews-cov-matrix z
+  let vals item 0 eg
+  let k ews-index-of-max vals
+  let vec item k item 1 eg
+  let total 0
+  foreach vals [ x -> set total total + x ]
+  let n length first z
+  let scores []
+  let t 0
+  while [t < n] [
+    let s 0
+    let i 0
+    while [i < length z] [
+      set s s + (item i vec) * (item t (item i z))
+      set i i + 1
+    ]
+    set scores lput s scores
+    set t t + 1
+  ]
+  report (list scores ((item k vals) / total))
+end
+
+
+;; on the standardized columns: (list lambda a-unit-length lambda-sum), lambda the smallest eigenvalue
+;; of G a = lambda S a (S: covariance, G: covariance of the first differences), a its eigenvector
+;; scaled to unit length, lambda-sum the sum of all the eigenvalues
+to-report ews-maf-fit [ews-cols]
+  let z ews-standardize-cols ews-cols
+  let p length z
+  let s ews-cov-matrix z
+  let diffs map [ c -> n-values (length c - 1) [ t -> item (t + 1) c - item t c ] ] z
+  let g ews-cov-matrix diffs
+  let l ews-chol s
+  ;; C = L^-1 G L^-T: solve L M = G column by column (G is symmetric), then each row r of M
+  ;; through L y = r, which gives the rows of C
+  let mm ews-transpose (map [ col -> ews-solve-lower l col ] (ews-transpose g))
+  let cc map [ r -> ews-solve-lower l r ] mm
+  let sym n-values p [ i -> n-values p [ j -> ((item j (item i cc)) + (item i (item j cc))) / 2 ] ]
+  let eg ews-eigen sym
+  let k ews-index-of-min item 0 eg
+  let a ews-solve-upper l (item k item 1 eg)
+  let nrm 0
+  foreach a [ x -> set nrm nrm + x * x ]
+  set nrm sqrt nrm
+  let total 0
+  foreach item 0 eg [ x -> set total total + x ]
+  report (list item k (item 0 eg) (map [ x -> x / nrm ] a) total)
+end
+
+to-report ews-maf-lambda [ews-cols]
+  report item 0 ews-maf-fit ews-cols
+end
+
+to-report ews-maf-scores [ews-cols ews-a]   ;; of already standardized columns
+  let means map [ c -> ews-mean c ] ews-cols
+  let n length first ews-cols
+  let out []
+  let t 0
+  while [t < n] [
+    let s 0
+    let i 0
+    while [i < length ews-cols] [
+      set s s + (item i ews-a) * ((item t (item i ews-cols)) - item i means)
+      set i i + 1
+    ]
+    set out lput s out
+    set t t + 1
+  ]
+  report out
+end
+
+;; Equal-frequency binning by the rule of the R package infotheo (discEF, version 1.2.0.1), which is
+;; what EWSmethods uses for its multi-information. Bin numbers are 0-based. The rule:
+;;   1. sort the column (0-based positions);
+;;   2. freq = n div bins and md = n mod bins;
+;;   3. the upper edge of each of the first (bins - 1) bins is a sorted value: the first edge is at
+;;      position freq - 1, and each later edge is freq positions after the previous one; for the
+;;      first md edges the position is one later (the leftover values go to the early bins);
+;;   4. the last edge is the maximum + 0.01, so every value falls below it;
+;;   5. a value goes to the first bin whose edge is >= the value.
+;; Values are compared, not ranked, so equal values always share a bin and the bins differ in size
+;; when n is not a multiple of bins or values repeat. The column needs at least `bins` values: with
+;; fewer, freq is 0 and the first edge would index before the start of the list.
+to-report ews-rank-bins [ews-col ews-bins]
+  let n length ews-col
+  if n < ews-bins [ error "ews: equal-frequency binning needs at least as many values as bins" ]
+  let srt sort ews-col
+  let freq floor (n / ews-bins)
+  let md n mod ews-bins
+  let sp freq - 1
+  let spl []
+  repeat ews-bins - 1 [
+    ifelse md > 0 [
+      set spl lput (item (sp + 1) srt) spl
+      set md md - 1
+    ] [
+      set spl lput (item sp srt) spl
+    ]
+    set sp sp + freq
+  ]
+  set spl lput ((last srt) + 0.01) spl
+  report map [ v -> position true (map [ t -> v <= t ] spl) ] ews-col
+end
+
+;; entropy in nats of a list of counts that add up to n: ln n - (sum of c ln c) / n, the terms added
+;; in ascending order of count. Adding in a fixed order makes the result depend only on the set of
+;; counts, so two windows whose bins are filled alike get exactly equal values (as in the R
+;; package); a Kendall tau over a series of these values would otherwise see rounding differences
+;; of about 1e-15 as ordered pairs instead of ties.
+to-report ews-entropy [ews-counts ews-n]
+  let s 0
+  foreach sort ews-counts [ c -> set s s + c * ln c ]
+  report (ln ews-n) - s / ews-n
+end
+
+;; multi-information: the sum of the columns' entropies minus the joint entropy, after equal-frequency
+;; binning into 5 bins (joint states counted by their sorted codes)
+to-report ews-multi-information [ews-cols]
+  let n length first ews-cols
+  if n < 5 [ error "ews: mutINFO needs at least 5 values in a window (one per bin)" ]
+  let codes map [ c -> ews-rank-bins c 5 ] ews-cols
+  let marg 0
+  foreach codes [ b ->
+    let counts n-values 5 [ k -> length filter [ v -> v = k ] b ]
+    set marg marg + ews-entropy filter [ c -> c > 0 ] counts n
+  ]
+  let keys []
+  let t 0
+  while [t < n] [
+    let key 0
+    let mult 1
+    foreach codes [ b ->
+      set key key + (item t b) * mult
+      set mult mult * 5
+    ]
+    set keys lput key keys
+    set t t + 1
+  ]
+  set keys sort keys
+  let counts []
+  let run 1
+  set t 1
+  while [t < n] [
+    ifelse item t keys = item (t - 1) keys [ set run run + 1 ] [
+      set counts lput run counts
+      set run 1
+    ]
+    set t t + 1
+  ]
+  set counts lput run counts
+  report marg - ews-entropy counts n
+end
+
+to-report ews-multi-metric [ews-name ews-cols]
+  if length ews-cols < 2 [ error "ews: a multivariate indicator needs at least 2 variables" ]
+  if length first ews-cols <= length ews-cols + 1 [ error "ews: a window needs more than (variables + 1) values" ]
+  if ews-name = "meanSD" [ report ews-mean map [ c -> ews-sd c ] ews-cols ]
+  if ews-name = "maxSD" [ report max map [ c -> ews-sd c ] ews-cols ]
+  if ews-name = "meanAR" [ report ews-mean map [ c -> ews-ar1 c ] ews-cols ]
+  if ews-name = "maxAR" [ report max map [ c -> ews-ar1 c ] ews-cols ]
+  if ews-name = "eigenCOV" [ report max item 0 ews-eigen ews-cov-matrix ews-standardize-cols ews-cols ]
+  if ews-name = "maxCOV" [
+    let s ews-cov-matrix ews-standardize-cols ews-cols
+    let best item 1 item 0 s
+    let i 0
+    while [i < length s] [
+      let j i + 1
+      while [j < length s] [
+        if item j (item i s) > best [ set best item j (item i s) ]
+        set j j + 1
+      ]
+      set i i + 1
+    ]
+    report best
+  ]
+  if ews-name = "pcaSD" [ report ews-sd item 0 ews-pc1 ews-cols ]
+  if ews-name = "pcaAR" [ report ews-ar1 item 0 ews-pc1 ews-cols ]
+  if ews-name = "pcaVAR" [ report item 1 ews-pc1 ews-cols ]
+  if ews-name = "eigenMAF" [
+    let f ews-maf-fit ews-cols
+    report 0 - (item 0 f) / (item 2 f)
+  ]
+  if ews-name = "mafAR" [ report ews-ar1 ews-maf-scores ews-standardize-cols ews-cols (item 1 ews-maf-fit ews-cols) ]
+  if ews-name = "mafSD" [ report ews-sd ews-maf-scores ews-standardize-cols ews-cols (item 1 ews-maf-fit ews-cols) ]
+  if ews-name = "mutINFO" [ report ews-multi-information ews-cols ]
+  error (word "ews: unknown multivariate indicator " ews-name)
+  report 0
+end
+
+to-report ews-multi-rolling-values [ews-cols ews-name ews-pct]
+  let n length first ews-cols
+  let w ews-window-size n ews-pct
+  let out []
+  let i 0
+  while [i + w <= n] [
+    set out lput (ews-multi-metric ews-name map [ c -> sublist c i (i + w) ] ews-cols) out
+    set i i + 1
+  ]
+  report out
+end
+
+to-report ews-multi-rolling-tau [ews-cols ews-name ews-pct]
+  report ews-kendall-tau ews-multi-rolling-values ews-cols ews-name ews-pct
+end
+
+to-report ews-multi-expanding-values [ews-cols ews-name ews-burn]
+  let n length first ews-cols
+  if ews-burn > n [ error "ews: burn-in is longer than the series" ]
+  let out []
+  let t ews-burn
+  while [t <= n] [
+    set out lput (ews-multi-metric ews-name map [ c -> sublist c 0 t ] ews-cols) out
+    set t t + 1
+  ]
+  report out
+end
+
+to-report ews-multi-expanding-strength [ews-cols ews-name ews-burn]
+  let z ews-expanding-z ews-multi-expanding-values ews-cols ews-name ews-burn
+  report fput 0 (ews-expanding-z but-first z)
+end
+
+;; ---------------------------------------------------------------- permutation null (seeded)
+
+to-report ews-permutation-taus [ews-xs ews-name ews-pct ews-k ews-seed]
+  let out []
+  with-local-randomness [
+    random-seed ews-seed
+    repeat ews-k [ set out lput (ews-rolling-tau shuffle ews-xs ews-name ews-pct) out ]
+  ]
+  report out
+end
+
+to-report ews-permutation-score [ews-xs ews-name ews-pct ews-k ews-seed]
+  let nulls ews-permutation-taus ews-xs ews-name ews-pct ews-k ews-seed
+  let sd ews-sd nulls
+  if sd = 0 [ report 0 ]
+  report (ews-rolling-tau ews-xs ews-name ews-pct - ews-mean nulls) / sd
+end
+
+to-report ews-permutation-p [ews-xs ews-name ews-pct ews-k ews-seed]
+  let nulls ews-permutation-taus ews-xs ews-name ews-pct ews-k ews-seed
+  let obs ews-rolling-tau ews-xs ews-name ews-pct
+  let hits 0
+  foreach nulls [ x -> if x >= obs [ set hits hits + 1 ] ]
+  report (1 + hits) / (ews-k + 1)
+end
+
+;; ---------------------------------------------------------------- test series (these draw from the caller's generator)
+
+;; x(t) = phi x(t-1) + sigma e(t), e standard normal, x(0) = 0
+to-report ews-ar1-series [ews-n ews-phi ews-sigma]
+  report ews-drifting-ar1 ews-n ews-phi ews-phi ews-sigma
+end
+
+;; the same with phi rising in equal steps from phi-start (first value) to phi-end (last): the
+;; slowing down of a system moving toward a transition
+to-report ews-drifting-ar1 [ews-n ews-phi0 ews-phi1 ews-sigma]
+  let out []
+  let x 0
+  let t 0
+  repeat ews-n [
+    let phi ews-phi0 + (ews-phi1 - ews-phi0) * t / (ews-n - 1)
+    set x phi * x + ews-sigma * random-normal 0 1
+    set out lput x out
+    set t t + 1
+  ]
+  report out
+end

@@ -1,7 +1,7 @@
 // Interface edit mode: Shift-drag snapping and finding the widget under the pointer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hit, snap } from "../src/snap";
+import { hit, snap } from "../src/interface/snap";
 
 const others = [{ x: 10, y: 10, width: 100, height: 50 }, { x: 200, y: 100, width: 80, height: 40 }];
 

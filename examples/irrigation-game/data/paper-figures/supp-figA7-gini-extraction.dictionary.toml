@@ -1,0 +1,56 @@
+description = "Per-round model curves from the supplementary Appendix of Janssen and Baggio (2017), Figure A7: Gini levels for the extraction. Values read from the figure and credited to the authors."
+source = "Janssen, M. A., and Baggio, J. A. (2017). Using agent-based models to compare behavioral theories on experimental data: Application for irrigation games. Journal of Environmental Psychology 52: 194-203. doi:10.1016/j.jenvp.2016.04.018. Supplementary data (Appendix), doi:10.1016/j.jenvp.2016.04.003. Figure A7 of the Appendix (the figure is an EMF vector picture in the supplement .docx)."
+url = "https://doi.org/10.1016/j.jenvp.2016.04.003"
+retrieved = "2026-11-13"
+format = "csv"
+license = "Values read from a figure in the supplementary data of a copyrighted journal article (Elsevier); the authors hold the data. Used as data with credit, not as the figure; no page images are included. Cite Janssen and Baggio (2017), Appendix Figure A7, wherever the numbers are shown or used. Do not republish the supplement or its figure images."
+
+[credit]
+author = "Marco A. Janssen and Jacopo A. Baggio"
+cite = "Janssen, M. A., and Baggio, J. A. (2017). Using agent-based models to compare behavioral theories on experimental data: Application for irrigation games. Journal of Environmental Psychology 52: 194-203. doi:10.1016/j.jenvp.2016.04.018. Supplementary data (Appendix), doi:10.1016/j.jenvp.2016.04.003"
+
+[how_the_series_was_built]
+method = "The figure is a vector picture (EMF): marker polygons and circles are drawing records with coordinates, which compare/digitize_supplement.py reads through compare/emf_read.py (world transforms applied); no raster image is measured."
+axis_calibration = "the plot-area rectangle spans the axis from 0.0 to 0.8 (the lowest and highest tick labels); the labels' own spacing (2017.26 logical units) agrees with the rectangle's height (2017.0) to 0.26 units"
+note = "model or data series: Full and Limited are the human data (full and limited communication); random, selfish, cooperation, mix, CC-F, CC-L, SV-F, SV-L are the models (CC and SV with full (F) or limited (L) communication)"
+
+[reading_error]
+value = 0.0004
+unit = "axis units"
+basis = "one logical unit of the drawing (marker centres are stored to half a unit) times the axis units per logical unit"
+
+[derived]
+by = "compare/digitize_supplement.py, from the supplement .docx (a private copy; not in this repository)"
+rows = 100
+output_sha256 = "ea7519d5232424cf4015f3466233a817aab943bcd1060c834bf3e1884e930694"
+
+[[column]]
+name = "series"
+type = "string"
+unit = "text"
+description = "model or data series: Full and Limited are the human data (full and limited communication); random, selfish, cooperation, mix, CC-F, CC-L, SV-F, SV-L are the models (CC and SV with full (F) or limited (L) communication)"
+
+[[column]]
+name = "round"
+type = "integer"
+unit = "see description"
+description = "round (Gini levels for the extraction)"
+
+[[column]]
+name = "gini"
+type = "number"
+unit = "see description"
+description = "gini (Gini levels for the extraction)"
+
+[[column]]
+name = "duplicate_spread"
+type = "number"
+unit = "see description"
+description = "duplicate spread (Gini levels for the extraction)"
+
+[sensitivity]
+class = "public"
+indigenous = false
+permission = "none"
+cluster = "yes"
+answer = "no"

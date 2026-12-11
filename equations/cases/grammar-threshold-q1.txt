@@ -1,0 +1,10 @@
+# grammar-threshold-q1: grammars-n | overlap-a | background-f0
+2 | 0.3 | 0
+2 | 0 | 0
+3 | 0 | 0
+5 | 0.2 | 0.1
+10 | 0.5 | 0
+100 | 0.3 | 0.2
+1000 | 0 | 0
+4 | 1 | 0
+1 | 0.3 | 0

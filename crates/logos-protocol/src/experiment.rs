@@ -22,6 +22,10 @@ pub struct ExperimentRunParams {
     pub experiment: u64,
     pub run_number: u64,
     pub update_plots: bool,
+    /// The main random number generator's seed before the run's setup; BehaviorSpace's
+    /// own `random-seed` setting, when the experiment has one, still wins.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<i64>,
 }
 
 /// Params of `experiment.command`.
@@ -311,11 +315,17 @@ mod tests {
             experiment: 1,
             run_number: 5,
             update_plots: false,
+            seed: None,
         };
         assert_eq!(
             serde_json::to_value(&p).unwrap(),
             json!({"workspace": 2, "experiment": 1, "runNumber": 5, "updatePlots": false})
         );
+        let seeded = ExperimentRunParams {
+            seed: Some(-7),
+            ..p
+        };
+        assert_eq!(serde_json::to_value(&seeded).unwrap()["seed"], -7);
         let l = ExperimentLoadParams {
             workspace: WorkspaceId(2),
             name: "E1",

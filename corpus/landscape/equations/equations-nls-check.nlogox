@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[__includes [ "../../../landscape/nls/terrain.nls" "../../../landscape/nls/equations.nls" "update-procedures.nls" ]
+
+; The check world of tools/landscape/equations_nls_check.py: 12 patches across and 9 down, 30 m
+; each, with a land surface and a cost per meter by formula of the column gcol (from the west) and
+; the row grow (from the north), one cell without data in each. The eight procedures of
+; update-procedures.nls run on it, and every number goes to one line of equations-nls-numbers.txt
+; as name=value,value,... in the order of the extension's patch numbers.
+
+patches-own [ gcol grow elevation slope relief flow-accumulation cost-per-meter travel-cost
+              wetness-index elevation-change walking-seconds ]
+
+to emit [ name values ]
+  file-print (word name "=" reduce [ [ a b ] -> (word a "," b) ] values)
+end
+
+to emit-patches [ name f ]
+  emit name ls-get f
+end
+
+to run-check
+  clear-all
+  ask patches [
+    set gcol pxcor - min-pxcor
+    set grow max-pycor - pycor
+    set elevation 200 + 25 * sin (gcol * 47 + grow * 13) + 0.37 * gcol * grow + 6 * cos (grow * 71)
+    set cost-per-meter 1 + 0.5 * ((gcol * 7 + grow * 3) mod 5) + 0.1234 * sin (gcol * 29)
+  ]
+  ask patches with [ gcol = 3 and grow = 2 ] [ set elevation -9999 ]
+  ask patches with [ gcol = 8 and grow = 5 ] [ set cost-per-meter -9999 ]
+  let name "equations-nls-numbers.txt"
+  if file-exists? name [ file-delete name ]
+  file-open name
+  ls-setup 30
+  emit-patches "elevation" [ p -> [ elevation ] of p ]
+  emit-patches "cost-per-meter" [ p -> [ cost-per-meter ] of p ]
+  ; 1 slope, 2 hillshade, 3 flow accumulation, 4 cost distance, as a model gets them
+  update-slope 30
+  emit-patches "update-slope" [ p -> [ slope ] of p ]
+  update-hillshade 30 315 45
+  emit-patches "update-hillshade-315-45" [ p -> [ relief ] of p ]
+  update-hillshade 30 100.5 23.7
+  emit-patches "update-hillshade-100.5-23.7" [ p -> [ relief ] of p ]
+  update-flow-accumulation 30
+  emit-patches "update-flow-accumulation" [ p -> [ flow-accumulation ] of p ]
+  update-cost-distance 30 (patch-set (patch 1 7) (patch 10 1))
+  emit-patches "update-cost-distance-two-sources" [ p -> [ travel-cost ] of p ]
+  update-cost-distance 30 (patch-set patch 6 4)
+  emit-patches "update-cost-distance-one-source" [ p -> [ travel-cost ] of p ]
+  ; 6 wetness index from the accumulation and slope just made
+  update-wetness-index 30
+  emit-patches "update-wetness-index" [ p -> [ wetness-index ] of p ]
+  ; 7 hillslope diffusion
+  update-hillslope-diffusion 30 200 1
+  emit-patches "update-hillslope-diffusion-200-1" [ p -> [ elevation-change ] of p ]
+  let changes filter [ v -> not ls-missing? v ] (ls-get [ p -> [ elevation-change ] of p ])
+  emit "diffusion-sum-of-changes" (list sum changes)
+  update-hillslope-diffusion 30 50 2.5
+  emit-patches "update-hillslope-diffusion-50-2.5" [ p -> [ elevation-change ] of p ]
+  let refused false
+  carefully [ update-hillslope-diffusion 30 300 1 ] [ set refused true ]
+  emit "diffusion-too-long-refused" (list refused)
+  set refused false
+  carefully [ update-hillslope-diffusion 30 -1 1 ] [ set refused true ]
+  emit "diffusion-negative-refused" (list refused)
+  set refused false
+  carefully [ update-hillslope-diffusion 30 225 1 ] [ set refused true ]
+  emit "diffusion-quarter-allowed" (list refused)
+  ; 8 walking time
+  update-walking-time 30 (patch-set (patch 1 7) (patch 10 1))
+  emit-patches "update-walking-time-two-sources" [ p -> [ walking-seconds ] of p ]
+  update-walking-time 30 (patch-set patch 6 4)
+  emit-patches "update-walking-time-one-source" [ p -> [ walking-seconds ] of p ]
+  ; the library's reporters by themselves, with and without edge estimates
+  let z ls-get [ p -> [ elevation ] of p ]
+  emit "ls-slope-no-edge" ls-slope z false
+  emit "ls-hillshade-315-45-no-edge" ls-hillshade z false 315 45
+  emit "ls-hillshade-225-10-no-edge" ls-hillshade z false 225 10
+  emit "ls-hillshade-0-90-edge" ls-hillshade z true 0 90
+  emit "ls-cost-distance-even" ls-cost-distance (n-values 108 [ 1 ]) (list 0)
+  emit "ls-walking-time-level" ls-walking-time (n-values 108 [ 100 ]) (list 0)
+  emit "ls-wetness-index-edges" ls-wetness-index [ 0 -3 5 1e300 -9999 7 7 7 ] [ 10 10 0 45 10 -9999 90 89.999999 ]
+  file-close
+  reset-ticks
+end
+]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="0" height="280" showTickCounter="true" patchSize="30.0" fontSize="10" wrappingAllowedY="false" width="370" tickCounterLabel="ticks" maxPycor="8" updateMode="1" maxPxcor="11" minPxcor="0"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="120">run-check</button>
+  </widgets>
+  <info><![CDATA[The check world of tools/landscape/equations_nls_check.py: the plain-NetLogo equations of landscape/nls on a world built by formula, run on both engines.]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point><point x="40" y="250"></point><point x="150" y="205"></point><point x="260" y="250"></point>
+      </polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <experiments>
+    <experiment name="record" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1">
+      <setup>run-check</setup>
+      <go>tick</go>
+      <metrics>
+        <metric>count patches</metric>
+      </metrics>
+    </experiment>
+  </experiments>
+</model>

@@ -2,7 +2,7 @@
 
 The JVM process that runs NetLogo's `HeadlessWorkspace` and talks to Logos over stdin and stdout. The protocol is defined in `../protocol/PROTOCOL.md`.
 
-License: GPL-3.0-or-later (`LICENSE`). This folder is the only part of Logos that runs inside the same process as NetLogo, which is why it is licensed separately from the rest of the repository (`../docs/decisions.md`, D-01).
+License: GPL-3.0-or-later (`LICENSE`). This folder is the only part of Logos that runs inside the same process as NetLogo, which is why it is licensed separately from the rest of the repository (see `LICENSE`).
 
 ## Build and test
 
@@ -41,3 +41,4 @@ It then waits for framed messages on stdin, so there is nothing useful to type i
 | `Workspaces.java` | Workspace registry, one job thread per workspace, `workspace.*` methods. |
 | `Values.java` | NetLogo values to JSON (PROTOCOL.md section 7). |
 | `ViewFrame.java` | Encodes NetLogo's rendered view as a binary view frame (PROTOCOL.md section 6.1). |
+| `HubNetClients.java` | HubNet clients for tests (`hubnet.*`, PROTOCOL.md section 5.6): NetLogo's own test client logged in to a HubNet server, NetLogo's or the native engine's. |

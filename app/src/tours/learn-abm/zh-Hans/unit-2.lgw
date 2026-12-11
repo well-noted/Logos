@@ -1,0 +1,252 @@
+---
+title: 第2单元　谢林隔离模型
+for: student
+summary: 运行一个模型：每户居民都希望附近有几个同类邻居。找到小镇不再稳定下来的设置，然后阅读代码并修改一条规则。
+time: 约4小时
+needs: 学过第1单元会更好，但你也可以直接从这里开始
+format: 1
+---
+
+一个小镇里有两种住户，橙色和蓝色。每户居民会看周围的八个 patch，希望那里有一定比例的住户和自己是同类。如果同类比它想要的少，它就是**unhappy**（想搬家），会搬到别处；否则就留下。
+
+模型里没有人想要一个分成两半的小镇。这个愿望很小。问题是：等所有想搬的人都搬完后，小镇会变成什么样。
+
+这个单元分两部分。先是**实验**：你运行模型，改变一个设置，找到小镇发生变化的那一刻。然后你**阅读别人写的代码**，并修改其中一条规则。
+
+**学完之后你将能够**
+
+- 在同一个设置下多次运行模型，并说明为什么只运行一次不够。
+- 在模型运行时移动滑块，找到临界点。
+- 阅读一个不是你写的模型：找到它的过程，并说明每个过程做什么。
+- 修改一条规则，写一个 reporter，并留下说明你改了什么的注释。
+
+# 先看一看
+
+## 打开起始模型
+open: starter neighbors
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos 已在你的 Documents 文件夹的 *Learn ABM / Unit 2* 下保存了一份模型 **Neighbors** 的个人副本，并已打开它。如果你的 Documents 文件夹在 OneDrive 里，副本也在 OneDrive 里。这份副本属于你；Logos 绝不会覆盖你的修改。
+
+如果你点到了步骤所指标签页之外的地方，卡片会收成一个写着*已暂停*的小标签。按标签上的**带我回去**即可继续。**Esc** 也会同样暂停导览，标签上的**继续**可以恢复导览。
+
+黑色方块是小镇。每个 patch 是一块地，patch 上的一个方块是一户居民。没有方块的 patch 是空地。
+
+## 阅读信息标签页
+open: tab info
+point: tab.info
+focus: page.content
+
+每个模型都有一个**信息**标签页，里面是作者对模型的说明。请先读这一页。它会告诉你模型是什么、怎么运行，以及两个滑块的作用。
+
+阅读时请找两件事：什么会让一户居民感到 **happy**，以及它不满意时会怎么做。
+
+## 完成 setup
+open: tab interface
+point: widget:setup
+check: ticks >= 0 | 小镇已经 setup | 按下 setup。
+
+回到**界面**标签页，按下 **setup**。小镇里会出现随机混在一起的橙色和蓝色住户。
+
+看视图下面的监视器。**percent-similar** 是所有住户的邻居中，与该住户同类的比例。**percent-unhappy** 是想搬家的住户所占的比例。
+
+一开始，percent-similar 接近 50。两种住户随机混合时，任何人的邻居大约有一半和他相同。
+
+# 实验
+
+## 固定设置下运行一次
+open: tab interface
+point: widget:go
+also: widget:density, widget:similar-wanted
+check: widget:density = 80 | density 是 80 | density 是 {value}；把滑块拖到 80。
+check: widget:similar-wanted = 30 | similar-wanted 是 30 | similar-wanted 是 {value}；把滑块拖到 30。
+check: ticks > 0 | 已开始一次运行 | 先按 setup，再按 go。
+write: 运行模型三次，每次运行前都按 setup。记下每次运行结束时的 percent-similar 和 tick 数。你发现了什么？
+model: 每次运行结束时 percent-similar 都接近 73%，每次略高或略低（20次运行的平均值是 73.4，没有低于 71 或高于 76 的），大约在 12 个 tick 后结束（9 到 17 之间）。小镇一开始约为 52%，最后约为 73%。所以只要求三个邻居中有一个相同的愿望，会形成四个邻居中有三个相同的小镇。各次运行略有不同，因为每次都从不同的随机小镇开始。
+
+把 **density** 设为 80，把 **similar-wanted** 设为 30。现在每户居民希望至少 30% 的邻居与自己同类。
+
+1. 按 **setup**，再按 **go**。没有人 unhappy 时，模型会自动停止。
+2. 停止时，记下 percent-similar 和 tick 计数。
+3. 重复三次，每次运行前都按 **setup**。
+
+...
+
+对于使用随机性的模型，运行一次能告诉你的很少。每次 setup 都会生成新的随机小镇，所以同一设置下的两次运行结果不同。这就是为什么要运行三次，也是第4单元要问“多少次运行才够”的原因。
+
+## 更高的愿望
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:similar-wanted = 50 | similar-wanted 是 50 | similar-wanted 是 {value}；把滑块拖到 50。
+check: widget:percent-similar > 80 | percent-similar 超过了 80 | 先按 setup，再按 go，等模型停止。现在 percent-similar 是 {value}。
+write: 在 50 时，percent-similar 最后是多少？小镇用了多少个 tick 才稳定下来？把它们和 30 时的结果比较。
+model: 在 50 时，小镇最后约有 88% 相似（20次运行中为 87 到 90），需要约 17 个 tick；而在 30 时是 73% 和约 12 个 tick。愿望越高，同类邻居越多，稳定也越慢，因为每一步有更多住户不满意，而且一户搬家可能让它的新邻居变得不满意。
+
+把 **similar-wanted** 设为 50，再运行一次模型。现在每户居民希望一半的邻居和自己同类。先按 **setup**，再按 **go**。
+
+## 边运行边滑动
+open: tab interface
+point: widget:similar-wanted
+also: widget:percent-unhappy, widget:go
+check: widget:similar-wanted >= 76 | similar-wanted 是 76 或更高 | similar-wanted 是 {value}；把它提高到 76 或更高。
+check: widget:percent-unhappy > 20 | 相当多的住户不满意 | percent-unhappy 是 {value}。提高 similar-wanted，再按一次 go；如果模型已停止，go 会重新启动它。
+
+模型运行时你可以改变滑块，下一个 tick 就会使用新值。用这个办法找到小镇发生变化的位置。
+
+1. 把 **similar-wanted** 设为 60。按 **setup**，再按 **go**，等小镇稳定下来。稳定后 **go** 会自动关闭。
+2. 每次把滑块稍微提高一点（到 65、70、72），每次改动后再按一次 **go**。每次 **go** 都会用新数值重新检查小镇，如果还有人不满意就再次运行。
+3. 继续提高到 76 及以上。观察 **percent-unhappy** 和 tick 数。如果到 tick 500 还没稳定，模型就会在那里停止，这说明它永远不会稳定了。
+
+...
+
+到大约 70 为止，每次你提高滑块，小镇都会稳定下来，只是每次花的时间更长。在 75 左右要花很长时间。从 76 起，**percent-unhappy** 一直很高，小镇不再稳定：模型运行到 tick 500 就停止，大多数住户仍然不满意。
+
+## 它在哪里转变？
+open: tab interface
+point: widget:percent-unhappy
+write: similar-wanted 取什么值时，小镇不再稳定？请用邻居来解释：一户居民最多有八个邻居。
+model: 在 75 和 76 之间。在 75 时，有八个邻居的住户需要其中六个是同类（八的 75% 是六），小镇会稳定下来，只是很慢（在 density 80 下，10次运行平均约 170 个 tick，而在 30 时是 12 个）。在 76 或更高时，有八个邻居的住户需要七个同类，而随机选的一块空地，邻居里几乎不会有七个同类，所以住户不断搬家，小镇永远不会稳定（运行到 tick 500 的上限）。约 88% 的住户一直不满意（density 80，10次运行）。
+
+临界点是邻居的个数，而不是百分比。一户居民最多有八个邻居，所以它的愿望按整数个邻居计算：八的 75% 是六，76% 则需要七。模型里没有任何东西在 75.5 时改变，小镇却变了。
+
+...
+
+许多真实的系统也会这样转变。某样东西到目前为止影响很小，多一点点却突然产生很大的影响，因为一条按整数计数的规则越过了界线。
+
+# 阅读代码
+
+## 找出不满意的住户做什么
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | 代码标签页已打开 | 打开代码标签页。
+write: 用你自己的话说，在 relocate 里，不满意的住户做了什么？
+model: 它从整个小镇随机选一块空 patch，然后搬过去。它不看新邻居是谁，所以住户可能从不喜欢的地方搬到更不喜欢的地方，然后再搬一次。
+
+打开**代码**标签页，找到三个过程：**go**、**update-households** 和 **relocate**。先读 **go**。它是模型的时钟，会调用另外两个。
+
+然后读 **relocate**，它是不满意住户的规则。这就是你要修改的过程。
+
+## 计划修改
+open: tab code
+point: tab.code
+focus: page.content
+write: 住户搬家时不看要去哪里。假设它们只搬到自己会满意的空 patch。如果没有这样的 patch，该怎么办？可能出什么问题？
+model: 找不到满意 patch 的不满意住户应该留在原地。可能出的问题是：如果愿望很高，可能对任何人都没有满意的 patch，那么没人搬家，也没人满意，模型就会一直运行到 tick 500 的上限。查看每一块空 patch 也要花时间，所以随机看几块更省事。
+
+写代码之前先计划修改。想想三件事：
+
+- 搬到一块空 patch 之前，住户需要知道它的什么信息；
+- 如果到处都不合适，它怎么做；
+- 它应该看多少块 patch。
+
+# 作业
+
+## 两个阈值
+open: tab interface
+point: widget:similar-wanted
+also: widget:setup, widget:go
+check: widget:density = 80 | density 是 80 | density 是 {value}；把滑块拖到 80。
+write: 在 similar-wanted 为 30 和 60 时分别运行原始模型，并观察视图。描述两种颜色形成的形状，以及它们的边缘是什么样。
+model: 在 30 时，颜色形成边缘参差不齐的小块，边界处混杂很多：73% 的邻居是同类。在 60 时，颜色形成大而完整的色块，边缘平滑，边界错误一侧的住户很少：97% 的邻居是同类。愿望高一倍，会得到大得多的色块，而不只是多一点聚集。
+
+修改代码之前，先看看现有代码会产生什么。在 **density** 为 80 时，分别用 **similar-wanted** 30 和 60 运行模型。每次除了监视器，也要看视图里的图像。
+
+## 写出修改
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to-report happy-at? | 你写了一个 reporter，用来说明某块 patch 是否会让住户满意 | 在代码标签页里，写一个名为 happy-at? 的 to-report 过程。
+check: code has up-to-n-of | relocate 会查看几块空 patch | 在 relocate 中，用 up-to-n-of 选几块空 patch，而不是从整个小镇 one-of。
+check: changed >= 2 | 已标记两处修改 | 在你写的或修改的两个过程上方，各放一条以 CHANGED 开头的注释。你已标记了 {value} 处。
+
+现在修改规则：不满意的住户只搬到自己会满意的空 patch，如果找不到就留在原地。
+
+你需要两样东西：
+
+1. 一个 **reporter**（计算并返回一个值的过程），回答“我在这块 patch 上会满意吗？”。
+2. 一个使用它的新 **relocate**。
+
+两个都写出来，并在每个上方放一条以 CHANGED 一词开头的注释。写完后，按编辑器左上角的**应用**。下一步会测试你的代码。
+
+...
+
+如果卡住了，这里有一种写法。请先自己试着写，再用它来对照。这个 reporter 统计空 patch 周围各 patch 上的住户，并把你自己排除在外，因为你会离开原来的 patch：
+
+```
+; CHANGED: would I be happy on this patch? My own patch doesn't count: I would have left it.
+to-report happy-at? [ spot ]
+  let me self
+  let near (turtles-on [ neighbors ] of spot) with [ self != me ]
+  let same count near with [ color = [ color ] of me ]
+  report same >= similar-wanted * count near / 100
+end
+```
+
+新的 **relocate** 随机选最多 30 块空 patch，留下你会满意的那些，如果有，就搬到其中一块：
+
+```
+; CHANGED: an unhappy household only moves where it would be happy.
+to relocate
+  let free-spots up-to-n-of 30 patches with [ not any? turtles-here ]
+  let good-spots filter [ spot -> happy-at? spot ] sort free-spots
+  if not empty? good-spots [
+    move-to one-of good-spots
+  ]
+end
+```
+
+用新的 **relocate** 替换旧的，加上 reporter，然后按**应用**。模型运行时无法应用；如果它正在运行，请先按 **go** 暂停。
+
+## 能运行吗？
+open: tab interface
+point: widget:setup
+also: widget:go
+check: applied = yes | 你的代码已应用 | 按代码标签页左上角的“应用”，然后回到这里。
+check: widget:similar-wanted = 30 | similar-wanted 是 30 | similar-wanted 是 {value}；点击滑块，再按方向键把它移到 30。
+check: widget:percent-unhappy <= 1 | 小镇已稳定 | 先按 setup，再按 go，等模型停止。现在 percent-unhappy 是 {value}。
+
+测试新规则。
+
+1. 把 **similar-wanted** 设为 30。
+2. 按 **setup**（是模型界面上的按钮，不是顶部菜单）。
+3. 按 **go**。
+
+小镇应该会稳定下来，**percent-unhappy** 应该变为 0。
+
+如果应用后代码标签页显示问题，请读一读提示：它会给出行号。常见的错误是少了括号，或括号里少了空格。NetLogo 要求 `[ spot -> ... ]` 带空格。
+
+## 比较两个模型
+open: tab interface
+point: widget:similar-wanted
+write: 比较新规则和旧规则：临界点在哪里，小镇是什么样，稳定要多久，改变 density 会怎样。说明每个差别告诉你住户是怎样搬家的。
+model: 用新规则，在中等愿望下小镇稳定得快一倍多（在 50 和 density 80 时约 7 个 tick，而旧规则约 17 个），图案看起来差不多：约 87% 相似，旧规则是 88%。临界点下降了：在 70 时，有些小镇到 tick 300 仍未稳定，还有少数住户不满意，因为只要在它查看的 30 块里找不到满意的 patch，不满意的住户就留在原地，然后就没有人在搬家了。所以先看再搬会让小镇更快稳定，但也可能让小镇卡住。density 对图案影响很小（旧模型中从 density 50 到 90，相似度为 88% 到 90%），但会让稳定稍微变慢（density 50 时约 14 个 tick，density 90 时达到 20 个）：住户越多，可能判断错的邻居也越多。旧规则很浪费，但不会卡住，因为随机搬家总能改变些什么。
+
+在几个 **similar-wanted** 值（30、50、70）和两种 density（60 和 90）下运行新模型，并把结果与你之前看到的比较。把发现记在一张小表里：每个设置一行，写上 percent-similar 和所用的 tick 数。
+
+# Finish
+
+你读了别人的模型，测试了它，并修改了它的一条规则。你的模型副本在 Documents 文件夹的 *Learn ABM / Unit 2* 下；如果 Documents 在 OneDrive 里，副本就在 OneDrive 里。
+
+带走两点。第一，临界点可以来自一条按整数计数的规则。第二，一条看起来合理的规则（只搬到你会满意的地方）可能让系统卡住，而笨拙的规则从来不会这样。
+
+question: 规则看起来没有任何变化，为什么小镇在 similar-wanted 为 75 到 76 之间会不再稳定？
+answer: 一户居民最多有八个邻居，所以它的愿望按整数个邻居计算，而八的 76% 比六多，所以它需要七个。
+wrong: 模型有一个在 75 以上才出现的错误。
+wrong: 在 76 时，住户更可能随机搬家。
+why: 八个邻居的 75% 正好是六个；超过这个数就需要七个。规则在 75.5 时并没有改变，改变的是住户必须拥有的同类邻居数。
+
+question: 你在同一个设置下运行了三次模型，得到三个略有不同的结果。这说明什么？
+answer: 模型使用随机性，所以每次运行都从不同的随机小镇开始；只运行一次不足以说明一个设置的作用。
+wrong: 三次运行中一定有一次含有错误。
+wrong: 滑块不能精确控制模型。
+why: 每次 setup 都会随机放置住户。这里的差别很小，因为小镇很大，但它们正是你要多次运行模型的原因。
+
+question: 只搬到自己会满意的地方的住户，找不到这样的地方时就留在原地。这会造成什么旧规则从未造成的情况？
+answer: 一个没有人在搬家、但仍有一些住户不满意的小镇。
+wrong: 住户在同样两块 patch 之间永远来回搬家。
+wrong: 住户从网格中消失。
+why: 在旧规则下，不满意的住户总会搬到某处，这可能改变它的新邻居所看到的情况。在新规则下，它可能什么也找不到而留下，如果每个不满意的住户都是这样，就不会再有任何变化了。

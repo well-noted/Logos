@@ -1,0 +1,102 @@
+---
+title: Teach with an assignment
+for: instructor
+summary: Turn a model into an assignment students open, work through and hand back, then check what they hand in.
+time: 15 minutes
+needs: NetLogo 7, for the Models Library, and the Instructor role (Settings › Roles and walkthroughs, then tick Instructor)
+format: 1
+---
+
+A **Logos assignment** is one file, ending in .lga, that you hand out. It holds the model, your instructions, and the assignment's **parts**. Each part is an experiment: Logos runs the model many times, changes one or more sliders between runs, and records the results. A slider is a control on the model's screen that sets a number, such as how many sheep there are at the start. For each part you also choose which sliders stay fixed, so students cannot change them. Students open the file, run each part, answer its questions and hand back a submission: one file, ending in .lgs, that you check.
+
+**What you will be able to do afterwards**
+
+- Make a preset: one part of an assignment.
+- Collect presets into an assignment and save the file to hand out.
+- Find where to check a student's submission. (The tour Building an assignment, with tolerances checks a real one.)
+
+# Parts
+
+## Make a copy you can edit
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: menu.file
+check: model has lesson | You work in your copy, Wolf Sheep lesson | The model is {value}; choose File > Save Model As... and name it Wolf Sheep lesson.
+
+Logos opened Wolf Sheep Predation, a model of wolves, sheep and grass from the Models Library. This model comes from the Models Library, which is installed with NetLogo 7. If no model opened, install NetLogo 7, then start this tour again.
+
+Models Library files can't be changed, and a preset is saved in a file beside the model, so first save your own copy. Choose **File > Save Model As...**, pick a folder you can find again, such as Documents, type the name `Wolf Sheep lesson`, and press **Save**.
+
+## Each part is a preset
+open: mode experiment
+open: panel experiments
+point: experiments.new-preset
+check: doc = preset | A preset page is open | Press New preset… in the Experiments panel.
+
+Logos has opened the **Experiments** panel. A part starts as a preset. A preset is a saved experiment setup. It says which slider changes from run to run, which sliders stay fixed, how many runs to do, and which questions students answer. A run is one go of the model from setup to the end. Press **New preset…** to make one.
+
+## Save the preset
+point: preset.save
+check: preset.save gone | The preset is saved | Press Save the preset at the bottom of the preset page.
+
+Your preset is kept with your copy of the model. Only a saved preset can be a part of an assignment.
+
+Type Sheep and wolves in the name box at the top of the preset page, so you can find it later. Then scroll to the bottom of the page and press **Save the preset** (leave the other boxes as they are for now).
+
+# Assignment
+
+## Make the assignment
+open: command file.makeAssignment
+point: assignment.import
+
+Logos has opened the assignment page for you. (Next time, open it yourself with **File › Make a Logos assignment**.) This page collects your presets into one assignment.
+
+The ringed button, **Import a whole assignment from Word…**, is for later. If you already wrote an assignment in Word, it fills in this page from your document. You then check what it filled in. Do not press it now.
+
+This page is there only when the Instructor role is on. If it did not open, open **Settings › Roles and walkthroughs**, tick **Instructor**, close Settings, and start this tour again.
+
+## Choose the parts
+point: assignment.parts
+
+Tick **Sheep and wolves**, the preset you saved earlier. It is the only one so far. With more presets, tick them in the order students should do them.
+
+## Add a walkthrough for students
+point: assignment.more
+
+Lower on the assignment page is a section named **More**. This is not the More button on this card.
+
+There you can attach a walkthrough: a step-by-step tour like this one, saved as a file ending in .lgw. Students see it the first time they open the assignment. Use it to show them the model and the controls they will use. You do not need one now. Press Next.
+
+## Save it
+point: assignment.save
+
+Press **Save the assignment…**. If it is grayed out, press Back and tick your preset.
+
+A Save dialog asks for a file name and a folder. Type Wolf sheep assignment, pick a folder you can find again, such as Documents, and press **Save**. This .lga file is what you give your students.
+
+Next to it, **Save the handout as PDF…** makes a PDF of your instructions and questions, for students who want them on paper. You write the instructions. You can skip the PDF now.
+
+# Checking
+
+## Check what students hand back
+point: menu.file
+
+To check a student's work, use **File › Check a Logos submission** and pick their .lgs file. You have no submission yet, so do not open it now. Just note that it is in the **File** menu.
+
+Logos shows their answers and results. Then it does each of their runs again. Every run starts from a seed: a number that fixes the model's random choices, so the same seed gives the same result. If a repeated run gives different numbers from the ones the student handed in, the model or the results were changed.
+
+# Finish
+
+You made a part, collected parts into an assignment, and saw how to check what comes back. **Building an assignment, with tolerances** goes through it all for real: an answer key (your own answers to the questions) with tolerances (how far a student's number may be from yours and still count as right), the student's side, and a checked submission.
+
+question: What is a part of an assignment?
+answer: An experiment set up for students, with the sliders it holds still and its questions.
+wrong: A chapter of the model's Info tab.
+wrong: A copy of the model with the code removed.
+why: A part starts as a preset: what it varies, the sliders it locks, the runs, and the questions.
+
+question: Why does checking a submission repeat the runs?
+answer: The recorded seeds let you see whether a changed model or result shows.
+wrong: To give the student a second try at the answers.
+wrong: To shrink the file the student handed back.
+why: Each run's seed is recorded, so repeating it should give the same numbers. A difference means something changed.

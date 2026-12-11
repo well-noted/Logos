@@ -1,0 +1,10 @@
+# grammar-threshold-simple: grammars-n
+3
+4
+5
+10
+100
+1000
+2
+1
+1e10

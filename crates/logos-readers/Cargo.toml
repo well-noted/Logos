@@ -1,0 +1,40 @@
+[package]
+name = "logos-readers"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Readers for the files a user gives the assistant or grants it: text, PDF, tables, spreadsheets, documents, images and geospatial files, as untrusted input with size and time limits"
+
+# Licenses (checked and listed in THIRD-PARTY-NOTICES.md): pdf-extract,
+# lopdf, calamine, zip and quick-xml are MIT; parquet and arrow-* are Apache-2.0; image is
+# MIT OR Apache-2.0. No reader opens a network connection or runs embedded content.
+[dependencies]
+arrow-array = "60"
+arrow-ipc = { version = "60", default-features = false }
+arrow-schema = "60"
+bytes = "1"
+calamine = { version = "0.37", default-features = false }
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+logos-geo = { path = "../logos-geo" }
+parquet = { version = "60", default-features = false, features = ["arrow", "snap", "flate2", "flate2-zlib-rs"] }
+pdf-extract = "0.12"
+quick-xml = "0.38"
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# The reader helper's Job Object: a memory limit, and its processes killed together
+# (MIT OR Apache-2.0; already in the build through other crates).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+# The helper's process group is killed with libc (MIT OR Apache-2.0; already in the build).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+# Builds the PDFs the tests read; the same version pdf-extract uses.
+lopdf = "0.42"

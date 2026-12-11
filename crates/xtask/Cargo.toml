@@ -9,11 +9,13 @@ description = "Build and repository automation for Logos (cargo xtask ...)"
 
 [dependencies]
 anyhow = "1"
+logos-bridge-client = { path = "../logos-bridge-client" }
 serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.10"
+tempfile = "3"
 toml = "0.8"
+# The protected-data classes, fingerprints and scan.
+logos-protected-data = { path = "../logos-protected-data" }
 ureq = "3"
 walkdir = "2"
-
-[dev-dependencies]
-tempfile = "3"

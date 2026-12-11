@@ -1,0 +1,14 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: internal-war-rate
+# file: eq-sociology.nls
+# reporter: internal-war-rate
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+1 | 0 | 0 | 0.01 | 0.05 | 0.1 => 0x3f847ae147ae147b
+2 | 0.1 | 0.5 | 0.01 | 0.05 | 0.1 => 0xbf8eb851eb851eb8
+3 | 0.5 | 1 | 0.01 | 0.05 | 0.1 => 0xbfa1eb851eb851ec
+0 | 1 | 0 | 0.01 | 0.05 | 0.1 => 0xbfa999999999999a
+2 | 0.2 | 2 | 0.01 | 0.05 | 0.1 => 0xbfc5c28f5c28f5c3
+1.5 | 0 | 0 | 0 | 0 | 0 => 0x0000000000000000
+1e150 | 1 | 1 | 0.01 | 0.05 | 0.1 => 0x7dce94c85c298c4d
+2.2 | 0.3 | 0.7 | 0.02 | 0.4 | 0.15 => 0xbfc068db8bac710c

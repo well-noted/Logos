@@ -1,6 +1,7 @@
 //! The structure parser. It builds a rowan green tree from the token list and records errors;
 //! every token goes into the tree exactly once.
 
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use rowan::{GreenNode, GreenNodeBuilder};
@@ -27,6 +28,9 @@ pub(crate) fn parse(source: &str, tokens: &[Token], names: Option<&Names>) -> Pa
         names,
         references: Vec::new(),
         locals: Vec::new(),
+        declared: HashSet::new(),
+        seen_procedure: false,
+        breed_names: HashMap::new(),
     };
     p.source_file();
     (p.builder.finish(), p.errors, p.references, p.locals)
@@ -41,6 +45,14 @@ struct Parser<'a, 'n> {
     names: Option<&'a Names<'n>>,
     references: Vec<Reference>,
     locals: Vec<LocalDefinition>,
+    /// The keywords of the declarations seen so far in this source that NetLogo lets a source
+    /// have once: `globals`, `extensions`, `__includes` and each `<breed>-own`.
+    declared: HashSet<String>,
+    /// Whether a procedure has been seen in this source: NetLogo 7.0.4 (recorded) refuses a
+    /// declaration after one.
+    seen_procedure: bool,
+    /// The breed names (and singular names) declared so far, upper case, with what they are.
+    breed_names: HashMap<String, &'static str>,
 }
 
 /// Keywords that start a declaration at the top level.
@@ -124,6 +136,9 @@ impl Parser<'_, '_> {
             if self.at_procedure_start() {
                 self.procedure();
             } else if self.word().is_some_and(|w| is_declaration_keyword(&w)) {
+                if self.seen_procedure {
+                    self.misplaced_declaration();
+                }
                 self.declaration();
             } else {
                 self.top_level_error();
@@ -151,18 +166,90 @@ impl Parser<'_, '_> {
         self.error(start..end, "expected a declaration or TO / TO-REPORT");
     }
 
+    /// NetLogo 7.0.4 (recorded, for each keyword, in the code tab and in an included file) refuses
+    /// a declaration after a procedure, at its keyword: `Keyword GLOBALS cannot be used in this
+    /// context.` for every one but a plain `breed`, which gets `TO or TO-REPORT expected`.
+    fn misplaced_declaration(&mut self) {
+        let word = self.word().unwrap();
+        let message = if word == "breed" {
+            "TO or TO-REPORT expected".to_owned()
+        } else {
+            format!(
+                "Keyword {} cannot be used in this context.",
+                word.to_uppercase()
+            )
+        };
+        self.error(self.span(), message);
+    }
+
+    /// Whether the procedure body that ends here ended at a declaration other than `breed`,
+    /// which NetLogo reports as the misplaced keyword and not as a missing `end`.
+    fn ended_by_keyword(&self) -> bool {
+        self.word()
+            .is_some_and(|w| is_declaration_keyword(&w) && w != "breed")
+            && self.peek_kind() == Some(L_BRACKET)
+    }
+
     fn declaration(&mut self) {
         self.builder.start_node(DECLARATION.into());
         let keyword = self.span();
         let word = self.word().unwrap();
         self.bump();
         self.eat_trivia();
+        // NetLogo 7.0.4 (recorded) rejects a second `globals`, `extensions`, `__includes`,
+        // `turtles-own`, `patches-own`, `links-own` or `<breed>-own` in a source, at the second
+        // keyword. Each included file is a source of its own: it may have one of each too.
+        let once = matches!(word.as_str(), "globals" | "extensions" | "__includes")
+            || word.ends_with("-own");
+        if once && !self.declared.insert(word.clone()) {
+            self.error(
+                keyword.clone(),
+                format!("Redeclaration of {}", word.to_uppercase()),
+            );
+        }
         if self.kind() == Some(L_BRACKET) {
+            let first = self.pos;
             self.name_list(NAME_LIST, word == "__includes");
+            if matches!(
+                word.as_str(),
+                "breed" | "directed-link-breed" | "undirected-link-breed"
+            ) {
+                self.breed_names(first, word != "breed");
+            }
         } else {
             self.error(keyword, format!("expected [ after {}", word.to_uppercase()));
         }
         self.builder.finish_node();
+    }
+
+    /// Reports a breed's plural or singular name that an earlier breed in this source already
+    /// has, in the words NetLogo 7.0.4 uses (recorded): what the earlier name is, then the name.
+    /// The tokens from `first` are the declaration's name list.
+    fn breed_names(&mut self, first: usize, link: bool) {
+        let names: Vec<(Range<usize>, String)> = self.tokens[first..self.pos]
+            .iter()
+            .filter(|t| t.kind == IDENT)
+            .take(2)
+            .map(|t| {
+                (
+                    t.span.clone(),
+                    self.source[t.span.clone()].to_ascii_uppercase(),
+                )
+            })
+            .collect();
+        for (i, (span, name)) in names.into_iter().enumerate() {
+            let what = match (i, link) {
+                (0, false) => "breed",
+                (0, true) => "link breed",
+                (_, false) => "singular breed name",
+                (_, true) => "singular link breed name",
+            };
+            if let Some(earlier) = self.breed_names.get(&name) {
+                self.error(span, format!("There is already a {earlier} called {name}"));
+                break;
+            }
+            self.breed_names.insert(name, what);
+        }
     }
 
     /// `[ name ... ]` for a declaration (`strings` for `__includes`) or a parameter list.
@@ -203,6 +290,7 @@ impl Parser<'_, '_> {
     }
 
     fn procedure(&mut self) {
+        self.seen_procedure = true;
         self.builder.start_node(PROCEDURE.into());
         let header_start = self.span().start;
         let mut header_end = self.span().end;
@@ -236,6 +324,9 @@ impl Parser<'_, '_> {
                     params.push((name, t.span.clone()));
                 }
             }
+            if let Some(names) = self.names {
+                self.check_inputs(names, &params);
+            }
         }
         if let Some(names) = self.names {
             self.full_body(header_start..header_end, names, &params);
@@ -243,6 +334,24 @@ impl Parser<'_, '_> {
             self.body(header_start..header_end);
         }
         self.builder.finish_node();
+    }
+
+    /// NetLogo's errors for a procedure's inputs named like something that exists already.
+    fn check_inputs(&mut self, names: &Names, params: &[(String, Range<usize>)]) {
+        for (i, (name, span)) in params.iter().enumerate() {
+            let message = names
+                .name_clash(&name.to_ascii_lowercase(), LocalKind::Parameter, false)
+                .or_else(|| {
+                    // NetLogo marks the first of two inputs with the same name.
+                    params[i + 1..]
+                        .iter()
+                        .any(|(n, _)| n == name)
+                        .then(|| format!("There is already a local variable called {name} here"))
+                });
+            if let Some(message) = message {
+                self.error(span.clone(), message);
+            }
+        }
     }
 
     /// Where the body that starts at the current token ends: at `end`, at the next `to` or
@@ -301,7 +410,7 @@ impl Parser<'_, '_> {
         self.pos = end;
         if self.word().as_deref() == Some("end") {
             self.bump();
-        } else {
+        } else if !self.ended_by_keyword() {
             self.error(header, "missing END");
         }
     }
@@ -325,7 +434,7 @@ impl Parser<'_, '_> {
                 self.builder.finish_node();
                 if ends_here {
                     self.bump();
-                } else {
+                } else if !self.ended_by_keyword() {
                     self.error(header, "missing END");
                 }
                 return;

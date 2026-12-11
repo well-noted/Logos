@@ -17,5 +17,21 @@ fn main() {
         )
         .expect("write app/dist/index.html");
     }
+    // The mobile companion's phone app (app/src/mobile), included in the program the same way.
+    let mobile = dist.join("mobile");
+    if !mobile.join("mobile.js").is_file() || !mobile.join("mobile.css").is_file() {
+        println!(
+            "cargo:warning=app/dist/mobile is missing; paired phones will get a page asking to build the front end"
+        );
+        std::fs::create_dir_all(&mobile).expect("create app/dist/mobile");
+        std::fs::write(
+            mobile.join("mobile.js"),
+            "document.getElementById(\"app\").textContent = \"This copy of Logos was built \
+             without the companion's phone app. On the computer: cd app; npm ci; npm run build, \
+             then build Logos again.\";\n",
+        )
+        .expect("write app/dist/mobile/mobile.js");
+        std::fs::write(mobile.join("mobile.css"), "").expect("write app/dist/mobile/mobile.css");
+    }
     tauri_build::build()
 }

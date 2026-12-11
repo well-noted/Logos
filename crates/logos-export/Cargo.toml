@@ -1,0 +1,23 @@
+[package]
+name = "logos-export"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Models exported as a web page: one model, or a series with a picker, with the engine, the interface and the Info tab in one HTML file that runs offline with nothing installed"
+
+[dependencies]
+# Protected inputs and the egress scan.
+logos-protected-data = { path = "../logos-protected-data" }
+base64 = "0.22"
+# The engine a page carries is gzip-compressed when the page template is built (app/build.mjs);
+# the data files of a model are gzip-compressed here (flate2, MIT OR Apache-2.0).
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+logos-nlogox = { path = "../logos-nlogox" }
+logos-syntax = { path = "../logos-syntax" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

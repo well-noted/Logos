@@ -1,0 +1,15 @@
+# epidemic-threshold-density: infectivity-kappa | removal-l
+0.01 | 2
+0.001 | 0.5
+1 | 1
+0 | 1
+1 | 0
+0 | 0
+-0.5 | 2
+0.5 | -2
+1e-300 | 1e300
+1e300 | 1e-300
+4.9e-324 | 1
+3 | 4.9e-324
+0.1 | 0.3
+7 | 3

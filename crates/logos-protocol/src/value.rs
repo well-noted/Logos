@@ -91,13 +91,52 @@ impl NlValue {
                         display: str_field(o, "display")?,
                     }
                 } else if o.contains_key("display") {
-                    NlValue::Other(str_field(o, "display")?)
+                    let display = str_field(o, "display")?;
+                    match display.as_str() {
+                        "NaN" => NlValue::Number(f64::NAN),
+                        "Infinity" => NlValue::Number(f64::INFINITY),
+                        "-Infinity" => NlValue::Number(f64::NEG_INFINITY),
+                        _ => NlValue::Other(display),
+                    }
                 } else {
                     return Err(format!("unknown value object {v}"));
                 }
             }
             Json::Null => return Err("null is not a NetLogo value".into()),
         })
+    }
+
+    /// The value's JSON, as a bridge writes it; [`NlValue::from_json`] reads it back. A number JSON
+    /// can't hold is written as `{"display": "NaN"}`, `"Infinity"` or `"-Infinity"` (NetLogo's
+    /// text), and read back as that number.
+    pub fn to_json(&self) -> Json {
+        use serde_json::json;
+        match self {
+            NlValue::Number(n) => serde_json::Number::from_f64(*n)
+                .map(Json::Number)
+                .unwrap_or_else(|| json!({ "display": crate::display::number(*n) })),
+            NlValue::String(s) => Json::String(s.clone()),
+            NlValue::Boolean(b) => Json::Bool(*b),
+            NlValue::List(items) => Json::Array(items.iter().map(NlValue::to_json).collect()),
+            NlValue::Nobody => json!({ "nobody": true }),
+            NlValue::Turtle(who) => json!({ "turtle": who }),
+            NlValue::Patch(x, y) => json!({ "patch": [x, y] }),
+            NlValue::Link { ends, breed } => json!({ "link": [ends.0, ends.1], "breed": breed }),
+            NlValue::AgentSet { kind, count } => {
+                let kind = match kind {
+                    AgentKind::Turtles => "turtles",
+                    AgentKind::Patches => "patches",
+                    AgentKind::Links => "links",
+                    AgentKind::Observer => "observer",
+                };
+                json!({ "agentset": kind, "count": count })
+            }
+            NlValue::Procedure(text) => json!({ "procedure": text }),
+            NlValue::Extension { extension, display } => {
+                json!({ "extension": extension, "display": display })
+            }
+            NlValue::Other(display) => json!({ "display": display }),
+        }
     }
 }
 
@@ -117,7 +156,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// The shapes asserted by the bridge's WorkspaceTest.valuesUseTheProtocolEncoding.
+    /// The shapes asserted by the protocol encoding.
     #[test]
     fn decodes_every_protocol_shape() {
         let cases = [
@@ -159,9 +198,29 @@ mod tests {
                 },
             ),
             (json!({"display": "?"}), NlValue::Other("?".into())),
+            (
+                json!({"display": "Infinity"}),
+                NlValue::Number(f64::INFINITY),
+            ),
+            (
+                json!({"display": "-Infinity"}),
+                NlValue::Number(f64::NEG_INFINITY),
+            ),
         ];
         for (json, expected) in cases {
             assert_eq!(NlValue::from_json(&json).unwrap(), expected, "{json}");
+            assert_eq!(expected.to_json(), json, "written back");
+        }
+    }
+
+    /// NaN is not equal to itself, so it gets its own check.
+    #[test]
+    fn nan_goes_out_and_comes_back_as_display_text() {
+        let json = NlValue::Number(f64::NAN).to_json();
+        assert_eq!(json, json!({"display": "NaN"}));
+        match NlValue::from_json(&json).unwrap() {
+            NlValue::Number(n) => assert!(n.is_nan()),
+            other => panic!("{other:?}"),
         }
     }
 

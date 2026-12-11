@@ -1,0 +1,322 @@
+---
+title: Einheit 4. Zufall und Empfindlichkeit
+for: student
+summary: Finden Sie jede Zufallsziehung in einem Modell, messen Sie, wie stark Läufe einer Einstellung voneinander abweichen, entscheiden Sie anhand der Zahlen, wie viele Läufe genügen, und variieren Sie die Einstellungen, auf die es ankommt.
+time: etwa 6 Stunden
+needs: Einheit 1 und Python für die Schritte im Notizbuch
+format: 1
+---
+
+Führe ein Modell, das den Zufall nutzt, zweimal aus, und du erhältst zwei Antworten. Führe es hundertmal aus, und du erhältst hundert.
+
+Ein einzelner Lauf zeigt, was passieren *kann*. Er zeigt nicht, was *meistens* passiert oder wie stark eine Einstellung wirkt.
+
+In dieser Einheit nimmst du ein Modell, **Give and Take**, und stellst drei Fragen dazu. Woher kommt der Zufall? Wie viele Läufe braucht eine Einstellung, bevor du dem Durchschnitt trauen kannst? Welche Einstellungen verändern das Ergebnis, allein und zusammen?
+
+Im Modell geben manche Agenten (Helfer) einem Nachbarn Energie und zahlen dafür selbst; andere (Behalter) tun das nie. Helfen sieht wie ein Verlust aus. Gewinnt es trotzdem manchmal?
+
+**Was du danach können wirst**
+
+- Jede Stelle finden, an der ein Modell eine Zufallszahl zieht.
+- Eine Einstellung oft ausführen, die Streuung lesen und sagen, wie viele Läufe genügen, je nachdem, wo sich der Variationskoeffizient einpendelt.
+- Eine Einstellung mit den Experimenten von Logos durchlaufen lassen und die Ergebnisse als Mittelwerte und Streuungen lesen, nicht als einzelne Läufe.
+- In einer Ergebnistabelle erkennen, wann zwei Einstellungen zusammenwirken (eine Wechselwirkung).
+
+# Das Modell kennenlernen
+
+## Das Startmodell öffnen
+open: starter give-and-take
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos hat eine persönliche Kopie von **Give and Take** in deinem Ordner Documents gespeichert, unter *Learn ABM / Unit 4*, und geöffnet. Liegt dein Ordner Documents in OneDrive, liegt die Kopie auch dort, und ebenso die Ergebnisse deiner Experimente.
+
+In dieser Einheit änderst du den Code nicht. Du liest ihn genau und führst das Modell dann sehr oft aus.
+
+Wenn du den Reiter verlässt, auf den ein Schritt zeigt, klappt die Karte zu einem kleinen Chip mit dem Text *Pausiert* zusammen. Drücke darauf **Zurückbringen**, um zurückzukehren. **Esc** pausiert den Rundgang genauso, und **Weiter** auf dem Chip setzt ihn fort. Die **Pause**-Taste der Karte klappt nur die Karte zu; das Modell hält sie nicht an.
+
+## Den Info-Reiter lesen
+open: tab info
+point: tab.info
+focus: page.content
+
+Lies den Info-Reiter. Er listet der Reihe nach auf, was jeder Agent in einem Tick tut. Beachte die vier Schritte: forage, help, reproduce und die.
+
+## Einmal ausführen
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% helpers
+check: ticks-since-setup >= 300 | Das Modell ist 300 Ticks gelaufen | Drücke setup, dann go, und lass den Zähler 300 erreichen; dort hält das Modell an.
+write: Führe das Modell einmal mit den aktuellen Einstellungen aus. Was macht das Diagramm, und wie viel Prozent der Agenten sind bei Tick 300 Helfer?
+model: Die Population steigt innerhalb von etwa 20 Ticks von 300 auf über 1.000 Agenten (das Gitter hat 1.089 patches) und bleibt dann in der Nähe. Der Anteil der Helfer beginnt bei etwa 50 Prozent und sinkt langsam; bei Tick 300 lag er in fünf Läufen, die ich probiert habe, zwischen 20 und 30 Prozent (20, 20, 24, 23 und 30). Dein Lauf endet bei einer anderen Zahl, und genau um diesen Unterschied geht es in dieser Einheit.
+
+Drücke **setup** (die Taste auf der Oberfläche des Modells, nicht im oberen Menü), dann **go**.
+
+Das Modell hält von selbst bei **300 ticks** an, daher sind alle Läufe gleich lang. Beobachte das Diagramm und den Monitor **% helpers**.
+
+# Wo der Zufall steckt
+
+## Jede Zufallsziehung aufspüren
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | Der Code-Reiter ist geöffnet | Öffne den Code-Reiter.
+write: Liste jede Stelle im Code auf, an der der Zufall etwas entscheidet, und schreibe, was jede entscheidet. (Weiter ist schon vor dem Schreiben möglich; die Musterantwort wird nach etwa sechs Wörtern freigeschaltet.)
+model: Es sind zehn. In setup: (1) n-of wählt, welche patches einen Agenten bekommen; (2) random 100 < start-helpers entscheidet, ob ein Agent als Helfer startet; (3) 5 + random 5 gibt jedem Agenten seine Startenergie. In jedem Tick: (4) jedes ask turtles besucht die Agenten in neuer Zufallsreihenfolge, die bestimmt, wer zuerst handelt; (5) random-float 2 in forage bestimmt, wie viel Futter jeder Agent findet; (6) one-of turtles-on neighbors wählt den Nachbarn, dem ein Helfer hilft; (7) one-of neighbors wählt den freien patch für ein Kind; (8) random-float 100 < mutation entscheidet, ob ein Kind die andere Art ist; (9) random-float 100 < harshness entscheidet, ob ein Agent in einem harten Jahr stirbt; (10) random-float 100 < disease-chance * ... entscheidet, ob ein Agent die Krankheit bekommt.
+
+Öffne den Reiter **Code**. Suche jede Verwendung von `random`, `random-float`, `one-of` und `n-of`.
+
+Suche auch jedes `ask turtles`: Es besucht die Agenten jedes Mal in neuer Zufallsreihenfolge.
+
+...
+
+Es sind zehn. Alle zu finden ist schwerer, als es aussieht, denn drei der zehn (die Reihenfolge von `ask`, `one-of` und `n-of`) enthalten das Wort *random* nicht.
+
+## Welche Ziehungen zählen am meisten?
+open: tab code
+point: tab.code
+focus: page.content
+write: Welche der zehn verändern deiner Meinung nach das Ergebnis am stärksten, und welche kaum? Nenne einen Grund. Diese Vermutung testest du im nächsten Kapitel.
+model: Jede Vermutung mit Begründung ist gut. Zum Beispiel: Die Reihenfolge von ask und die Wahl des Nachbarn ändern, wer in einem Tick wen trifft, aber bei über tausend Agenten und 300 Ticks gleichen sie sich vermutlich aus; die Ziehungen, die bestimmen, wer als Helfer startet (2) und wo alle stehen (1), legen das Muster fest, auf dem jeder spätere Tick aufbaut, daher zählen sie vielleicht am meisten. Du kannst eine Ziehung nicht abschalten, um sie zu testen; also misst du ihre gemeinsame Wirkung, indem du das Modell oft ausführst.
+
+Durch Nachdenken allein kommst du hier nicht weiter. Raten kannst du aber, und eine falsche Vermutung, die du aufgeschrieben hast, lehrt mehr als eine zufällig richtige, die du nicht notiert hast.
+
+# Wie viele Läufe?
+
+## Eine Einstellung, viele Läufe
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | Das Formular für den neuen Parameterdurchlauf ist offen | Drücke im Bereich Experimente auf Neuer Parameterdurchlauf….
+
+Drücke im Bereich **Experimente** auf **Neuer Parameterdurchlauf…**. Zeigt der erste Klick nur einen Tooltip, klicke noch einmal.
+
+Du führst eine Einstellung oft aus, mit einer zweiten und dritten daneben, damit du etwas zum Vergleichen hast.
+
+## Das Formular ausfüllen
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = benefit | benefit variieren | Du variierst {value}; wähle benefit, die Energie, die ein Nachbar erhält.
+check: sweep.values = 3, 4, 6 | Werte 3, 4, 6 | Die Werte sind {value}; tippe 3, 4, 6.
+check: sweep.runs = 40 | 40 Läufe pro Wert | Du hast {value} Läufe pro Wert; stelle 40 ein.
+check: sweep.stop-tick = 300 | Jeder Lauf endet bei Tick 300 | Jeder Lauf endet bei Tick {value}; stelle 300 ein.
+
+1. Variiere **benefit** mit den Werten **3, 4, 6**.
+2. Stelle **40** Läufe pro Wert ein.
+3. Beende jeden Lauf bei Tick **300**.
+4. Hake unter **Am Ende jedes Laufs aufzeichnen** **% helpers** und **agents** an. Das Formular nutzt die Namen der Monitore des Modells; sie zeichnen `percent-helpers` und `count turtles` auf.
+
+...
+
+Warum 40? Du weißt noch nicht, wie viele Läufe du brauchst, also beginnst du mit mehr als genug und liest die Zahlen. Das Formular zeigt *120 Läufe*: 3 Werte mal 40.
+
+## Erstellen und ausführen
+point: sweep.create
+check: doc = experiment | Die Seite des Experiments ist geöffnet | Drücke Experiment erstellen.
+
+Drücke **Experiment erstellen** und dann auf der Seite des Experiments **Ausführen**. Nimm die Taste auf der Seite, nicht das Menü **Ausführen** oben im Fenster.
+
+Logos speichert das Experiment und seine Ergebnisse im Ordner deiner Kopie, unter *results*. Jeder Lauf dauert etwa eine Sekunde, die 120 Läufe sind also in etwa einer halben Minute fertig.
+
+## Die Ergebnisse lesen
+point: run.results
+check: run.progress shown | Die Seite des Durchlaufs ist geöffnet | Drücke auf der Seite des Experiments Ausführen.
+write: Öffne den Reiter Ergebnisse. Was sind für percent-helpers bei benefit 4 der Mittelwert, die Streuung (SD) sowie der kleinste und der größte der 40 Läufe?
+model: Bei benefit 4 liegt der Mittelwert bei etwa 23,7 Prozent, die SD bei etwa 5,0, und die Läufe reichen von etwa 11,6 bis 35,3 Prozent. Bei benefit 3 ist der Mittelwert etwa 14,9 (SD 4,5); bei 6 etwa 30,2 (SD 6,1). Die Seeds sind fest, deine Werte sollten also übereinstimmen.
+
+Öffne den Reiter **Ergebnisse**. Für jeden Wert von **benefit** zeigt die Tabelle den Mittelwert, die **Standardabweichung** (SD, wie weit Läufe typischerweise vom Mittelwert entfernt liegen) sowie den kleinsten und den größten Lauf.
+
+...
+
+Vergleiche den größten und den kleinsten: Bei einer Einstellung kann ein Lauf doppelt so viele Helfer haben wie ein anderer. Hättest du benefit 4 nur einmal ausgeführt und 35 erhalten, würdest du Helfen für viel erfolgreicher halten, als es ist.
+
+## Wie viele genügen?
+point: run.next
+write: Logos sagt, wie viele Läufe eine Einstellung braucht. Was sagt es, und was bedeutet diese Zahl?
+model: Es nennt etwa 37 Läufe pro Einstellung. Das ist die Zahl der Läufe, nach der sich der Variationskoeffizient jeder Messgröße (die Streuung des Endwerts relativ zu seinem Mittelwert) um nicht mehr als 0,01 ändert, wenn man weitere hinzufügt. Mit weniger schwankt die gemessene Streuung noch. Die Agentenzahlen pendeln sich früher ein; der Helferanteil, der von Lauf zu Lauf am stärksten schwankt, braucht etwa 37.
+
+Unter den Diagrammen berechnet Logos, wie viele Replikate (wiederholte Läufe einer Einstellung) eine Einstellung braucht, je nachdem, wo sich der Variationskoeffizient jeder Messgröße einpendelt. Lies, was es sagt, und gib die Bedeutung in eigenen Worten wieder.
+
+...
+
+Der **Variationskoeffizient** (CV) ist die Standardabweichung geteilt durch den Mittelwert: die Streuung im Verhältnis zur Größe.
+
+Logos berechnet ihn für die ersten 2 Läufe, dann die ersten 3 und so weiter bis zu allen 40. Zuerst schwankt er, dann pendelt er sich ein. Die Zahl der Läufe, nach der er sich um nicht mehr als 0,01 bewegt, ist die Zahl, die du brauchst.
+
+## Beim Einpendeln zusehen
+open: panel results
+point: run.notebook
+check: doc = notebook | Das Notizbuch ist geöffnet | Drücke In neuem Notizbuch öffnen.
+
+Dieser Schritt braucht Python auf deinem Computer. Sagt Logos, dass es Python nicht findet, überspringe diesen Schritt und mach weiter.
+
+Drücke auf der Seite des Durchlaufs **In neuem Notizbuch öffnen**. Ein **Notizbuch** ist eine Seite mit Code, bei der jedes Ergebnis unter seinem Code steht. Dieses enthält noch keine Replikat-Analyse, also füge sie hinzu:
+
+1. Drücke **Analyse** und suche nach *Replicates*.
+2. Wähle **Nötige Replikate (Variationskoeffizient)**.
+3. Setze **Variable that numbers the replicates** auf **random-seed**. Bleibt es bei *None*, kann die Analyse nicht erkennen, welche Läufe Replikate sind, und gibt für jede Einstellung eine Beschwerde statt einer Antwort aus.
+4. Drücke **Einfügen**, dann **Alle ausführen**.
+
+Das Notizbuch zeichnet den CV gegen die Zahl der Läufe und markiert, wo er sich einpendelt. Verdeckt die Karte des Rundgangs eine Taste, drücke **Esc**; die Karte klappt unten links zu einem Chip zusammen.
+
+## Sagen, wie viele Läufe du verwendest
+point: run.runs
+write: Wähle eine Zahl von Läufen pro Einstellung für den Rest der Einheit und begründe sie in zwei Sätzen, mit dem CV und nicht mit einer Faustregel.
+model: Zum Beispiel: 40 Läufe pro Einstellung, weil sich der Variationskoeffizient nach etwa 37 Läufen einpendelt, mit weniger würde sich die Streuung noch ändern; 40 ist die nächste runde Zahl darüber. Eine billigere Wahl, 20 Läufe, reicht, damit der Mittelwert nur wenige Punkte neben dem wahren Wert liegt, aber nicht, um zu sagen, wie stark die Läufe abweichen; für einen ersten Blick auf eine neue Einstellung sind 20 in Ordnung, und 40 sind für die, über die du berichtest.
+
+Der Rest der Einheit nutzt eine feste Zahl von Läufen pro Einstellung. Wähle diese Zahl anhand deiner Ergebnisse.
+
+# Welche Einstellungen zählen?
+
+## Parameterdurchlauf 1: cost 0.5
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 0.5 | cost ist 0.5 | cost ist {value}; stelle zuerst den Schieberegler auf der Oberfläche des Modells auf 0.5.
+check: sweep.vary = benefit | benefit variieren | Du variierst {value}; wähle benefit.
+check: sweep.values = 2, 4, 6, 8 | Werte 2, 4, 6, 8 | Die Werte sind {value}; tippe 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 Läufe pro Wert | Du hast {value} Läufe pro Wert; stelle 20 ein.
+check: sweep.stop-tick = 300 | Jeder Lauf endet bei Tick 300 | Jeder Lauf endet bei Tick {value}; stelle 300 ein.
+check: run.progress shown | Der Durchlauf ist gelaufen | Drücke Experiment erstellen, dann auf der Seite des Experiments Ausführen.
+
+Du variierst **benefit** dreimal, jedes Mal bei einem anderen **cost**, um zu sehen, ob die Wirkung des einen vom anderen abhängt. Dieser erste Parameterdurchlauf gilt für **cost 0.5**.
+
+1. Stelle **cost** auf der Oberfläche des Modells auf **0.5**. Klicke den Schieberegler an und nutze die Pfeiltasten für kleine Schritte.
+2. Drücke im Bereich **Experimente** auf **Neuer Parameterdurchlauf…**.
+3. Variiere **benefit** mit den Werten **2, 4, 6, 8**, mit **20** Läufen pro Wert, Ende bei Tick **300**.
+4. Zeichne **% helpers** auf.
+5. Erstelle das Experiment, drücke **Ausführen** und warte, bis es fertig ist.
+
+## Parameterdurchlauf 2: cost 1
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 1 | cost ist 1 | cost ist {value}; stelle zuerst den Schieberegler auf der Oberfläche des Modells auf 1.
+check: sweep.vary = benefit | benefit variieren | Du variierst {value}; wähle benefit.
+check: sweep.values = 2, 4, 6, 8 | Werte 2, 4, 6, 8 | Die Werte sind {value}; tippe 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 Läufe pro Wert | Du hast {value} Läufe pro Wert; stelle 20 ein.
+check: run.progress shown | Der Durchlauf ist gelaufen | Drücke Experiment erstellen, dann auf der Seite des Experiments Ausführen.
+
+Führe denselben Parameterdurchlauf bei **cost 1** aus:
+
+1. Setze **cost** auf **1** und drücke **Neuer Parameterdurchlauf…**.
+2. Variiere **benefit** über **2, 4, 6, 8**, mit **20** Läufen pro Wert, Ende bei Tick **300**.
+3. Zeichne **% helpers** auf.
+4. Erstelle ihn, drücke **Ausführen** und warte.
+
+## Parameterdurchlauf 3: cost 2
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 2 | cost ist 2 | cost ist {value}; stelle zuerst den Schieberegler auf der Oberfläche des Modells auf 2.
+check: sweep.vary = benefit | benefit variieren | Du variierst {value}; wähle benefit.
+check: sweep.values = 2, 4, 6, 8 | Werte 2, 4, 6, 8 | Die Werte sind {value}; tippe 2, 4, 6, 8.
+check: sweep.runs = 20 | 20 Läufe pro Wert | Du hast {value} Läufe pro Wert; stelle 20 ein.
+check: run.progress shown | Der Durchlauf ist gelaufen | Drücke Experiment erstellen, dann auf der Seite des Experiments Ausführen.
+
+Führe den dritten Parameterdurchlauf bei **cost 2** aus: derselbe Durchlauf, mit **cost** auf **2**.
+
+## Die drei vergleichen
+point: run.results
+write: Fülle eine Tabelle der mittleren Helferprozente aus, mit Zeilen für benefit 2, 4, 6, 8 und Spalten für cost 0.5, 1, 2. Was siehst du?
+model: Mittlere Helferprozente nach benefit (Zeilen) und cost (Spalten, 0.5, 1, 2): benefit 2: 29,0, 3,3, 1,1. Benefit 4: 40,8, 23,6, 0,9. Benefit 6: 44,0, 30,2, 6,7. Benefit 8: 47,0, 37,4, 16,4. Helfer schneiden besser ab, wenn der Nutzen groß und die Kosten klein sind, wie erwartet. Aber vergleiche benefit 4 bei cost 1 mit benefit 8 bei cost 2, dasselbe Verhältnis: 23,6 gegen 16,4. Beides zu verdoppeln ergibt nicht dasselbe Ergebnis; Helfen ist schwerer, wenn die Kosten an sich groß sind. Die Wirkung von cost hängt von benefit ab und umgekehrt: eine Wechselwirkung.
+
+Fülle die Tabelle der Mittelwerte aus den drei Ergebnisseiten aus. Nimm eine Zeile für jeden benefit und eine Spalte für jeden cost und behalte diese Anordnung immer bei, damit du mit bloßem Auge vergleichen kannst.
+
+## Harshness, Krankheit aus
+open: tab interface
+point: widget:harshness
+also: widget:disease?, widget:cost, widget:benefit
+check: widget:disease? = off | Die Krankheit ist aus | Schalte den Schalter disease? aus.
+check: widget:cost = 1 | cost ist 1 | cost ist {value}; setze es zurück auf 1.
+check: widget:benefit = 4 | benefit ist 4 | benefit ist {value}; setze es zurück auf 4.
+check: sweep.vary = harshness | harshness variieren | Du variierst {value}; wähle harshness.
+check: sweep.values = 0, 1, 3 | Werte 0, 1, 3 | Die Werte sind {value}; tippe 0, 1, 3.
+check: run.progress shown | Der Durchlauf ist gelaufen | Drücke Experiment erstellen, dann auf der Seite des Experiments Ausführen.
+
+1. Setze **cost** zurück auf **1** und **benefit** auf **4** und stelle sicher, dass der Schalter **disease?** aus ist.
+2. Variiere **harshness** mit den Werten **0, 1, 3**, mit **20** Läufen pro Wert, Ende bei Tick **300**.
+3. Zeichne **% helpers** und **agents** auf.
+4. Erstelle ihn, drücke **Ausführen** und warte.
+
+## Harshness, Krankheit an
+open: tab interface
+point: widget:disease?
+also: widget:harshness
+check: widget:disease? = on | Die Krankheit ist an | Schalte den Schalter disease? ein.
+check: sweep.vary = harshness | harshness variieren | Du variierst {value}; wähle harshness.
+check: sweep.values = 0, 1, 3 | Werte 0, 1, 3 | Die Werte sind {value}; tippe 0, 1, 3.
+check: run.progress shown | Der Durchlauf ist gelaufen | Drücke Experiment erstellen, dann auf der Seite des Experiments Ausführen.
+
+Schalte den Schalter **disease?** ein und führe denselben Parameterdurchlauf noch einmal aus.
+
+Die Krankheit tötet Agenten mit einer Wahrscheinlichkeit, die mit der Zahl der Nachbarn wächst, daher trifft sie Gedränge am härtesten.
+
+## Schadet harshness den Helfern?
+point: run.results
+write: Was bewirkt mehr harshness bei ausgeschalteter und bei eingeschalteter Krankheit auf den Helferanteil und die Zahl der Agenten? Ist die Wirkung gleich?
+model: Bei ausgeschalteter Krankheit schadet mehr harshness den Helfern: 33,1 Prozent bei harshness 0, 23,6 bei 1, 19,3 bei 3, und die Population schrumpft von 1.085 auf etwa 670. Bei eingeschalteter Krankheit hilft dieselbe Änderung ihnen: 22,3 bei harshness 0, 32,9 bei 1, 38,5 bei 3. Krankheit und harshness zusammen halten das Gedränge klein, und in einem kleinen Gedränge hat ein Helfer weniger Nachbarn, von denen er geschädigt werden kann; so hat die Wirkung von harshness je nach Krankheit das umgekehrte Vorzeichen. Ein Durchlauf, der jeweils nur eine Einstellung ändert, hätte das übersehen: Es ist eine Wechselwirkung.
+
+Vergleiche die beiden Parameterdurchläufe. Die Mittelwerte sind nicht die ganze Geschichte, sag also auch, was mit der Zahl der Agenten passiert.
+
+# Aufgabe
+
+## Plane dein eigenes Experiment
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+write: Wähle eine Frage zum Modell, die ein Parameterdurchlauf beantworten kann (zum Beispiel: Wie stark zählt mutation?). Nenne die Einstellung, die du variierst, die Werte und was du misst.
+model: Zum Beispiel: „Wie stark zählt die Mutationsrate?“ Variiere mutation über 0, 1, 2, 5, 10 Prozent, mit cost 1 und benefit 4; miss percent-helpers und zähle die turtles bei Tick 300. Ein guter Plan nennt die Einstellung, die Werte, was konstant bleibt und was gemessen wird.
+
+Wähle deine eigene Frage. Sie muss sich beantworten lassen, indem du eine Einstellung über mindestens vier Werte variierst.
+
+## Ausführen
+point: sweep.form
+focus: sweep.form
+check: sweep.runs >= 20 | Mindestens 20 Läufe pro Wert | Du hast {value} Läufe pro Wert; stelle mindestens 20 ein oder die Zahl, die du vorhin gewählt hast.
+check: sweep.stop-tick >= 300 | Jeder Lauf geht bis Tick 300 oder länger | Jeder Lauf endet bei Tick {value}; stelle mindestens 300 ein.
+check: doc = experiment | Die Seite des Experiments ist geöffnet | Drücke Experiment erstellen.
+
+Baue den Parameterdurchlauf aus deinem Plan, mit mindestens **20** Läufen pro Wert, und beende jeden Lauf bei Tick **300** oder später. Erstelle ihn und führe ihn aus.
+
+## Was das Experiment misst
+open: panel experiments
+point: experiments.metrics
+check: experiments.metrics has percent-helpers | percent-helpers wird gemessen | Dein Experiment muss percent-helpers messen; füge es zu den Messgrößen hinzu.
+
+Dein Experiment sollte **percent-helpers** messen. Wenn nicht, füge es auf der Seite des Experiments zu den gemessenen Reportern hinzu und führe das Experiment noch einmal aus.
+
+## Aufschreiben
+open: panel results
+point: run.notebook
+write: Schreibe einen kurzen Bericht, je einen Absatz zu: welche Zufallselemente das Modell hat und welche davon dein Experiment testet; wie viele Läufe du verwendet hast und warum; und was die Ergebnisse aussagen, mit zwei Diagrammen aus dem Notizbuch.
+model: Ein guter Bericht nennt die zehn Zufallsziehungen (oder zumindest die wichtigen) und sagt, dass das Experiment eine Einstellung variiert, während alle zehn Ziehungen in jedem Lauf weiter wirken; begründet die Zahl der Läufe mit der CV-Regel (etwa 37 für den Helferanteil in diesem Modell, also 40); und sagt, was die Mittelwerte und Streuungen zeigen, mit der Streuung ebenso wie dem Mittelwert. Zwei Diagramme genügen: der Endwert nach Einstellung und der CV nach Zahl der Läufe. Er sollte nicht behaupten, dass eine Einstellung wirkt, nur weil ein einziger Lauf das zeigt.
+
+Öffne ein Notizbuch von der Seite deines Durchlaufs und nutze zwei seiner Diagramme. Dein Bericht behandelt die Zufallselemente des Modells, wie viele Läufe du verwendet hast und warum, und was dein Parameterdurchlauf zeigt, mit der Streuung ebenso wie dem Mittelwert.
+
+# Finish
+
+Deine Kopie des Modells und die Ergebnisse jedes Experiments, das du ausgeführt hast, liegen in deinem Ordner Documents, unter *Learn ABM / Unit 4*. Liegt Documents in OneDrive, sind sie in OneDrive.
+
+Du hast die zehn Stellen gefunden, an denen dieses Modell den Zufall nutzt. Du hast gesehen, dass ein Lauf bei einer Einstellung um den Faktor zwei in die Irre führen kann. Du hast die Zahl der Läufe aus dem Variationskoeffizienten gewählt, und du hast eine Einstellung gefunden, deren Wirkung sich umkehrte, als sich eine zweite änderte.
+
+Dafür ist die Sensitivitätsanalyse da: Ein Modell ist eine Funktion seiner Einstellungen und seines Glücks, und beides musst du messen.
+
+question: Ein Parameterdurchlauf einer Einstellung ergibt im ersten Lauf 35 Prozent Helfer. Was kannst du schließen?
+answer: Sehr wenig: Läufe einer Einstellung reichen hier von etwa 12 bis 35 Prozent, ein Lauf sagt also nicht, was die Einstellung im Durchschnitt bewirkt.
+wrong: Dass die Einstellung Helfer zu etwa 35 Prozent der Population macht.
+wrong: Dass das Modell einen Fehler hat, weil die Läufe immer dieselbe Zahl ergeben müssten.
+why: Bei 40 Läufen mit benefit 4 war der Mittelwert 23,7 und der größte Lauf 35,3. Ein Lauf ist eine Ziehung aus dieser Streuung.
+
+question: Was sagt dir, dass sich der Variationskoeffizient nach etwa 37 Läufen einpendelt?
+answer: Bei weniger Läufen ändert sich die gemessene Streuung noch, die Zahl der verwendeten Läufe könnte also deine Schlüsse verändern.
+wrong: Das Modell braucht genau 37 Läufe, um fertig zu werden.
+wrong: Jeder Lauf ist mit 37 Prozent Wahrscheinlichkeit gleich dem letzten.
+why: Der CV ist die Streuung relativ zum Mittelwert, berechnet aus den ersten 2, 3, 4 ... Läufen. Bewegt er sich um nicht mehr als 0,01, bringen weitere Läufe wenig Neues über die Streuung.
+
+question: Bei ausgeschalteter Krankheit senkt mehr harshness den Anteil der Helfer; bei eingeschalteter hebt mehr harshness ihn. Wie nennt man das?
+answer: Eine Wechselwirkung: Die Wirkung einer Einstellung hängt vom Wert einer anderen ab.
+wrong: Ein Fehler im Zufallszahlengenerator.
+wrong: Ein Zufall: Eine Einstellung nach der anderen zu variieren reicht immer.
+why: Zusammen halten die beiden Einstellungen die Population klein, was Helfer vor einer Krankheit schützt, die sich im Gedränge ausbreitet; keiner der beiden Durchläufe allein würde das zeigen.

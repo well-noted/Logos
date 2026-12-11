@@ -1,13 +1,13 @@
-//! Phase 0 A8 (`engine.primitives`) and A9 (`model.convertLegacy`) against the installed
+//! `engine.primitives` and `model.convertLegacy` against the installed
 //! NetLogo 7.0.4. Ignored by default:
 //!
 //! ```text
 //! cargo test -p logos-bridge-client --test model_tools -- --ignored --test-threads=1 --nocapture
 //! ```
 //!
-//! A8 loads `nw` and `table` unless `LOGOS_A8_EXTENSIONS` lists others (comma-separated).
-//! A9 converts each `.nlogo` in `corpus/legacy` (or `LOGOS_LEGACY_DIR`) that has a GUI
-//! conversion next to it, named `<stem>-gui-7.0.4.nlogox`, and compares the two after sorting
+//! The primitives test loads `nw` and `table` unless `LOGOS_A8_EXTENSIONS` lists others
+//! (comma-separated). The conversion test converts each `.nlogo` in `corpus/legacy` (or
+//! `LOGOS_LEGACY_DIR`) that has a GUI conversion next to it, named `<stem>-gui-7.0.4.nlogox`, and compares the two after sorting
 //! each element's attributes.
 
 use std::path::{Path, PathBuf};

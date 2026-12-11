@@ -1,0 +1,36 @@
+# The settings of the model hook (a `model` player): two decisions, each a question to a model
+# that scores the options. Read by logos_llm.py when a game with model players starts; nothing is
+# called in a game without them.
+#
+# provider = "jev" is a decision API (TypeSafe's, POST /v1/systemone: the request carries the
+# options, the reply a probability for each). "openai-decisions", "microsoft-decision" and a chat
+# model asked for the same numbers (provider = "chat") work the same; set `address` and `model`
+# here or in Logos's provider settings, and the key in the environment (JEV_API_KEY). A scoring
+# API of another make joins by one adapter in logos_llm.py: this model does not change.
+#
+# pick = "sample": Logos records every probability, and the option is drawn from them with the
+# model's own seeded random numbers, one draw for each decision, so a recorded run replays exactly.
+# No persona, no instruction to cooperate, no forecast of what an option earns (the comparison is with
+# people given neutral instructions).
+
+[decisions.invest]
+kind = "choice"
+provider = "jev"
+pick = "sample"
+instructions = "How many of your 10 tokens do you invest in the canal this round?"
+situation = "[model-rules]\n\n[model-state]"
+options = [
+  { name = "0" }, { name = "1" }, { name = "2" }, { name = "3" }, { name = "4" }, { name = "5" },
+  { name = "6" }, { name = "7" }, { name = "8" }, { name = "9" }, { name = "10" },
+]
+
+[decisions.target]
+kind = "choice"
+provider = "jev"
+pick = "sample"
+instructions = "At how many units of water do you close your gate?"
+situation = "[model-rules]\n\n[model-state]"
+options = [
+  { name = "0" }, { name = "150" }, { name = "200" }, { name = "250" },
+  { name = "300" }, { name = "350" }, { name = "400" }, { name = "500" },
+]

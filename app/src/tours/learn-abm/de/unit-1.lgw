@@ -1,0 +1,463 @@
+---
+title: Einheit 1. Dein erstes Modell
+for: student
+summary: Baue in acht kleinen Schritten ein Modell der drei kleinen Schweinchen aus einem leeren Modell auf und mache es dann zu deinem eigenen.
+time: etwa 3 Stunden
+needs: Einheit 0 hilft, ist aber nicht nötig
+format: 1
+---
+
+Du kennst die Geschichte: Drei kleine Schweinchen bauen Häuser aus Stroh, Stöcken und Ziegeln, und ein Wolf pustet und bläst. Hier wird die Geschichte zu einer kleinen Welt. Auf einer Wiese stehen viele Häuser und ein paar Wölfe. Ein Wolf streift umher, und wenn er an einem Haus vorbeikommt, bläst er es vielleicht um. Die Häuser wehren sich, indem sie neue Häuser neben sich bauen.
+
+Die Frage, die du am Ende beantworten sollst: **Welche Art von Haus gewinnt?**
+
+Du schreibst das Modell selbst, ein paar Zeilen nach dem anderen. Nach jedem Schritt läuft das Modell, so siehst du immer, was deine letzten Zeilen bewirkt haben.
+
+**Was du danach können wirst**
+
+- Die zwei Prozeduren schreiben, die jedes Modell hat: `setup` und `go`.
+- Eine Art von Agent (ein *breed*) anlegen, ihm eigene Variablen geben und Agenten erzeugen.
+- Agenten sich bewegen, sterben und vermehren lassen, mit etwas Zufall.
+- Ein Diagramm per Code zeichnen und sagen, was die Zahlen eines Modells zeigen.
+
+# Vorbereitung
+
+## Die Vorlage öffnen
+open: starter three-little-pigs
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos hat eine persönliche Kopie des Startmodells in deinem Ordner Documents unter *Learn ABM / Unit 1* gespeichert und für dich geöffnet. Probiere ruhig aus: Diese Kopie gehört dir, und Logos überschreibt deine Änderungen nie.
+
+Alles im Reiter **Oberfläche** ist schon verbunden und bereit, auch die Bedienelemente, die schwarze **view**, ein **agents**-Monitor und ein Diagramm. Im Reiter **Code** findest du ein paar hilfreiche Kommentare und zwei leere Prozeduren (`setup` und `go`). Im Moment bewirken die Schaltflächen nichts: Diese Prozeduren mit Leben zu füllen, ist deine Aufgabe.
+
+## Der Tick-Zähler
+open: tab interface
+point: interface.ticks
+
+Oben rechts im Reiter **Oberfläche** dient **ticks:** als Uhr der Simulation. Während das Modell läuft, zählt sie Schritt für Schritt (jeweils ein "Tick") aufwärts, um zu zeigen, wie viel Zeit vergangen ist. Bei jedem Klick auf **setup** springt sie für einen neuen Lauf zurück auf 0.
+
+## Der Reiter Code und Anwenden
+open: tab code
+point: tab.code
+also: code.apply
+
+Alle deine Anweisungen schreibst und änderst du im Reiter **Code**. Klicke nach jeder Änderung oben links im Editor auf **Anwenden**: Das kompiliert deinen neuen Code und schickt ihn an das Modell. Anwenden geht nicht, solange das Modell läuft. Halte es daher zuerst an (drücke noch einmal **go**). Bis du auf Anwenden klickst, behält das Modell deinen bisherigen Code.
+
+## Die Bedienelemente zu Beginn
+open: tab interface
+point: widget:number-of-wolves
+also: widget:number-of-houses, widget:straw-blown-down
+
+Die Schieberegler liefern deinem Code Zahlen: wie viele Wölfe (1), wie viele Häuser (2) und, in Prozent, wie wahrscheinlich ein Wolf ein Strohhaus umbläst (3). Weiter unten gibt es noch Schieberegler für Stöcke und Ziegel und dafür, wie schnell jede Hausart baut. Lass sie vorerst in Ruhe.
+
+# Bauen
+
+## Schritt 1: Die Schaltflächen zum Laufen bringen
+open: tab code
+point: tab.code
+focus: page.content
+check: code has reset-ticks | Setup leert die Welt und setzt die Uhr zurück | Achte darauf, dass deine setup-Prozedur reset-ticks zwischen to setup und end enthält (zusammen mit clear-all, das die Welt leert).
+check: code has tick end | Go lässt die Uhr der Simulation weiterlaufen | Füge den Befehl tick in deine go-Prozedur zwischen to go und end ein.
+check: applied = yes | Dein neuer Code wurde angewendet | Änderungen im Reiter Code wirken erst, wenn du oben links im Editor auf Anwenden klickst.
+
+Wechsle in den Reiter **Code** und schreibe die zwei Kernprozeduren, die fast jedes Modell antreiben: **setup** (läuft, wenn du die Schaltfläche setup drückst) und **go** (läuft, wenn du go drückst). Eine **Prozedur** ist einfach eine benannte Liste von Anweisungen zwischen `to` und `end`.
+
+Ersetze alles, was gerade im Editor steht, durch den folgenden Code:
+
+- Klicke im Codeblock auf **Kopieren**.
+- Klicke in den Reiter Code, drücke Ctrl+A, um den vorhandenen Text zu markieren, und Ctrl+V zum Einfügen.
+- Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft.
+- Klicke oben links im Editor auf **Anwenden**, damit Logos deine Änderungen kompiliert.
+
+```
+to setup
+  clear-all
+  reset-ticks
+end
+
+to go
+  tick
+end
+```
+
+Das macht jeder Befehl:
+
+- `clear-all` leert die Welt, damit du frisch beginnst.
+- `reset-ticks` setzt die Uhr der Simulation auf 0 zurück.
+- `tick` schaltet die Uhr um einen Schritt weiter.
+
+## Die Schaltflächen ausprobieren
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks > 0 | Der Tick-Zähler zählt aufwärts | Wechsle in den Reiter Oberfläche, drücke setup und dann go, damit der Zähler ticks: hochzuzählen beginnt.
+
+Wechsle zurück in den Reiter **Oberfläche** und teste deinen neuen Code. Klicke auf **setup**, um die Welt zurückzusetzen, und dann auf **go**, um die Simulation zu starten. Beobachte den Zähler **ticks:** oben rechts: Er sollte hochzählen! Die Ansicht der Welt bleibt vorerst schwarz, weil du noch keine Agenten hinzugefügt hast. Deine Uhr funktioniert also genau wie geplant. Klicke erneut auf **go**, wenn du anhalten willst.
+
+## Schritt 2: Zwei Arten von Agenten
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | Die breeds wolves und houses sind beide definiert | Füge breed [ wolves wolf ] und breed [ houses house ] ganz oben in deinem Code ein, über to setup.
+check: code has houses-own [ material ] | Häuser haben eine eigene Variable material | Füge houses-own [ material ] direkt unter deinen beiden breed-Zeilen ein (weiterhin über to setup).
+check: applied = yes | Dein neuer Code wurde angewendet | Klicke oben links im Editor auf Anwenden, damit Logos die neuen breeds kennt.
+
+Jetzt, da Ihre Uhr funktioniert, ist es Zeit, die Besetzung festzulegen. In NetLogo heißen die einzelnen Akteure in Ihrer Welt **agents**. Sie können verschiedene Arten von Agenten in **breeds** gruppieren, hier Wölfe und Häuser. Außerdem kann jeder breed eigene **Variablen** haben (Informationen, die jeder Agent für sich speichert, zum Beispiel woraus ein Haus gebaut ist).
+
+Wechsle zurück in den Reiter **Code** und füge diese drei Zeilen ganz oben im Editor ein, direkt über `to setup`:
+
+```
+breed [ wolves wolf ]
+breed [ houses house ]
+
+houses-own [ material ]
+```
+
+So ist die Syntax aufgebaut:
+
+- `breed [ plural singular ]` definiert eine neue Art von Agent. Das erste Wort benennt die ganze Gruppe (wolves), das zweite ein einzelnes Mitglied (wolf). Lass in beiden Klammern `[` und `]` jeweils ein Leerzeichen.
+- `houses-own [ material ]` gibt jedem Haus eine eigene Variable `material`, damit sich jedes merken kann, ob es aus Stroh, Stöcken oder Ziegeln gebaut ist.
+
+Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft. Klicke nach dem Einfügen der Zeilen oben auf **Anwenden**, um deine Änderungen zu speichern.
+
+## Schritt 3: Die Agenten verteilen
+open: tab code
+point: tab.code
+focus: page.content
+check: code has create-houses number-of-houses | Deine setup-Prozedur erzeugt die Häuser | Achte darauf, dass der Block create-houses number-of-houses [ ... ] in deiner setup-Prozedur vor end steht.
+check: code has create-wolves number-of-wolves | Deine setup-Prozedur erzeugt die Wölfe | Achte darauf, dass der Block create-wolves number-of-wolves [ ... ] in deiner setup-Prozedur vor end steht.
+check: applied = yes | Dein neuer Code wurde angewendet | Klicke oben links im Editor auf Anwenden, damit Logos die erweiterte setup-Prozedur kennt.
+
+Jetzt weiß Logos, was Häuser und Wölfe sind. Zeit, die Welt zu bevölkern. Wir erweitern deine Prozedur `setup`, damit sie die Schieberegler deiner Oberfläche liest und die Start-Agenten auf der Karte platziert.
+
+Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft. Markiere im Reiter **Code** deine ganze vorhandene Prozedur `setup` (von `to setup` bis zu ihrem `end`), ersetze sie durch den folgenden Code und klicke auf **Anwenden**:
+
+```
+to setup
+  clear-all
+  create-houses number-of-houses [
+    set shape "house"
+    set size 1.4
+    setxy random-xcor random-ycor
+  ]
+  create-wolves number-of-wolves [
+    set shape "default"
+    set size 2
+    set color gray
+    setxy random-xcor random-ycor
+  ]
+  reset-ticks
+end
+```
+
+Das machen die neuen Zeilen, wenn setup läuft:
+
+- `create-houses number-of-houses` und `create-wolves number-of-wolves` prüfen die aktuellen Werte deiner Schieberegler auf der Oberfläche und erzeugen genau so viele Agenten jedes breeds.
+- `set shape`, `set size` und `set color` legen fest, wie jeder Agent in der Ansicht aussieht.
+- `setxy random-xcor random-ycor` setzt jeden Agenten an eine zufällige x- und y-Koordinate, sodass sie über die Karte verteilt starten.
+
+(Drücke im Reiter Oberfläche noch nicht auf setup: Wir testen es im nächsten Schritt!)
+
+## Ansehen, was setup erzeugt hat
+open: tab interface
+point: widget:view
+check: widget:agents > 10 | Häuser und Wölfe wurden in der Welt erzeugt | Wechsle in den Reiter Oberfläche und klicke auf setup. Bleibt die Welt leer, geh zurück in den Reiter Code und prüfe, ob du auf Anwenden geklickt hast!
+
+Wechsle in den Reiter **Oberfläche** und drücke **setup**, um deine Welt zum Leben zu erwecken: Du solltest Häuser und graue Wölfe über die schwarze Ansicht verteilt sehen! Schau dir dann den **agents**-Monitor an, der die Gesamtzahl der Häuser und Wölfe in der Welt zählt. Ziehe den Schieberegler **number-of-houses** auf einen neuen Wert und drücke erneut setup, dann siehst du, wie sich der Monitor automatisch ändert.
+
+## Schritt 4: Die Wölfe streifen umher
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to prowl | Wölfe haben ein Verhalten prowl | Füge den Block to prowl ... end (mit rt random 360 und fd 2) unten in deinem Reiter Code ein.
+check: code has ask wolves [ prowl ] | Deine go-Prozedur lässt die Wölfe in jedem Tick prowlen | Füge ask wolves [ prowl ] in deine go-Prozedur direkt über tick ein.
+check: applied = yes | Dein neuer Code wurde angewendet | Klicke oben links im Editor auf Anwenden, bevor du zurück zur Oberfläche wechselst.
+
+Im Moment stehen deine Wölfe still, während die Uhr tickt. Bringen wir sie in Bewegung: Wir ändern deine Prozedur `go` so, dass jeder Wolf in jedem Tick ein neues Verhalten `prowl` ausführt.
+
+Ersetze im Reiter **Code** deine vorhandene Prozedur `go` (von `to go` bis `end`) durch den folgenden Code und füge die neue Prozedur `prowl` direkt darunter am Ende deiner Datei ein:
+
+```
+to go
+  ask wolves [ prowl ]
+  tick
+end
+```
+
+```
+to prowl
+  rt random 360
+  fd 2
+end
+```
+
+So funktioniert die Bewegung:
+
+- `ask wolves [ prowl ]` weist jeden Wolf in der Welt an, in jedem Tick die Prozedur `prowl` auszuführen.
+- `rt random 360` dreht jeden Wolf nach rechts um einen zufälligen Winkel zwischen 0 und 359 Grad, sodass er eine neue Richtung einschlägt.
+- `fd 2` bewegt jeden Wolf 2 Schritte in diese neue Richtung.
+
+Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft. Klicke nach dem Einfügen des Codes auf **Anwenden**, wechsle in den Reiter **Oberfläche** und drücke **setup** und dann **go**, um deine Wölfe über die Karte streifen zu sehen!
+
+## Schritt 5: Häuser aus verschiedenen Materialien
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has one-of [ "straw" "sticks" "brick" ] | Jedes Haus wählt zufällig straw, sticks oder brick | Füge in create-houses in setup die Zeile set material one-of [ "straw" "sticks" "brick" ] direkt unter set size 1.4 ein.
+check: code has to-report material-color | Häuser setzen ihre Farbe mit dem Reporter material-color | Füge set color material-color in create-houses ein und achte darauf, dass die Prozedur to-report material-color [ kind ] ... end unten in deinem Code steht.
+check: applied = yes | Dein neuer Code wurde angewendet | Klicke oben links im Editor auf Anwenden, bevor du auf der Oberfläche setup drückst.
+
+Im Moment sehen alle Häuser gleich aus. Geben wir jedem Haus ein zufällig gewähltes Baumaterial (**straw**, **sticks** oder **brick**) und färben es passend ein, damit du sie auf einen Blick unterscheiden kannst.
+
+Damit unser Code übersichtlich bleibt, führen wir auch einen **Reporter** ein (`to-report`). Eine normale Prozedur führt eine Aktion aus. Ein Reporter dagegen berechnet einen Wert und gibt ihn zurück, wie ein kleiner Taschenrechner. Unser Reporter `material-color` nimmt das Material eines Hauses als Eingabe (`[ kind ]`) und gibt die passende Farbe zurück.
+
+**1. `setup` ändern.** Füge in deinem Block `create-houses` (direkt unter `set size 1.4`) diese zwei Zeilen ein, damit jedes Haus ein zufälliges Material wählt und bei `material-color` nach der passenden Farbe fragt:
+
+```
+    set material one-of [ "straw" "sticks" "brick" ]
+    set color material-color material
+```
+
+**2. Den Reporter hinzufügen.** Füge ganz unten in deinem Reiter **Code** (unter `to prowl ... end`) den Reporter `material-color` ein:
+
+```
+to-report material-color [ kind ]
+  if kind = "straw"  [ report yellow ]
+  if kind = "sticks" [ report brown ]
+  report red
+end
+```
+
+So arbeiten sie zusammen:
+
+- `one-of [ "straw" "sticks" "brick" ]` wählt zufällig eines der drei Wörter und speichert es in der Variable `material` des Hauses.
+- `material-color material` übergibt das neu gewählte Material an die Eingabe `[ kind ]` des Reporters. Dieser prüft, ob es straw ist (gelb), sticks (braun) oder etwas anderes (rot, für brick), und meldet die Farbe an `set color` zurück.
+
+Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft. Klicke auf **Anwenden**, wechsle in den Reiter **Oberfläche** und drücke **setup**: Du solltest eine bunte Mischung aus gelben (straw), braunen (sticks) und roten (brick) Häusern in der Welt verteilt sehen!
+
+## Schritt 6: Der Wolf bläst Häuser um
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has in-radius | Wölfe suchen Häuser im Radius 2.5 | Ersetze deine Prozedur prowl durch die neue Version mit ask houses in-radius 2.5 [ ... ].
+check: code has die | Häuser führen eine Wahrscheinlichkeitsprüfung aus und werden mit die entfernt, wenn sie umgeblasen werden | Achte darauf, dass if random-float 100 < blown-down-chance material [ die ] im Block ask houses steht, und füge den Reporter to-report blown-down-chance unten in deinem Code ein.
+check: applied = yes | Dein neuer Code wurde angewendet | Klicke oben links im Editor auf Anwenden, bevor du die Simulation auf der Oberfläche startest.
+
+Jetzt haben deine Häuser Materialien und deine Wölfe streifen umher. Zeit, die Wölfe pusten zu lassen. Nachdem sich ein Wolf bewegt hat, soll er nahe Häuser suchen und prüfen, ob er sie umblasen kann. Strohhäuser fallen leicht, Ziegelhäuser halten stand.
+
+**1. `prowl` ändern.** Ersetze im Reiter **Code** deine vorhandene Prozedur `prowl` (von `to prowl` bis `end`) durch die erweiterte Version unten:
+
+```
+to prowl
+  rt random 360
+  fd 2
+  ask houses in-radius 2.5 [
+    if random-float 100 < blown-down-chance material [ die ]
+  ]
+end
+```
+
+**2. Den Reporter für die Wahrscheinlichkeit hinzufügen.** Füge ganz unten in deinem Reiter **Code** (unter `material-color`) einen zweiten Reporter ein, der die Anfälligkeit jedes Materials aus deinen Schiebereglern der Oberfläche abliest:
+
+```
+to-report blown-down-chance [ kind ]
+  if kind = "straw"  [ report straw-blown-down ]
+  if kind = "sticks" [ report sticks-blown-down ]
+  report brick-blown-down
+end
+```
+
+So läuft die Wechselwirkung in jedem Schritt ab:
+
+- `ask houses in-radius 2.5` findet jedes Haus innerhalb von 2.5 Schritten von der neuen Position des Wolfs und führt die Prüfung in den Klammern aus.
+- `random-float 100 < blown-down-chance material` würfelt eine zufällige Dezimalzahl zwischen 0 und 100 und vergleicht sie mit dem Wert des Schiebereglers für das Material dieses Hauses. Ist `straw-blown-down` zum Beispiel 60, dann ist die Zufallszahl in etwa 60 % der Fälle kleiner als 60.
+- `[ die ]` entfernt das Haus aus der Simulation, wenn die Wahrscheinlichkeitsprüfung gelingt.
+
+Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft. Klicke auf **Anwenden**, wechsle zurück in den Reiter **Oberfläche** und drücke **setup** und dann **go**: Die gelben Strohhäuser verschwinden zuerst, und der **agents**-Monitor sinkt, während Häuser umgeblasen werden!
+
+## Schritt 7: Häuser bauen neue Häuser
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has hatch 1 | Häuser suchen ein leeres Nachbarfeld (patch) und erzeugen dort 1 Kopie | Füge die Prozedur to maybe-build ... end (mit hatch 1 [ move-to spot ]) und den Reporter build-chance unten in deinem Reiter Code ein.
+check: code has ask houses [ maybe-build ] | Deine go-Prozedur lässt die Häuser in jedem Tick maybe-build ausführen | Füge ask houses [ maybe-build ] in deine go-Prozedur direkt zwischen ask wolves [ prowl ] und tick ein.
+check: applied = yes | Dein neuer Code wurde angewendet | Klicke oben links im Editor auf Anwenden, bevor du die Simulation auf der Oberfläche startest.
+
+Im Moment löschen deine Wölfe irgendwann jedes Haus auf der Karte aus. Damit sich die Welt erholen kann, lassen wir überlebende Häuser nachbauen: In jedem Tick hat jedes Haus eine kleine Chance, ein neues Haus aus dem **gleichen Material** auf einem leeren Feld direkt neben sich zu bauen.
+
+**1. `go` ändern.** Ersetze im Reiter **Code** deine vorhandene Prozedur `go` (von `to go` bis `end`), sodass die Häuser in jedem Tick eine neue Prüfung `maybe-build` ausführen:
+
+```
+to go
+  ask wolves [ prowl ]
+  ask houses [ maybe-build ]
+  tick
+end
+```
+
+**2. Die Bauprozeduren hinzufügen.** Füge ganz unten in deinem Reiter **Code** (unter `blown-down-chance`) `maybe-build` zusammen mit einem Reporter `build-chance` ein, der deine Schieberegler fürs Bauen liest:
+
+```
+to maybe-build
+  if random-float 100 < build-chance material [
+    let spot one-of neighbors with [ not any? houses-here ]
+    if spot != nobody [
+      hatch 1 [ move-to spot ]
+    ]
+  ]
+end
+
+to-report build-chance [ kind ]
+  if kind = "straw"  [ report straw-built ]
+  if kind = "sticks" [ report sticks-built ]
+  report brick-built
+end
+```
+
+So baut ein Haus nebenan:
+
+- `neighbors with [ not any? houses-here ]` prüft die acht Rasterfelder (**patches**) rund um das Haus und behält nur die leeren. `let spot ...` speichert einen zufällig gewählten leeren patch in einer temporären lokalen Variable namens `spot`.
+- `if spot != nobody` prüft, ob es wirklich einen leeren patch gab (`nobody` ist die Art von NetLogo zu sagen: "nichts gefunden"). Sind alle acht Nachbarfelder schon belegt, baut das Haus nicht.
+- `hatch 1 [ move-to spot ]` erzeugt eine genaue Kopie des ursprünglichen Hauses, die automatisch dessen `material`, `color` und `shape` erbt, und setzt dieses neue Haus auf `spot`.
+
+Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft. Klicke auf **Anwenden**, wechsle zurück in den Reiter **Oberfläche** und drücke **setup** und dann **go**: Die Wiese wogt auf und ab, während Wölfe Häuser umblasen und überlebende Nachbarschaften neu bauen!
+
+## Schritt 8: Das Diagramm zeichnen
+open: tab code
+point: tab.code
+focus: page.content
+check: code has set-current-plot "houses by material" | Die Prozedur update-plot ist in deinem Code definiert | Füge den Block to update-plot ... end ganz unten in deinem Reiter Code ein.
+check: code has update-plot reset-ticks | Setup ruft update-plot vor reset-ticks auf | Füge die Zeile update-plot in setup direkt über reset-ticks ein.
+check: code has update-plot tick | Go ruft update-plot in jedem Tick auf | Füge die Zeile update-plot in go direkt über tick ein.
+check: applied = yes | Dein neuer Code wurde angewendet | Klicke oben links im Editor auf Anwenden, damit Logos deinen Diagramm-Code kennt.
+
+Jetzt, wo deine Häuser entstehen und fallen, verfolgen wir ihre Bestände über die Zeit im Diagramm **houses by material**. Ein Diagramm zeichnet eine Linie pro **pen**; hier gibt es getrennte pens für `straw`, `sticks` und `brick`. Mit einer eigenen Prozedur `update-plot`, die wir in `setup` und `go` aufrufen, halten wir die Startwerte fest und aktualisieren das Diagramm in jedem Tick.
+
+**1. Die Prozedur fürs Zeichnen hinzufügen.** Füge ganz unten in deinem Reiter **Code** (unter `build-chance`) `update-plot` ein:
+
+```
+to update-plot
+  set-current-plot "houses by material"
+  set-current-plot-pen "straw"
+  plot count houses with [ material = "straw" ]
+  set-current-plot-pen "sticks"
+  plot count houses with [ material = "sticks" ]
+  set-current-plot-pen "brick"
+  plot count houses with [ material = "brick" ]
+end
+```
+
+**2. `update-plot` in `setup` und `go` aufrufen.** Um eine Prozedur auszuführen, schreibst du einfach ihren Namen in eine eigene Zeile. Füge `update-plot` an zwei Stellen ein:
+
+- In `setup`, direkt über `reset-ticks` (damit das Diagramm deine Anfangsbestände bei tick 0 zeigt).
+- In `go`, direkt über `tick` (damit das Diagramm am Ende jedes Schritts einen neuen Datenpunkt bekommt).
+
+Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft. Klicke zum Schluss oben links im Editor auf **Anwenden**.
+
+## Ausführen und das Diagramm lesen
+open: tab interface
+point: widget:houses by material
+also: widget:setup, widget:go
+check: ticks-since-setup >= 1000 | Das Modell ist mindestens 1000 Ticks gelaufen | Wechsle in den Reiter Oberfläche, drücke setup, um die Uhr zurückzusetzen, drücke dann go und lass den Zähler 1000 überschreiten, bevor du zum Anhalten erneut auf go klickst.
+write: Welches Baumaterial hat am Ende des Laufs die meisten Häuser, und warum, glaubst du?
+model: Bei 8 Wölfen auf der Karte setzt sich brick am Ende durch und hat weit mehr Häuser als straw oder sticks. Anfangs führt das schnell nachbauende straw, aber Wölfe blasen Stroh- und Stockhäuser viel schneller um, als diese sich erholen können. So überholen die haltbaren Ziegel-Nachbarschaften sie etwa bei Tick 600 und beherrschen die Wiese.
+
+Wechsle zurück in den Reiter **Oberfläche** und teste deine fertige Simulation. Klicke auf **setup**, um den Tick-Zähler auf 0 zu setzen, klicke dann auf **go** und beobachte, wie das Diagramm **houses by material** jeden Bestand über die Zeit verfolgt. Wenn der Zähler **1000 Ticks** überschreitet, klicke erneut auf **go**, um das Modell anzuhalten, und schau dir die Endstände an.
+
+Du kannst das beschleunigen: Ziehe den Schieberegler **Tempo** in der Leiste oben auf der Oberfläche nach rechts (ganz rechts ist volle Geschwindigkeit). Bei normaler Geschwindigkeit dauern 1000 Ticks etwa eine Minute.
+
+## Weniger Wölfe
+open: tab interface
+point: widget:number-of-wolves
+also: widget:setup, widget:go
+check: widget:number-of-wolves = 2 | Der Schieberegler number-of-wolves steht auf 2 | Aktuell auf {value}: Ziehe den Schieberegler number-of-wolves auf 2, bevor du setup drückst.
+check: ticks-since-setup >= 300 | Das Modell ist mindestens 300 Ticks gelaufen | Drücke setup, um die Uhr auf 0 zu setzen, drücke dann go und lass den Zähler 300 überschreiten, bevor du anhältst.
+write: Welches Material gewinnt jetzt, und warum?
+model: Bei nur ein paar Wölfen auf der Karte gewinnt stattdessen straw: Es baut am schnellsten nach, und so wenige Wölfe können Strohhäuser einfach nicht schnell genug umblasen. Welches Material überwiegt, hängt direkt vom Druck der Wölfe in der Umgebung ab.
+
+Sehen wir, was passiert, wenn der Druck der Wölfe sinkt. Ziehe den Schieberegler **number-of-wolves** auf **2**, klicke auf **setup**, um die Welt zurückzusetzen, drücke dann **go** und lass die Simulation über **300 Ticks** laufen, bevor du anhältst. Beobachte das Diagramm **houses by material**, um zu sehen, wie sich das Gleichgewicht verschiebt.
+
+# Aufgabe
+
+## Wähle deine Änderung
+open: tab code
+point: tab.code
+focus: page.content
+write: Welche Änderung machst du? Beschreibe deinen Plan in einem Satz.
+model: Zum Beispiel: Ich benenne die breeds und die Geschichte um, sodass die Wölfe zu Füchsen und die Häuser zu Bauen werden.
+
+Jetzt machst du das Modell zu deinem eigenen. Wähle einen der folgenden Wege zum Anpassen und probiere ihn im Reiter **Code** aus:
+
+- **Die breeds und die Geschichte umbenennen:** Gib der Simulation ein neues Thema, zum Beispiel Füchse und Baue oder Stürme und Zelte.
+- **Ein viertes Baumaterial hinzufügen:** Führe ein neues Material mit eigener Farbe in `material-color` ein und eine passende Regel in jedem Reporter (mit einer einfachen Zahl für seine Wahrscheinlichkeiten, zum Beispiel `report 10`).
+- **Eine zweite Art von Wolf hinzufügen:** Erzeuge ein spezielles Raubtier-breed, das sich schneller über die Karte bewegt oder Häuser leichter umbläst.
+
+## Die Änderung umsetzen
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | Dein neues Modell enthält weiterhin mindestens zwei verschiedene breeds | Achte darauf, dass dein Code oben in der Datei mindestens zwei Zeilen breed [ ... ] enthält, bevor du auf Anwenden klickst.
+
+Jetzt erweckst du deine Anpassung im Reiter **Code** zum Leben.
+
+Beachte beim Bearbeiten deines Codes ein paar kurze Tipps:
+
+- **Vorhandene Prozeduren ändern:** Markiere die ganze Prozedur von `to` bis zu ihrem `end`, bevor du deine überarbeitete Version darüber einfügst oder tippst.
+- **breeds umbenennen:** Wenn du ein breed umbenennst, ändere jede Stelle, an der es vorkommt, in der ganzen Datei. Mit **Ctrl+F** findest du alle Stellen leicht.
+- **Zuerst anhalten:** Läuft das Modell noch, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft.
+- **Zurücksetzen der Welt bestätigen:** Wenn du auf **Anwenden** klickst, warnt Logos dich vielleicht, dass deine Änderungen Teile der aktuellen Welt löschen. Das ist völlig normal: Bestätige, wechsle dann in den Reiter **Oberfläche** und drücke **setup**, um deine neue Schöpfung zu testen.
+
+## Kommentieren
+open: tab code
+point: tab.code
+focus: page.content
+check: comments >= 4 | Du hast mindestens vier Kommentarzeilen hinzugefügt, die deine Änderungen erklären | Füge Zeilen, die mit ; beginnen, direkt über jedem Abschnitt ein, den du bearbeitet hast. Aktuell hast du {value} Kommentar(e) in deinem Code.
+check: applied = yes | Dein neuer Code wurde angewendet | Klicke oben links im Editor auf Anwenden, damit Logos deine letzten Änderungen kennt.
+
+Guter Code ist nicht nur für den Computer da, sondern auch für Menschen, die ihn später lesen. In NetLogo ist jede Zeile, die mit einem Semikolon (`;`) beginnt, ein **Kommentar**. Logos ignoriert Kommentarzeilen beim Ausführen deines Modells völlig, sodass du klare Notizen dazu hinterlassen kannst, was jeder Abschnitt macht.
+
+Gehe deinen Reiter **Code** noch einmal durch und füge direkt über jedem Abschnitt, den du geändert oder hinzugefügt hast, einen kurzen Kommentar ein (zum Beispiel `; a faster wolf` oder `; added stone material`). Schreibe insgesamt mindestens vier Kommentare, damit deine Anpassungen leicht nachzuvollziehen sind. Wenn du fertig bist und das Modell noch läuft, drücke zuerst **go**, um es anzuhalten. Anwenden geht nicht, solange es läuft. Klicke dann auf **Anwenden**, wechsle in den Reiter **Oberfläche** und drücke **setup** und **go**, um zu prüfen, ob alles noch glatt läuft.
+
+## Läuft es noch?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks-since-setup >= 200 | Dein neues Modell ist mindestens 200 Ticks gelaufen | Klicke auf setup, um den Tick-Zähler auf 0 zu setzen, klicke dann auf go und lass die Simulation 200 Ticks überschreiten, bevor du anhältst.
+
+Wechsle in den Reiter **Oberfläche** und teste deine Änderungen. Klicke auf **setup**, um den Tick-Zähler auf 0 zurückzusetzen, klicke dann auf **go** und lass die Simulation über **200 Ticks** laufen, bevor du zum Anhalten erneut auf **go** klickst.
+
+Wenn etwas schiefgeht oder das Modell nicht laufen will, sieh im Reiter **Probleme** im unteren Bereich nach. Er listet alle Syntax- oder Laufzeitfehler auf, einen pro Zeile, mit der genauen Zeilennummer, damit du sie aufspüren kannst.
+
+## Sagen, was überwiegt
+point: widget:houses by material
+write: Welche Art von Haus oder Agent hat in deiner Version des Modells am Ende die meisten, und warum? Erkläre unbedingt beides: was die Wölfe mit jeder Art machen und wie schnell jede Art nachbaut.
+model: Meist gewinnt die Art mit dem besten Gesamtgleichgewicht beim Überleben. Das hängt von zwei gegenläufigen Raten ab: wie oft Wölfe sie zerstören und wie schnell sie nachbaut. Eine Art, die leicht umgeblasen wird, kann bei wenigen Wölfen trotzdem überwiegen, wenn sie schnell nachbaut. Eine Art, die langsam nachbaut, setzt sich bei vielen Wölfen durch, solange sie selten zerstört wird. Deine Erklärung sollte für jede Art sowohl die Zerstörungsrate als auch die Baurate berücksichtigen, statt nur einen Faktor zu betrachten.
+
+Sieh dir das Diagramm deiner geänderten Simulation an (oder beobachte die Ansicht der Welt und den **agents**-Monitor, falls du eine neue Art von Agent hinzugefügt hast, die noch nicht im Diagramm steht), um zu sehen, wie sich deine Änderungen ausgewirkt haben.
+
+# Finish
+
+Gut gemacht! Du hast ein vollständiges agentenbasiertes Modell von Grund auf gebaut: breeds definiert, Wahrscheinlichkeiten für Zerstörung und Vermehrung programmiert und im Diagramm gezeigt, welche Strategie sich über die Zeit durchsetzt. Diese Spannung zwischen zwei gegenläufigen Kräften findest du in fast jedem komplexen System, das du als Nächstes erkundest. Prüfe vor dem Abschluss mit drei letzten Fragen, was du verstanden hast.
+
+question: Was ist ein breed in NetLogo?
+answer: Eine eigene Art von Agent mit eigenem Namen und, wenn gewünscht, eigenen Variablen nur für dieses breed.
+wrong: Eine Prozedur, die jeder Agent automatisch einmal pro Tick ausführt.
+wrong: Ein Schieberegler im Reiter Oberfläche, der die Anfangspopulation steuert.
+why: wolves und houses sind zwei getrennte breeds. Mit houses-own bekamen nur die houses die Variable material, ohne die wolves zu beeinflussen.
+
+question: Was macht reset-ticks, und warum gehört es in setup?
+answer: Es setzt die Uhr der Simulation auf 0 zurück, damit jeder neue Lauf bei tick 0 beginnt.
+wrong: Es bewegt jeden Agenten zurück zu seinen ursprünglichen Startkoordinaten.
+wrong: Es hält die Simulation an und stoppt die Schaltfläche go.
+why: Setup leert die Welt, erzeugt die Start-Agenten und setzt die Uhr auf 0 zurück. Ist dieser Startzustand bereit, lässt go die Simulation Tick für Tick weiterlaufen.
+
+question: Stell dir eine Hausart vor, die in jedem Tick mit 4 % Chance eine Kopie baut und mit 30 % Chance umgeblasen wird, wenn ein Wolf in der Nähe vorbeikommt. Was entscheidet, ob sich diese Hausart ausbreitet oder verschwindet?
+answer: Wie oft Wölfe ihr begegnen, im Verhältnis dazu, wie schnell sie nachbauen kann.
+wrong: Nur ihre Baurate, weil das Nachbauen in jedem Tick nach dem Umherstreifen der Wölfe passiert.
+wrong: Nur die Gesamtzahl der Wölfe auf der Karte, egal wie schnell die Häuser bauen.
+why: Zwei gegenläufige Kräfte ziehen gegeneinander: Zerstörung und Vermehrung. Gibt es viele Wölfe, überwiegt die Zerstörungsrate von 30 %. Gibt es wenige Wölfe, lässt die Baurate von 4 % die Häuser sich ausbreiten.

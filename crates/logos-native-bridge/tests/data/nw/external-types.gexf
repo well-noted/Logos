@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gexf xmlns="http://gexf.net/1.3" xmlns:viz="http://gexf.net/1.3/viz" version="1.3">
+  <graph defaultedgetype="directed">
+    <attributes class="node">
+      <attribute id="e" title="energy" type="float"/>
+      <attribute id="name" title="name" type="string"/>
+      <attribute id="flag" title="flag" type="boolean"/>
+    </attributes>
+    <nodes>
+      <node id="a" label="A">
+        <attvalues>
+          <attvalue for="e" value="0.1"/>
+          <attvalue for="name" value="INFO"/>
+          <attvalue for="flag" value="1"/>
+        </attvalues>
+        <viz:color r="10" g="20" b="30" a="0.5"/>
+      </node>
+      <node id="b">
+        <attvalues>
+          <attvalue for="flag" value="yes"/>
+        </attvalues>
+      </node>
+      <node label="no id"/>
+    </nodes>
+    <edges>
+      <edge source="a" target="b" weight="0.1"/>
+      <edge source="b" target="c" type="undirected"/>
+    </edges>
+  </graph>
+</gexf>

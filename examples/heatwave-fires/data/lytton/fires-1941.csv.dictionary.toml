@@ -1,0 +1,78 @@
+description = "One row per 1941 fire perimeter inside the lytton window, ids as in fires-1941.asc."
+format = "csv"
+units = "see columns"
+source = "BC Wildfire Service, Fire Perimeters - Historical (WHSE_LAND_AND_NATURAL_RESOURCE.PROT_HISTORICAL_FIRE_POLYS_SP)"
+crs = "WGS 84 / UTM zone 10N (EPSG:32610)"
+place = "WGS 84 / UTM zone 10N (EPSG:32610); patches of 100 m; envelope (xmin, xmax, ymin, ymax) = [590800, 656000, 5550500, 5593200] m; from the box 50.1 to 50.47 N, 121.72 to 120.82 W"
+license = "Open Government Licence - British Columbia (https://www2.gov.bc.ca/gov/content?id=A519A56BC2BF44E4A008B33FCF527F61)"
+error = "Not stated in the layer. 1941 perimeters were mapped by the Forest Service of the day, by methods not recorded here; some records carry a 2007 load date in FIRE_DATE (a data-entry date, not the fire's). Patches are inside if their centers are."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_world.py"
+rows = 8
+output_sha256 = "0ce1591c539133583505dee0a125a9166e14ee9fac43c9b8a3be2376d3f43355"
+
+[[derived.sources]]
+file = "bcws-perimeters/1941-both-windows.geojson"
+url = "https://openmaps.gov.bc.ca/geo/pub/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=WHSE_LAND_AND_NATURAL_RESOURCE.PROT_HISTORICAL_FIRE_POLYS_SP&outputFormat=json&srsName=EPSG%3A4326&CQL_FILTER=FIRE_YEAR%3D1941+AND+BBOX%28SHAPE%2C-123.6%2C49.0%2C-121.0%2C50.7%2C%27EPSG%3A4326%27%29"
+retrieved = "2026-11-16T02:25:19+00:00"
+bytes = 64051
+sha256 = "ac230d11dcc78199dde9aad5837080c468ebf8a09797facd2f023704759a72f0"
+
+[[column]]
+name = "id"
+type = "integer"
+description = "The id in fires-1941.asc, in order of fire date."
+
+[[column]]
+name = "fire_number"
+type = "string"
+description = "BCWS FIRE_NUMBER."
+
+[[column]]
+name = "fire_date"
+type = "date"
+description = "BCWS FIRE_DATE (2007-05-16 is a load date, not the fire's)."
+
+[[column]]
+name = "cause"
+type = "string"
+description = "BCWS FIRE_CAUSE (Lightning or Person)."
+
+[[column]]
+name = "size_ha_recorded"
+type = "number"
+unit = "ha"
+description = "BCWS FIRE_SIZE_HECTARES."
+
+[[column]]
+name = "patches_inside"
+type = "integer"
+unit = "ha"
+description = "Patches (1 ha each) whose centers are inside."
+
+[[column]]
+name = "centroid_x_m"
+type = "number"
+unit = "m"
+description = "Polygon centroid, UTM 10N easting."
+
+[[column]]
+name = "centroid_y_m"
+type = "number"
+unit = "m"
+description = "Polygon centroid, UTM 10N northing."
+
+[[column]]
+name = "centroid_pxcor"
+type = "integer"
+description = "Patch column of the centroid, from the west, 0-based."
+
+[[column]]
+name = "centroid_pycor"
+type = "integer"
+description = "Patch row of the centroid, from the south, 0-based."
+
+[sensitivity]
+class = "public"
+indigenous = false

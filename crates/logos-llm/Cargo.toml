@@ -1,0 +1,33 @@
+[package]
+name = "logos-llm"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Recording, replay and budgets for models that call language models"
+
+[features]
+# A stand-in provider for tests (`standin`): answers in each provider's wire format, so
+# recording and replay are tested with no provider, key or compute.
+stand-in = []
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# HTTP/1.1 request parsing for the proxy's server side (MIT OR Apache-2.0).
+httparse = "1"
+logos-project = { path = "../logos-project" }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml_edit = "0.25"
+# HTTPS to the providers, with rustls (MIT OR Apache-2.0).
+ureq = "3"
+
+[[example]]
+name = "stand-in"
+required-features = ["stand-in"]
+
+[dev-dependencies]
+logos-llm = { path = ".", features = ["stand-in"] }
+tempfile = "3"

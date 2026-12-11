@@ -1,0 +1,24 @@
+description = "The Lytton Creek fire (BCWS K71086, 2021) as mapped: 1 where the patch center is inside the final perimeter, else 0. 83607 patches (ha) inside; the record gives 83671.3 ha. Fire date 2021-06-30, cause 'Person'. This is the final perimeter, not one of a given day."
+source = "BC Wildfire Service, Fire Perimeters - Historical (WHSE_LAND_AND_NATURAL_RESOURCE.PROT_HISTORICAL_FIRE_POLYS_SP)"
+format = "ESRI ASCII grid"
+crs = "WGS 84 / UTM zone 10N (EPSG:32610)"
+units = "0 or 1"
+place = "WGS 84 / UTM zone 10N (EPSG:32610); patches of 100 m; envelope (xmin, xmax, ymin, ymax) = [590800, 656000, 5550500, 5593200] m; from the box 50.1 to 50.47 N, 121.72 to 120.82 W"
+license = "Open Government Licence - British Columbia (https://www2.gov.bc.ca/gov/content?id=A519A56BC2BF44E4A008B33FCF527F61)"
+error = "Not stated in the layer; final perimeters are mapped from aerial survey or imagery and include unburned islands."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_world.py"
+rasterizing = "patch center inside the polygon"
+output_sha256 = "65cdf8a5385d188946411189873c932a27e15e4105e497a8828fea139bd92703"
+
+[[derived.sources]]
+file = "bcws-perimeters/K71086-2021.geojson"
+url = "https://openmaps.gov.bc.ca/geo/pub/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=WHSE_LAND_AND_NATURAL_RESOURCE.PROT_HISTORICAL_FIRE_POLYS_SP&outputFormat=json&srsName=EPSG%3A4326&CQL_FILTER=FIRE_NUMBER%3D%27K71086%27+AND+FIRE_YEAR%3D2021"
+retrieved = "2026-11-16T02:25:19+00:00"
+bytes = 242164
+sha256 = "6739c051f2ddf30c23a22d526467d82a6f7b8260c31075b2e34c6d886f9011ee"
+
+[sensitivity]
+class = "public"
+indigenous = false

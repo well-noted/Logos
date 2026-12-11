@@ -1,0 +1,53 @@
+description = "Populated places of the world for the place search on the map step of New model from a place: name, first-level region (state, province), country, latitude and longitude in degrees (WGS 84, rounded to 0.01 degree, about 1 km) and the larger of the place's population counts. Sorted by population, largest first. The app reads it offline; nothing typed in the search box leaves the computer."
+source = "Natural Earth, Populated Places (simple), 1:10m Cultural Vectors, version 4.1.0 (ne_10m_populated_places_simple), naturalearthdata.com. Fields used: name, adm1name, adm0name, latitude, longitude, pop_max."
+url = "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_populated_places_simple.zip"
+retrieved = "2026-11-28"
+format = "text, three sections (#countries, #regions, #places), places as name|region number|country number|latitude|longitude|population"
+license = "Public domain (Natural Earth terms of use: no permission needed, credit not required; the app credits it anyway)"
+error = "Positions are rounded to 0.01 degree (about 1 km) and are the place's center point as Natural Earth gives it, not a boundary. Populations are Natural Earth's maximum estimate (city and metro counts of different years) and only order the matches; small places may be missing."
+
+[derived]
+by = "tools/place-search/build_places.py"
+rows = 7342
+output_sha256 = "a0c589a073c86af70ba6a1a40c3e7eb994a2982b520f133fd3c9f513ff0111f2"
+
+[[derived.sources]]
+file = "ne_10m_populated_places_simple.zip"
+sha256 = "2963ee08f7743f13f37d5243acd77a2f7a510e26a36c7e04b920f1b381f2b251"
+
+[[column]]
+name = "name"
+type = "string"
+description = "The place's name, as Natural Earth writes it, with accents."
+
+[[column]]
+name = "region"
+type = "integer"
+description = "Number of the first-level region (state, province) in the #regions section, counting from 0."
+
+[[column]]
+name = "country"
+type = "integer"
+description = "Number of the country in the #countries section, counting from 0."
+
+[[column]]
+name = "latitude"
+type = "number"
+unit = "degrees north"
+description = "Latitude of the place's center, rounded to 0.01."
+
+[[column]]
+name = "longitude"
+type = "number"
+unit = "degrees east"
+description = "Longitude of the place's center, rounded to 0.01."
+
+[[column]]
+name = "population"
+type = "integer"
+unit = "people"
+description = "Natural Earth's maximum population estimate for the place."
+
+[sensitivity]
+class = "public"
+indigenous = false

@@ -1,0 +1,38 @@
+# The same SYNTHETIC points summarised per 10 km cell: labels, surveyors and kinds dropped,
+# sherds summed, and cells with fewer than 5 points suppressed.
+description = "Invented survey points on an invented local grid, per 10 km cell"
+source = "made up for the logos-protect example"
+license = "CC0-1.0"
+
+[sensitivity]
+class = "site-location"
+
+[[column]]
+name = "site_id"
+transform = "drop"
+
+[[column]]
+name = "x"
+unit = "m"
+transform = "coarsen"
+grid_km = 10
+
+[[column]]
+name = "y"
+unit = "m"
+transform = "coarsen"
+grid_km = 10
+
+[[column]]
+name = "finder"
+transform = "drop"
+
+[[column]]
+name = "kind"
+transform = "drop"
+
+[[column]]
+name = "sherds"
+type = "integer"
+transform = "aggregate"
+min_cell = 5

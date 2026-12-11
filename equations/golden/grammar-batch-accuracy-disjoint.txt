@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-batch-accuracy-disjoint
+# file: eq-memetics.nls
+# reporter: grammar-batch-accuracy-disjoint
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+2 | 0.3 | 5 => 0x3feff60bf5d78812
+3 | 0.5 | 3 => 0x3fec000000000000
+5 | 0.2 | 4 => 0x3fefe5c91d14e3bd
+5 | 0.9 | 2 => 0xbfe3d70a3d70a3d8
+5 | 0.5 | 0 => 0xbff0000000000000
+100 | 0.01 | 5 => 0x3feffffffd57ad5c
+3 | 0 | 1 => 0x3ff0000000000000
+1 | 0.3 | 2 => 0x3ff0000000000000
+1e5 | 0.5 | 30 => 0x3fefff9e58400000

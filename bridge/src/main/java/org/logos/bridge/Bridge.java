@@ -28,7 +28,7 @@ public final class Bridge {
     public static final int EXIT_PROTOCOL_MISMATCH = 2;
     public static final int EXIT_STREAM_ERROR = 3;
 
-    /** Time allowed for halting and disposing workspaces before the process exits (A10). */
+    /** Time allowed for halting and disposing workspaces before the process exits. */
     static final long CLOSE_BUDGET_MILLIS = 1500;
 
     private final InputStream in;
@@ -36,6 +36,7 @@ public final class Bridge {
     private final PrintStream log;
     private final Object writeLock = new Object();
     private final Workspaces workspaces;
+    private final HubNetClients hubnetClients = new HubNetClients();
 
     private boolean initialized = false;
     private Integer exitCode = null;
@@ -184,9 +185,13 @@ public final class Bridge {
             throw new RpcException(
                     RpcException.NOT_INITIALIZED, "the first request must be engine.hello");
         }
+        if (method.startsWith("hubnet.")) {
+            return hubnetClients.dispatch(method, params);
+        }
         return switch (method) {
             case "engine.hello" -> hello(params);
             case "engine.shutdown" -> {
+                hubnetClients.closeAll();
                 workspaces.closeAll(CLOSE_BUDGET_MILLIS);
                 exitCode = EXIT_OK;
                 yield Map.of();
@@ -244,6 +249,17 @@ public final class Bridge {
             respond(id, result, error);
         } catch (IOException e) {
             log.println("logos-bridge: output stream error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            // A reply that can't be written as JSON must still be answered, or the client
+            // waits forever.
+            log.println("logos-bridge: reply could not be written: " + e);
+            try {
+                respond(id, null, new RpcException(RpcException.INTERNAL,
+                        "the reply could not be written: " + e.getMessage(),
+                        Map.of("javaStack", stackTrace(e))));
+            } catch (IOException | RuntimeException again) {
+                log.println("logos-bridge: output stream error: " + again.getMessage());
+            }
         }
     }
 

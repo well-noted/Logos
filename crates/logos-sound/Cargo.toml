@@ -1,0 +1,13 @@
+[package]
+name = "logos-sound"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "A General MIDI synthesizer of Logos's own, a reader of WAV, AIFF and AU files, and the audio output they play through, for the sound extension"
+
+# Licenses: cpal is Apache-2.0. On Linux it builds against ALSA, so building there needs
+# ALSA's development files (libasound2-dev or alsa-lib-devel).
+[dependencies]
+cpal = "0.18"

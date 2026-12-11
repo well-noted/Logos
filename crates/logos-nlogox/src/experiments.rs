@@ -1,8 +1,9 @@
-//! Editing BehaviorSpace experiments stored in a model (spec part E, E4) with span edits:
+//! Editing BehaviorSpace experiments stored in a model with span edits:
 //! attributes, commands, metrics and value sets of an `<experiment>`, and duplicating or
 //! deleting one. Elements are only changed or added where their place is known from the file
-//! itself: a missing `<timeLimit>` or `<exitCondition>` is not added, because the order
-//! NetLogo writes them in isn't settled here yet.
+//! itself: a missing `<exitCondition>` is not added, because the order NetLogo writes it in
+//! isn't known here. The step limit is the `timeLimit` attribute of `<experiment>`
+//! (NetLogo 7.0.4 rejects a `<timeLimit>` element).
 
 use crate::text::{encode_attribute, encode_content};
 use crate::{EditError, Element, Nlogox};
@@ -24,6 +25,7 @@ pub enum ExperimentEditError {
 /// A value set of an experiment as written in the file.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(
     feature = "serde",
     serde(
@@ -97,10 +99,15 @@ impl Nlogox {
 
     /// The names of the elements inside an experiment, in order.
     pub fn experiment_parts(&self, index: usize) -> Vec<String> {
-        self.experiment_elements()
-            .get(index)
-            .map(|e| e.elements().map(|c| c.name.clone()).collect())
-            .unwrap_or_default()
+        let Some(e) = self.experiment_elements().get(index).copied() else {
+            return Vec::new();
+        };
+        let mut parts: Vec<String> = e.elements().map(|c| c.name.clone()).collect();
+        // NetLogo 7.0.4 writes the step limit as an attribute, not an element.
+        if e.attribute("timeLimit").is_some() && !parts.iter().any(|p| p == "timeLimit") {
+            parts.push("timeLimit".into());
+        }
+        parts
     }
 
     /// The value sets of an experiment as written.
@@ -191,14 +198,28 @@ impl Nlogox {
         Ok(())
     }
 
-    /// Sets the step limit of an experiment that has a `<timeLimit>` element.
+    /// Whether the experiment has a step limit, as NetLogo 7.0.4 writes it (the `timeLimit`
+    /// attribute of `<experiment>`) or in the older `<timeLimit>` element.
+    pub fn experiment_has_time_limit(&self, index: usize) -> bool {
+        self.experiment_elements().get(index).is_some_and(|e| {
+            e.attribute("timeLimit").is_some() || e.elements().any(|c| c.name == "timeLimit")
+        })
+    }
+
+    /// Sets the step limit of an experiment: the `timeLimit` attribute, or the `steps` of an
+    /// older `<timeLimit>` element when the experiment has one.
     pub fn set_experiment_time_limit(
         &mut self,
         index: usize,
         steps: u64,
     ) -> Result<(), ExperimentEditError> {
-        let path = self.part_path(index, "timeLimit")?;
-        self.set_attribute(&path, "steps", &steps.to_string())?;
+        match self.part_path(index, "timeLimit") {
+            Ok(path) => self.set_attribute(&path, "steps", &steps.to_string())?,
+            Err(_) => {
+                let path = self.experiment_path(index)?;
+                self.set_attribute(&path, "timeLimit", &steps.to_string())?;
+            }
+        }
         Ok(())
     }
 
@@ -532,10 +553,16 @@ mod tests {
         assert!(f.set_experiment_attribute(1, "name", "E1").is_err());
         f.delete_experiment(1).unwrap();
         assert_eq!(f.text(), FILE);
-        assert!(matches!(
-            f.set_experiment_time_limit(0, 10),
-            Err(ExperimentEditError::MissingPart { .. })
-        ));
+        // No `<timeLimit>` element: the limit goes in NetLogo 7's `timeLimit` attribute.
+        assert!(!f.experiment_has_time_limit(0));
+        f.set_experiment_time_limit(0, 10).unwrap();
+        assert!(f.experiment_has_time_limit(0));
+        assert!(f.text().contains(" timeLimit=\"10\""));
+        // The attribute counts as a part, so the experiment editor shows the limit.
+        assert_eq!(
+            f.experiment_parts(0),
+            ["setup", "go", "metrics", "constants", "timeLimit"]
+        );
     }
 
     #[test]

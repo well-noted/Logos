@@ -1,0 +1,15 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: grammar-uniform-growth-rate
+# file: eq-memetics.nls
+# reporter: grammar-uniform-growth-rate
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+2 | 0.9 | 0.3 | 0 => 0x3fc3333333333334
+2 | 0.5 | 0.3 | 0 => 0xbfe4cccccccccccc
+5 | 0.9 | 0.2 | 0.1 => 0x3fb51eb851eb8520
+5 | 0.3 | 0.2 | 0 => 0xbfd2e147ae147ae2
+10 | 0.5 | 0 | 0 => 0xbf86c16c16c16c17
+3 | 1 | 0.5 | 0 => 0x3fc5555555555555
+4 | 0.8 | 1 | 0 => 0xbfd1111111111110
+1 | 0.9 | 0.3 | 0 => error: Division by zero.
+1e5 | 0.99 | 0.1 | 0 => 0xbf503d5a291b292a

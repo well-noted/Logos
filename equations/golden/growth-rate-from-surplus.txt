@@ -1,0 +1,13 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: growth-rate-from-surplus
+# file: eq-sociology.nls
+# reporter: growth-rate-from-surplus
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+0.02 | 0.5 => 0x3f847ae147ae147b
+0.02 | 0 => 0x0000000000000000
+0.02 | -0.5 => 0xbf847ae147ae147b
+1 | 1 => 0x3ff0000000000000
+0.015 | 0.3333 => 0x3f747a5b0ff10ecb
+1e-300 | 1e-300 => 0x0000000000000000
+0 | 5 => 0x0000000000000000

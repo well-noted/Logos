@@ -1,0 +1,48 @@
+# Made by Logos from the recipe for dustbowl-data/ghcnd_recent_2013_2022.months.csv in logos.toml (docs/derived-data.md).
+description = "Derived by Logos from ghcnd_recent_2013_2022.csv: by month, TMAX_MEAN = mean of TMAX; AWND_MEAN = mean of AWND. The stations' mean maximum temperature and wind in each month, for the 2013-22 control decade and the model's normal wind. Made from the source by the recipe in logos.toml; edit the recipe, not this file."
+source = "Derived by Logos from dustbowl-data/ghcnd_recent_2013_2022.csv. That file's source: Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012). Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ. Retrieved through NOAA NCEI's Access Data Service (dataset daily-summaries, metric units)."
+url = "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00013985,USC00140365,USC00141522,USC00143855&startDate=2013-01-01&endDate=2022-12-31&dataTypes=PRCP,TMAX,AWND&format=csv&units=metric&includeStationName=true"
+retrieved = "2026-10-28"
+format = "csv"
+
+[[column]]
+name = "year"
+type = "integer"
+description = "Year."
+
+[[column]]
+name = "month"
+type = "integer"
+description = "Month, 1 to 12."
+
+[[column]]
+name = "TMAX_MEAN"
+type = "number"
+unit = "degrees C"
+description = "mean of TMAX by month."
+
+[[column]]
+name = "AWND_MEAN"
+type = "number"
+unit = "m/s"
+description = "mean of AWND by month."
+
+[derived]
+method = 1
+recipe = """{"output":"dustbowl-data/ghcnd_recent_2013_2022.months.csv","source":"dustbowl-data/ghcnd_recent_2013_2022.csv","description":"The stations' mean maximum temperature and wind in each month, for the 2013-22 control decade and the model's normal wind","date":"DATE","period":"month","columns":[{"name":"TMAX_MEAN","of":"TMAX","stat":"mean"},{"name":"AWND_MEAN","of":"AWND","stat":"mean"}]}"""
+recipe_sha256 = "36d69fac9dc50fecdc69bcb8a6b817f29c7d95862d36f8b21b5e8995f91a89a3"
+made = "2026-10-29T02:54:40Z"
+rows = 120
+output_sha256 = "339e8f81a7ef1eff4dcfc49b6a6c7b373586d660a135ac2c96b5202ef5b70364"
+source_rows = 14608
+skipped_rows = 0
+not_numbers = 0
+
+[[derived.sources]]
+path = "dustbowl-data/ghcnd_recent_2013_2022.csv"
+bytes = 940817
+sha256 = "91b9f37b63db796ea5163562c9a24e8f4ea3fc838b23bcece8ea1511c5b68f2d"
+
+[sensitivity]
+class = "public"
+indigenous = false

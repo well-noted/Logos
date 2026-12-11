@@ -1,0 +1,790 @@
+{
+  "calls": [
+    {
+      "ok": [
+        1.0,
+        2.0,
+        6.0,
+        6.0,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure",
+        "HELPER",
+        "GO",
+        "STEP",
+        "DOUBLE",
+        "SETUP"
+      ]
+    },
+    {
+      "ok": [
+        "calls",
+        6.0,
+        2.0,
+        6.0,
+        2.0,
+        1.0
+      ]
+    },
+    {
+      "ok": 6.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\nDOUBLE                                 2 T T T\nGO                                     2 T T T\nHELPER                                 6 T T T\nSETUP                                  1 T T T\nSTEP                                   6 T T T\n\nSorted by Inclusive Time\nDOUBLE                                 2 T T T\nGO                                     2 T T T\nHELPER                                 6 T T T\nSETUP                                  1 T T T\nSTEP                                   6 T T T\n\nSorted by Number of Calls\nDOUBLE                                 2 T T T\nGO                                     2 T T T\nHELPER                                 6 T T T\nSETUP                                  1 T T T\nSTEP                                   6 T T T\nEND PROFILING DUMP"
+    }
+  ],
+  "error": [
+    {
+      "ok": [
+        0.0,
+        1.0,
+        3.0,
+        3.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure",
+        "HELPER",
+        "GO",
+        "STEP",
+        "DOUBLE",
+        "FAIL"
+      ]
+    },
+    {
+      "ok": [
+        "calls",
+        3.0,
+        1.0,
+        3.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "ok": 6.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\nDOUBLE                                 1 T T T\nFAIL                                   1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\n\nSorted by Inclusive Time\nDOUBLE                                 1 T T T\nFAIL                                   1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\n\nSorted by Number of Calls\nDOUBLE                                 1 T T T\nFAIL                                   1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\nEND PROFILING DUMP"
+    }
+  ],
+  "not-started": [
+    {
+      "ok": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure"
+      ]
+    },
+    {
+      "ok": [
+        "calls"
+      ]
+    },
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": []
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\n\nSorted by Inclusive Time\n\nSorted by Number of Calls\nEND PROFILING DUMP"
+    }
+  ],
+  "recursion": [
+    {
+      "ok": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure",
+        "RECURSE"
+      ]
+    },
+    {
+      "ok": [
+        "calls",
+        6.0
+      ]
+    },
+    {
+      "ok": 2.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\nRECURSE                                6 T T T\n\nSorted by Inclusive Time\nRECURSE                                6 T T T\n\nSorted by Number of Calls\nRECURSE                                6 T T T\nEND PROFILING DUMP"
+    }
+  ],
+  "reset": [
+    {
+      "ok": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure"
+      ]
+    },
+    {
+      "ok": [
+        "calls"
+      ]
+    },
+    {
+      "ok": 1.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": []
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\n\nSorted by Inclusive Time\n\nSorted by Number of Calls\nEND PROFILING DUMP"
+    }
+  ],
+  "run": [
+    {
+      "ok": [
+        0.0,
+        0.0,
+        2.0,
+        3.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure",
+        "RUN-IT",
+        "HELPER",
+        "STEP"
+      ]
+    },
+    {
+      "ok": [
+        "calls",
+        1.0,
+        3.0,
+        2.0
+      ]
+    },
+    {
+      "ok": 4.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\nHELPER                                 3 T T T\nRUN-IT                                 1 T T T\nSTEP                                   2 T T T\n\nSorted by Inclusive Time\nHELPER                                 3 T T T\nRUN-IT                                 1 T T T\nSTEP                                   2 T T T\n\nSorted by Number of Calls\nHELPER                                 3 T T T\nRUN-IT                                 1 T T T\nSTEP                                   2 T T T\nEND PROFILING DUMP"
+    }
+  ],
+  "start-inside": [
+    {
+      "ok": [
+        0.0,
+        1.0,
+        4.0,
+        4.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure",
+        "HELPER",
+        "GO",
+        "STEP",
+        "DOUBLE"
+      ]
+    },
+    {
+      "ok": [
+        "calls",
+        4.0,
+        1.0,
+        4.0,
+        1.0
+      ]
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 4 T T T\nSTEP                                   4 T T T\n\nSorted by Inclusive Time\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 4 T T T\nSTEP                                   4 T T T\n\nSorted by Number of Calls\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 4 T T T\nSTEP                                   4 T T T\nEND PROFILING DUMP"
+    }
+  ],
+  "start-twice": [
+    {
+      "ok": [
+        0.0,
+        2.0,
+        6.0,
+        6.0,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure",
+        "HELPER",
+        "GO",
+        "STEP",
+        "DOUBLE"
+      ]
+    },
+    {
+      "ok": [
+        "calls",
+        6.0,
+        2.0,
+        6.0,
+        2.0
+      ]
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\nDOUBLE                                 2 T T T\nGO                                     2 T T T\nHELPER                                 6 T T T\nSTEP                                   6 T T T\n\nSorted by Inclusive Time\nDOUBLE                                 2 T T T\nGO                                     2 T T T\nHELPER                                 6 T T T\nSTEP                                   6 T T T\n\nSorted by Number of Calls\nDOUBLE                                 2 T T T\nGO                                     2 T T T\nHELPER                                 6 T T T\nSTEP                                   6 T T T\nEND PROFILING DUMP"
+    }
+  ],
+  "still-running": [
+    {
+      "ok": [
+        0.0,
+        1.0,
+        3.0,
+        3.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure",
+        "HELPER",
+        "GO",
+        "STEP",
+        "DOUBLE"
+      ]
+    },
+    {
+      "ok": [
+        "calls",
+        3.0,
+        1.0,
+        3.0,
+        1.0
+      ]
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\n\nSorted by Inclusive Time\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\n\nSorted by Number of Calls\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\nEND PROFILING DUMP"
+    }
+  ],
+  "stop": [
+    {
+      "ok": [
+        0.0,
+        1.0,
+        3.0,
+        3.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "ok": [
+        "procedure",
+        "HELPER",
+        "GO",
+        "STEP",
+        "DOUBLE"
+      ]
+    },
+    {
+      "ok": [
+        "calls",
+        3.0,
+        1.0,
+        3.0,
+        1.0
+      ]
+    },
+    {
+      "ok": 5.0
+    },
+    {
+      "ok": [
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "ok": [
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "ok": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "ok": "BEGIN PROFILING DUMP\nSorted by Exclusive Time\nName                               Calls Incl T(ms) Excl T(ms) Excl/calls\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\n\nSorted by Inclusive Time\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\n\nSorted by Number of Calls\nDOUBLE                                 1 T T T\nGO                                     1 T T T\nHELPER                                 3 T T T\nSTEP                                   3 T T T\nEND PROFILING DUMP"
+    }
+  ]
+}

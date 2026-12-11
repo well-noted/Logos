@@ -1,0 +1,322 @@
+---
+title: 第4单元 随机性与敏感性
+for: student
+summary: 找出模型中的每一次随机抽取，测量同一设置的多次运行相差多少，根据数字判断多少次运行才够，并对重要的设置做参数扫描。
+time: 约6小时
+needs: 第1单元；笔记本步骤需要 Python
+format: 1
+---
+
+把一个使用随机性的模型运行两次，会得到两个答案。运行一百次，就会得到一百个答案。
+
+单次运行只能告诉你什么*可能*发生。它无法告诉你什么*通常*会发生，也无法告诉你一个设置有多重要。
+
+在本单元中，你将使用一个模型 **Give and Take**，并提出三个问题。它的随机性来自哪里？一个设置需要运行多少次，你才能相信平均值？哪些设置会改变结果，单独改变和一起改变各是怎样？
+
+在这个模型中，一些智能体（帮助者）会付出自己的代价，把能量送给邻居；另一些（保留者）从不这样做。帮助看起来是亏本的做法。它会有赢的时候吗？
+
+**学完之后你将能够**
+
+- 找出模型中每一处抽取随机数的地方。
+- 把一个设置运行很多次，读懂其离散程度，并根据变异系数趋于稳定的位置说出多少次运行才够。
+- 用 Logos 的实验对一个设置做参数扫描，并把结果当作平均值和离散程度来读，而不是单次运行。
+- 从结果表中看出两个设置何时共同起作用（交互作用）。
+
+# 认识模型
+
+## 打开起始模型
+open: starter give-and-take
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos 已在你的 Documents 文件夹的 *Learn ABM / Unit 4* 下保存了 **Give and Take** 的个人副本，并已打开它。如果你的 Documents 文件夹在 OneDrive 中，这个副本也在 OneDrive 里，你运行的实验结果也是如此。
+
+本单元你不会修改代码。你会仔细阅读它，然后把模型运行很多很多次。
+
+如果你点开了步骤所指的标签页以外的地方，卡片会收成一个写着 *已暂停* 的小标签；点击上面的 **带我回去** 即可返回。**Esc** 也能同样暂停导览，标签上的 **继续** 可以恢复导览。卡片自带的 **暂停** 按钮只会收起卡片，不会停止模型。
+
+## 阅读信息标签页
+open: tab info
+point: tab.info
+focus: page.content
+
+阅读信息标签页。它按顺序列出了每个智能体在一个 tick 中做的事。请注意这四步：觅食、帮助、繁殖和死亡。
+
+## 运行一次
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% helpers
+check: ticks-since-setup >= 300 | 模型已运行300个 tick | 先点 setup，再点 go，让计数器到达300；模型会在那里停止。
+write: 按现有设置把模型运行一次。图表有什么变化？在第300个 tick 时，帮助者占智能体的百分之几？
+model: 种群在大约20个 tick 内从300增长到1,000以上的智能体（网格有1,089个 patch），之后保持在这个数附近。帮助者的比例从约50%开始，缓慢下降；在我试的五次运行中，第300个 tick 时都在20%到30%之间（20、20、24、23和30）。你的运行会停在不同的数上，而这种差异正是本单元要讨论的。
+
+点击 **setup**（是模型界面上的按钮，不是顶部菜单），然后点击 **go**。
+
+模型会在 **300 ticks** 时自动停止，所以每次运行的长度相同。请观察图表和 **% helpers** 监视器。
+
+# 随机性在哪里
+
+## 找出每一次随机抽取
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | 代码标签页已打开 | 打开代码标签页。
+write: 列出代码中每一处由随机性决定某件事的地方，并写下每一处决定什么。（写之前就可以点“下一步”；写到大约六个词后会解锁参考答案。）
+model: 一共有十处。在 setup 中：(1) n-of 选出哪些 patch 上有智能体；(2) random 100 < start-helpers 决定智能体一开始是否为帮助者；(3) 5 + random 5 给每个智能体初始能量。每个 tick：(4) 每个 ask turtles 都以新的随机顺序访问智能体，决定谁先行动；(5) forage 中的 random-float 2 决定每个智能体找到多少食物；(6) one-of turtles-on neighbors 选出帮助者帮助的邻居；(7) one-of neighbors 为孩子选出空闲的 patch；(8) random-float 100 < mutation 决定孩子是否变成另一种类型；(9) random-float 100 < harshness 决定智能体在严酷年份是否死亡；(10) random-float 100 < disease-chance * ... 决定智能体是否染上疾病。
+
+打开 **代码** 标签页。找出 `random`、`random-float`、`one-of` 和 `n-of` 的每一处用法。
+
+也要找出每一个 `ask turtles`：它每次都以新的随机顺序访问智能体。
+
+...
+
+一共有十处。要全部找到比看上去难，因为这十处中有三处（`ask` 的顺序、`one-of` 和 `n-of`）并不包含 *random* 这个词。
+
+## 哪些抽取最重要？
+open: tab code
+point: tab.code
+focus: page.content
+write: 这十处中，你认为哪些最能改变结果，哪些几乎没有影响？请给出理由。你会在下一章检验这个猜想。
+model: 只要有理由，任何猜想都可以。例如：ask 的顺序和选哪个邻居来帮助，会改变一个 tick 里谁和谁相遇，但在一千多个智能体和300个 tick 下，它们大概会相互抵消；决定谁一开始是帮助者的抽取（2）和每个人站在哪里的抽取（1），为之后每个 tick 奠定了格局，所以可能最重要。你无法关掉某个抽取来检验它，所以你要通过多次运行模型来测量它们的共同影响。
+
+只靠思考是得不出答案的。不过你可以猜，而且你写下来的错误猜想，比你没写下来的侥幸猜对教会你更多。
+
+# 需要运行多少次？
+
+## 一个设置，多次运行
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | 新建参数扫描表单已打开 | 在实验面板中点击新建参数扫描…。
+
+在 **实验** 面板中点击 **新建参数扫描…**。如果第一次点击只显示了提示，请再点一次。
+
+你将把一个设置运行很多次，旁边再放第二个和第三个设置，这样就有东西可以比较。
+
+## 填写表单
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = benefit | 改变 benefit | 你改变的是 {value}；请选择 benefit，即邻居收到的能量。
+check: sweep.values = 3, 4, 6 | 取值 3, 4, 6 | 取值是 {value}；请输入 3, 4, 6。
+check: sweep.runs = 40 | 每个值运行40次 | 每个值运行 {value} 次；请改成40。
+check: sweep.stop-tick = 300 | 每次运行在第300个 tick 停止 | 每次运行在第 {value} 个 tick 停止；请改成300。
+
+1. 让 **benefit** 取值 **3, 4, 6**。
+2. 每个值运行 **40** 次。
+3. 让每次运行在第 **300** 个 tick 停止。
+4. 在 **在每次运行结束时记录** 下，勾选 **% helpers** 和 **agents**。表单使用的是模型监视器的名称；它们记录的是 `percent-helpers` 和 `count turtles`。
+
+...
+
+为什么是40？你还不知道需要运行多少次，所以先多跑一些，再读数字。表单上写着 *120 runs*：3个值乘以40。
+
+## 创建并运行
+point: sweep.create
+check: doc = experiment | 实验页面已打开 | 点击创建实验。
+
+点击 **创建实验**，然后在实验页面上点击 **运行**。请用页面里的按钮，不要用窗口顶部的 **运行** 菜单。
+
+Logos 会把实验及其结果保存在你副本的文件夹中，位于 *results* 下。每次运行大约需要一秒，所以120次运行大约半分钟就能完成。
+
+## 读取结果
+point: run.results
+check: run.progress shown | 这批运行的页面已打开 | 在实验页面上点击运行。
+write: 打开结果标签页。在 benefit 为4时，percent-helpers 的平均值、离散程度（SD），以及40次运行中的最小值和最大值各是多少？
+model: 在 benefit 为4时，平均值约为23.7%，SD约为5.0，运行结果范围约为11.6%到35.3%。benefit 为3时平均值约为14.9（SD 4.5）；为6时约为30.2（SD 6.1）。种子是固定的，所以你的结果应当与此一致。
+
+打开 **结果** 标签页。对 **benefit** 的每个值，表中给出平均值、**标准差**（SD，即各次运行通常偏离平均值多远），以及最小和最大的运行结果。
+
+...
+
+比较最大值和最小值：在同一个设置下，一次运行结束时的帮助者可能是另一次的两倍。如果你只运行一次 benefit 4，恰好得到35，你就会觉得帮助比实际成功得多。
+
+## 多少次才够？
+point: run.next
+write: Logos 会告诉你一个设置需要运行多少次。它说了什么？这个数字是什么意思？
+model: 它说每个设置大约需要37次运行。意思是：运行到这个次数之后，每个指标的变异系数（最终值的离散程度相对于其平均值）再增加运行时，变化不超过0.01。次数更少时，你测得的离散程度仍在波动。智能体数量更早稳定；需要约37次的是帮助者百分比，因为它在各次运行之间变化最大。
+
+在图表下方，Logos 会根据每个指标的变异系数趋于稳定的位置，算出一个设置需要多少次重复（对同一设置的重复运行）。读一读它说了什么，并用你自己的话说出它的意思。
+
+...
+
+**变异系数**（CV）是标准差除以平均值：即相对于大小的离散程度。
+
+Logos 先用前2次运行计算它，再用前3次，依此类推，直到全部40次。起初它会波动；然后趋于稳定。它不再变动超过0.01时所对应的运行次数，就是你需要的次数。
+
+## 看它趋于稳定
+open: panel results
+point: run.notebook
+check: doc = notebook | 笔记本已打开 | 点击在新笔记本中打开。
+
+这一步需要你的电脑上有 Python。如果 Logos 说找不到 Python，请跳过这一步，继续往下。
+
+在这批运行的页面上点击 **在新笔记本中打开**。**笔记本**是一页代码，每个结果显示在对应代码的下方。这个笔记本还没有重复次数分析，所以请添加它：
+
+1. 点击 **分析**，搜索 *Replicates*。
+2. 选择 **所需重复次数（变异系数）**。
+3. 把 **Variable that numbers the replicates** 设为 **random-seed**。如果保持为 *None*，分析就无法分辨哪些运行是重复，并会对每个设置输出一行抱怨，而不是给出答案。
+4. 点击 **插入**，然后点击 **全部运行**。
+
+笔记本会画出 CV 随运行次数变化的曲线，并标出它趋于稳定的位置。如果导览卡片挡住了某个按钮，请按 **Esc**；卡片会收成左下角的一个小标签。
+
+## 说出你要用多少次运行
+point: run.runs
+write: 为本单元余下部分选定每个设置的运行次数，并用两句话说明理由，要用 CV，而不是经验法则。
+model: 例如：每个设置运行40次，因为变异系数在大约37次运行后趋于稳定，次数更少的话离散程度仍在变化；40是高于它的最近的整数。一个更省的选择是20次，足以让平均值与真实值相差不过几个百分点，但不足以说明各次运行相差多少；初步查看一个新设置时，20次也可以，而40次用于你要报告的设置。
+
+本单元余下部分每个设置使用固定的运行次数。请根据你的结果选出这个数。
+
+# 哪些设置重要？
+
+## 扫描1：cost 0.5
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 0.5 | cost 是0.5 | cost 是 {value}；请先把模型界面上的滑块设为0.5。
+check: sweep.vary = benefit | 改变 benefit | 你改变的是 {value}；请选择 benefit。
+check: sweep.values = 2, 4, 6, 8 | 取值 2, 4, 6, 8 | 取值是 {value}；请输入 2, 4, 6, 8。
+check: sweep.runs = 20 | 每个值运行20次 | 每个值运行 {value} 次；请改成20。
+check: sweep.stop-tick = 300 | 每次运行在第300个 tick 停止 | 每次运行在第 {value} 个 tick 停止；请改成300。
+check: run.progress shown | 这批运行已完成 | 点击创建实验，然后在实验页面上点击运行。
+
+你将对 **benefit** 做三次扫描，每次使用不同的 **cost**，看看其中一个的影响是否取决于另一个。第一次扫描使用 **cost 0.5**。
+
+1. 在模型界面上把 **cost** 设为 **0.5**。点击滑块，用方向键小步调整。
+2. 在 **实验** 面板中点击 **新建参数扫描…**。
+3. 让 **benefit** 取值 **2, 4, 6, 8**，每个值运行 **20** 次，在第 **300** 个 tick 停止。
+4. 记录 **% helpers**。
+5. 创建实验，点击 **运行**，等它完成。
+
+## 扫描2：cost 1
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 1 | cost 是1 | cost 是 {value}；请先把模型界面上的滑块设为1。
+check: sweep.vary = benefit | 改变 benefit | 你改变的是 {value}；请选择 benefit。
+check: sweep.values = 2, 4, 6, 8 | 取值 2, 4, 6, 8 | 取值是 {value}；请输入 2, 4, 6, 8。
+check: sweep.runs = 20 | 每个值运行20次 | 每个值运行 {value} 次；请改成20。
+check: run.progress shown | 这批运行已完成 | 点击创建实验，然后在实验页面上点击运行。
+
+用 **cost 1** 运行同样的扫描：
+
+1. 把 **cost** 设为 **1**，然后点击 **新建参数扫描…**。
+2. 让 **benefit** 取值 **2, 4, 6, 8**，每个值运行 **20** 次，在第 **300** 个 tick 停止。
+3. 记录 **% helpers**。
+4. 创建实验，点击 **运行**，然后等待。
+
+## 扫描3：cost 2
+open: tab interface
+point: widget:cost
+also: widget:benefit
+check: widget:cost = 2 | cost 是2 | cost 是 {value}；请先把模型界面上的滑块设为2。
+check: sweep.vary = benefit | 改变 benefit | 你改变的是 {value}；请选择 benefit。
+check: sweep.values = 2, 4, 6, 8 | 取值 2, 4, 6, 8 | 取值是 {value}；请输入 2, 4, 6, 8。
+check: sweep.runs = 20 | 每个值运行20次 | 每个值运行 {value} 次；请改成20。
+check: run.progress shown | 这批运行已完成 | 点击创建实验，然后在实验页面上点击运行。
+
+用 **cost 2** 运行第三次扫描：扫描内容相同，只是把 **cost** 设为 **2**。
+
+## 比较这三次
+point: run.results
+write: 填一张帮助者平均百分比的表，行是 benefit 2、4、6、8，列是 cost 0.5、1、2。你看到了什么？
+model: 按 benefit（行）和 cost（列，0.5、1、2）列出的帮助者平均百分比：benefit 2：29.0、3.3、1.1。benefit 4：40.8、23.6、0.9。benefit 6：44.0、30.2、6.7。benefit 8：47.0、37.4、16.4。正如预期，benefit 大而 cost 小时，帮助者表现更好。但比较 cost 1 时的 benefit 4 与 cost 2 时的 benefit 8，两者比值相同：23.6 对 16.4。两者都加倍并不会得到相同的结果；当成本本身很大时，帮助更难。cost 的影响取决于 benefit，反过来也一样：这就是交互作用。
+
+用三个结果页面中的平均值填表。每个 benefit 一行，每个 cost 一列，并且每次都保持这种布局，这样你就能一眼比较。
+
+## harshness，关闭疾病
+open: tab interface
+point: widget:harshness
+also: widget:disease?, widget:cost, widget:benefit
+check: widget:disease? = off | 疾病已关闭 | 关闭 disease? 开关。
+check: widget:cost = 1 | cost 是1 | cost 是 {value}；请改回1。
+check: widget:benefit = 4 | benefit 是4 | benefit 是 {value}；请改回4。
+check: sweep.vary = harshness | 改变 harshness | 你改变的是 {value}；请选择 harshness。
+check: sweep.values = 0, 1, 3 | 取值 0, 1, 3 | 取值是 {value}；请输入 0, 1, 3。
+check: run.progress shown | 这批运行已完成 | 点击创建实验，然后在实验页面上点击运行。
+
+1. 把 **cost** 改回 **1**，把 **benefit** 改为 **4**，并确认 **disease?** 开关是关闭的。
+2. 对 **harshness** 做扫描，取值 **0, 1, 3**，每个值运行 **20** 次，在第 **300** 个 tick 停止。
+3. 记录 **% helpers** 和 **agents**。
+4. 创建实验，点击 **运行**，然后等待。
+
+## harshness，开启疾病
+open: tab interface
+point: widget:disease?
+also: widget:harshness
+check: widget:disease? = on | 疾病已开启 | 打开 disease? 开关。
+check: sweep.vary = harshness | 改变 harshness | 你改变的是 {value}；请选择 harshness。
+check: sweep.values = 0, 1, 3 | 取值 0, 1, 3 | 取值是 {value}；请输入 0, 1, 3。
+check: run.progress shown | 这批运行已完成 | 点击创建实验，然后在实验页面上点击运行。
+
+打开 **disease?** 开关，再运行同样的扫描。
+
+疾病杀死智能体的概率随邻居数量增加而增大，所以拥挤的地方受害最重。
+
+## harshness 会伤害帮助者吗？
+point: run.results
+write: 疾病关闭时和开启时，更大的 harshness 对帮助者的百分比和智能体的数量各有什么影响？影响相同吗？
+model: 疾病关闭时，harshness 越大，对帮助者越不利：harshness 为0时是33.1%，为1时是23.6%，为3时是19.3%，种群从1,085缩减到约670。疾病开启时，同样的变化反而对它们有利：harshness 为0时是22.3%，为1时是32.9%，为3时是38.5%。疾病和 harshness 一起使种群保持稀疏，而在稀疏的种群里，帮助者受伤害的邻居更少；所以 harshness 的影响方向会随疾病的有无而相反。一次只扫描一个设置就会漏掉这一点：这就是交互作用。
+
+比较这两次扫描。平均值并不是全部，所以也请说说智能体的数量发生了什么变化。
+
+# 作业
+
+## 设计你自己的实验
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+write: 选一个可以用扫描回答的、关于模型的问题（例如：mutation 有多重要？）。写出你要改变的设置、取值，以及要测量什么。
+model: 例如：“mutation 率有多重要？”让 mutation 取0、1、2、5、10（百分比），cost 为1，benefit 为4；在第300个 tick 测量 percent-helpers 并统计 turtles 的数量。好的方案会写明设置、取值、保持不变的是什么，以及测量什么。
+
+选你自己的问题。它必须能通过让一个设置取至少四个值的扫描来回答。
+
+## 运行它
+point: sweep.form
+focus: sweep.form
+check: sweep.runs >= 20 | 每个值至少运行20次 | 每个值运行 {value} 次；请至少改成20，或改成你之前选定的次数。
+check: sweep.stop-tick >= 300 | 每次运行到第300个 tick 或更晚 | 每次运行在第 {value} 个 tick 停止；请至少改成300。
+check: doc = experiment | 实验页面已打开 | 点击创建实验。
+
+根据你的方案建立扫描，每个值至少运行 **20** 次，并让每次运行在第 **300** 个 tick 或更晚停止。创建并运行它。
+
+## 实验测量什么
+open: panel experiments
+point: experiments.metrics
+check: experiments.metrics has percent-helpers | 已测量 percent-helpers | 你的实验必须测量 percent-helpers；请把它加入测量项。
+
+你的实验应当测量 **percent-helpers**。如果没有，请在实验页面上把它加入被测量的 reporter，然后重新运行实验。
+
+## 写成报告
+open: panel results
+point: run.notebook
+write: 写一份简短的报告，每项一段：模型有哪些随机因素，你的实验检验了其中哪些；你用了多少次运行，为什么；结果说明了什么，并附上笔记本中的两张图表。
+model: 好的报告会列出十处随机抽取（或至少列出重要的几处），并指出实验只改变一个设置，而每次运行中所有十处抽取仍在起作用；用 CV 规则说明运行次数的理由（这个模型中帮助者百分比约需37次，所以用40）；并说明平均值和离散程度显示了什么，既要写离散程度，也要写平均值。两张图表就够了：按设置显示的最终值，以及 CV 随运行次数的变化。它不应当仅凭一次运行就声称某个设置有效。
+
+从你的运行页面打开一个笔记本，并使用其中两张图表。你的报告要涵盖模型的随机因素、你用了多少次运行以及原因、你的扫描显示了什么，并且既给出平均值，也给出离散程度。
+
+# Finish
+
+你的模型副本和你运行的每个实验的结果都在 Documents 文件夹的 *Learn ABM / Unit 4* 下。如果 Documents 在 OneDrive 中，它们就在 OneDrive 里。
+
+你找到了这个模型使用随机性的十个地方。你看到，一个设置下的一次运行可能产生两倍的误导。你根据变异系数选定了运行次数，还找到了一个设置，当第二个设置改变时，它的影响发生了反转。
+
+这就是敏感性分析的用处：模型是它的设置和它的运气共同作用的函数，两者你都需要测量。
+
+question: 对一个设置做扫描，第一次运行得到35%的帮助者。你能得出什么结论？
+answer: 几乎什么都得不出：这里同一设置的各次运行大约在12%到35%之间，所以一次运行不能告诉你这个设置平均起来会怎样。
+wrong: 这个设置使帮助者约占种群的35%。
+wrong: 模型有错误，因为各次运行应当总是给出相同的数。
+why: 在 benefit 为4、运行40次时，平均值是23.7，最大的一次是35.3。一次运行只是从这个分布中抽出的一个值。
+
+question: 变异系数在大约37次运行后趋于稳定，这说明了什么？
+answer: 比这更少的运行次数会使测得的离散程度仍在变化，所以你所用的运行次数可能改变你的结论。
+wrong: 模型恰好需要37次运行才能结束。
+wrong: 每次运行有37%的概率与上一次相同。
+why: CV 是相对于平均值的离散程度，由前2、3、4……次运行算出。一旦它的变动不再超过0.01，再多的运行对你了解离散程度帮助就很小了。
+
+question: 疾病关闭时，harshness 越大，帮助者的比例越低；疾病开启时，harshness 越大，比例越高。这叫什么？
+answer: 交互作用：一个设置的影响取决于另一个设置的值。
+wrong: 随机数生成器的错误。
+wrong: 巧合：一次只扫描一个设置总是足够的。
+why: 这两个设置一起使种群保持稀疏，从而保护帮助者免受在拥挤中传播的疾病之害；单独做任何一次扫描都看不出这一点。

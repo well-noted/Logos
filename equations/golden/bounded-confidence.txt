@@ -1,0 +1,27 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: bounded-confidence
+# file: eq-memetics.nls
+# reporter: bounded-confidence-update
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+[0.1 0.2 0.9] | 0 | 0.15 => 0x3fc3333333333334
+[0.1 0.2 0.9] | 1 | 0.15 => 0x3fc3333333333334
+[0.1 0.2 0.9] | 2 | 0.15 => 0x3feccccccccccccd
+[0.1 0.2 0.9] | 0 | 1 => 0x3fd999999999999b
+[0.1 0.2 0.9] | 0 | 0 => 0x3fb999999999999a
+[0.1 0.2 0.9] | 0 | -0.1 => 0x3fb999999999999a
+[0.1 0.2 0.9] | 1 | 0.1 => 0x3fc3333333333334
+[0.1 0.2 0.3] | 1 | 0.1 => 0x3fc999999999999b
+[0.1 0.2 0.3] | 1 | 0.09999999999999998 => 0x3fd0000000000000
+[0.1 0.2 0.3] | 1 | 0.1000000000000001 => 0x3fc999999999999b
+[0.3 0.1 0.2 0.7 0.6] | 3 | 0.2 => 0x3fe4cccccccccccc
+[0.7] | 0 | 0.2 => 0x3fe6666666666666
+[0.1 0.1 0.1] | 2 | 0 => 0x3fb999999999999b
+[0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] | 4 | 0.25 => 0x3fe0000000000000
+[0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] | 9 | 1e-300 => 0x3ff0000000000000
+[-1 0 1] | 1 | 1 => 0x0000000000000000
+[-1e300 1e300 1e300] | 1 | 1e301 => 0x7e1fdafb60009cd0
+[-1e300 1e300 1e300] | 1 | 1e308 => 0x7e1fdafb60009cd0
+[1e308 1e308 1e308] | 0 | 1 => error: math operation produced a number too large for NetLogo
+[4.9e-324 0 1e-300] | 2 | 1 => 0x018c92d503f699cc
+[0.1 0.2] | 5 | 0.1 => error: Can't find element 5 of the list [0.1 0.2], which is only of length 2.

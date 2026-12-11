@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.logos.bridge;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,8 +13,9 @@ import java.util.Map;
  * Minimal JSON reader and writer for the bridge protocol.
  *
  * <p>Written by hand so the bridge has no dependencies beyond NetLogo itself, and so that number
- * formatting is under our control: doubles are written with {@link Double#toString}, which
- * produces the shortest text that parses back to the same 64-bit value (PROTOCOL.md section 7).
+ * formatting is under our control: doubles are written as text that parses back to the same
+ * 64-bit value (PROTOCOL.md section 7): {@link Double#toString}, or where Java 17's form would
+ * read back as a neighboring double, the fewest correctly rounded digits that read back.
  *
  * <p>Parsed values are: {@code Map<String, Object>} (insertion-ordered), {@code List<Object>},
  * {@code String}, {@code Long} (integers without a fraction or exponent that fit in a long),
@@ -87,7 +91,31 @@ public final class Json {
             throw new IllegalArgumentException("JSON cannot represent " + d);
         }
         // Double.toString yields forms like "1.0", "1.0E-5" and "-0.0", all valid JSON numbers.
-        sb.append(Double.toString(d));
+        String text = Double.toString(d);
+        if (Double.doubleToRawLongBits(Double.parseDouble(text)) != Double.doubleToRawLongBits(d)) {
+            text = roundTripText(d);
+        }
+        sb.append(text);
+    }
+
+    /**
+     * The fewest significant digits, correctly rounded, that read back as {@code d}. Java 17's
+     * {@link Double#toString} does not always read back: for some doubles past 2^63 it writes
+     * the decimal exactly halfway to the next double, which reads back as that one
+     * (-6.74651315372032E29 for the product -6.746513153720319E29; fixed in
+     * Java 19, JDK-4511638). Seventeen digits always read back.
+     */
+    static String roundTripText(double d) {
+        BigDecimal exact = new BigDecimal(d);
+        for (int digits = 1; digits <= 17; digits++) {
+            BigDecimal r = exact.round(new MathContext(digits, RoundingMode.HALF_EVEN));
+            String text = r.stripTrailingZeros().toString();
+            if (Double.doubleToRawLongBits(Double.parseDouble(text)) == Double.doubleToRawLongBits(d)) {
+                // Keep it a JSON number that reads as a double, not an integer.
+                return text.indexOf('.') < 0 && text.indexOf('E') < 0 ? text + ".0" : text;
+            }
+        }
+        return exact.toString();
     }
 
     private static void writeString(StringBuilder sb, String s) {

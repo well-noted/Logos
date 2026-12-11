@@ -1,0 +1,166 @@
+---
+title: 第 0 单元：认识 Logos
+for: student
+summary: 打开一个现成的模型，运行它，修改它，查看一个智能体的内部，阅读代码，然后用几个小任务检查自己的学习成果。
+time: 约 45 分钟
+needs: NetLogo 7，用于模型库
+format: 1
+---
+
+基于智能体的建模，就是用简单的小生物搭建一个小世界，给每个生物几条规则，然后观察整个群体会做什么。这次你还不用写任何东西。本单元是一次导览：你会运行一个已经做好的模型，动手试一试，并了解各个部分在哪里。
+
+这个模型是 **Wolf Sheep Predation**。狼追羊，羊吃草。
+
+**学完之后你将能够**
+
+- 找到**界面**、**信息**和**代码**标签页，并说出它们各自的用途。
+- 设置（setup）并运行模型，让它停止，还能在两次运行之间调整滑块。
+- 读懂图表，并查看一个智能体的内部。
+- 找到每个模型都会运行的两个过程：`setup` 和 `go`。
+
+# 窗口
+
+## 模型的标签页
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos 已在 **界面** 标签页中打开了这个模型。这里是你运行和观察模拟的主控制中心。你可以找到开始和暂停运行的按钮、调整模型设置的滑块、跟踪变化趋势的实时图表，还有生物们生活的黑色方块，它叫作 **view**。
+
+为了帮你熟悉工作区，请看窗口顶部的两排标签页：
+
+- **第一排（工作区标签页）：**在你当前打开的所有内容之间切换，例如这个模型，以及你以后创建的实验。
+- **第二排（模型标签页）：**在当前模型的不同部分之间切换。它们是**界面**（现在选中的），你在这里控制并观察模拟；**信息**，作者写的指南，解释模型如何运作以及可以试什么；还有**代码**，用代码写出的底层指令。
+
+现在可以先不管**流程图**和 **3D 视图**标签页。我们先只用这三个主要标签页。
+
+## 选择版本
+open: tab interface
+point: widget:model-version
+check: widget:model-version = 1 | 已选择带草的版本 | 打开列表并选择 sheep-wolves-grass；现在它显示 {value}。
+
+这个模型有两个版本。在 **sheep-wolves** 中没有草，所以羊没有东西可吃。我们想要完整的食物链：草、羊和狼。打开 **model-version** 列表，选择 **sheep-wolves-grass**。
+
+# 运行它
+
+## 设置模型
+point: widget:setup
+check: ticks >= 0 | 世界已设置好 | 点击 setup。
+
+点击 **setup**。它会建立起始世界：羊、狼和草。现在还没有东西移动。
+
+## 启动模型
+point: widget:go
+check: ticks > 0 | 模型正在运行 | 点击 go；右上角的 tick 计数应该会增加。
+
+点击 **go**，观察窗口右上角的 **ticks** 不断增加。模型一个 **tick** 接一个 **tick** 地运行。一个 tick 是模型时钟的一步，每个生物每个 tick 行动一次。
+
+## 停止模型
+point: widget:go
+check: running = no | 模型已停止 | 再次点击 go 来停止。
+
+再次点击 **go** 来停止。**go** 按钮像一个开关。按一次启动模型，再按一次停止模型。
+
+## 读图表
+point: widget:populations
+focus: widget:view
+
+**plot** 就是图表。这个图表为羊、狼和草各画一条线，每个 tick 增加一个点。点击 **go**，观察一分钟，然后停止。这些线常常轮流上升和下降：羊多了，狼就有更多食物；狼多了，剩下的羊就少了。如果有一条线降到零，说明那个种类灭绝了。这也可能发生。记住这个形状，截个图，或者随手在纸上画下来。
+
+# 动手试试
+
+## 改变一个设置
+point: widget:initial-number-sheep
+check: widget:initial-number-sheep != 100 | 你移动了滑块 | 滑块仍然是 {value}；请把它拖到一个新数字。
+
+**slider** 是你可以改变的设置。这个滑块决定模型开始时有多少只羊。它原来是 100。把它拖到一个新数字。
+
+## 再运行一次
+point: widget:setup
+also: widget:go
+check: running = yes | 模型再次运行 | 先点击 setup，再点击 go。
+
+先点击 **setup**（1）来建立新世界。然后点击 **go**（2）。观察图表。setup 清除了旧的线，所以请和你记得的上一次运行比较。形状不一样吗？改变一个条件再运行一次，是建模的核心。
+
+## 停止模型
+point: widget:go
+check: running = no | 模型已停止 | 点击 go 来停止模型。
+
+再次点击 **go** 来停止模型。
+
+## 点击一只羊
+point: widget:view
+check: inspecting = yes | 你已选中一只羊来查看它的内部属性 | 直接点击黑色视图中的一只羊（如果还看不到羊，请先点击 setup）。
+
+模拟中的每只羊和每只狼都是一个独立的**智能体**：一个独立的生物，带着自己的一组数值，遵循自己的规则。
+
+想近距离查看一只羊，请直接点击黑色 **view** 中的任意一只羊（如果视图现在是空的，请先按 **setup** 来生成这个世界）。右侧会打开一个面板，显示这只羊的内部变量，例如它的坐标（`xcor` 和 `ycor`）、它面朝的方向（`heading`），以及它目前有多少 `energy`。
+
+# 看看内部
+
+## 阅读说明
+open: tab info
+point: tab.info
+focus: page.content
+write: 请用你自己的话说说：羊或狼的能量用完时会发生什么？它们怎样补充能量？
+model: 能量用完的羊或狼会死亡。两者在移动时都会消耗能量，并通过进食恢复能量：狼吃羊，羊吃草。
+
+在继续之前，请先看看**信息**标签页：作者在那里解释了模型的底层规则和假设。向下滚动到 **sheep-wolves-grass** 部分，看看模拟如何处理生存问题。
+
+## 找到 setup 和 go
+open: tab code
+point: tab.code
+focus: page.content
+
+Logos 已打开**代码**标签页，模型的规则就用一种叫 **NetLogo** 的编程语言写在这里。NetLogo 把指令组织成有名字的块，叫作**过程**。每个过程以 `to`（后面跟着它的名字）开头，以 `end` 结尾。
+
+一个模型可以包含许多辅助过程，但有两个核心过程驱动整个模拟：
+
+- 每当你点击 **setup** 按钮来建立初始世界时，就会运行 `to setup`。
+- 只要 **go** 按钮处于开启状态，就会反复运行 `to go`，每个 tick 一次。
+
+想看看它们在内部如何工作，请按 **Ctrl+F** 打开搜索栏，先查找 `to setup`，再搜索 `to go`，查看主模拟循环。
+
+# 作业
+
+## 任务 1：设置并运行
+open: tab interface
+point: widget:initial-number-sheep
+also: widget:setup, widget:go
+check: widget:initial-number-sheep = 50 | initial-number-sheep 滑块设为 50 | 当前是 {value}。请拖动 initial-number-sheep 滑块，直到它显示 50。
+check: ticks-since-setup >= 100 | 模型至少运行了 100 个 tick | 模型现在在 tick {value}。请确认你已点击 setup 重置，然后点击 go，等计数器超过 100 再停止。
+
+我们来做一次基准测试。先把 **initial-number-sheep** 滑块拖到 50，然后点击 **setup** 重置世界，让 tick 计数回到 0。准备好后，点击 **go**，观察模拟运行超过 100 个 tick，再次点击 **go** 暂停。
+
+## 任务 2：报告一个数字
+open: tab interface
+point: widget:wolves
+check: running = no | 模型当前已停止 | 模拟还在运行！请点击 go 暂停，让狼的数量不再变化。
+check: answer = @widget:wolves | 你输入了 wolves 监视器上的当前数量 | 你输入了 {value}，和监视器不一致。请查看界面上的 wolves 框，只输入那个数字。
+write: 有多少只狼？
+
+请确认任务 1 的模拟已暂停，这样数量才不会变化。找到 **wolves** 监视器，也就是显示当前有多少只狼活着的小框，然后在下面输入那个准确的数字（例如 23）。
+
+## 任务 3：解释你看到的现象
+point: widget:populations
+write: 有 50 只羊时，图表有什么变化？你认为是什么造成了这些差异？
+model: 一开始羊少，狼可吃的食物就少，所以狼的数量通常峰值出现得更晚，也更小。同时，羊的数量恢复得更慢，让草有更多时间长回来。因为模型使用了随机性，每次运行的具体曲线都会不同：请关注整体模式，而不是某一条线。
+
+看看你用 50 只羊运行得到的数量图表，并和你记得的 100 只羊那次运行的结果，或你当时截的屏幕截图比较。
+
+# Finish
+
+做得好！你已经在 Logos 中探索了一个完整模型是如何运作的：从浏览三个标签页、调整滑块，到读图表、查看智能体和内部的过程。接下来的单元你将从零开始构建模型。在那之前，用两个小问题测试一下你学到的内容。
+
+question: setup 按钮有什么作用？
+answer: 它会清空世界并建立全新的起始状态，为 go 做好准备。
+wrong: 它让模拟一次前进一个 tick。
+wrong: 它把你的改动保存到模型文件中。
+why: setup 会重置环境，并根据你当前的滑块设置创建起始智能体。世界建好后，go 才会一个 tick 一个 tick 地运行模拟。
+
+question: 假设你在模拟已经运行时调整了 initial-number-sheep。要用这个新数字开始一次全新的运行，该怎么做？
+answer: 先点击 setup，再点击 go。
+wrong: 再次点击 go，因为你移动滑块时模型会自动更新。
+wrong: 关闭并重新打开模型，让新的滑块值生效。
+why: 移动滑块不会回头改变正在进行的运行。点击 setup 会清除旧的运行，并用你更新后的滑块设置建立新世界，然后 go 让它开始运行。

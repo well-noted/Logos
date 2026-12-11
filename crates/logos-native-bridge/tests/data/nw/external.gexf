@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gexf xmlns="http://gexf.net/1.3" version="1.3">
+  <meta>
+    <creator>another tool</creator>
+  </meta>
+  <graph defaultedgetype="undirected">
+    <attributes class="node">
+      <attribute id="0" title="energy" type="double"/>
+      <attribute id="1" title="flag" type="boolean"/>
+      <attribute id="2" title="breed" type="string"/>
+    </attributes>
+    <attributes class="edge">
+      <attribute id="w" title="weight" type="double"/>
+    </attributes>
+    <nodes>
+      <node id="a" label="Alpha">
+        <attvalues>
+          <attvalue for="0" value="1.5"/>
+          <attvalue for="1" value="true"/>
+          <attvalue for="2" value="nodes"/>
+        </attvalues>
+      </node>
+      <node id="b" label="Beta">
+        <attvalues>
+          <attvalue for="0" value="4"/>
+        </attvalues>
+      </node>
+      <node id="c"/>
+    </nodes>
+    <edges>
+      <edge id="0" source="a" target="b" weight="2.5"/>
+      <edge id="1" source="b" target="c"/>
+    </edges>
+  </graph>
+</gexf>

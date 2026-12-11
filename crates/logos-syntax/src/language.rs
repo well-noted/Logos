@@ -1,11 +1,11 @@
 //! What the expression parser needs to know about NetLogo: the syntax of every primitive, the
-//! built-in agent variables, constants, keywords and breed primitives. All of it comes from the
-//! user's installed NetLogo through the bridge (`engine.primitives`, D-01); none of it is
-//! written into Logos.
+//! built-in agent variables, constants, keywords and breed primitives. It comes from the
+//! user's installed NetLogo through the bridge (`engine.primitives`), or, without
+//! NetLogo, from Logos's own table written from the NetLogo Dictionary ([`crate::builtin`]).
 
 use std::collections::{HashMap, HashSet};
 
-use logos_protocol::{BreedKind, PrimitiveInfo, PrimitiveKind, PrimitivesResult};
+use logos_protocol::{ArgType, BreedKind, PrimitiveInfo, PrimitiveKind, PrimitivesResult};
 
 /// The masks and precedences the parser uses, as NetLogo's `Syntax` defines them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +132,27 @@ pub struct Language {
     /// A one-line description of each primitive's syntax, as NetLogo names the types, for
     /// hover text: `fd number`, `count agentset → number`.
     pub signatures: HashMap<String, String>,
+    /// What each reporter primitive and breed reporter pattern returns.
+    pub returns: HashMap<String, ArgType>,
+    /// Who can run each primitive (and breed primitive pattern), who runs its blocks, and the
+    /// name of its result's type, for the compiler's check of agent contexts.
+    pub agent_info: HashMap<String, AgentInfo>,
+    /// What NetLogo calls an input of each type mask, as the table's inputs name it (`number`,
+    /// `agent or number or string`), for "Expected a number here, rather than a list or block."
+    pub type_names: HashMap<u32, String>,
+}
+
+/// What NetLogo's compiler checks of a primitive's context (`AgentTypeChecker`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentInfo {
+    /// Who can run it, as NetLogo writes it: `OTPL` with `-` for who can't.
+    pub class: String,
+    /// Who runs the blocks it is given (`-T--`), or `?` for the agents of its first input.
+    pub block: Option<String>,
+    /// The name of the type it reports (`turtle agentset`), if it is a reporter.
+    pub returns: Option<String>,
+    /// The names of the types of its inputs, the left one of an infix reporter first.
+    pub inputs: Vec<String>,
 }
 
 /// `name args → returns`, with NetLogo's type names.
@@ -192,8 +213,30 @@ impl Language {
             observer_variables: names(&t.agent_variables.observer),
             breed_primitives: Vec::new(),
             signatures: HashMap::new(),
+            returns: HashMap::new(),
+            agent_info: HashMap::new(),
+            type_names: HashMap::new(),
+        };
+        let info = |p: &PrimitiveInfo| AgentInfo {
+            class: p.agent_class.clone(),
+            block: p.block_agent_class.clone(),
+            returns: p.returns.as_ref().map(|r| r.name.clone()),
+            inputs: p
+                .left
+                .iter()
+                .chain(p.args.iter())
+                .map(|t| t.name.clone())
+                .collect(),
         };
         for p in &t.primitives {
+            for a in p.left.iter().chain(p.args.iter()) {
+                lang.type_names
+                    .entry(a.mask)
+                    .or_insert_with(|| a.name.trim_end_matches(" (optional)").to_owned());
+            }
+            lang.agent_info
+                .entry(p.name.clone())
+                .or_insert_with(|| info(p));
             let table = match (p.kind, p.extension.is_some()) {
                 (PrimitiveKind::Command, false) => &mut lang.commands,
                 (PrimitiveKind::Reporter, false) => &mut lang.reporters,
@@ -204,11 +247,24 @@ impl Language {
             lang.signatures
                 .entry(p.name.clone())
                 .or_insert_with(|| signature(p));
+            if let Some(r) = &p.returns {
+                lang.returns
+                    .entry(p.name.clone())
+                    .or_insert_with(|| r.clone());
+            }
         }
         for b in &t.breed_primitives {
+            lang.agent_info
+                .entry(b.primitive.name.clone())
+                .or_insert_with(|| info(&b.primitive));
             lang.signatures
                 .entry(b.primitive.name.clone())
                 .or_insert_with(|| signature(&b.primitive));
+            if let Some(r) = &b.primitive.returns {
+                lang.returns
+                    .entry(b.primitive.name.clone())
+                    .or_insert_with(|| r.clone());
+            }
             lang.breed_primitives.push(BreedPrimitive {
                 pattern: b.primitive.name.clone(),
                 breed_kind: b.breed_kind,

@@ -1,0 +1,19 @@
+# NetLogo 7.0.4 headless, tools/equations/golden.py. Do not edit: run the script again.
+# id: michaelis-menten
+# file: eq-biomedicine.nls
+# reporter: michaelis-menten-rate
+# uses-random: false
+# printing check: 12 numbers printed by NetLogo came back to the same bits
+1 | 10 | 1 => 0x4014000000000000
+5 | 10 | 2.5 => 0x401aaaaaaaaaaaab
+0 | 10 | 1 => 0x0000000000000000
+0 | 0 | 0 => error: Division by zero.
+1 | 1 | -1 => error: Division by zero.
+-2 | 10 | 1 => 0x4034000000000000
+10 | -4 | 3 => 0xc0089d89d89d89d9
+1e300 | 1e300 | 1e300 => error: math operation produced a number too large for NetLogo
+1e-300 | 1 | 1e-300 => 0x3fe0000000000000
+4.9e-324 | 1 | 4.9e-324 => 0x3fe0000000000000
+0.3 | 0.7 | 0.1 => 0x3fe0cccccccccccc
+100 | 1e-5 | 50 => 0x3edbf647612f3696
+2 | 3 | 1e-17 => 0x4008000000000000

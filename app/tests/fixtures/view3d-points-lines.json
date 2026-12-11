@@ -1,0 +1,137 @@
+{
+ "about": "Points, marker and measure hint lines (the 3D conversation view) and what both readers (crates/logos-capabilities/src/view_hints.rs, app/src/hintdoc.ts) must make of each. `expect` is the one hint the line gives, or null when the line is kept as it is (not understood).",
+ "cases": [
+  {
+   "line": "; @view3d-points x=view3d-x y=view3d-y",
+   "expect": {
+    "kind": "points",
+    "x": "view3d-x",
+    "y": "view3d-y",
+    "z": null,
+    "group": null,
+    "label": null,
+    "keep": null,
+    "open": null
+   }
+  },
+  {
+   "line": "; @view3d-points x=view3d-x y=view3d-y group=view3d-group label=view3d-label keep=40",
+   "expect": {
+    "kind": "points",
+    "x": "view3d-x",
+    "y": "view3d-y",
+    "z": null,
+    "group": "view3d-group",
+    "label": "view3d-label",
+    "keep": 40,
+    "open": null
+   }
+  },
+  {
+   "line": "; @logos:view3d-points x=a y=b z=c open=space keep=0",
+   "expect": {
+    "kind": "points",
+    "x": "a",
+    "y": "b",
+    "z": "c",
+    "group": null,
+    "label": null,
+    "keep": 0,
+    "open": "space"
+   }
+  },
+  {
+   "line": "; @view3d-points y=b x=a open=time",
+   "expect": {
+    "kind": "points",
+    "x": "a",
+    "y": "b",
+    "z": null,
+    "group": null,
+    "label": null,
+    "keep": null,
+    "open": "time"
+   }
+  },
+  {
+   "line": "; @view3d-points x=a",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-points turns x=a y=b",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-points x=a y=b open=space",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-points x=a y=b open=sideways",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-points x=die y=b",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-points x=a y=b keep=-1",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-points x=a y=b keep=100001",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-points x=a y=b color=c",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-points x=a y=b x=c",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-marker \"topic\" topic-x topic-y",
+   "expect": {
+    "kind": "marker",
+    "label": "topic",
+    "x": "topic-x",
+    "y": "topic-y",
+    "z": null
+   }
+  },
+  {
+   "line": "; @view3d-marker \"pin\" a b c",
+   "expect": {
+    "kind": "marker",
+    "label": "pin",
+    "x": "a",
+    "y": "b",
+    "z": "c"
+   }
+  },
+  {
+   "line": "; @view3d-marker \"t\" a",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-marker \"t\" die b",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-measure view3d-gap \"gap to the turn before (measured)\"",
+   "expect": {
+    "kind": "measure",
+    "reporter": "view3d-gap",
+    "label": "gap to the turn before (measured)"
+   }
+  },
+  {
+   "line": "; @view3d-measure gap",
+   "expect": null
+  },
+  {
+   "line": "; @view3d-measure die \"x\"",
+   "expect": null
+  }
+ ]
+}

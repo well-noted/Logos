@@ -1,0 +1,282 @@
+---
+title: 3단원. 단순한 규칙, 큰 패턴
+for: student
+summary: 아무도 계획하지 않았는데 빈 땅에 샛길이 생기는 모습을 지켜보고, 설정을 하나씩 바꿔서 무엇이 샛길을 만드는지 알아본 다음, 슬라이더로 집을 배치하고 연못을 추가해 봐요.
+time: 약 4시간
+needs: 2단원을 먼저 하면 도움이 되지만, 없이 여기서 시작해도 괜찮아요
+format: 1
+---
+
+잔디밭을 자주 가로질러 걸으면 길이 생겨요. 아무도 그 길을 그리지 않았어요. 사람들은 저마다 가려는 곳을 향해 가장 쉬운 걸음을 내디뎠고, 가장 쉬운 걸음은 바로 앞사람이 걸은 곳이었어요.
+
+이 모델에서는 사람들이 빈 땅 위에서 집과 집 사이를 걸어요. 걸음마다 땅이 조금씩 닳아요. 닳은 땅은 걷기 더 쉬워서 다음 걷는 사람이 그곳을 고르기 쉽고, 아무도 쓰지 않는 땅은 다시 자라요. 규칙은 이게 전부예요. 여러분의 질문은 샛길이 어디서 생기는지, 무엇이 샛길의 모양을 만드는지예요.
+
+**이 단원을 마치면 할 수 있는 것**
+
+- 설정을 하나씩 바꾸고, 먼저 예상을 적은 다음, 실제 결과와 비교해요.
+- **피드백**(결과가 자기 원인을 강하게 만드는 고리: 닳은 땅이 걷는 사람을 끌어들이고, 걷는 사람이 닳음을 만들어요)이 단순한 규칙에서 어떻게 패턴을 만드는지 설명해요.
+- 모델의 코드가 사물을 어디에 배치하는지 찾고, 고정된 배치를 슬라이더로 바꿔요.
+- 에이전트가 돌아서 가야 하는 장벽을 추가해요.
+
+# 직접 지켜보기
+
+## 시작 모델 열기
+open: starter footpaths
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos가 **Footpaths**의 개인 복사본을 Documents 폴더의 *Learn ABM / Unit 3* 아래에 저장하고 열어 두었어요. Documents 폴더가 OneDrive에 있다면 복사본도 OneDrive에 있어요. 초록색 땅 위에 빨간 집 여섯 채가 보여요. 집 안의 사람들이 이제 걷기 시작해요.
+
+단계가 가리키는 탭에서 다른 곳을 클릭하면 카드가 *일시 중지됨*이라고 적힌 작은 칩으로 접혀요. 돌아가려면 칩에서 **돌아가기**를 누르세요. **Esc**도 단계별 안내를 같은 방식으로 일시 중지하고, 칩의 **계속**을 누르면 다시 이어져요.
+
+왼쪽의 슬라이더는 세 가지를 정해요. 걷는 사람 수(**number-of-walkers**), 닳은 땅을 얼마나 중요하게 여기는지(**pull**), 땅이 얼마나 빨리 다시 자라는지(**fade**, tick당 퍼센트)예요. 나머지 두 컨트롤인 **number-of-houses**와 **pond?**는 나중에 쓸 거예요. 모델은 아직 이 둘을 읽지 않아요.
+
+## 정보 탭 읽기
+open: tab info
+point: tab.info
+focus: page.content
+
+정보 탭을 읽어 보세요. 매 tick마다 일어나는 세 가지를 찾아보세요. 걷는 사람이 하는 일, 한 걸음이 땅에 하는 일, 시간이 땅에 하는 일이에요.
+
+## 실행하기
+open: tab interface
+point: widget:go
+also: widget:setup, widget:worn patches
+check: ticks-since-setup >= 400 | 모델이 400 tick 동안 실행되었어요 | setup을 누르고 go를 누른 다음, tick 카운터가 400에 닿을 때까지 기다리세요. 모델은 거기서 저절로 멈춰요.
+check: widget:worn patches > 100 | 샛길이 몇 개 생겼어요 | worn patches 모니터가 {value}을(를) 보여 줘요. 모델을 더 오래 실행해 보세요.
+
+모델의 인터페이스에 있는 **setup** 버튼(위쪽 메뉴가 아니에요)을 누르고, **go**를 눌러 실행하세요. **400 tick**에서 저절로 멈추므로 모든 실행의 길이가 같아요. 더 빠르게 하려면 **속도** 슬라이더를 오른쪽으로 끄세요.
+
+땅을 지켜보세요. 처음에는 모두 초록색이에요. 곧 집과 집 사이의 선이 황갈색으로 변하고, 가장 많이 쓴 선은 가장 어두워져요. **worn patches** 모니터는 조금 이상 닳은 patch의 수를 세어요.
+
+...
+
+아무도 걷는 사람에게 길을 어디에 내라고 말하지 않았어요. 각 걷는 사람은 집에 더 가까워지는 걸음 중에서 땅이 가장 많이 닳은 곳을 고르고, 약간의 우연이 더해져요. 이 패턴은 많은 사람이 그 한 가지 규칙을 따라서 생겨요.
+
+# 슬라이더 하나씩
+
+## 예상하고 실행하기
+open: tab interface
+point: widget:pull
+check: widget:pull = 0 | pull이 0이에요 | pull이 {value}이에요. 0으로 끄세요.
+write: 실행하기 전에 생각해 보세요. pull이 0이면 걷는 사람은 닳음을 무시해요. 400 tick 뒤에 땅이 어떻게 보일 것 같나요? 닳은 patch는 pull이 2일 때보다 많을까요, 적을까요?
+model: pull이 0이면 걷는 사람은 땅에 상관없이 더 가까워지는 아무 걸음이나 골라요. 그래서 닳음이 한 선에 쌓이지 않고 집과 집 사이의 넓은 띠로 퍼져요. 닳은 patch는 적지 않고 더 많을 것이고, 뚜렷한 길은 없을 거예요.
+
+설정을 바꾸기 전에 예상을 적어 두세요. 예상을 결과와 비교하면 모델에 대한 내 생각이 언제 틀렸는지 알 수 있어요.
+
+**pull**을 **0**으로 설정하고 예상을 적으세요. 그다음 **setup**을 누르고 모델을 400 tick까지 실행해서 비교하세요.
+
+## pull을 0으로
+open: tab interface
+point: widget:worn patches
+also: widget:pull, widget:setup, widget:go
+check: widget:pull = 0 | pull이 0이에요 | pull이 {value}이에요. 0으로 끄세요.
+check: ticks-since-setup >= 400 | 모델이 400 tick 동안 실행되었어요 | setup을 누르고 go를 누른 다음, tick 카운터가 400을 지날 때까지 기다리세요.
+write: 닳은 patch의 수는 어떻게 되었고, 땅은 어떻게 보이나요?
+model: pull이 0이면 400 tick 뒤에 닳은 patch가 약 720개였어요(5번 실행, 714~733). pull이 2일 때는 약 200개예요. 닳음은 집 사이의 넓은 띠로 퍼지고 뚜렷한 길은 없어요. 닳은 patch가 적으면 길이 좁고 한곳에 모인 것이고, 많으면 걷는 사람이 흩어진 것이에요.
+
+모델을 400 tick까지 실행하고 모니터를 예상과 비교해 보세요.
+
+많은 사람이 *더 적을 것*이라고 추측해요. pull이 0이면 걷는 사람은 땅을 무시하므로 걸음이 집 사이의 넓은 띠에 흩어져요. 많은 patch가 조금씩 닳고, 많이 닳은 patch는 없어요. 닳은 patch의 수는 늘어나고, 땅은 어두운 길 없이 가는 황갈색 선의 그물이 돼요. 모니터는 닳은 땅을 세는 것이지 길을 재는 것이 아니에요. 길의 징후는 더 적지만 더 어두운 patch예요.
+
+## 높은 pull
+open: tab interface
+point: widget:pull
+also: widget:setup, widget:go
+check: widget:pull = 5 | pull이 5예요 | pull이 {value}이에요. 5로 끄세요.
+check: ticks-since-setup >= 400 | 모델이 400 tick 동안 실행되었어요 | setup을 누르고 go를 누른 다음, tick 카운터가 400을 지날 때까지 기다리세요.
+write: 예상한 다음 pull을 5로 하고 실행해 보세요. pull이 2일 때와 비교해 길이 어떻게 달라지나요?
+model: pull이 5이면 닳은 patch가 약 183개예요(2일 때는 202개, 각각 5번 실행). 길은 조금만 더 좁아져요. 땅이 충분히 닳으면 걷는 사람은 이미 거의 매번 그곳을 고르므로, pull을 더 높여도 선택이 크게 더 강해지지 않아요. pull의 효과는 0에서 2까지(720개에서 202개)는 크고 그 위에서는 작아요.
+
+**pull**을 **5**로 설정하고, 예상을 적고, 400 tick까지 실행하세요.
+
+## Fade
+open: tab interface
+point: widget:fade
+also: widget:setup, widget:go
+check: widget:pull = 2 | pull이 다시 2예요 | pull이 {value}이에요. 2로 되돌리세요.
+check: widget:fade = 6 | fade가 6이에요 | fade가 {value}이에요. 6으로 끄세요.
+check: ticks-since-setup >= 400 | 모델이 400 tick 동안 실행되었어요 | setup을 누르고 go를 누른 다음, tick 카운터가 400을 지날 때까지 기다리세요.
+write: pull을 다시 2로 하고 fade를 6으로 설정하세요. 예상한 다음 실행해 보세요. 길은 어떻게 되나요?
+model: fade가 6퍼센트이면 닳은 patch가 약 95개뿐이에요(기본 fade 1에서는 202개, 5번 실행). 가장 붐비는 선은 몇 tick마다 밟히므로 살아남고, 가는 선은 누가 다시 밟기 전에 사라져요. fade가 높으면 가장 붐비는 길만 남아요.
+
+이제 반대 힘을 시험해 봐요. 땅은 tick마다 **fade** 퍼센트씩 다시 자라요. **pull**을 다시 **2**로, **fade**를 **6**으로 설정한 다음 비교해 보세요.
+
+## 걷는 사람
+open: tab interface
+point: widget:number-of-walkers
+also: widget:setup, widget:go
+check: widget:fade = 1 | fade가 다시 1이에요 | fade가 {value}이에요. 1로 되돌리세요.
+check: widget:number-of-walkers = 10 | number-of-walkers가 10이에요 | number-of-walkers가 {value}이에요. 10으로 끄세요.
+check: ticks-since-setup >= 400 | 모델이 400 tick 동안 실행되었어요 | setup을 누르고 go를 누른 다음, tick 카운터가 400을 지날 때까지 기다리세요.
+write: fade를 다시 1로 하고 걷는 사람 10명으로 실행하세요. 무엇을 예상하고, 무엇이 보이나요?
+model: 걷는 사람이 10명이면 닳은 patch가 약 107개예요(60명일 때 202개, 150명일 때 260개, 각각 5번 실행). 걷는 사람이 적으면 땅이 덜 닳고, 그래서 각 길을 밟는 횟수가 줄어 더 빨리 사라져요. 두 효과는 같은 방향이에요. 적은 사람은 가는 길 몇 개를 남기고, 많은 사람은 넓은 길을 남겨요.
+
+세 가지 중 마지막이에요. **fade**를 다시 **1**로, **number-of-walkers**를 **10**으로 설정한 다음 비교하세요. 끝나면 슬라이더는 원하는 값에 두어도 돼요.
+
+# 집은 어디서 오나요
+
+## 코드 읽기
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | 코드 탭이 열려 있어요 | 코드 탭을 여세요.
+
+**코드** 탭을 열고 **place-houses**를 찾으세요. 좌표 목록으로 집 여섯 채를 만들어요. 각 쌍은 x와 y예요. 읽어 보고 **setup**이 이것을 어떻게 호출하는지 보세요.
+
+모델은 **number-of-houses** 슬라이더를 전혀 읽지 않아요. 이것을 여러분이 바꿀 거예요.
+
+## 일곱 번째 집을 직접 추가하기
+open: tab code
+point: tab.code
+focus: page.content
+check: widget:houses >= 7 | 집이 일곱 채 이상 있어요 | place-houses의 목록에 일곱 번째 좌표 쌍을 추가하고, 적용을 누른 다음, setup을 누르세요. houses 모니터가 {value}을(를) 보여 줘요.
+check: widget:houses <= 7 | 집이 일곱 채를 넘지 않아요 | houses 모니터가 {value}을(를) 보여 줘요. 정확히 7이어야 해요.
+
+**place-houses**의 목록에 예를 들어 `[ 0 0 ]` 같은 일곱 번째 쌍을 추가하세요. 편집기 왼쪽 위의 **적용**을 누른 다음, 인터페이스로 가서 **setup**을 누르세요. **houses** 모니터가 7을 보여 주고, 가운데에 새 집이 서 있어야 해요.
+
+모델이 실행 중이라면 먼저 **go**를 눌러 일시 정지하세요. 모델이 실행되는 동안에는 **적용**이 동작하지 않아요.
+
+모델을 한동안 실행하면서 새 집이 길에 어떤 영향을 주는지 지켜보세요. 그다음 그 쌍을 지워서 목록을 원래대로 되돌리세요.
+
+# 과제
+
+## 각 슬라이더는 무엇을 하나요
+open: tab interface
+point: widget:number-of-walkers
+write: 세 슬라이더(number-of-walkers, pull, fade) 각각에 대해, 값을 키우면 길이 어떻게 되는지와 그 이유를 말해 보세요. 직접 본 숫자를 사용하세요.
+model: 걷는 사람이 많을수록 닳은 땅이 늘고 길이 넓어져요(10명 107개, 60명 202개, 150명 260개). 사라질 닳음이 더 많기 때문이에요. pull이 클수록 길이 더 적고 좁아져요(pull 0에서 720개, 2에서 202개, 5에서 183개). 걷는 사람이 퍼지지 않고 닳은 선을 따르기 때문이고, 효과 대부분은 0과 2 사이에서 나와요. fade가 클수록 길이 더 적고 더 집중돼요(0.2에서 284개, 1에서 202개, 3에서 150개, 6에서 95개). 덜 쓰는 땅은 다시 쓰이기 전에 회복되기 때문이에요.
+
+지난 장에서 알아낸 것을 활용하세요. 각 슬라이더가 무엇을 하는지와 그 이유를 한두 문장으로 쓰세요.
+
+## 길이 사라지게 만들기
+open: tab interface
+point: widget:fade
+also: widget:pull, widget:number-of-walkers
+check: widget:fade >= 6 | fade가 6 이상이에요 | fade가 {value}이에요. 더 올리세요.
+check: widget:worn patches < 100 | 닳은 patch가 100개 미만이에요 | worn patches가 {value}이에요. fade를 올리거나 number-of-walkers 또는 pull을 낮추고, setup을 누른 다음 400 tick 동안 실행하세요.
+write: 길이 거의 사라지는 설정을 찾아보세요. 설정값과 보이는 모습을 적으세요.
+model: 걷는 사람이 10명일 때 fade 6이면 거의 아무것도 남지 않아요(400 tick 뒤 닳은 patch 약 1개, 5번 실행). fade 10이면 하나도 남지 않아요. 적은 사람은 같은 땅을 fade보다 빨리 자주 걸을 수 없어서 땅이 희미하게만 닳기 때문이에요. 걷는 사람을 줄이거나 fade를 높이면 길이 사라져요. pull 0은 그렇지 않아요. 길이 사라지는 것이 아니라 퍼질 뿐이에요.
+
+길이 거의 사라지는 설정을 찾아보세요. 400 tick 뒤 닳은 patch가 100개 미만이어야 해요. 사용한 값을 적으세요.
+
+## 슬라이더로 집 만들기
+open: tab code
+point: tab.code
+focus: page.content
+check: code has number-of-houses | place-houses가 슬라이더를 읽어요 | place-houses에서 고정된 목록 대신 create-houses number-of-houses로 집을 만드세요.
+check: changed >= 1 | 변경을 표시했어요 | place-houses 위에 CHANGED로 시작하는 주석을 넣으세요. 지금까지 {value}개를 표시했어요.
+
+**number-of-houses** 슬라이더가 동작하게 만드세요. **place-houses**에서 고정된 목록을 **create-houses number-of-houses [ ... ]** 블록 하나로 바꾸세요. 이 블록은 각 집을 비어 있는 무작위 patch에, 다른 모든 집에서 6 patch 이상 떨어지게 놓아요. 그 위에 CHANGED라는 단어로 시작하는 주석을 넣으세요.
+
+...
+
+두 가지를 조심하세요. 첫째, 집이 다른 집 바로 옆에 있으면 걷는 사람이 지나갈 공간이 없어요. `one-of patches with [ not any? houses in-radius 6 ]` 같은 방법으로 patch를 고르세요. 둘째, 그런 patch가 없으면 `one-of`은(는) `nobody`을(를) 반환해요. 이 경우 집은 오류로 모델을 멈추지 말고 스스로 사라져야 해요(`die`).
+
+```
+; CHANGED: the houses come from the slider, at random, at least 6 patches apart.
+to place-houses
+  create-houses number-of-houses [
+    set shape "house"
+    set size 3
+    set color red
+    let spot one-of patches with [ not any? houses in-radius 6 ]
+    ifelse spot = nobody
+      [ die ]
+      [ move-to spot ]
+  ]
+end
+```
+
+적용을 누르고, 인터페이스로 가서, 슬라이더를 4로 설정한 다음 **setup**을 누르세요.
+
+## 집 확인하기
+open: tab interface
+point: widget:houses
+also: widget:number-of-houses, widget:setup
+check: applied = yes | 코드가 적용되었어요 | 코드 탭 왼쪽 위의 적용을 누른 다음, 여기로 돌아오세요.
+check: widget:number-of-houses = 4 | number-of-houses가 4예요 | number-of-houses가 {value}이에요. 4로 끄세요.
+check: widget:houses >= @widget:number-of-houses | 슬라이더 값 이상으로 집이 있어요 | houses가 {value}이에요. 슬라이더를 설정한 뒤 setup을 누르세요.
+check: widget:houses <= @widget:number-of-houses | 슬라이더 값보다 많은 집은 없어요 | houses가 {value}이에요. 슬라이더를 설정한 뒤 setup을 누르세요.
+
+**number-of-houses**를 **4**로 설정하고 **setup**을 누르세요. **houses** 모니터도 4를 보여 줘야 해요. 그다음 8과 10도 해 보세요. 매번 모니터가 슬라이더와 같아야 해요.
+
+## 연못 추가하기
+open: tab code
+point: tab.code
+focus: page.content
+check: code has water? | patch가 물인지 알아요 | patches-own으로 patch에 water?라는 변수를 만들고, setup에서 값을 정하세요.
+check: changed >= 3 | 변경을 표시했어요 | 여기서 추가하거나 바꾸는 각 부분(변수, make-pond, walk의 새 줄) 위에 CHANGED로 시작하는 주석을 넣으세요. place-houses의 것을 포함해 지금까지 {value}개를 표시했어요.
+
+이제 장벽을 추가해요. 땅 가운데의 연못이 좋아요. 아무도 들어갈 수 없는 둥근 물 영역이라서, 가운데를 가로지르는 모든 이동은 돌아가야 해요.
+
+세 가지를 바꿔야 해요.
+
+- patch 변수 **water?**
+- 집을 놓기 전에 **setup**에서 호출되고, 연못에는 **water?**를 true로, 나머지 모든 곳에는 false로 정하는 프로시저
+- 걷는 사람이 물이 아닌 patch에만 발을 디디도록 하는 **walk**의 변경
+
+**recolor-ground**에서 물을 하늘색으로 칠하는 것도 잊지 마세요.
+
+...
+
+목표에 더 가까운 이웃으로만 걷는 사람은 연못 가장자리에서 막힐 수 있어요. 더 가까운 마른 이웃이 없으면 아무 마른 이웃으로 가게 하세요. 그러면 돌아가는 길을 찾아낼 거예요.
+
+```
+; CHANGED: a pond in the middle of the ground, 5 patches across from the middle.
+to make-pond
+  ask patches with [ distance patch 0 0 < 5.5 ] [ set water? true ]
+end
+```
+
+```
+; CHANGED: never step into water; if every dry neighbor is farther away, take any dry neighbor.
+let dry neighbors with [ not water? ]
+let options dry with [ distance target < here ]
+if not any? options [ set options dry ]
+```
+
+**pond?** 스위치를 사용하세요. 켜져 있을 때만 연못을 만드세요. 추가하거나 바꾸는 각 부분 위에 CHANGED로 시작하는 주석을 넣으세요. 끝나면 편집기 왼쪽 위의 **적용**을 누르세요.
+
+## 연못이 잘 동작하나요?
+open: tab interface
+point: widget:pond?
+also: widget:setup, widget:go
+check: applied = yes | 코드가 적용되었어요 | 코드 탭 왼쪽 위의 적용을 누른 다음, 여기로 돌아오세요.
+check: widget:pond? = on | 연못이 켜져 있어요 | pond? 스위치를 켜세요.
+check: ticks-since-setup >= 400 | 모델이 400 tick 동안 실행되었어요 | setup을 누르고 go를 누른 다음, tick 카운터가 400을 지날 때까지 기다리세요.
+write: 연못을 켜고 400 tick 동안 실행하세요. 이제 길은 어디에 있고, 연못이 가로막을 때 걷는 사람은 어떻게 하나요?
+model: 길은 연못을 돌아 휘어지고 연못 가장자리는 많이 닳아요. 가장자리에서 2.5 patch 안의 땅은 연못이 없을 때보다 약 두 배 닳았어요(평균 닳음 약 30, 연못 없을 때 14, 400 tick씩 6번 실행). 가운데를 가로지르는 모든 이동은 돌아가야 하고, 같은 쪽으로 돌아가는 사람들은 서로를 따라가요. 물에 발을 디디는 사람은 없어요. 연못이 없으면 같은 집들이 직선으로 이어져요.
+
+**pond?**를 켜고 **setup**을 누른 다음 400 tick까지 실행하고, 길이 어디에 생기는지 보세요.
+
+## 장벽이 길을 어떻게 바꾸는지 말하기
+open: tab interface
+point: widget:view
+write: 장벽이 길의 모양을 어떻게 바꾸는지, 그리고 실제 길도 왜 같을지 자신의 말로 설명해 보세요.
+model: 장벽은 그것을 가로지를 이동을 모두 돌아가게 만들어요. 그래서 가장자리를 따라 땅이 많이 닳고 가장 강한 길이 되며, 집 사이의 직선은 그 길을 따라 휘어요. 빈 땅에서 길을 만드는 것과 같은 피드백이 장벽을 따라 길을 만들어요. 닳음이 더 많은 닳음을 끌어들이고, 장벽이 첫 닳음이 어디로 갈지 정해요. 실제 길도 같은 이유로 연못과 울타리를 돌아 휘어요.
+
+마지막으로, 본 것을 한두 문장으로 쓰세요.
+
+# Finish
+
+모델의 복사본은 Documents 폴더의 *Learn ABM / Unit 3*에 있어요. Documents가 OneDrive에 있다면 복사본도 OneDrive에 있어요. 몇 가지 단순한 규칙이 아무도 그리지 않은 길을 만들었고, 장벽 하나가 그 길을 휘게 했어요. 이것이 피드백이에요. 지금 일어나는 일이 다음에 일어날 일을 이미 가던 방향으로 더 밀어 줘요.
+
+question: 이 모델에서는 아무도 길이 어디로 갈지 정하지 않는데, 왜 길이 생기나요?
+answer: 걸으면 땅이 닳고 걷는 사람은 닳은 땅을 선호해서, 각 사람이 다음 사람이 따라올 가능성을 높여요.
+wrong: 각 걷는 사람이 집으로 가는 가장 짧은 경로를 알고, 길은 그 경로를 표시해요.
+wrong: 모델이 모든 집 쌍 사이에 선을 그려요.
+why: 피드백에는 계획이 필요 없어요. 닳음이 걷는 사람을 끌어들이고 걷는 사람이 닳음을 만들어서, 먼저 시작한 선이 그 우위를 유지해요.
+
+question: pull이 0이면 땅이 덜 닳지 않고 더 많이 닳아요. 왜 그런가요?
+answer: 걷는 사람이 목표를 향한 아무 걸음이나 골라서, 한 선에 몰리지 않고 넓은 띠에 걸음을 퍼뜨려요.
+wrong: pull이 0이면 걷는 사람이 두 배로 많이 걸어요.
+wrong: pull 0은 fade를 꺼서 아무것도 회복되지 않아요.
+why: 걸음 수는 같지만 닳음이 퍼져요. patch는 닳음이 3을 넘으면 닳은 것으로 세는데, 넓은 띠에는 적당히 닳은 patch가 많아요.
+
+question: 슬라이더 하나를 바꿨더니 길이 달라졌어요. 그 슬라이더가 원인이라고 말하기 전에 무엇을 해야 하나요?
+answer: 한 번 더 실행해 봐야 해요. 우연만으로도 실행마다 조금씩 달라지기 때문이에요.
+wrong: 아무것도 안 해도 돼요. 길이 달라 보이면 한 번이면 충분해요.
+wrong: 확인하려고 두 번째 슬라이더도 동시에 바꿔요.
+why: 모델이 우연을 쓰므로 같은 설정으로 두 번 실행해도 달라요. 이 모델에서는 설정마다 5번 실행하면 진짜 차이와 잡음을 구별하기에 충분해요. 몇 번 실행해야 하는지는 4단원에서 알아봐요.

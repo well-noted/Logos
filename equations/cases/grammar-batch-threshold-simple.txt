@@ -1,0 +1,10 @@
+# grammar-batch-threshold-simple: grammars-n | overlap-a
+100 | 0.5
+1000 | 0.1
+10 | 0.9
+100 | 1
+100 | 0
+1 | 0.5
+2 | 0.5
+1e300 | 0.5
+100 | 2

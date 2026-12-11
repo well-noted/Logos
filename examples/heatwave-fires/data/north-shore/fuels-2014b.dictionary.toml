@@ -1,0 +1,55 @@
+description = "Pre-fire FBP fuel type of the north-shore window, from the 250 m national grid version 2014b (built from the 2011 land cover, the Canadian Forest Inventory 2000 and BC's biogeoclimatic classification, so it predates the 2021 Lytton Creek fire). One model code per 100 m patch: the code of the 250 m cell holding the patch center. The 2014b codes are recoded to the model's own (see [codes_2014b]). INTERNAL USE ONLY: this file describes a grid that is not in the repository (see [access]). Patches per 2014b code: 0 19812, 101 16487, 102 1393, 105 61707, 108 2444, 109 597, 116 1629, 118 4610, 119 782, 120 138, 121 8173, 122 50."
+source = "Canadian Forest Service, Natural Resources Canada: National FBP Fuels grid, version 2014b, 250 m (CWFIS)"
+format = "ESRI ASCII grid (not in the repository)"
+crs = "WGS 84 / UTM zone 10N (EPSG:32610)"
+units = "fuel code of the model's table (the 2026 grid's coding; see data/<place>/fuels.asc.dictionary.toml [codes])"
+place = "WGS 84 / UTM zone 10N (EPSG:32610); patches of 100 m; envelope (xmin, xmax, ymin, ymax) = [478100, 521900, 5458500, 5485400] m; from the box 49.28 to 49.52 N, 123.3 to 122.7 W"
+license = "CFS End-User Agreement for Digital Data: internal use only, no distribution (the CWFIS archive folder's licence page says Open Government Licence - Canada, but the zip bundles this agreement, which is the stricter term and is the one followed)"
+error = "Accuracy is not stated in the metadata. 250 m cells sampled at the patch center, so each source cell covers about six patches and every feature smaller than 250 m is lost. The grid comes from satellite land cover and inventories of about 2011 or earlier; it shows no slash or C-6, and its one mixedwood class is run as M-1/M-2 at 50% conifer (a decision). EPSG:3978 (NAD83) is taken as WGS 84, about 1 m apart here."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_fuels_2014b.py"
+resampling = "the 250 m cell holding the patch center (EPSG:3978 to UTM 10N through lcc.py and utm.py), recoded to the model's codes"
+output_sha256 = "effb2d382b6da38427c429663e855b2ccf6d3526bc282b71f135e47387343c6f"
+
+[[derived.sources]]
+file = "nrcan-fbp-fuels-2014b/National_FBP_Fueltypes_version2014b.zip"
+url = "https://cwfis.cfs.nrcan.gc.ca/downloads/fuels/archive/National_FBP_Fueltypes_version2014b.zip"
+retrieved = "2026-11-16T03:18:20+00:00"
+bytes = 42906989
+sha256 = "8675bbd92d99366e46b6537d5b512017d0982e3a34f97e4bc81fb60b93c29a2b"
+
+[[derived.sources]]
+file = "nrcan-fbp-fuels-2014b/nat_fbpfuels_2014b_metadata.pdf"
+url = "https://cwfis.cfs.nrcan.gc.ca/downloads/fuels/archive/nat_fbpfuels_2014b_metadata.pdf"
+retrieved = "2026-11-16T03:18:20+00:00"
+bytes = 546027
+sha256 = "ac65709f5b6585cdb5416f94568bcab7f5438c24d1d443c713017b0d7c302aff"
+
+[access]
+status = "internal use only: the grid is NOT in this repository"
+agreement = "Canadian Forest Service, End-User Agreement for Digital Data (28/02/2018): the Data may be used for mapping, analysis, research, evaluation and display; internal use only; no sale, loan, lease, distribution or transfer to a third party without Canada's written consent; the source must be acknowledged with the citation below wherever the Data is displayed."
+citation = "Canadian Forest Service. 2018. Canadian Wildland Fire Information System (CWFIS), Natural Resources Canada, Canadian Forest Service, Northern Forestry Centre, Edmonton, Alberta. http://cwfis.cfs.nrcan.gc.ca/."
+where = "outside the repository; the model reads <internal-data-folder>/<place>/fuels-2014b.asc"
+fallback = "with no file there, the model uses the 2026 grid (data/<place>/fuels.asc, Open Government Licence - Canada) and says so in fuel-source-used"
+to_make_it = "get the grid from the CFS (cwfis.cfs.nrcan.gc.ca/downloads/fuels/archive/), accept its End-User Agreement yourself, and run tools/prepare_fuels_2014b.py"
+
+[codes_2014b]
+"0" = { model_code = 102, label = "No data: sea outside the grid's land mask (93% of these North Shore cells are water in WorldCover), treated as water" }
+"101" = { model_code = 1, label = "C-1" }
+"102" = { model_code = 2, label = "C-2" }
+"103" = { model_code = 3, label = "C-3" }
+"105" = { model_code = 5, label = "C-5" }
+"107" = { model_code = 7, label = "C-7" }
+"108" = { model_code = 11, label = "D-1" }
+"109" = { model_code = 650, label = "M-1 (the grid's one mixedwood class), run as M-1/M-2 at 50% conifer" }
+"116" = { model_code = 31, label = "O-1a" }
+"118" = { model_code = 102, label = "Water" }
+"119" = { model_code = 101, label = "Non-fuel" }
+"120" = { model_code = 105, label = "Wetland (FBP fuel type unknown), treated as non-fuel" }
+"121" = { model_code = 101, label = "Urban or built-up area, non-fuel" }
+"122" = { model_code = 105, label = "Vegetated non-fuel" }
+
+[sensitivity]
+class = "public"
+indigenous = false

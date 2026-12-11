@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this model, please cite it as below."
+type: software
+title: "Corded Ware households, graves and patrilines"
+version: "1.0.0"
+authors:
+  - family-names: "Tuoti"
+    given-names: "Thomas"
+license: GPL-3.0-or-later
+repository-code: "https://github.com/well-noted/corded-ware-abm"
+keywords:
+  - "Corded Ware"
+  - "archaeology"
+  - "patrilines"
+  - "agent-based model"
+  - "NetLogo"
+abstract: "Corded Ware households, graves and patrilines as an agent-based model."

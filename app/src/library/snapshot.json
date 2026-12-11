@@ -1,0 +1,2220 @@
+{
+ "note": "Snapshot, not live: a saved copy of the catalog text. Decision modules and environmental modules are overlaid by the host's live catalogs when it serves them.",
+ "categories": [
+  {
+   "id": "decisions",
+   "name": "Decisions and behaviors",
+   "short": "Decisions",
+   "icon": "D",
+   "blurb": "How agents choose, learn, copy each other and change their minds, and whom they listen to.",
+   "question": "How do my agents decide?",
+   "groups": [
+    {
+     "id": "decide",
+     "name": "How agents decide",
+     "note": "Decision modules. The Agent behavior panel sets one up for a breed."
+    },
+    {
+     "id": "peers",
+     "name": "Whom agents listen to",
+     "note": "Peer networks. Chosen beside the decision module in the same panel."
+    }
+   ]
+  },
+  {
+   "id": "environment",
+   "name": "Environment and ecology processes",
+   "short": "Environment",
+   "icon": "E",
+   "blurb": "What the land does on its own: the wind takes soil, soil wears out under use and grows back.",
+   "question": "What does the land do on its own?",
+   "groups": [
+    {
+     "id": "wind",
+     "name": "Wind erosion",
+     "note": "Two kinds of answer: the four flux laws give what the wind could carry (transport capacity); WEQ and RWEQ estimate what a field loses (docs/ecology-process-library.md)."
+    },
+    {
+     "id": "soil",
+     "name": "Soil quality",
+     "note": "Janssen (2010): regrowth toward a capacity, less what use takes, in three cases."
+    }
+   ]
+  },
+  {
+   "id": "equations",
+   "name": "Equations",
+   "short": "Equations",
+   "icon": "=",
+   "blurb": "Terrain, water, travel and erosion calculations a model calls from its code (the landscape primitives).",
+   "question": "What can I compute from the terrain?",
+   "groups": [
+    {
+     "id": "terrain",
+     "name": "Terrain"
+    },
+    {
+     "id": "flow",
+     "name": "Where water drains"
+    },
+    {
+     "id": "cost",
+     "name": "Travel and sight"
+    },
+    {
+     "id": "water",
+     "name": "Water on the surface"
+    },
+    {
+     "id": "erosion",
+     "name": "Erosion"
+    }
+   ]
+  },
+  {
+   "id": "data",
+   "name": "Data and places",
+   "short": "Data",
+   "icon": "M",
+   "blurb": "Real data a place can get: elevation, land cover, rivers, rain and wind records.",
+   "question": "What real data can my place get?",
+   "groups": [
+    {
+     "id": "land",
+     "name": "The land"
+    },
+    {
+     "id": "rain",
+     "name": "Rain"
+    },
+    {
+     "id": "windrec",
+     "name": "Wind records"
+    }
+   ]
+  },
+  {
+   "id": "time",
+   "name": "Time",
+   "short": "Time",
+   "icon": "T",
+   "blurb": "How a model counts time beyond whole ticks.",
+   "question": "Can things happen between ticks?",
+   "groups": [
+    {
+     "id": "time",
+     "name": "Time"
+    }
+   ]
+  }
+ ],
+ "showcases": {
+  "dustbowl": {
+   "title": "Dust Bowl on a real place: Morton County, Kansas",
+   "folder": "dustbowl-real-place"
+  },
+  "irrigation": {
+   "title": "Irrigation Game",
+   "folder": "irrigation-game"
+  }
+ },
+ "holds": {
+  "random-utility": "Choice probabilities are positive and sum to 1; unchanged by adding a constant to every utility; as beta goes to 0 they tend to uniform, as beta grows, to the best option.",
+  "satisficing": "The action is kept exactly while the payoff meets the aspiration; the aspiration update stays between the old aspiration and the payoff.",
+  "prospect-theory": "w(0) = 0, w(1) = 1, w increasing; w(1/e) = 1/e for every alpha; the value function is increasing and steeper for losses when lambda > 1.",
+  "q-learning": "With gamma = 0 and a learning rate in [0, 1], every value stays within the range of payoffs seen and the starting value; with gamma > 0 a constant payoff p drives the value to p / (1 - gamma).",
+  "cultural-imitation": "The Fermi probability is in (0, 1) and increasing in the payoff difference; the conformist term favors the majority.",
+  "consumat": "Every combination of satisfaction and uncertainty falls in exactly one of the four modes.",
+  "bounded-confidence": "Opinions stay within the range of the starting opinions; the range never widens; agents that agree stay together.",
+  "planned-behavior": "With weights that sum to 1 and inputs in [0, 1], intention is in [0, 1].",
+  "janssen": "One step stays in [0, C] when there is no use and the step is small enough: a step-size condition still to derive per gamma, to print beside the slider.",
+  "flux": "Zero at and below the threshold u*t; non-negative; non-decreasing in u*; Kawamura's and White's continuous at the threshold, Bagnold's not (it jumps from 0 to C (rho/g) u*t^3), which users should know.",
+  "chepil-1962": "Exactly cubic in V, inverse-square in P - E; E3 linear in I and K'.",
+  "rweq-1998": "Mean loss Qmax (1 - exp(-(L/s)^2)) / L is non-negative, tends to Qmax / L for long fields, and halves when L doubles far past s.",
+  "terrain": "Exact on a plane (any cell size); slope in [0, 90) degrees, aspect in [0, 360), hillshade in [0, 255]; rotating the grid by 90 degrees rotates aspect by 90 degrees.",
+  "fill-depressions": "Output >= input; no interior pits; every output value is a copy of an input value; filling again changes nothing; it is the smallest such surface.",
+  "d8": "Every cell's accumulation >= 1; on a filled surface every cell drains to one outlet; the accumulations at the outlets sum to the number of cells.",
+  "cost": "Distance 0 at sources, >= 0 elsewhere, and no neighbor offers a shorter step; a cost path descends to a source; Tobler's speed is positive, at most 6 km/h, highest at a gradient of -0.05; walking time is direction-dependent, cost distance symmetric.",
+  "viewshed": "With equal eye and target heights, visibility is symmetric; a patch sees itself.",
+  "water-step": "Depth stays >= 0 every step; rain = change in storage + infiltrated + left; still water on a flat bed stays still.",
+  "hillslope-diffusion": "Total conserved in a wrapping world; no new maxima or minima when kappa dt / dx^2 is below the scheme's limit."
+ },
+ "ecoInputs": {
+  "wind-speed": [
+   "m/s",
+   "Mean wind speed over the step at 10 m, the standard anemometer height",
+   "5"
+  ],
+  "step-days": [
+   "days",
+   "Length of the time step",
+   "1"
+  ],
+  "vegetation-cover": [
+   "0 to 1",
+   "Share of the ground covered by plants or residue",
+   "0"
+  ],
+  "soil-moisture": [
+   "% by weight",
+   "Water in the surface soil, grams per 100 g of dry soil",
+   "0"
+  ],
+  "clay": [
+   "%",
+   "Clay content of the surface soil",
+   "10"
+  ],
+  "grain-diameter": [
+   "micrometres",
+   "Diameter of the grains or aggregates the wind moves",
+   "250"
+  ],
+  "roughness-length": [
+   "m",
+   "Aerodynamic roughness length of the surface",
+   "0.001"
+  ],
+  "frontal-area-index": [
+   "m^2/m^2",
+   "Frontal area of roughness elements (plants, stubble, clods) per area of ground, lambda",
+   "0"
+  ],
+  "field-length": [
+   "m",
+   "Unsheltered length of the field along the wind",
+   "400"
+  ],
+  "erodibility-index": [
+   "t/ac/yr",
+   "Soil erodibility index I of the Wind Erosion Equation",
+   "86"
+  ],
+  "ridge-roughness-factor": [
+   "0 to 1",
+   "Soil ridge roughness factor K' of the Wind Erosion Equation, 1 for a smooth field",
+   "1"
+  ],
+  "pe-index": [
+   "index",
+   "Thornthwaite's annual precipitation-evaporation index P-E",
+   "29"
+  ],
+  "precipitation-mm": [
+   "mm",
+   "Rain and irrigation over the step",
+   "40"
+  ],
+  "rain-days": [
+   "days",
+   "Days of the step with rain or irrigation",
+   "4"
+  ],
+  "temperature-c": [
+   "degrees C",
+   "Mean air temperature over the step",
+   "15"
+  ],
+  "solar-radiation": [
+   "MJ/m^2 a day",
+   "Mean daily solar radiation over the step",
+   "20"
+  ],
+  "snow-cover": [
+   "0 to 1",
+   "Share of the step with more than 25.4 mm of snow on the ground",
+   "0"
+  ],
+  "sand": [
+   "%",
+   "Sand content of the surface soil",
+   "30"
+  ],
+  "silt": [
+   "%",
+   "Silt content of the surface soil",
+   "50"
+  ],
+  "organic-matter": [
+   "%",
+   "Organic matter of the surface soil",
+   "1.5"
+  ],
+  "caco3": [
+   "%",
+   "Calcium carbonate of the surface soil",
+   "0"
+  ],
+  "ridge-height": [
+   "cm",
+   "Height of tillage ridges (0 for none)",
+   "0"
+  ],
+  "ridge-spacing": [
+   "cm",
+   "Spacing of tillage ridges",
+   "100"
+  ],
+  "wind-angle": [
+   "degrees",
+   "Angle of the wind to the ridges, 0 across them and 90 along them",
+   "0"
+  ],
+  "random-roughness": [
+   "cm",
+   "Random roughness of clods, Crr by the chain method",
+   "0"
+  ],
+  "flat-residue-cover": [
+   "%",
+   "Soil surface covered by flat residue",
+   "0"
+  ],
+  "silhouette-area": [
+   "cm^2/m^2",
+   "Silhouette of standing residue: stalks a square metre x their diameter (cm) x their height (cm)",
+   "0"
+  ],
+  "resource": [
+   "the host's units",
+   "The patch's soil quality or resource level now",
+   "50"
+  ],
+  "capacity": [
+   "the host's units",
+   "The level the resource regrows toward (Janssen's carrying capacity C)",
+   "100"
+  ],
+  "use": [
+   "households, or use in the host's units",
+   "Use of the patch over the step, such as the households farming it",
+   "0"
+  ]
+ },
+ "fluxAssumptions": [
+  "The flux at the field's downwind edge has reached the transport rate the wind can carry, and leaves the field evenly from its length: loss = q x step seconds / field length.",
+  "Only the bare share of the ground (1 - vegetation cover) gives up soil; this scaling is Logos's, not the flux law's.",
+  "u* comes from the wind at 10 m by the log law with von Karman's constant 0.4 and the input roughness length; the threshold u*t from the grain diameter (Shao and Lu 2000), soil moisture (Fecan and others 1999) and roughness elements (Raupach and others 1993), the same for every flux law so that they differ only in the flux.",
+  "The rate is averaged over a Weibull distribution of wind speeds with the step's mean (wind-bins, wind-weibull-k).",
+  "Supply is unlimited: crusts, aggregates and a finite depth of loose soil are not modeled."
+ ],
+ "fluxParams": [
+  [
+   "wind-bins",
+   1,
+   40,
+   20,
+   1,
+   "Logos's numerical choice: the bins match the distribution's mean of u^3 exactly"
+  ],
+  [
+   "wind-weibull-k",
+   1,
+   4,
+   2,
+   0.1,
+   "k = 2, the Rayleigh distribution; Justus and others (1978) describe fitting k"
+  ],
+  [
+   "air-density",
+   0.9,
+   1.3,
+   1.225,
+   0.005,
+   "International Standard Atmosphere at sea level and 15 C (ICAO 1993)"
+  ],
+  [
+   "grain-density",
+   2000,
+   3000,
+   2650,
+   10,
+   "2650 kg/m^3, quartz, the usual value for mineral soil grains"
+  ],
+  [
+   "shao-lu-an",
+   0.005,
+   0.03,
+   0.0123,
+   0.0001,
+   "Shao and Lu (2000): A_N = 0.0123"
+  ],
+  [
+   "shao-lu-gamma",
+   0.0001,
+   0.0006,
+   0.0003,
+   0.00001,
+   "Shao and Lu (2000): 3e-4 kg/s^2, within their range of 1.65e-4 to 5e-4"
+  ],
+  [
+   "raupach-beta",
+   50,
+   250,
+   90,
+   1,
+   "Raupach, Gillette and Leys (1993): beta of about 90"
+  ],
+  [
+   "raupach-m",
+   0.1,
+   1,
+   0.5,
+   0.05,
+   "Raupach, Gillette and Leys (1993): m of about 0.5"
+  ],
+  [
+   "raupach-sigma",
+   0.5,
+   2,
+   1,
+   0.1,
+   "Raupach, Gillette and Leys (1993): sigma of about 1 for roughly cubic elements"
+  ]
+ ],
+ "janssenAssumptions": [
+  "Janssen's step is a year; for other steps the yearly change is taken for the step's share of a year (an Euler step), which matches the paper only for yearly steps.",
+  "Janssen's capacity C was 100 for every cell, so his eta = 0.5 is in percent of the capacity: depletion is eta x use x C / 100 a year.",
+  "The regrowth rates g_r of the three cases are the paper's, chosen so that each has the same largest yearly regrowth, 1.25% of the capacity.",
+  "Use depletes the soil whatever its level; the host's output mapping keeps it from going below zero (min = 0)."
+ ],
+ "windTable": [
+  [
+   "Hand-written rules (erode-topsoil, dust-storm), 10 seeds",
+   "",
+   "0.50",
+   "2.3",
+   "6.5",
+   null
+  ],
+  [
+   "White (1979), x 0.04 to topsoil",
+   "1985",
+   "0.48",
+   "7.2",
+   "5.9",
+   "white-1979"
+  ],
+  [
+   "Kawamura (1951), x 0.04",
+   "2199",
+   "0.44",
+   "7.4",
+   "5.5",
+   "kawamura-1951"
+  ],
+  [
+   "Bagnold (1941), x 0.04",
+   "1411",
+   "0.61",
+   "2.0",
+   "7.9",
+   "bagnold-1941"
+  ],
+  [
+   "Owen (1964), x 0.04",
+   "538",
+   "0.84",
+   "2.0",
+   "11.3",
+   "owen-1964"
+  ],
+  [
+   "WEQ with Chepil's factor",
+   "79",
+   "0.47",
+   "3.6",
+   "6.6",
+   "chepil-1962"
+  ],
+  [
+   "RWEQ",
+   "29",
+   "0.78",
+   "1.2",
+   "11.0",
+   "rweq-1998"
+  ]
+ ],
+ "eqcode": {
+  "slope": {
+   "wave": "1",
+   "lib": "terrain.nls",
+   "fn": "ls-slope",
+   "libLine": "terrain.nls:242",
+   "proc": "update-slope",
+   "reads": [
+    "elevation"
+   ],
+   "result": "slope",
+   "args": "(ls-get [ p -> [ elevation ] of p ]) false",
+   "same": "Same code in both: bit for bit by the engine rule, confirmed by a bridge test.",
+   "prim": "Differs from landscape:slope by up to 3e-14 degrees (NetLogo's atan)."
+  },
+  "hillshade": {
+   "wave": "1",
+   "lib": "terrain.nls",
+   "fn": "ls-hillshade",
+   "libLine": "terrain.nls:253",
+   "proc": "update-hillshade",
+   "reads": [
+    "elevation"
+   ],
+   "result": "relief",
+   "args": "(ls-get [ p -> [ elevation ] of p ]) false 315 45",
+   "same": "Same code in both: bit for bit by the engine rule, confirmed by a bridge test.",
+   "prim": "The bits are checked by a test; primitives.toml still says nls \"no\" (stale): the test settles it."
+  },
+  "flow-accumulation": {
+   "wave": "1",
+   "lib": "terrain.nls",
+   "fn": "ls-flow-accumulation",
+   "libLine": "terrain.nls:478",
+   "proc": "update-flow-accumulation",
+   "reads": [
+    "elevation"
+   ],
+   "result": "accumulation",
+   "args": "(ls-get [ p -> [ elevation ] of p ])",
+   "same": "Same code in both (D8 only): confirmed by a bridge test.",
+   "prim": "D8: bits away from flats (primitives.toml:297 level 2). Multiple flow directions and least-cost have no plain NetLogo version of their own (their code is inside erosion.nls)."
+  },
+  "cost-distance": {
+   "wave": "1",
+   "lib": "terrain.nls",
+   "fn": "ls-cost-distance",
+   "libLine": "terrain.nls:530",
+   "proc": "update-cost-distance",
+   "reads": [
+    "cost",
+    "start patches"
+   ],
+   "result": "travel-cost",
+   "args": "(ls-get [ p -> [ cost ] of p ]) (map [ p -> ls-index p ] sort <start patches>)",
+   "same": "Same code in both: confirmed by a bridge test.",
+   "prim": "The bits are checked by a test; primitives.toml says \"tolerance\": the test settles it."
+  },
+  "wind-step": {
+   "wave": "1",
+   "lib": "wind-erosion.nls",
+   "fn": "landscape-wind-sweep",
+   "libLine": "wind-erosion.nls:217",
+   "proc": "update-wind-erosion",
+   "reads": [
+    "wind and soil settings (as the Dust Bowl model passes them)"
+   ],
+   "result": "wind-loss",
+   "args": "…",
+   "same": "Same code in both: confirmed by a bridge test. The Dust Bowl model already runs this file.",
+   "prim": "Within 1e-9 of landscape:wind-step (crates/logos-landscape/tests/wind_nls.rs)."
+  },
+  "wetness-index": {
+   "wave": "1b",
+   "lib": "equations.nls (new)",
+   "fn": "ls-wetness-index",
+   "libLine": "new, about 15 lines",
+   "proc": "update-wetness-index",
+   "reads": [
+    "accumulation",
+    "slope"
+   ],
+   "result": "wetness",
+   "args": "(ls-get [ p -> [ accumulation ] of p ]) (ls-get [ p -> [ slope ] of p ])",
+   "same": "New point-by-point reporter: $\\ln(a/\\tan\\beta)$. Same code in both; a bridge test is written with it.",
+   "prim": "To test against landscape:wetness-index (primitives.toml:261, level 2 bits planned)."
+  },
+  "hillslope-diffusion": {
+   "wave": "1b",
+   "lib": "equations.nls (new)",
+   "fn": "ls-hillslope-diffusion",
+   "libLine": "new, about 25 lines",
+   "proc": "update-hillslope-diffusion",
+   "reads": [
+    "elevation"
+   ],
+   "result": "elevation-change",
+   "args": "(ls-get [ p -> [ elevation ] of p ]) kappa dt",
+   "same": "New four-neighbor reporter, the sum in the primitive's order. Same code in both; bridge test written with it.",
+   "prim": "To test against landscape:hillslope-diffusion (primitives.toml:580, level 2 bits planned)."
+  },
+  "walking-time": {
+   "wave": "1b",
+   "lib": "equations.nls (new)",
+   "fn": "ls-walking-time",
+   "libLine": "new: ls-cost-distance's search with Tobler's step time",
+   "proc": "update-walk-seconds",
+   "reads": [
+    "elevation",
+    "start patches"
+   ],
+   "result": "walk-seconds",
+   "args": "(ls-get [ p -> [ elevation ] of p ]) (map [ p -> ls-index p ] sort <start patches>)",
+   "same": "New: the Dijkstra search of ls-cost-distance with each step's time $0.6\\,\\ell\\,e^{3.5\\,|s + 0.05|}$. Same code in both; bridge test written with it.",
+   "prim": "To test against landscape:walking-time (primitives.toml:385: no plain version, level 2 none)."
+  },
+  "stream-power": {
+   "wave": "later",
+   "lib": "erosion.nls",
+   "fn": "(not exposed)",
+   "libLine": "erosion.nls:243 (le-law), :54 (the whole year)",
+   "same": "erosion.nls runs stream power only inside a whole erosion year; a reporter for one step is to be exposed.",
+   "prim": "erosion.nls is within 1e-9 of the Rust (crates/logos-landscape/tests/erosion_nls.rs:34)."
+  },
+  "usped": {
+   "wave": "later",
+   "lib": "erosion.nls (to extend)",
+   "fn": "none yet",
+   "libLine": "primitives.toml:546 nls planned",
+   "same": "No plain version: erosion.nls has the flow routing and the divergence, not the USPED law.",
+   "prim": ""
+  },
+  "viewshed": {
+   "wave": "later",
+   "lib": "no library file yet",
+   "fn": "none",
+   "libLine": "primitives.toml:420 nls planned",
+   "same": "No plain version: a line of sight to every patch in NetLogo code, slow on large worlds.",
+   "prim": ""
+  }
+ },
+ "waveText": {
+  "1": "The library's plain NetLogo exists",
+  "1b": "Plain NetLogo in equations.nls, tested against NetLogo",
+  "later": "No plain NetLogo version"
+ },
+ "modules": [
+  {
+   "id": "random-utility",
+   "cat": "decisions",
+   "group": "decide",
+   "panel": "behavior",
+   "name": "Random utility, logit choice",
+   "label": "Random utility, logit choice (McFadden 1974)",
+   "cite": "McFadden (1974)",
+   "refStatus": "partial",
+   "refNote": "Title only: no venue, volume or pages recorded.",
+   "ref": "McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior.",
+   "desc": "Softmax multinomial logit over option utilities scaled by inverse temperature beta.",
+   "purpose": "Agents pick among options at random, with better options more likely.",
+   "tags": {
+    "what": "Noisy choice",
+    "inputs": "Works alone",
+    "output": "An action"
+   },
+   "params": [
+    [
+     "logit-beta",
+     0,
+     10,
+     1,
+     0.1
+    ]
+   ],
+   "vars": [
+    "action",
+    "last-payoff",
+    "logit-probs"
+   ],
+   "reports": [
+    "<breed>-share-<option>",
+    "<breed>-choice-entropy"
+   ],
+   "analyses": [
+    [
+     "order_parameter_susceptibility",
+     "Choice entropy against beta shows where choices turn from random to near-deterministic."
+    ],
+    [
+     "shannon_entropy_divergence",
+     "Entropy of the option shares over time."
+    ]
+   ],
+   "usedBy": [
+    "dustbowl",
+    "irrigation"
+   ],
+   "usedNote": "homesteads and farmers (behavior.toml line 5 in each)",
+   "holds": "random-utility",
+   "example": "logit",
+   "src": "crates/logos-capabilities/src/behavior.rs:191 (label), :207 (reference), :234 (description), :329 (slider)"
+  },
+  {
+   "id": "satisficing",
+   "cat": "decisions",
+   "group": "decide",
+   "panel": "behavior",
+   "name": "Satisficing",
+   "label": "Satisficing (Simon 1955)",
+   "cite": "Simon (1955)",
+   "refStatus": "partial",
+   "refNote": "Journal abbreviated (QJE); no volume or pages recorded.",
+   "ref": "Simon, H. A. (1955). A behavioral model of rational choice. QJE.",
+   "desc": "Retains current action while payoff meets aspiration; searches and adapts aspiration otherwise.",
+   "purpose": "Agents keep doing what they do while it is good enough, and search when it is not.",
+   "tags": {
+    "what": "Good enough",
+    "inputs": "Works alone",
+    "output": "An action"
+   },
+   "params": [
+    [
+     "satisficing-init-aspiration",
+     0,
+     100,
+     5,
+     0.5
+    ],
+    [
+     "satisficing-adaptation-rate",
+     0,
+     1,
+     0.2,
+     0.05
+    ]
+   ],
+   "vars": [
+    "action",
+    "satisficing-aspiration",
+    "satisficed?",
+    "last-payoff"
+   ],
+   "reports": [
+    "<breed>-share-<option>",
+    "<breed>-search-rate",
+    "<breed>-mean-aspiration"
+   ],
+   "analyses": [
+    [
+     "line_over_ticks",
+     "Aspiration and search rate over time."
+    ],
+    [
+     "bifurcation_hysteresis",
+     "Final search rates across the adaptation rate, without averaging replicates together."
+    ]
+   ],
+   "usedBy": [],
+   "holds": "satisficing",
+   "src": "crates/logos-capabilities/src/behavior.rs:192, :209, :237, :336-339"
+  },
+  {
+   "id": "prospect-theory",
+   "cat": "decisions",
+   "group": "decide",
+   "panel": "behavior",
+   "name": "Prospect theory, separable form",
+   "label": "Prospect theory, separable form (Kahneman & Tversky 1979)",
+   "cite": "Kahneman & Tversky (1979); Prelec (1998)",
+   "refStatus": "full",
+   "refNote": "Both works recorded with volume and pages. The slider defaults (2.25, 0.88, 0.65) have no recorded source.",
+   "ref": "Kahneman, D., & Tversky, A. (1979). Prospect theory. Econometrica, 47, 263-291; Prelec, D. (1998). The probability weighting function. Econometrica, 66, 497-527.",
+   "desc": "Values each option's outcome against an adaptive reference point with loss aversion lambda, and weights its probability with Prelec's function. This is the separable form; outcomes are not ranked as cumulative prospect theory does.",
+   "purpose": "Agents weigh a loss more than a gain of the same size, measured from a reference point that moves.",
+   "tags": {
+    "what": "Risk and loss",
+    "inputs": "Works alone",
+    "output": "An action"
+   },
+   "params": [
+    [
+     "prospect-loss-lambda",
+     1,
+     5,
+     2.25,
+     0.05
+    ],
+    [
+     "prospect-alpha-gain",
+     0.1,
+     1,
+     0.88,
+     0.02
+    ],
+    [
+     "prospect-alpha-loss",
+     0.1,
+     1,
+     0.88,
+     0.02
+    ],
+    [
+     "prospect-prelec-gamma",
+     0.1,
+     1,
+     0.65,
+     0.05
+    ]
+   ],
+   "vars": [
+    "action",
+    "prospect-ref-point",
+    "prospect-loss-domain?",
+    "prospect-value",
+    "last-payoff"
+   ],
+   "reports": [
+    "<breed>-share-<option>",
+    "<breed>-loss-domain-fraction",
+    "<breed>-mean-prospect-val"
+   ],
+   "analyses": [
+    [
+     "line_over_ticks",
+     "Share of agents in the loss domain over time."
+    ],
+    [
+     "bifurcation_hysteresis",
+     "Sensitivity of the loss-domain share to loss aversion lambda."
+    ]
+   ],
+   "usedBy": [],
+   "holds": "prospect-theory",
+   "src": "crates/logos-capabilities/src/behavior.rs:193, :211, :240, :340-345"
+  },
+  {
+   "id": "q-learning",
+   "cat": "decisions",
+   "group": "decide",
+   "panel": "behavior",
+   "name": "Q-learning with one state",
+   "label": "Q-learning with one state (Watkins 1989)",
+   "cite": "Watkins & Dayan (1992)",
+   "refStatus": "partial",
+   "refNote": "The label says Watkins 1989; the reference gives only Watkins & Dayan (1992). The 1989 work is not recorded.",
+   "ref": "Watkins, C. J., & Dayan, P. (1992). Q-learning. Machine Learning, 8, 279-292.",
+   "desc": "Learns one value per action with a single state (a multi-armed bandit) and chooses epsilon-greedily. With discount gamma above 0 the values grow toward payoff / (1 - gamma), so gamma defaults to 0.",
+   "purpose": "Agents learn by trial which action pays best, and now and then try another.",
+   "whenFails": "From the catalog: with discount gamma above 0 the values grow toward payoff / (1 - gamma), so gamma defaults to 0.",
+   "tags": {
+    "what": "Learning",
+    "inputs": "Works alone",
+    "output": "An action"
+   },
+   "params": [
+    [
+     "q-learning-rate",
+     0,
+     1,
+     0.2,
+     0.05
+    ],
+    [
+     "q-discount-gamma",
+     0,
+     1,
+     0,
+     0.05
+    ],
+    [
+     "q-epsilon",
+     0,
+     1,
+     0.1,
+     0.05
+    ]
+   ],
+   "vars": [
+    "action",
+    "q-action-index",
+    "q-values",
+    "last-payoff"
+   ],
+   "reports": [
+    "<breed>-share-<option>",
+    "<breed>-policy-entropy",
+    "<breed>-mean-max-q"
+   ],
+   "analyses": [
+    [
+     "line_over_ticks",
+     "Policy entropy over time: whether learning settles on one action."
+    ],
+    [
+     "replicate_ergodicity",
+     "Whether enough replicates were run for the mean Q value to settle."
+    ]
+   ],
+   "usedBy": [],
+   "holds": "q-learning",
+   "src": "crates/logos-capabilities/src/behavior.rs:194, :214, :243, :346-350"
+  },
+  {
+   "id": "cultural-imitation",
+   "cat": "decisions",
+   "group": "decide",
+   "panel": "behavior",
+   "name": "Payoff-biased and conformist imitation",
+   "label": "Payoff-biased and conformist imitation (Boyd & Richerson 1985)",
+   "cite": "Boyd & Richerson (1985)",
+   "refStatus": "partial",
+   "refNote": "Book with no publisher recorded. The Fermi pairwise comparison named in the description has no citation recorded.",
+   "ref": "Boyd, R., & Richerson, P. J. (1985). Culture and the Evolutionary Process.",
+   "desc": "Copies higher-payoff peers via Fermi pairwise comparison combined with frequency-dependent conformist bias.",
+   "purpose": "Agents copy peers who do better, and lean toward what most peers do.",
+   "tags": {
+    "what": "Copying others",
+    "inputs": "Needs peers",
+    "output": "An action"
+   },
+   "params": [
+    [
+     "imitation-beta",
+     0,
+     10,
+     1.5,
+     0.1
+    ],
+    [
+     "imitation-conformism-d",
+     -1,
+     2,
+     0.2,
+     0.05
+    ]
+   ],
+   "vars": [
+    "action",
+    "last-payoff",
+    "imitated?"
+   ],
+   "reports": [
+    "<breed>-share-<option>",
+    "<breed>-imitation-rate",
+    "<breed>-action-herfindahl"
+   ],
+   "analyses": [
+    [
+     "shannon_entropy_divergence",
+     "Whether one cultural variant takes over (entropy falls toward 0)."
+    ],
+    [
+     "bifurcation_hysteresis",
+     "Several equilibria across the conformism strength D."
+    ]
+   ],
+   "usedBy": [],
+   "holds": "cultural-imitation",
+   "src": "crates/logos-capabilities/src/behavior.rs:195-196, :217, :246, :351-354"
+  },
+  {
+   "id": "consumat",
+   "cat": "decisions",
+   "group": "decide",
+   "panel": "behavior",
+   "name": "CONSUMAT",
+   "label": "CONSUMAT (Jager & Janssen 2000)",
+   "cite": "Jager & Janssen (2000)",
+   "refStatus": "partial",
+   "refNote": "No venue, volume or pages recorded.",
+   "ref": "Jager, W., & Janssen, M. A. (2000). An institutional framework for modelling consumptive behaviour.",
+   "desc": "Switches dynamically between Repetition, Imitation, Deliberation, and Social Comparison based on satisfaction and uncertainty thresholds.",
+   "purpose": "Agents switch between habit, imitation, careful thought and comparing themselves with others.",
+   "tags": {
+    "what": "Switching ways of deciding",
+    "inputs": "Needs peers",
+    "output": "An action"
+   },
+   "params": [
+    [
+     "consumat-satisfaction-min",
+     0,
+     1,
+     0.5,
+     0.05
+    ],
+    [
+     "consumat-uncertainty-max",
+     0,
+     1,
+     0.5,
+     0.05
+    ]
+   ],
+   "vars": [
+    "action",
+    "consumat-satisfaction",
+    "consumat-uncertainty",
+    "consumat-mode",
+    "last-payoff"
+   ],
+   "reports": [
+    "<breed>-share-<option>",
+    "<breed>-mode-repetition",
+    "<breed>-mode-imitation",
+    "<breed>-mode-deliberation",
+    "<breed>-mode-social-comparison"
+   ],
+   "analyses": [
+    [
+     "compartment_stack_rt",
+     "Shares of the four CONSUMAT modes over time."
+    ],
+    [
+     "phase_portrait_2d",
+     "Habit against deliberation as the population settles."
+    ]
+   ],
+   "usedBy": [],
+   "holds": "consumat",
+   "src": "crates/logos-capabilities/src/behavior.rs:198, :220, :249, :355-358"
+  },
+  {
+   "id": "bounded-confidence",
+   "cat": "decisions",
+   "group": "decide",
+   "panel": "behavior",
+   "name": "Bounded confidence",
+   "label": "Bounded confidence, Hegselmann-Krause averaging (2002)",
+   "cite": "Deffuant et al. (2000); Hegselmann & Krause (2002)",
+   "refStatus": "partial",
+   "refNote": "Deffuant et al. (2000) has no title or venue recorded, and Deffuant's update is not implemented. Hegselmann & Krause has no venue or pages.",
+   "ref": "Deffuant, G. et al. (2000); Hegselmann, R., & Krause, U. (2002). Opinion dynamics and bounded confidence.",
+   "desc": "Moves each agent's opinion toward the mean of all peers within epsilon at once (Hegselmann-Krause), and maps the opinion to an action. Deffuant's random pairwise update is not implemented.",
+   "purpose": "Agents move their opinion toward peers who already think close to them.",
+   "whenFails": "From the catalog: Deffuant's random pairwise update is not implemented, only Hegselmann-Krause averaging.",
+   "tags": {
+    "what": "Opinion",
+    "inputs": "Needs peers",
+    "output": "An opinion and an action"
+   },
+   "params": [
+    [
+     "confidence-epsilon",
+     0,
+     1,
+     0.25,
+     0.05
+    ],
+    [
+     "confidence-mu",
+     0,
+     0.5,
+     0.25,
+     0.05
+    ]
+   ],
+   "vars": [
+    "opinion",
+    "confidence-bound",
+    "action",
+    "last-payoff"
+   ],
+   "reports": [
+    "<breed>-share-<option>",
+    "<breed>-opinion-mean",
+    "<breed>-opinion-variance"
+   ],
+   "analyses": [
+    [
+     "bifurcation_hysteresis",
+     "Consensus or polarization across the confidence bound epsilon."
+    ],
+    [
+     "line_over_ticks",
+     "How fast opinion variance falls."
+    ]
+   ],
+   "usedBy": [],
+   "holds": "bounded-confidence",
+   "src": "crates/logos-capabilities/src/behavior.rs:199, :223, :252, :359-362"
+  },
+  {
+   "id": "planned-behavior",
+   "cat": "decisions",
+   "group": "decide",
+   "panel": "behavior",
+   "name": "Theory of planned behavior",
+   "label": "Theory of planned behavior (Ajzen 1991)",
+   "cite": "Ajzen (1991)",
+   "refStatus": "partial",
+   "refNote": "Journal named; no volume or pages recorded.",
+   "ref": "Ajzen, I. (1991). The theory of planned behavior. Organizational Behavior and Human Decision Processes.",
+   "desc": "Forms behavioral intention as a weighted sum of Attitude, Subjective Norm (peer adoption share), and Perceived Behavioral Control.",
+   "purpose": "Agents act on an intention built from their attitude, what their peers do, and how much control they feel.",
+   "tags": {
+    "what": "Intention",
+    "inputs": "Needs peers",
+    "output": "An action"
+   },
+   "params": [
+    [
+     "tpb-attitude-weight",
+     0,
+     1,
+     0.4,
+     0.05
+    ],
+    [
+     "tpb-norm-weight",
+     0,
+     1,
+     0.3,
+     0.05
+    ],
+    [
+     "tpb-control-weight",
+     0,
+     1,
+     0.3,
+     0.05
+    ]
+   ],
+   "vars": [
+    "action",
+    "tpb-intention",
+    "last-payoff"
+   ],
+   "reports": [
+    "<breed>-share-<option>",
+    "<breed>-mean-intention"
+   ],
+   "analyses": [
+    [
+     "line_over_ticks",
+     "Intention against the behavior it predicts."
+    ],
+    [
+     "transfer_entropy_direction",
+     "Whether intention leads behavior in time."
+    ]
+   ],
+   "usedBy": [],
+   "holds": "planned-behavior",
+   "src": "crates/logos-capabilities/src/behavior.rs:200, :226, :255, :363-367"
+  },
+  {
+   "id": "moore-radius",
+   "cat": "decisions",
+   "group": "peers",
+   "panel": "behavior",
+   "name": "Agents within a radius",
+   "label": "Agents within a radius",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "Peer networks have no reference field in the catalog.",
+   "desc": "Peers are other agents of the same breed within Euclidean distance peer-radius.",
+   "purpose": "An agent's peers are the agents of its breed within a distance on the map.",
+   "tags": {
+    "what": "Space",
+    "inputs": "Works alone",
+    "output": "A set of peers"
+   },
+   "params": [
+    [
+     "peer-radius",
+     1,
+     10,
+     3,
+     1
+    ]
+   ],
+   "code": "other turtles in-radius peer-radius",
+   "usedBy": [
+    "dustbowl",
+    "irrigation"
+   ],
+   "usedNote": "behavior.toml line 6 in each",
+   "src": "crates/logos-capabilities/src/behavior.rs:583 (label), :594 (description), :634 (slider)"
+  },
+  {
+   "id": "von-neumann",
+   "cat": "decisions",
+   "group": "peers",
+   "panel": "behavior",
+   "name": "Agents on the four neighboring patches",
+   "label": "Agents on the four neighboring patches",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "Peer networks have no reference field in the catalog.",
+   "desc": "Peers are other agents of the same breed on the 4 orthogonal neighboring patches.",
+   "purpose": "An agent's peers are on the four patches beside its own.",
+   "tags": {
+    "what": "Space",
+    "inputs": "Works alone",
+    "output": "A set of peers"
+   },
+   "params": [],
+   "code": "other (turtles-on neighbors4)",
+   "usedBy": [],
+   "src": "crates/logos-capabilities/src/behavior.rs:584, :597"
+  },
+  {
+   "id": "small-world",
+   "cat": "decisions",
+   "group": "peers",
+   "panel": "behavior",
+   "name": "Small-world network",
+   "label": "Small-world network (Watts-Strogatz)",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The label names Watts-Strogatz; no reference is recorded.",
+   "desc": "Constructs a Watts-Strogatz ring lattice with degree k and rewires edges with probability beta.",
+   "purpose": "A ring of neighbors in which some links are rewired at random.",
+   "tags": {
+    "what": "Network",
+    "inputs": "Works alone",
+    "output": "A set of peers"
+   },
+   "params": [
+    [
+     "small-world-k",
+     2,
+     12,
+     4,
+     2
+    ],
+    [
+     "small-world-rewiring",
+     0,
+     1,
+     0.1,
+     0.05
+    ]
+   ],
+   "code": "link-neighbors",
+   "usedBy": [],
+   "src": "crates/logos-capabilities/src/behavior.rs:585, :600, :636-639"
+  },
+  {
+   "id": "scale-free",
+   "cat": "decisions",
+   "group": "peers",
+   "panel": "behavior",
+   "name": "Scale-free network",
+   "label": "Scale-free network (Barabasi-Albert)",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The label names Barabasi-Albert; no reference is recorded.",
+   "desc": "Constructs a Barabasi-Albert preferential attachment network where each newcomer adds m links.",
+   "purpose": "A network in which a few agents have many links and most have few.",
+   "tags": {
+    "what": "Network",
+    "inputs": "Works alone",
+    "output": "A set of peers"
+   },
+   "params": [
+    [
+     "scale-free-m",
+     1,
+     10,
+     2,
+     1
+    ]
+   ],
+   "code": "link-neighbors",
+   "usedBy": [],
+   "src": "crates/logos-capabilities/src/behavior.rs:586, :603, :640"
+  },
+  {
+   "id": "mean-field",
+   "cat": "decisions",
+   "group": "peers",
+   "panel": "behavior",
+   "name": "Everyone (well mixed)",
+   "label": "Everyone (well mixed)",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "Peer networks have no reference field in the catalog.",
+   "desc": "Every other agent of the same breed is a peer (well-mixed global interaction).",
+   "purpose": "Every agent of the breed is everyone's peer.",
+   "tags": {
+    "what": "Everyone",
+    "inputs": "Works alone",
+    "output": "A set of peers"
+   },
+   "params": [],
+   "code": "other turtles",
+   "usedBy": [],
+   "src": "crates/logos-capabilities/src/behavior.rs:587, :606"
+  },
+  {
+   "id": "chepil-1962",
+   "cat": "environment",
+   "group": "wind",
+   "panel": "ecology",
+   "kind": "Wind erosion",
+   "name": "Wind Erosion Equation with Chepil's climatic factor (WEQ)",
+   "label": "Climatic factor C = 34.483 V^3 / (P-E)^2 (Chepil, Siddoway and Armbrust 1962), monthly (Woodruff and Armbrust 1968), times erodibility I and ridge roughness K'",
+   "cite": "Chepil, Siddoway & Armbrust (1962); Woodruff & Siddoway (1965); Woodruff & Armbrust (1968); Skidmore (1983); Thornthwaite (1931)",
+   "refStatus": "full",
+   "refNote": "Full. Also named in the assumptions but not in the reference: Skidmore, Fisher and Woodruff (1970).",
+   "ref": "Chepil, W. S., Siddoway, F. H., & Armbrust, D. V. (1962). Climatic factor for estimating wind erodibility of farm fields. Journal of Soil and Water Conservation, 17(4), 162-165. Woodruff, N. P., & Siddoway, F. H. (1965). A wind erosion equation. Soil Science Society of America Proceedings, 29(5), 602-608 (Table 1 and steps 1 to 3). Woodruff, N. P., & Armbrust, D. V. (1968). A monthly climatic factor for the wind erosion equation. Journal of Soil and Water Conservation, 23(3), 103-104. Skidmore, E. L. (1983). Wind erosion calculator: Revision of residue table. Journal of Soil and Water Conservation, 38(2), 110-112 (Table 1 and equation 3). Thornthwaite, C. W. (1931). The climates of North America according to a new classification. Geographical Review, 21, 633-655.",
+   "desc": "The climatic factor C rates a climate's wind erosion as a percent of Garden City, Kansas (V = 13.5 mph, P-E = 29), from the cube of the wind over the square of Thornthwaite's annual precipitation-evaporation index P-E. Woodruff and Armbrust's monthly form uses the month's mean wind with the annual P-E. The loss is the soil's erodibility index I times the ridge roughness factor K' times C / 100, the Wind Erosion Equation's E3 = I'K'C' for a wide, unsheltered field, taken for the step's share of a year.",
+   "purpose": "Estimates a field's soil loss to the wind from climate, the soil's erodibility and its ridges.",
+   "assumptions": [
+    "C is Woodruff and Armbrust's monthly factor, C_m = 34.483 V_m^3 / (P-E)_a^2: the step's mean wind as measured (in mph, not corrected to 30 ft, as they did for the monthly factor) with the annual P-E index, since they found monthly P-E ratios gave no meaningful monthly factor. For steps other than a month, the step's mean wind takes the month's place.",
+    "The loss is the WEQ's E3 = I'K'C' on level land (I' = I): the field length and vegetation steps (E4, E5) are a chart and a lookup table in Woodruff and Siddoway (1965) and Skidmore, Fisher and Woodruff (1970), with no published equations, and are not modeled; Logos scales the loss by the bare share of the ground (1 - vegetation cover) in their place.",
+    "E is tons per acre a year: the step takes its share of a year, and 1 short ton per acre is 0.22417 kg/m^2."
+   ],
+   "assumptionsMore": 3,
+   "inputs": [
+    "wind-speed",
+    "step-days",
+    "vegetation-cover",
+    "erodibility-index",
+    "ridge-roughness-factor",
+    "pe-index"
+   ],
+   "params": [],
+   "usedBy": [],
+   "holds": "chepil-1962",
+   "example": "windtable",
+   "output": "Loss",
+   "src": "crates/logos-capabilities/src/ecology.rs:489 (label), :515 (reference), :543 (description), :588-595 (assumptions), :629 (inputs)"
+  },
+  {
+   "id": "rweq-1998",
+   "cat": "environment",
+   "group": "wind",
+   "panel": "ecology",
+   "kind": "Wind erosion",
+   "name": "Revised Wind Erosion Equation (RWEQ)",
+   "label": "Revised Wind Erosion Equation, RWEQ (Fryrear and others 1998; Fryrear, Chen and Lester 2001)",
+   "cite": "Fryrear et al. (1998); Fryrear, Chen & Lester (2001)",
+   "refStatus": "full",
+   "refNote": "Full. Also named in the assumptions and parameters but not in the reference: Samani and Pessarakli (1986), Justus and others (1978), ICAO (1993).",
+   "ref": "Fryrear, D. W., Saleh, A., Bilbro, J. D., Schomberg, H. M., Stout, J. E., & Zobeck, T. M. (1998). Revised Wind Erosion Equation (RWEQ). USDA-ARS Technical Bulletin 1. Equations as given in Fryrear, D. W., Chen, W., & Lester, C. (2001). Revised wind erosion equation. Annals of Arid Zone, 40(3), 265-279 (equations 1 to 8, 15 to 18, 23 and 24).",
+   "desc": "Transport capacity Qmax = 109.8 (WF EF SCF K' COG) and critical field length s = 150.71 (WF EF SCF K' COG)^-0.3711, from the weather factor (wind above 5 m/s at 2 m, soil wetness, snow), the erodible fraction and crust factor from soil texture, ridge and random roughness, and flat residue, standing residue and crop canopy. The loss is the mean over a field of length L, Qmax (1 - exp(-(L/s)^2)) / L.",
+   "purpose": "Estimates a field's soil loss to the wind from weather, soil texture, roughness and crop cover.",
+   "alsoAs": "wind-step",
+   "assumptions": [
+    "RWEQ's periods are normally 15 days: a longer step is split into equal periods of at most 15 days, each with the step's weather spread evenly, and their losses added.",
+    "Roughness doesn't decay with rain here (the host can lower the inputs).",
+    "Wind barriers, hills and the changes in roughness, residue and crust that RWEQ's management files track are not modeled."
+   ],
+   "assumptionsMore": 6,
+   "inputs": [
+    "wind-speed",
+    "step-days",
+    "vegetation-cover",
+    "roughness-length",
+    "field-length",
+    "precipitation-mm",
+    "rain-days",
+    "temperature-c",
+    "solar-radiation",
+    "snow-cover",
+    "sand",
+    "silt",
+    "clay",
+    "organic-matter",
+    "caco3",
+    "ridge-height",
+    "ridge-spacing",
+    "wind-angle",
+    "random-roughness",
+    "flat-residue-cover",
+    "silhouette-area"
+   ],
+   "params": [
+    [
+     "wind-bins",
+     1,
+     40,
+     20,
+     1,
+     "Logos's numerical choice: the bins match the distribution's mean of u^3 exactly"
+    ],
+    [
+     "wind-weibull-k",
+     1,
+     4,
+     2,
+     0.1,
+     "k = 2, the Rayleigh distribution, the usual default where no fit is known; Justus and others (1978) describe fitting k from a site's wind record"
+    ],
+    [
+     "air-density",
+     0.9,
+     1.3,
+     1.225,
+     0.005,
+     "1.225 kg/m^3, the International Standard Atmosphere at sea level and 15 C (ICAO 1993)"
+    ],
+    [
+     "rweq-threshold",
+     3,
+     8,
+     5,
+     0.1,
+     "Fryrear, Chen and Lester (2001), equation 1: assume 5 m/s"
+    ]
+   ],
+   "usedBy": [],
+   "holds": "rweq-1998",
+   "example": "windtable",
+   "output": "Loss",
+   "src": "crates/logos-capabilities/src/ecology.rs:493, :519, :547, :596-606, :637-659, :677-682"
+  },
+  {
+   "id": "bagnold-1941",
+   "cat": "environment",
+   "group": "wind",
+   "panel": "ecology",
+   "kind": "Wind erosion",
+   "name": "Saltation flux, Bagnold (1941)",
+   "label": "Saltation flux q = C (d/D)^1/2 (rho/g) u*^3 (Bagnold 1941)",
+   "cite": "Bagnold (1941)",
+   "refStatus": "full",
+   "refNote": "Full. The shared threshold uses works named but not in the reference: Shao and Lu (2000), Fecan and others (1999), Raupach, Gillette and Leys (1993); also Justus and others (1978), ICAO (1993).",
+   "ref": "Bagnold, R. A. (1941). The Physics of Blown Sand and Desert Dunes. Methuen, London.",
+   "desc": "Saltation flux rises with the cube of the friction velocity u* once u* passes the threshold, with C = 1.8 for naturally graded sand and grains of diameter d against Bagnold's 250-micrometre reference.",
+   "purpose": "How much sand the wind can carry once it is strong enough: it rises with the cube of the wind's friction speed.",
+   "flux": true,
+   "inputs": [
+    "wind-speed",
+    "step-days",
+    "vegetation-cover",
+    "soil-moisture",
+    "clay",
+    "grain-diameter",
+    "roughness-length",
+    "frontal-area-index",
+    "field-length"
+   ],
+   "params": [
+    [
+     "bagnold-c",
+     1.5,
+     2.8,
+     1.8,
+     0.1,
+     "Bagnold (1941): 1.8 for naturally graded sand"
+    ]
+   ],
+   "usedBy": [],
+   "holds": "flux",
+   "example": "windtable",
+   "output": "Loss",
+   "src": "crates/logos-capabilities/src/ecology.rs:495, :522, :550, :574-580 (assumptions), :683-688"
+  },
+  {
+   "id": "owen-1964",
+   "cat": "environment",
+   "group": "wind",
+   "panel": "ecology",
+   "kind": "Wind erosion",
+   "name": "Saltation flux, Owen (1964)",
+   "label": "Saltation flux q = c (rho/g) u*^3 (1 - u*t^2/u*^2) (Owen 1964)",
+   "cite": "Owen (1964)",
+   "refStatus": "full",
+   "refNote": "Full. The settling velocity follows Ferguson and Church (2004), named in the generated code and the notes but not in the reference; the shared threshold works as for the other flux laws.",
+   "ref": "Owen, P. R. (1964). Saltation of uniform grains in air. Journal of Fluid Mechanics, 20(2), 225-242.",
+   "desc": "Saltation flux from Owen's model of the saltation layer: the cube of u* times 1 - (u*t/u*)^2, with c = 0.25 + w/(3 u*), w the grains' settling velocity.",
+   "purpose": "Sand transport from Owen's model of the saltation layer, with a coefficient from the grains' settling speed.",
+   "flux": true,
+   "inputs": [
+    "wind-speed",
+    "step-days",
+    "vegetation-cover",
+    "soil-moisture",
+    "clay",
+    "grain-diameter",
+    "roughness-length",
+    "frontal-area-index",
+    "field-length"
+   ],
+   "params": [],
+   "usedBy": [],
+   "holds": "flux",
+   "example": "windtable",
+   "output": "Loss",
+   "src": "crates/logos-capabilities/src/ecology.rs:496, :525, :553"
+  },
+  {
+   "id": "kawamura-1951",
+   "cat": "environment",
+   "group": "wind",
+   "panel": "ecology",
+   "kind": "Wind erosion",
+   "name": "Saltation flux, Kawamura (1951)",
+   "label": "Saltation flux q = C (rho/g) (u* - u*t)(u* + u*t)^2, C = 2.78 (Kawamura 1951)",
+   "cite": "Kawamura (1951)",
+   "refStatus": "full",
+   "refNote": "Full. The shared threshold works as for the other flux laws.",
+   "ref": "Kawamura, R. (1951). Study of sand movement by wind. Reports of the Institute of Science and Technology, University of Tokyo, 5(3-4), 95-112.",
+   "desc": "Saltation flux (u* - u*t)(u* + u*t)^2 from Kawamura's wind tunnel work, with C = 2.78.",
+   "purpose": "Sand transport from Kawamura's wind tunnel work.",
+   "flux": true,
+   "inputs": [
+    "wind-speed",
+    "step-days",
+    "vegetation-cover",
+    "soil-moisture",
+    "clay",
+    "grain-diameter",
+    "roughness-length",
+    "frontal-area-index",
+    "field-length"
+   ],
+   "params": [
+    [
+     "kawamura-c",
+     1,
+     4,
+     2.78,
+     0.01,
+     "Kawamura (1951): 2.78"
+    ]
+   ],
+   "usedBy": [],
+   "holds": "flux",
+   "example": "windtable",
+   "output": "Loss",
+   "src": "crates/logos-capabilities/src/ecology.rs:497-498, :528, :556, :689-694"
+  },
+  {
+   "id": "white-1979",
+   "cat": "environment",
+   "group": "wind",
+   "panel": "ecology",
+   "kind": "Wind erosion",
+   "name": "Saltation flux, White (1979)",
+   "label": "Saltation flux, Kawamura's form with C = 2.61 (White 1979)",
+   "cite": "White (1979)",
+   "refStatus": "full",
+   "refNote": "Full. Marticorena and Bergametti (1995), named in the description, is not in the reference; the shared threshold works as for the other flux laws.",
+   "ref": "White, B. R. (1979). Soil transport by winds on Mars. Journal of Geophysical Research, 84(B9), 4643-4651.",
+   "desc": "Kawamura's form with White's wind tunnel constant C = 2.61, the flux most global dust models use (after Marticorena and Bergametti 1995).",
+   "purpose": "Kawamura's form with White's constant: the flux most global dust models use.",
+   "flux": true,
+   "inputs": [
+    "wind-speed",
+    "step-days",
+    "vegetation-cover",
+    "soil-moisture",
+    "clay",
+    "grain-diameter",
+    "roughness-length",
+    "frontal-area-index",
+    "field-length"
+   ],
+   "params": [
+    [
+     "white-c",
+     1,
+     4,
+     2.61,
+     0.01,
+     "White (1979): 2.61"
+    ]
+   ],
+   "usedBy": [],
+   "holds": "flux",
+   "example": "windtable",
+   "output": "Loss",
+   "src": "crates/logos-capabilities/src/ecology.rs:500, :531, :559, :695-700"
+  },
+  {
+   "id": "janssen-2010-reversible",
+   "cat": "environment",
+   "group": "soil",
+   "panel": "ecology",
+   "kind": "Soil quality",
+   "name": "Soil quality, reversible (Janssen 2010)",
+   "label": "Soil quality, reversible: logistic regrowth less use (Janssen 2010, gamma = 0)",
+   "cite": "Janssen (2010)",
+   "refStatus": "full",
+   "refNote": "Full, with the equation, figure and table used.",
+   "ref": "Janssen, M. A. (2010). Population aggregation in ancient arid environments. Ecology and Society, 15(2), 19. Equation 4, Figure 3 and Table 2.",
+   "desc": "R grows by g_r R (1 - R/C) a year less eta times use: logistic regrowth with g_r = 0.05, fastest at half the capacity, so soil always recovers.",
+   "purpose": "Soil grows back toward its capacity and use wears it down; depleted soil always recovers.",
+   "janssen": {
+    "gamma": 0,
+    "gr": 0.05
+   },
+   "inputs": [
+    "resource",
+    "capacity",
+    "use",
+    "step-days"
+   ],
+   "params": [
+    [
+     "janssen-eta",
+     0,
+     2,
+     0.5,
+     0.05,
+     "Janssen (2010), Table 2: 0.5 a year per household"
+    ]
+   ],
+   "usedBy": [],
+   "holds": "janssen",
+   "example": "janssen",
+   "output": "Change",
+   "src": "crates/logos-capabilities/src/ecology.rs:501-502, :536, :562, :581-586, :701-708"
+  },
+  {
+   "id": "janssen-2010-hysteresis",
+   "cat": "environment",
+   "group": "soil",
+   "panel": "ecology",
+   "kind": "Soil quality",
+   "name": "Soil quality, hysteresis (Janssen 2010)",
+   "label": "Soil quality, hysteresis: depleted soil regrows slowly (Janssen 2010, gamma = 1)",
+   "cite": "Janssen (2010)",
+   "refStatus": "full",
+   "refNote": "Full, with the equation, figure and table used.",
+   "ref": "Janssen, M. A. (2010). Population aggregation in ancient arid environments. Ecology and Society, 15(2), 19. Equation 4, Figure 3 and Table 2.",
+   "desc": "R grows by g_r R (R/C) (1 - R/C) a year less eta times use, with g_r = 0.0844: regrowth is fastest at two thirds of the capacity, so depleted soil recovers slowly. Janssen's default, meant to mimic erosion.",
+   "purpose": "Depleted soil grows back slowly: regrowth is fastest at two thirds of the capacity.",
+   "janssen": {
+    "gamma": 1,
+    "gr": 0.0844
+   },
+   "inputs": [
+    "resource",
+    "capacity",
+    "use",
+    "step-days"
+   ],
+   "params": [
+    [
+     "janssen-eta",
+     0,
+     2,
+     0.5,
+     0.05,
+     "Janssen (2010), Table 2: 0.5 a year per household"
+    ]
+   ],
+   "usedBy": [],
+   "holds": "janssen",
+   "example": "janssen",
+   "output": "Change",
+   "featured": true,
+   "src": "crates/logos-capabilities/src/ecology.rs:504-505, :536, :565, :581-586, :701-708, :726 (gamma 1, g_r 0.0844)"
+  },
+  {
+   "id": "janssen-2010-irreversible",
+   "cat": "environment",
+   "group": "soil",
+   "panel": "ecology",
+   "kind": "Soil quality",
+   "name": "Soil quality, irreversible (Janssen 2010)",
+   "label": "Soil quality, irreversible: depleted soil barely regrows (Janssen 2010, gamma = 2)",
+   "cite": "Janssen (2010)",
+   "refStatus": "full",
+   "refNote": "Full, with the equation, figure and table used.",
+   "ref": "Janssen, M. A. (2010). Population aggregation in ancient arid environments. Ecology and Society, 15(2), 19. Equation 4, Figure 3 and Table 2.",
+   "desc": "R grows by g_r R (R/C)^2 (1 - R/C) a year less eta times use, with g_r = 0.1188: regrowth is fastest at three quarters of the capacity, and depleted soil hardly recovers.",
+   "purpose": "Depleted soil hardly recovers: regrowth is fastest at three quarters of the capacity.",
+   "janssen": {
+    "gamma": 2,
+    "gr": 0.1188
+   },
+   "inputs": [
+    "resource",
+    "capacity",
+    "use",
+    "step-days"
+   ],
+   "params": [
+    [
+     "janssen-eta",
+     0,
+     2,
+     0.5,
+     0.05,
+     "Janssen (2010), Table 2: 0.5 a year per household"
+    ]
+   ],
+   "usedBy": [],
+   "holds": "janssen",
+   "example": "janssen",
+   "output": "Change",
+   "src": "crates/logos-capabilities/src/ecology.rs:507-508, :536, :568, :581-586, :701-708"
+  },
+  {
+   "id": "slope",
+   "cat": "equations",
+   "group": "terrain",
+   "panel": "code",
+   "name": "Slope",
+   "prim": "landscape:slope",
+   "cite": "Horn (1981)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: degrees",
+   "method": "Horn (1981) weighted 3x3 differences; atan of the gradient's length",
+   "checked": "r.slope.aspect slope: within 1e-11 degrees on 10 grids",
+   "purpose": "How steep each patch is, in degrees, from elevation.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:176",
+   "holds": "terrain"
+  },
+  {
+   "id": "aspect",
+   "cat": "equations",
+   "group": "terrain",
+   "panel": "code",
+   "name": "Aspect",
+   "prim": "landscape:aspect",
+   "cite": "Horn (1981)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: heading in [0, 360); NODATA where flat",
+   "method": "Horn (1981); atan2 of the downhill direction",
+   "checked": "r.slope.aspect -n aspect: within 1e-9 degrees on 10 grids",
+   "purpose": "Which way each patch faces, as a heading.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:193",
+   "holds": "terrain"
+  },
+  {
+   "id": "curvature",
+   "cat": "equations",
+   "group": "terrain",
+   "panel": "code",
+   "name": "Curvature",
+   "prim": "landscape:curvature",
+   "cite": "Mitasova and Hofierka (1993)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: 1/m, positive where convex, 0 where flat",
+   "method": "Mitasova and Hofierka (1993) from 3x3 derivatives; second differences weighted 1, 4, 1 across the window, as r.slope.aspect's",
+   "checked": "r.slope.aspect pcurvature and tcurvature: within 1e-13 per meter on 10 grids; GRASS gives 0 where the gradient is 0.001 or less, this only where it is 0",
+   "purpose": "Whether ground bulges (ridges) or dips (hollows).",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:210"
+  },
+  {
+   "id": "hillshade",
+   "cat": "equations",
+   "group": "terrain",
+   "panel": "code",
+   "name": "Hillshade",
+   "prim": "landscape:hillshade",
+   "cite": "Horn (1981)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: 0 to 255, not rounded",
+   "method": "Horn (1981): the cosine between the surface normal and the sun, times 255, 0 where the cell faces away",
+   "checked": "r.relief: the same whole number in every cell, 4 grids and 3 suns (GRASS goes below 0 where a cell faces away)",
+   "purpose": "Shaded relief from a sun position, 0 to 255.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:227",
+   "holds": "terrain"
+  },
+  {
+   "id": "fill-depressions",
+   "cat": "equations",
+   "group": "terrain",
+   "panel": "code",
+   "name": "Fill depressions",
+   "prim": "landscape:fill-depressions",
+   "cite": "Barnes, Lehman and Mulla (2014)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: m, every depression filled to its spill level",
+   "method": "Priority-flood without epsilon, Barnes, Lehman and Mulla (2014)",
+   "checked": "r.fill.dir run to no change: the same value in every cell on 4 grids",
+   "purpose": "Fills pits and hollows to their spill level so water can drain.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:244",
+   "holds": "fill-depressions"
+  },
+  {
+   "id": "wetness-index",
+   "cat": "equations",
+   "group": "terrain",
+   "panel": "code",
+   "name": "Wetness index",
+   "prim": "landscape:wetness-index",
+   "cite": "Beven and Kirkby (1979)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: ln(a / tan slope), a = accum x cell size",
+   "method": "Beven and Kirkby (1979)",
+   "checked": "r.watershed tci: pattern only, correlation 0.9 or more on the reference terrain",
+   "purpose": "Where water tends to collect, from the area draining in and the slope.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:261"
+  },
+  {
+   "id": "flow-direction",
+   "cat": "equations",
+   "group": "flow",
+   "panel": "code",
+   "name": "Flow direction",
+   "prim": "landscape:flow-direction",
+   "cite": "O'Callaghan and Mark (1984); Garbrecht and Martz (1997)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: heading 0, 45, ..., 315; -1 at pits, flats with no way out and outlets",
+   "method": "D8, O'Callaghan and Mark (1984); ties to the first neighbor in heading order; flats after Garbrecht and Martz (1997) as in Barnes, Lehman and Mulla (2014)",
+   "checked": "r.fill.dir direction: the same at every cell with one steepest neighbor on 4 grids; r.watershed -s drainage: 96% or more of those cells",
+   "purpose": "Which neighbor each patch drains to.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:280",
+   "holds": "d8"
+  },
+  {
+   "id": "flow-accumulation",
+   "cat": "equations",
+   "group": "flow",
+   "panel": "code",
+   "name": "Flow accumulation",
+   "prim": "landscape:flow-accumulation",
+   "cite": "Quinn et al. (1991); Holmgren (1994); Metz, Mitasova and Harmon (2011)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: cells upslope, the cell itself included",
+   "method": "D8, or multiple flow directions in proportion to (descent / steepest descent)^p, Quinn et al. (1991), Holmgren (1994), or the same with hollows and flats crossed by a least-cost search, Metz, Mitasova and Harmon (2011); each sum over donors in heading order",
+   "checked": "r.watershed in millimeters: least-cost within 1e-9 of the value in every cell of a terrain with hollows; mfd on the filled surface within 1e-9 at every cell no flat can feed, on 7 grids",
+   "purpose": "How many patches drain through each patch.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:297",
+   "holds": "d8"
+  },
+  {
+   "id": "catchment",
+   "cat": "equations",
+   "group": "flow",
+   "panel": "code",
+   "name": "Catchment",
+   "prim": "landscape:catchment",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "No source is recorded for this method in the catalog.",
+   "out": "patch set: the patches that drain to the patch (D8), itself included",
+   "method": "Upstream walk",
+   "checked": "r.water.outlet: 90% or more shared at the main outlet on 7 grids",
+   "purpose": "The patches that drain to a patch.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:331"
+  },
+  {
+   "id": "basins",
+   "cat": "equations",
+   "group": "flow",
+   "panel": "code",
+   "name": "Basins",
+   "prim": "landscape:basins",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "No source is recorded for this method in the catalog.",
+   "out": "out: a number per drainage basin",
+   "method": "Upstream walk from each cell that drains nowhere",
+   "checked": "through landscape:catchment",
+   "purpose": "Numbers each drainage basin.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:349"
+  },
+  {
+   "id": "cost-distance",
+   "cat": "equations",
+   "group": "cost",
+   "panel": "code",
+   "name": "Cost distance",
+   "prim": "landscape:cost-distance",
+   "cite": "Dijkstra (1959)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: least accumulated cost from the sources; NODATA where none is reached",
+   "method": "Dijkstra (1959) on the 8-neighbor graph; a step costs the mean of the two cells' costs times its length",
+   "checked": "r.cost times the cell size: within 1e-12 of the value on 4 surfaces, the same cells unreached",
+   "purpose": "The least total cost to reach each patch from start patches, over a cost surface.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:368",
+   "holds": "cost"
+  },
+  {
+   "id": "walking-time",
+   "cat": "equations",
+   "group": "cost",
+   "panel": "code",
+   "name": "Walking time (Tobler's hiking function)",
+   "prim": "landscape:walking-time",
+   "cite": "Tobler (1993)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: least walking time walking away from the sources, seconds",
+   "method": "Dijkstra with Tobler's (1993) hiking function on each step's own slope: 0.6 x length x exp(3.5 |slope + 0.05|) seconds",
+   "checked": "r.walk: pattern only (another walking rule), correlation 0.9 or more on 2 grids",
+   "purpose": "How long people take to walk to each patch from start patches, uphill and downhill differently.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:385",
+   "holds": "cost",
+   "example": "tobler",
+   "featured": true,
+   "extraSrc": "crates/logos-landscape/src/cost.rs:13-17 (speed 6 exp(-3.5 |s + 0.05|) km/h, about 5 km/h on the level)"
+  },
+  {
+   "id": "cost-path",
+   "cat": "equations",
+   "group": "cost",
+   "panel": "code",
+   "name": "Cost path",
+   "prim": "landscape:cost-path",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "No source is recorded for this method in the catalog.",
+   "out": "list of patches from the patch down the accumulated surface to a source; where costs differ, not always the cheapest path nor the nearest source",
+   "method": "Steepest descent on the accumulated surface, ties by patch number; a level stretch (cells that cost nothing) is crossed in the fewest steps to its nearest way down",
+   "checked": "none",
+   "purpose": "The route from a patch back down the cost surface to a start patch.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:402",
+   "holds": "cost"
+  },
+  {
+   "id": "viewshed",
+   "cat": "equations",
+   "group": "cost",
+   "panel": "code",
+   "name": "Viewshed",
+   "prim": "landscape:viewshed",
+   "cite": "Franklin and Ray (1994)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "patch set: the patches visible from the patch",
+   "method": "A line of sight to each target (R3, Franklin and Ray 1994); the terrain is straight between neighboring cell centers; with landscape:set-earth-curvature, lowered by d^2 / 2R",
+   "checked": "r.viewshed -b: the same in 97.5% or more of the cells (99.8% on the reference terrain) for 8 viewsheds",
+   "purpose": "The patches visible from a patch.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:420",
+   "holds": "viewshed"
+  },
+  {
+   "id": "water-step",
+   "cat": "equations",
+   "group": "water",
+   "panel": "code",
+   "name": "Water step (shallow water)",
+   "prim": "landscape:water-step",
+   "cite": "Bates, Horritt and Fewtrell (2010)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "depth and flows after one step",
+   "method": "Local inertial shallow water, Bates, Horritt and Fewtrell (2010), with the friction term solved at the new time; no cell gives more than it holds; outlets end each step dry",
+   "checked": "r.sim.water after the same rain: pattern only, log-depth correlation 0.88 or more and log-discharge 0.84 or more on 2 grids",
+   "purpose": "Moves surface water over the terrain for one time step.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:458",
+   "holds": "water-step"
+  },
+  {
+   "id": "runoff-curve-number",
+   "cat": "equations",
+   "group": "water",
+   "panel": "code",
+   "name": "Runoff by curve number",
+   "prim": "landscape:runoff-curve-number",
+   "cite": "USDA NRCS (1986), TR-55",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: event runoff depth, mm",
+   "method": "SCS curve number (USDA NRCS 1986, TR-55)",
+   "checked": "none",
+   "purpose": "How much of a storm's rain runs off, by the SCS curve number.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:527"
+  },
+  {
+   "id": "usped",
+   "cat": "equations",
+   "group": "erosion",
+   "panel": "code",
+   "name": "USPED erosion and deposition",
+   "prim": "landscape:usped",
+   "cite": "Mitasova et al. (1996)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: net erosion (-) or deposition (+), m per year",
+   "method": "USPED, Mitasova et al. (1996), as the r.landscape.evol manual writes it: T = R K C P (A x cell size)^m (sin slope)^n along the downslope direction; the change is minus its divergence over the density",
+   "checked": "r.landscape.evol transp_eq=USPED on the reference terrain: within 1e-6 of the largest, in every cell",
+   "purpose": "Net erosion or deposition a year from sheet and rill flow.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:546"
+  },
+  {
+   "id": "stream-power",
+   "cat": "equations",
+   "group": "erosion",
+   "panel": "code",
+   "name": "Stream power erosion",
+   "prim": "landscape:stream-power",
+   "cite": "Mitasova et al. (2013)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: net change, m per year",
+   "method": "Stream power, after Mitasova et al. (2013) and the r.landscape.evol manual: T = K C P (1/N) 9810 h^m slope^n",
+   "checked": "r.landscape.evol transp_eq=StreamPower on the reference terrain: within 1e-6 of the largest, in every cell",
+   "purpose": "Net change a year where flowing water carves channels.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:563"
+  },
+  {
+   "id": "hillslope-diffusion",
+   "cat": "equations",
+   "group": "erosion",
+   "panel": "code",
+   "name": "Hillslope diffusion (soil creep)",
+   "prim": "landscape:hillslope-diffusion",
+   "cite": "Culling (1960)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "out: change, m; the changes add up to zero",
+   "method": "Linear diffusion (Culling 1960): kappa dt / L^2 times the sum over the four edge neighbors of (neighbor - cell), nothing across an edge of the world; refused where kappa dt / L^2 is more than a quarter",
+   "checked": "none",
+   "purpose": "Soil creeps downslope and slopes smooth out over time.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:580",
+   "holds": "hillslope-diffusion"
+  },
+  {
+   "id": "erosion-step",
+   "cat": "equations",
+   "group": "erosion",
+   "panel": "code",
+   "name": "Erosion step (landscape evolution)",
+   "prim": "landscape:erosion-step",
+   "cite": "GRASS r.landscape.evol; Ullah (2012)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "the new elevation and soil depth after one year",
+   "method": "One year of r.landscape.evol as GRASS 8.5 runs it, in place: least-cost flow accumulation weighted by the flow share, a transport law (stream power, shear stress or USPED), its divergence in meters, erosion stopped at the bedrock",
+   "checked": "r.landscape.evol: the recording's five years, each within 5e-8 m in every cell from its 32-bit inputs",
+   "purpose": "One year of erosion and deposition over the whole landscape.",
+   "usedBy": [],
+   "src": "landscape/primitives.toml:597"
+  },
+  {
+   "id": "wind-step",
+   "cat": "equations",
+   "group": "erosion",
+   "panel": "code",
+   "name": "Wind step (RWEQ along the wind)",
+   "prim": "landscape:wind-step",
+   "cite": "Fryrear et al. (1998); Fryrear, Chen and Lester (2001)",
+   "refStatus": "partial",
+   "refNote": "Author and year only: the catalog (primitives.toml) has no reference field, so no full reference is recorded.",
+   "out": "soil lost, carried and laid down along the wind",
+   "method": "RWEQ carried along the wind: each cell has its own Qmax and s, and for each of the eight headings the cells are visited in the order the wind reaches them. Over uniform ground this is RWEQ's curve; across changing ground it is this extension's assumption, not a published result.",
+   "checked": "none: GRASS has no wind erosion. Uniform ground against RWEQ's closed form to 1e-12 for 1 to 50 cells; the ecology process library's field loss to 1e-9",
+   "purpose": "Wind erosion where soil moves from patch to patch along the wind, by RWEQ.",
+   "usedBy": [
+    "dustbowl"
+   ],
+   "src": "landscape/primitives.toml:635",
+   "alsoAs": "rweq-1998"
+  },
+  {
+   "id": "wind-rose-from",
+   "cat": "equations",
+   "group": "erosion",
+   "panel": "code",
+   "name": "Wind rose",
+   "prim": "landscape:wind-rose-from",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "No source is recorded for this method in the catalog.",
+   "out": "list of 8 numbers: the share of the winds from each heading, summing to 1",
+   "method": "Each direction counts the same and is split between the two headings beside it by the share of the angle",
+   "checked": "none: the mean direction of one direction's rose is within half a degree of it",
+   "purpose": "The share of the wind from each of eight headings.",
+   "usedBy": [
+    "dustbowl"
+   ],
+   "src": "landscape/primitives.toml:652"
+  },
+  {
+   "id": "glo30",
+   "cat": "data",
+   "group": "land",
+   "panel": "data",
+   "name": "Copernicus DEM GLO-30",
+   "purpose": "Elevation at about 30 m, worldwide.",
+   "license": "Copernicus DEM license: free of charge worldwide, with the producers credited",
+   "status": "Downloads (the one source fetched live).",
+   "src": "crates/logos-geo/src/place/sources.rs:42-58",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The catalog records a license line and a credit notice, but no citation.",
+   "usedBy": [],
+   "version": "GLO-30 Public (COG)",
+   "gives": "Elevation"
+  },
+  {
+   "id": "glo90",
+   "cat": "data",
+   "group": "land",
+   "panel": "data",
+   "name": "Copernicus DEM GLO-90",
+   "purpose": "Elevation at about 90 m; stands in where GLO-30 has no tile.",
+   "license": "Copernicus DEM license (as GLO-30)",
+   "status": "Used automatically where GLO-30 has no tile (fetch.rs:240).",
+   "src": "crates/logos-geo/src/place/sources.rs:63-69",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The catalog records a license line and a credit notice, but no citation.",
+   "usedBy": [],
+   "gives": "Elevation"
+  },
+  {
+   "id": "worldcover",
+   "cat": "data",
+   "group": "land",
+   "panel": "data",
+   "name": "ESA WorldCover 10 m 2021",
+   "purpose": "Land cover at 10 m, for 2021.",
+   "license": "CC BY 4.0",
+   "status": "In the catalog; never fetched live.",
+   "src": "crates/logos-geo/src/place/sources.rs:79-85",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The catalog records a license line and a credit notice, but no citation.",
+   "usedBy": [],
+   "version": "v200",
+   "gives": "Land cover"
+  },
+  {
+   "id": "osm-waterways",
+   "cat": "data",
+   "group": "land",
+   "panel": "data",
+   "name": "OpenStreetMap waterways",
+   "purpose": "Today's rivers, streams and canals as lines.",
+   "license": "Open Database License (ODbL) 1.0",
+   "status": "Fetched live through the Overpass API.",
+   "src": "crates/logos-geo/src/place/sources.rs:94-100",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The catalog records a license line and a credit notice, but no citation.",
+   "usedBy": [],
+   "version": "Overpass API, current data",
+   "gives": "Waterways"
+  },
+  {
+   "id": "chirps-v3",
+   "cat": "data",
+   "group": "rain",
+   "panel": "data",
+   "name": "CHIRPS v3 rain",
+   "purpose": "Rain at 0.05 degrees, monthly and yearly, 1981 to now, 60N to 60S.",
+   "license": "Public domain and CC BY 4.0, with a credit line",
+   "status": "Planned. Not available.",
+   "src": "CHIRPS documentation (not in the code)",
+   "cite": "Funk et al. (2026)",
+   "refStatus": "partial",
+   "refNote": "Citation recorded without a check against the paper: DOI 10.15780/G2JQ0P, Funk et al. 2026, Sci Data 13, 718. Not available.",
+   "usedBy": [],
+   "gives": "Rain",
+   "ref": "Funk et al. (2026), Sci Data 13, 718; DOI 10.15780/G2JQ0P (citation not checked against the paper)"
+  },
+  {
+   "id": "chirps-v2",
+   "cat": "data",
+   "group": "rain",
+   "panel": "data",
+   "name": "CHIRPS v2 rain",
+   "purpose": "Rain at 0.05 degrees, 50N to 50S. Production ends after December 2026.",
+   "license": "Public domain",
+   "status": "Planned, selectable beside v3. Not available.",
+   "src": "CHIRPS documentation (not in the code)",
+   "cite": "Funk et al. (2014)",
+   "refStatus": "partial",
+   "refNote": "Citation recorded without a check against the paper: Funk et al. 2014, USGS DS 832.",
+   "usedBy": [],
+   "gives": "Rain",
+   "ref": "Funk et al. (2014), USGS DS 832 (citation not checked against the paper)"
+  },
+  {
+   "id": "ghcn-daily",
+   "cat": "data",
+   "group": "windrec",
+   "panel": "data",
+   "name": "NOAA GHCN-Daily",
+   "purpose": "Daily weather station records.",
+   "license": "Public domain (a work of the U.S. government); NOAA asks to be cited",
+   "status": "Wind series source; not fetched live.",
+   "src": "crates/logos-geo/src/wind/sources.rs:54-58",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The license line says NOAA asks to be cited; the citation itself is not recorded.",
+   "usedBy": [],
+   "gives": "Wind series"
+  },
+  {
+   "id": "ghcnh",
+   "cat": "data",
+   "group": "windrec",
+   "panel": "data",
+   "name": "NOAA GHCN hourly",
+   "purpose": "Hourly weather station records.",
+   "license": "Public domain (a work of the U.S. government); NOAA asks to be cited",
+   "status": "Wind series source; not fetched live.",
+   "src": "crates/logos-geo/src/wind/sources.rs:72-76",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The license line says NOAA asks to be cited; the citation itself is not recorded.",
+   "usedBy": [],
+   "gives": "Wind series"
+  },
+  {
+   "id": "20cr",
+   "cat": "data",
+   "group": "windrec",
+   "panel": "data",
+   "name": "NOAA-CIRES-DOE 20th Century Reanalysis V3",
+   "purpose": "Modeled past weather (a reanalysis).",
+   "license": "Public data of NOAA's Physical Sciences Laboratory, with the citation requested",
+   "status": "Wind series source; not fetched live.",
+   "src": "crates/logos-geo/src/wind/sources.rs:89-93",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The license line asks for a citation; it is not recorded.",
+   "usedBy": [],
+   "gives": "Wind series"
+  },
+  {
+   "id": "nasa-power",
+   "cat": "data",
+   "group": "windrec",
+   "panel": "data",
+   "name": "NASA POWER (MERRA-2)",
+   "purpose": "Modeled weather from NASA's MERRA-2.",
+   "license": "NASA open data, with the acknowledgement requested",
+   "status": "Wind series source; not fetched live.",
+   "src": "crates/logos-geo/src/wind/sources.rs:107-111",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The license line asks for an acknowledgement; its text is not recorded.",
+   "usedBy": [],
+   "gives": "Wind series"
+  },
+  {
+   "id": "era5",
+   "cat": "data",
+   "group": "windrec",
+   "panel": "data",
+   "name": "ECMWF ERA5",
+   "purpose": "ECMWF's reanalysis of past weather.",
+   "license": "Copernicus license: free of charge, with the attribution required",
+   "status": "Wind series source; not fetched live.",
+   "src": "crates/logos-geo/src/wind/sources.rs:123-127",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "The license requires attribution; its text is not recorded.",
+   "usedBy": [],
+   "gives": "Wind series"
+  },
+  {
+   "id": "continuous-time",
+   "cat": "time",
+   "group": "time",
+   "panel": "time",
+   "name": "Continuous time",
+   "label": "Continuous time: events and state interrupts",
+   "purpose": "Lets things happen between ticks: scheduled events, and interrupts when a state changes.",
+   "desc": "Written as plain NetLogo code, logos-time.nls, that the model includes; on the native engine a queue runs in its place. Nine test programs gave identical results in NetLogo 7.0.4 and on the queue.",
+   "cite": null,
+   "refStatus": "none",
+   "refNote": "No citation or user-facing description is recorded; the catalog has only the feature's name.",
+   "usedBy": [],
+   "src": "crates/logos-capabilities/src/features.rs:106-107; app/src/exportmodel.ts (addContinuousTime)"
+  }
+ ]
+}

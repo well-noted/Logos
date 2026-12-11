@@ -1,0 +1,16 @@
+[package]
+name = "multiplex"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Measures and removal experiments on multiplex networks, for the multiplex extension"
+
+# Nodes, layers of links and attributes in; numbers and lists out. No dependencies.
+[dependencies]
+
+# Property tests (tests/properties.rs): random inputs checked against the claims in
+# verification/claims.toml. MIT OR Apache-2.0.
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }

@@ -1,0 +1,1903 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="false">
+  <code><![CDATA[;; Corded Ware households, graves and patrilines in a Bohemian basin, about 2900 to 2300 BCE.
+;; Author: Thomas Tuoti. Code under the GPL v3 or later.
+;;
+;; One tick is one year. Households of patrilineal kin herd, marry (wives move in), feast, compete and bury
+;; their dead. Every death in the cemeteries leaves a grave, scored with a QuantWealth-style index computed
+;; here in plain NetLogo code exactly as the shared index definition gives it. Three mechanisms for the
+;; narrowing of Y-lineages can be run against the same observables: competitive takeover, out-migration with
+;; a later arrival, and neutral drift.
+;;
+;; Watching is free: monitors and plots read only globals that `record` fills, so they draw nothing from the
+;; random-number generator (tests/check_neutral.py).
+
+;; The 3D tab's own words (comment lines, which NetLogo reads as comments: they change no number). The 3D view draws the abstract
+;; basin as terrain: its height is the pasture (the river meadow stands highest, the dry uplands lowest), not real ground. Colors come
+;; from land-kind (below): pasture, cemetery or abandoned house site; the paler tint is the poorer pasture. Households are the
+;; houses, colored by Y-chromosome line. The links between allied households and the people are not drawn in 3D.
+; @view3d look=natural edges=sharp height=pasture color=land-kind
+; @view3d-class land-kind 0 "Pasture" #7f9b6b
+; @view3d-class land-kind 1 "Cemetery (A is the one excavated)" #a58058
+; @view3d-class land-kind 2 "Abandoned house site" #1c1a1a
+; @view3d-tint "min (list 1 (1 - pasture))" #d8cfa8 "Poorer pasture, the drier uplands: the paler ground"
+; @view3d-agents "A house: one household, colored by its family line (orange R1b-L151, yellow Q1b, pink I2, blue R1a-M417)"
+; @view3d-about "A computer simulation of Corded Ware herders in a Bohemian river basin, 2900 to 2300 BCE. Each house is a household whose color is its family line, passed from father to son. The ground is an invented basin, not a real place: its height shows how good the pasture is, so the river meadow stands highest. Run the model to watch one line spread, and the cemeteries fill."
+; @view3d-caption "The basin is abstract: height is the pasture, not real terrain. Households are the model's own, not a record of any one settlement"
+; @view3d-show year "Year (BCE)"
+; @view3d-count "households in the basin" "count households" "max-households"
+
+breed [ households household ]
+breed [ people person ]
+undirected-link-breed [ allies ally ]
+
+globals [
+  year                 ; calendar year BCE, counting down from 2900
+  graves               ; every grave, in order of death (a list of grave records, see grave-record)
+  next-grave           ; the next grave number
+  next-line            ; the next patriline number
+  ; the grave-good types (read from data/grave-good-types.csv)
+  type-names type-material type-category type-skill type-travel type-sex type-from type-to type-base
+  type-count-max type-exotic
+  cemetery-patches     ; the cemeteries, in order A, B, C, D (A is the excavated one)
+  climate              ; this year's climate index
+  contests             ; renown contests this year
+  ; observers (filled by `record`; monitors and plots read only these)
+  obs-households obs-people obs-men obs-lines obs-m417-share obs-graves obs-clade-shares obs-phase
+  obs-adult-gini obs-adult-abs obs-adult-mean phase-results obs-age-shares
+  ; K12 and K8 tallies
+  sons-15 men-exposure early-line-graves
+  ; the paper's values, read at setup for the plots
+  paper-age-shares paper-wealth-mean paper-abs
+  ; the last index results (see compute-index)
+  idx-rows idx-tot1 idx-prestige idx-bonus idx-combined idx-wealth6 idx-material5 idx-weights
+  rng-probe m417-2475 history births deaths leavers mean-renown m417-contests m417-displaced m417-splits
+]
+
+patches-own [ pasture cemetery-name left-site? ]
+allies-own [ made ]   ; the year the alliance was made (drawing only: new links are bright for that year)
+turtles-own [ line clade ]
+households-own [ herd renown ambition home-cemetery arrived n-members ]
+people-own [ sex age hh married? spouse prenown origin adorn ]
+
+;; ---------------------------------------------------------------- setup
+
+to setup
+  clear-all
+  if use-seed? [ random-seed seed ]
+  set year 2900
+  set graves []
+  set next-grave 1
+  set next-line 1
+  read-types
+  read-paper-values
+  make-basin
+  make-founders
+  set sons-15 [ 0 0 ]
+  set men-exposure [ 0 0 ]
+  set early-line-graves []
+  set phase-results []
+  set history []
+  set births 0 set deaths 0 set leavers 0 set m417-contests 0 set m417-displaced 0 set m417-splits 0
+  set obs-phase "early"
+  set obs-age-shares []
+  record
+  reset-ticks
+end
+
+to go
+  if year <= 2300 [ finish stop ]
+  update-climate
+  grow-herds
+  exchange
+  marry
+  reproduce
+  age-and-die
+  fission-and-move
+  migrate
+  compete
+  set year year - 1
+  record
+  tick
+end
+
+to go-100-years
+  repeat 100 [ if year > 2300 [ go ] ]
+  if year <= 2300 [ finish ]
+end
+
+;; ---------------------------------------------------------------- the basin
+
+to make-basin
+  ; an abstract river basin: loess pasture along a winding river, drier uplands, forest at the edges
+  ask patches [
+    let river 3 * sin (pxcor * 9)
+    let d abs (pycor - river)
+    set pasture max (list 0.12 (0.95 - 0.055 * d)) + random-float 0.08
+    if pasture > 1 [ set pasture 1 ]
+    set cemetery-name ""
+    set left-site? false
+  ]
+  set cemetery-patches []
+  foreach [ [-15 "A"] [-5 "B"] [6 "C"] [16 "D"] ] [ c ->
+    let x item 0 c
+    let p patch x round (3 * sin (x * 9) + 2)
+    ask p [ set cemetery-name item 1 c ]
+    set cemetery-patches lput p cemetery-patches ]
+  ask patches [ paint-patch ]
+end
+
+to-report land-kind  ; patch reporter
+  ; A number for the patch's kind, for the 3D view's key: 0 pasture, 1 cemetery, 2 abandoned house site. It reads two patch variables.
+  if cemetery-name != "" [ report 1 ]
+  if left-site? [ report 2 ]
+  report 0
+end
+
+to paint-patch  ; patch procedure
+  ifelse cemetery-name != "" [
+    ; calm colors (drawing only): tan cemeteries with dark labels, muted gray-green pasture, a dark near-black for a left house site
+    set pcolor ifelse-value cemetery-name = "A" [ rgb 190 146 96 ] [ rgb 165 128 90 ]
+    set plabel ifelse-value cemetery-name = "A" [ "A (excavated)" ] [ cemetery-name ]
+    set plabel-color rgb 45 33 22 ]
+  [ ifelse left-site? [ set pcolor rgb 28 26 26 ] [
+      let t max (list 0 (min (list 1 ((pasture - 0.1) / 0.9))))
+      set pcolor rgb (round (92 + 44 * t)) (round (112 + 46 * t)) (round (84 + 28 * t)) ] ]
+end
+
+;; ---------------------------------------------------------------- types and the paper's values
+
+to-report split-csv [ s ]
+  ; a CSV line without quoted fields, split at commas; empty fields are ""
+  let out []
+  let field ""
+  foreach n-values length s [ i -> item i s ] [ ch ->
+    ifelse ch = "," [ set out lput field out set field "" ] [ set field word field ch ] ]
+  report lput field out
+end
+
+to-report read-table [ path ]
+  ; the rows of a CSV file, without its header, as lists of strings
+  let rows []
+  file-close-all
+  file-open path
+  let header file-read-line
+  while [ not file-at-end? ] [
+    let text file-read-line
+    if text != "" [ set rows lput split-csv text rows ] ]
+  file-close
+  report rows
+end
+
+to-report num [ s ]
+  report read-from-string s
+end
+
+to read-types
+  let rows read-table "data/grave-good-types.csv"
+  set type-names map [ r -> item 0 r ] rows
+  set type-material map [ r -> item 1 r ] rows
+  set type-category map [ r -> item 2 r ] rows
+  set type-skill map [ r -> num item 3 r ] rows
+  set type-travel map [ r -> num item 4 r ] rows
+  set type-sex map [ r -> item 5 r ] rows
+  set type-from map [ r -> num item 6 r ] rows
+  set type-to map [ r -> num item 7 r ] rows
+  set type-base map [ r -> num item 8 r ] rows
+  set type-count-max map [ r -> num item 9 r ] rows
+  set type-exotic map [ r -> num item 10 r = 1 ] rows
+end
+
+to read-paper-values
+  set paper-age-shares map [ r -> map [ s -> num s ] but-first r ] read-table "data/nr2026-fig10-age-shares.csv"
+  let w read-table "data/nr2026-wealth-summary.csv"
+  set paper-wealth-mean map [ r -> num item 4 r ] sublist w 0 3
+  let f read-table "data/nr2026-fig12-inequality.csv"
+  set paper-abs map [ r -> num item 4 r ] sublist f 0 3
+end
+
+;; ---------------------------------------------------------------- people and households
+
+to make-founders
+  ; founding households of several patrilines; clades in the proportions of Papac et al. 2021's eight early
+  ; non-R1a-M417 men (R1b-L151 6, Q1b 1, I2 1)
+  let clades shuffle [ "R1b-L151" "R1b-L151" "R1b-L151" "R1b-L151" "R1b-L151" "R1b-L151" "Q1b" "I2" ]
+  let i 0
+  repeat founding-households [
+    let site one-of patches with [ free-land? and pasture > 0.6 ]
+    if site != nobody [ make-household site item (i mod 8) clades 1 ]
+    set i i + 1 ]
+end
+
+to-report free-land?  ; patch reporter
+  report cemetery-name = "" and not any? households-here and not any? households in-radius 1.5
+end
+
+to make-household [ site the-clade the-ambition ]
+  let new-line next-line
+  set next-line next-line + 1
+  create-households 1 [
+    move-to site
+    set line new-line
+    set clade the-clade
+    set herd 10 + random 6
+    set renown 1
+    set ambition the-ambition
+    set arrived year
+    set home-cemetery nearest-cemetery
+    style-household
+    let h self
+    hatch-people 1 [ set-person "m" 25 + random 15 h ]
+    hatch-people 1 [ set-person "f" 20 + random 12 h set origin "steppe-derived" ]
+    let couple people-here with [ hh = h ]
+    ask couple [ set married? true set spouse one-of other couple ]
+    repeat random 3 [ hatch-people 1 [ set-person one-of [ "m" "f" ] random 12 h ] ]
+  ]
+  ask site [ set left-site? false paint-patch ]
+end
+
+to set-person [ s a h ]  ; person procedure
+  set breed people
+  set hidden? true
+  set sex s
+  set age a
+  set hh h
+  set line [ line ] of h
+  set clade [ clade ] of h
+  set married? false
+  set spouse nobody
+  set prenown 0
+  set origin "local"
+  set adorn 0
+end
+
+to-report nearest-cemetery  ; household reporter
+  let best first cemetery-patches
+  foreach cemetery-patches [ c -> if distance c < distance best [ set best c ] ]
+  report [ cemetery-name ] of best
+end
+
+to style-household  ; household procedure
+  set shape "house"
+  set size 1.4
+  set color clade-color clade
+end
+
+to-report clade-color [ c ]
+  if c = "R1b-L151" [ report orange ]
+  if c = "Q1b" [ report yellow ]
+  if c = "I2" [ report magenta ]
+  if c = "R1a-M417" [ report sky ]
+  report gray
+end
+
+to-report members  ; household reporter
+  let h self
+  report people with [ hh = h ]
+end
+
+;; ---------------------------------------------------------------- the year
+
+to update-climate
+  ; the cold years after the eruption of about 2900 BCE, a recovery, a favorable middle, a plateau
+  set climate ifelse-value climate-shock? and year > 2880 [ 0.6 ] [
+    ifelse-value year > 2700 [ 0.95 ] [ ifelse-value year > 2475 [ 1.1 ] [ 1.0 ] ] ]
+end
+
+to grow-herds
+  let hs sort households
+  set mean-renown ifelse-value empty? hs [ 1 ] [ max (list 0.1 (sum map [ x -> [ renown ] of x ] hs / length hs)) ]
+  ; household sizes, counted once a year (the processes below use them)
+  ask households [ set n-members count members ]
+  ask households [
+    let mouths n-members
+    let cap 40 * [ pasture ] of patch-here
+    ; logistic growth on the household's pasture, plus what the land gives a household with few animals
+    set herd herd + (0.25 * herd * (1 - herd / cap) + 0.6 * [ pasture ] of patch-here) * climate * pasture-productivity - 0.03 * mouths
+    if herd < 0 [ set herd 0 ]
+    set renown renown * 0.97
+  ]
+end
+
+to exchange
+  ; ally links: the exchange network that brings exotic goods and funeral guests
+  ; (the restyle below is drawing only: a link made in an earlier year goes back to the normal look; it draws no random number)
+  ask allies [
+    ifelse random-float 1 < 0.03 [ die ] [
+      if made != year [ set color [ 244 236 200 ] set thickness 0.15 ] ] ]
+  ask households [
+    if random-float 1 < 0.08 * ambition * (1 + renown / 10) [
+      let partner one-of other households in-radius 12 with [ not ally-neighbor? myself ]
+      if partner != nobody [ create-ally-with partner [ set made year set color [ 0 229 255 ] set thickness 0.4 ] ] ] ]
+end
+
+to marry
+  let order sort-by [ [a b] -> [renown] of a > [renown] of b or ([renown] of a = [renown] of b and [who] of a < [who] of b) ] households
+  foreach order [ h -> if is-turtle? h [
+    foreach sort [ members with [ sex = "m" and not married? and age >= 20 ] ] of h [ groom ->
+      ; exogamy: a bride from another household (patrilineal kin groups split over time, so the rule is the
+      ; household, not the founding line)
+      let bride one-of people with [ sex = "f" and not married? and age >= 16 and hh != h ]
+      ifelse bride != nobody [
+        pay-bridewealth h [ hh ] of bride
+        ask bride [ set hh h ] ]
+      [ if random-float 1 < outside-bride-chance [
+          ask groom [ hatch-people 1 [
+            set-person "f" 18 + random 6 h
+            set origin ifelse-value year > 2700 and random-float 1 < gac-bride-share [ "GAC" ] [ "outside" ]
+            set bride self ] ]
+          ask h [ set herd max (list 0 (herd - bridewealth)) ] ] ]
+      if bride != nobody [
+        ask bride [ set married? true set spouse groom set line [ line ] of groom set clade [ clade ] of groom ]
+        ask groom [ set married? true set spouse bride ] ] ] ] ]
+end
+
+to pay-bridewealth [ from to-h ]
+  let amount min (list bridewealth [ herd ] of from)
+  ask from [ set herd herd - amount ]
+  ask to-h [ set herd herd + amount ]
+end
+
+to reproduce
+  ask people with [ sex = "f" and married? and age >= 16 and age <= 44 ] [
+    if spouse != nobody [
+      let h hh
+      let food min (list 1 ([ herd ] of h / max (list 1 (0.8 * [ n-members ] of h))))
+      if random-float 1 < fertility * (0.5 + 0.5 * food) [
+        let father spouse
+        set births births + 1
+        hatch-people 1 [
+          set-person one-of [ "m" "f" ] 0 h
+          set line [ line ] of father
+          set clade [ clade ] of father ] ] ] ]
+end
+
+to age-and-die
+  let window? year <= 2725 and year > 2475
+  ask people [
+    set age age + 1
+    if window? and sex = "m" [
+      if age = 15 [ tally-son clade ]
+      if age >= 20 and age < 45 [ tally-exposure clade ] ]
+    if sex = "m" and age >= 20 [ set prenown prenown + 0.02 + elder-respect * ifelse-value age >= 40 [ 0.05 ] [ 0 ] ]
+    if sex = "f" and age >= 5 and age < 16 and adorn-daughters? [
+      set adorn adorn + 0.02 * ln (1 + [ herd ] of hh) ]
+    let h hh
+    let q base-mortality age
+    if [ herd ] of h < 0.3 * [ n-members ] of h [ set q q * 1.5 ]
+    ; status and survival: children of households above the basin's mean renown die less often
+    if age < 15 [ set q q * status-factor h ]
+    if random-float 1 < q [ die-and-bury ] ]
+end
+
+to-report status-factor [ h ]
+  ; below 1 for households above the mean renown, above 1 below it: (mean / renown) ^ used-status-effect, kept
+  ; within 0.5 to 1.5
+  let r max (list 0.1 [ renown ] of h)
+  report max (list 0.5 min (list 1.5 ((mean-renown / r) ^ used-status-effect)))
+end
+
+to tally-son [ c ]
+  let i ifelse-value c = "R1a-M417" [ 0 ] [ 1 ]
+  set sons-15 replace-item i sons-15 (item i sons-15 + 1)
+end
+
+to tally-exposure [ c ]
+  let i ifelse-value c = "R1a-M417" [ 0 ] [ 1 ]
+  set men-exposure replace-item i men-exposure (item i men-exposure + 1)
+end
+
+to-report base-mortality [ a ]
+  if a < 1 [ report 0.15 ]
+  if a < 5 [ report 0.05 ]
+  if a < 15 [ report 0.015 ]
+  if a < 40 [ report 0.02 ]
+  if a < 60 [ report 0.04 ]
+  report 0.12
+end
+
+to die-and-bury  ; person procedure
+  set deaths deaths + 1
+  let h hh
+  if spouse != nobody [ ask spouse [ set married? false set spouse nobody ] ]
+  ; not every child was buried in the cemetery (small children are under-represented in the graves, p. 217):
+  ; age 1 here = died in the first year
+  if (age > 1 and age < 10 and random-float 1 < child-burial) or age >= 10 or (age <= 1 and random-float 1 < infant-burial) [
+    feast-and-bury h ]
+  let me self
+  let was-head? sex = "m" and age >= 20 and not any? ([ members ] of h) with [ sex = "m" and age > [ age ] of me ]
+  if was-head? [ inherit h ]
+  if count [ members ] of h = 1 [ ask h [ ask patch-here [ set left-site? true paint-patch ] die ] ]
+  die
+end
+
+to feast-and-bury [ h ]  ; person procedure: the funeral and the grave
+  let reach min (list 1 ([ count my-links ] of h * exchange-reach / 6))
+  let means ln (1 + [ herd ] of h) / 3
+  let elder ifelse-value age >= 40 [ elder-respect * (age - 40) / 20 ] [ 0 ]
+  let d 0
+  ifelse age >= 20 [
+    set d ifelse-value sex = "m" [ 0.5 + prenown / 5 + means + elder ] [ 0.4 + 0.7 * (prenown / 5 + means) + 0.5 * elder ] ]
+  [ set d 0.1 + inheritance-share * [ renown ] of h / 10 + adorn ]
+  ; goods: each type the phase and sex allow, with a chance growing with the display budget
+  let counts []
+  let j 0
+  foreach type-names [ t ->
+    let n 0
+    if year <= item j type-from and year >= item j type-to and (item j type-sex = "b" or item j type-sex = sex) [
+      let p 1 - exp (0 - item j type-base * d * ifelse-value age < 20 [ 0.5 ] [ 1 ])
+      if item j type-exotic [ set p p * reach ]
+      if random-float 1 < p [ set n 1 + random (max (list 1 round (item j type-count-max * min (list 1 (d / 3))))) ] ]
+    set counts lput n counts
+    set j j + 1 ]
+  ; the feast: meat from the herd, renown for the household
+  let feast [ herd ] of h * 0.25 * feast-share * d / (1 + d)
+  ask h [ set herd herd - feast set renown renown + ambition * (0.5 * feast + 0.1 * sum counts) ]
+  ask ([ members ] of h) with [ sex = "m" and age >= 20 ] [ set prenown prenown + 0.05 * feast ]
+  let guests [ count my-links ] of h + count [ members ] of h
+  let depth round (20 + 3 * guests * min (list 1 (d / 2)) + random 10)
+  let meat round (feast * 50)
+  set graves lput (list next-grave year [ home-cemetery ] of h age sex line clade depth meat counts
+    [ herd ] of h [ renown ] of h) graves
+  set next-grave next-grave + 1
+end
+
+to inherit [ h ]
+  ; the heir keeps the herd and a share of the household's renown (0 = all status achieved anew)
+  ask h [ set renown renown * inheritance-share ]
+end
+
+to fission-and-move
+  ; households left without anyone (a bride who moved, a couple who left) are abandoned
+  ask households with [ not any? members ] [ leave-land false ]
+  ; from a household of more than 20, unmarried young men leave for other regions
+  ask households [
+    if count members > 20 [
+      ask members with [ sex = "m" and age >= 20 and age < 30 and not married? ] [
+        if random-float 1 < 0.3 [ set leavers leavers + 1 die ] ] ] ]
+  ask households [
+    let h self
+    let sons sort members with [ sex = "m" and married? ]
+    if length sons >= 2 and count members >= 8 [
+      let son last sons
+      let site one-of patches in-radius 10 with [ free-land? and pasture > 0.3 ]
+      ifelse site != nobody and count households < max-households [ split-off son site ]
+      [ if count members > 14 [
+          ; no land for them: the young couple leaves the basin
+          set leavers leavers + 2
+          ask people with [ self = son or self = [ spouse ] of son ] [ die ] ] ] ] ]
+end
+
+to split-off [ son site ]  ; household procedure: a son founds a household of the same line on site
+  let h self
+  let fam (turtle-set son people with [ hh = h and (self = [ spouse ] of son or (age < 12 and line = [ line ] of son and random-float 1 < 0.5)) ])
+  hatch 1 [
+    move-to site
+    set herd [ herd ] of h * 0.4
+    set renown [ renown ] of h * 0.3
+    set arrived year
+    set home-cemetery nearest-cemetery
+    let nh self
+    ask fam [ set hh nh ]
+    ask site [ set left-site? false paint-patch ] ]
+  set herd herd * 0.6
+end
+
+to migrate
+  ; the mechanism's arrivals and departures
+  let mech narrowing-mechanism
+  if mech = "takeover" or mech = "drift" or mech = "mixed" [
+    ; arrivals-a households, spread evenly over arrival-years from 2725 BCE
+    foreach range used-arrivals-a [ i -> if year = 2725 - floor (i * arrival-years / max (list 1 used-arrivals-a)) [ arrive ] ] ]
+  if mech = "out-migration" or mech = "mixed" [
+    let w ifelse-value mech = "mixed" [ mixed-weight ] [ 1 ]
+    if year <= 2800 and year > 2475 [
+      ask households with [ clade != "R1a-M417" ] [ if random-float 1 < emigration-rate * w [ leave-land true ] ] ]
+    if year <= 2725 and year > 2475 [
+      let n arrival-rate-b * w
+      ; they settle the land the early lines left, up to the basin's size
+      repeat floor n [ if count households < max-households [ arrive ] ]
+      if random-float 1 < n - floor n [ if count households < max-households [ arrive ] ] ] ]
+end
+
+; takeover-strong? swaps three settings for the strong values the takeover needed to narrow the lines
+; (20 arrivals, ambition three times as high, a status effect of 0.5). It governs takeover and mixed only;
+; with it off, the sliders are used as they are.
+to-report strong-takeover?
+  report takeover-strong? and (narrowing-mechanism = "takeover" or narrowing-mechanism = "mixed")
+end
+
+to-report used-arrivals-a
+  report ifelse-value strong-takeover? [ 20 ] [ arrivals-a ]
+end
+
+to-report used-ambition-advantage
+  report ifelse-value strong-takeover? [ 2 ] [ ambition-advantage ]
+end
+
+to-report used-status-effect
+  report ifelse-value strong-takeover? [ 0.5 ] [ status-effect ]
+end
+
+to arrive
+  ; newcomers settle on free land even when the basin counts as full (the best they can find)
+  let site max-one-of patches with [ free-land? ] [ pasture ]
+  if site = nobody [ stop ]
+  if site = nobody [ stop ]
+  let amb ifelse-value narrowing-mechanism = "takeover" or narrowing-mechanism = "mixed" [ 1 + used-ambition-advantage ] [ 1 ]
+  ; they come as an established group: the herd and renown of an average household here
+  let hs sort households
+  let h-mean ifelse-value empty? hs [ 10 ] [ sum map [ x -> [ herd ] of x ] hs / length hs ]
+  let r-mean ifelse-value empty? hs [ 1 ] [ sum map [ x -> [ renown ] of x ] hs / length hs ]
+  make-household site "R1a-M417" amb
+  ask households-on site [ set herd h-mean set renown r-mean ]
+end
+
+to leave-land [ moved? ]  ; household procedure: a household leaves (moved? true) or dies out
+  set leavers leavers + count members
+  ask members [ die ]
+  ask patch-here [ set left-site? true paint-patch ]
+  die
+end
+
+to compete
+  ; renown contests between neighboring households of different patrilines (takeover only, or mixed)
+  set contests 0
+  if not (narrowing-mechanism = "takeover" or narrowing-mechanism = "mixed") [ stop ]
+  ask households [
+    let me self
+    let rival one-of other households in-radius 6 with [ line != [ line ] of me ]
+    ; strength in a contest: renown times the line's ambition
+    if rival != nobody and renown * ambition > 1.5 * [ renown * ambition ] of rival and renown > 2 [
+      set contests contests + 1
+      if clade = "R1a-M417" [ set m417-contests m417-contests + 1 ]
+      ; a fight: the losing household's young men may die, the winners' less often
+      ask ([ members ] of rival) with [ sex = "m" and age >= 15 and age < 40 ] [
+        if random-float 1 < conflict-mortality [ die-and-bury ] ]
+      ask members with [ sex = "m" and age >= 15 and age < 40 ] [
+        if random-float 1 < conflict-mortality / 4 [ die-and-bury ] ]
+      if rival = nobody [ stop ]
+      let take 0.2 * [ herd ] of rival
+      ask rival [ set herd herd - take ]
+      set herd herd + take
+      set renown renown + 0.5
+      if random-float 1 < displace-chance * (1 - [ renown * ambition ] of rival / (renown * ambition)) [
+        ; the rival household is driven off; a son of the winner takes its land
+        let site [ patch-here ] of rival
+        if clade = "R1a-M417" [ set m417-displaced m417-displaced + 1 ]
+        ask rival [ leave-land true ]
+        let son max-one-of members with [ sex = "m" and age >= 16 ] [ who ]
+        if son != nobody and count members >= 2 [
+          if clade = "R1a-M417" [ set m417-splits m417-splits + 1 ]
+          split-off son site ] ] ] ]
+end
+
+;; ---------------------------------------------------------------- observers
+
+to-report phase-of [ y ]
+  if y > 2700 [ report "early" ]
+  if y > 2475 [ report "middle" ]
+  report "late"
+end
+
+to record
+  ; everything monitors and plots show is computed here, once a year, without drawing random numbers
+  let men sort people with [ sex = "m" and age >= 15 ]
+  set obs-households count households
+  set obs-people count people
+  set obs-men length men
+  set obs-lines length remove-duplicates map [ p -> [ line ] of p ] men
+  set obs-clade-shares map [ c -> share-of-men c men ] [ "R1b-L151" "Q1b" "I2" "R1a-M417" ]
+  set obs-m417-share last obs-clade-shares
+  set obs-graves length graves
+  set obs-phase phase-of year
+  if year mod 25 = 0 [ set history lput (list year obs-households obs-people obs-m417-share length graves births deaths leavers (precision mean-herd 1) count people with [ sex = "f" and married? and age <= 44 ]) history ]
+  if year = 2475 [ set m417-2475 obs-m417-share ]
+  if year = 2700 or year = 2475 or year = 2300 [ close-phase ]
+end
+
+to-report share-of-men [ c men ]
+  if empty? men [ report 0 ]
+  report length filter [ p -> [ clade ] of p = c ] men / length men
+end
+
+to close-phase
+  ; the phase just ended: grave wealth (index level A, adults), age shares of the buried
+  let ph phase-of (year + 1)
+  let gs filter [ g -> phase-of item 1 g = ph ] graves
+  if empty? gs [ stop ]
+  compute-index gs
+  let adults filter [ i -> item 3 item i gs >= 20 ] range length gs
+  if sample-like-paper? [
+    ; as many adult graves as the paper had for this phase (Table 3, p. 243), drawn without the main generator
+    let n item (position ph [ "early" "middle" "late" ]) [ 29 40 77 ]
+    with-local-randomness [
+      random-seed seed * 31 + position ph [ "early" "middle" "late" ]
+      if length adults > n [ set adults sort n-of n adults ] ] ]
+  let xs map [ i -> item i idx-combined ] adults
+  let gm gini-stats xs
+  set obs-adult-gini item 0 gm
+  set obs-adult-mean item 1 gm
+  set obs-adult-abs item 2 gm
+  let ages map [ g -> item 3 g ] gs
+  let n length ages
+  set obs-age-shares (list
+    (100 * length filter [ a -> a < 10 ] ages / n)
+    (100 * length filter [ a -> a >= 10 and a < 20 ] ages / n)
+    (100 * length filter [ a -> a >= 20 and a < 40 ] ages / n)
+    (100 * length filter [ a -> a >= 40 ] ages / n))
+  set phase-results lput (list ph obs-adult-mean obs-adult-gini obs-adult-abs obs-age-shares) phase-results
+end
+
+to finish
+  ; nothing to do but keep the final state; the export is a button
+end
+
+;; ---------------------------------------------------------------- the index (shared definition)
+;; Rows are [counts n-adults n-nonadults depth meat], depth -1 = missing. Every sum is an explicit loop in a
+;; fixed order (rows in table order, types in column order); no sum or mean primitive, so the bits match the
+;; reference script and the shared QuantWealth tool (index-definition.md).
+
+to-report grave-row [ g ]
+  report (list item 9 g ifelse-value item 3 g >= 20 [ 1 ] [ 0 ] ifelse-value item 3 g >= 20 [ 0 ] [ 1 ] item 7 g item 8 g)
+end
+
+to compute-index [ gs ]
+  ; index of the graves gs (level A; level B too when index-level is "B"), with whole-table or per-phase weights
+  let rows map [ g -> grave-row g ] gs
+  ifelse per-phase-weights? [
+    let phases map [ g -> phase-of item 1 g ] gs
+    let pt n-values length rows [ 0 ]
+    let cb n-values length rows [ 0 ]
+    let ctot n-values length rows [ 0 ]
+    let t1 n-values length rows [ 0 ]
+    foreach [ "early" "middle" "late" ] [ ph ->
+      let idx filter [ i -> item i phases = ph ] range length rows
+      if not empty? idx [
+        qw-level-a map [ i -> item i rows ] idx
+        let k 0
+        foreach idx [ i ->
+          set pt replace-item i pt item k idx-prestige
+          set cb replace-item i cb item k idx-bonus
+          set ctot replace-item i ctot item k idx-combined
+          set t1 replace-item i t1 item k idx-tot1
+          set k k + 1 ] ] ]
+    set idx-rows rows set idx-prestige pt set idx-bonus cb set idx-combined ctot set idx-tot1 t1 ]
+  [ qw-level-a rows ]
+  ifelse index-level = "B" [ qw-level-b rows type-skill type-travel ] [ set idx-wealth6 [] set idx-material5 [] ]
+end
+
+to compute-index-b [ gs ]
+  ; the same, always with level B (the claims read wealth6)
+  compute-index gs
+  if empty? idx-wealth6 [ qw-level-b idx-rows type-skill type-travel ]
+end
+
+to-report qw-tot1 [ counts ]
+  let k 0
+  foreach counts [ c -> if c > 0 [ set k k + 1 ] ]
+  report 1 + k
+end
+
+to qw-level-a [ rows ]
+  set idx-rows rows
+  let tot1 map [ r -> qw-tot1 item 0 r ] rows
+  let nt length item 0 first rows
+  let adult-only? not weights-from-all-graves?
+  ; step 3: type weights, mean TOT+1 over adult-containing graves; child-only types from non-adult graves
+  let ws []
+  foreach range nt [ j ->
+    let acc 0
+    let n 0
+    foreach range length rows [ i ->
+      let r item i rows
+      if (item 1 r > 0 or not adult-only?) and item j item 0 r > 0 [ set acc acc + item i tot1 set n n + 1 ] ]
+    if n = 0 [
+      foreach range length rows [ i ->
+        let r item i rows
+        if item 1 r = 0 and item j item 0 r > 0 [ set acc acc + item i tot1 set n n + 1 ] ] ]
+    set ws lput ifelse-value n > 0 [ acc / n ] [ 0 ] ws ]
+  set idx-weights ws
+  ; steps 4 to 6
+  let pt [] let cb [] let ctot [] let t1 []
+  foreach range length rows [ i ->
+    let r item i rows
+    let acc 1
+    let bonus 0
+    foreach range nt [ j ->
+      let c item j item 0 r
+      if c > 0 [ set acc acc + item j ws ] ]
+    foreach range nt [ j ->
+      let c item j item 0 r
+      if c > 0 [ set bonus bonus + (sqrt c - 1) ] ]
+    let comb acc + bonus
+    let d ifelse-value item 1 r > 0 [ item 1 r ] [ item 2 r ]
+    set t1 lput (item i tot1 / d) t1
+    set pt lput (acc / d) pt
+    set cb lput (bonus / d) cb
+    set ctot lput (comb / d) ctot ]
+  set idx-tot1 t1 set idx-prestige pt set idx-bonus cb set idx-combined ctot
+end
+
+to-report ihs [ x ]
+  report ln (x + sqrt (x * x + 1))
+end
+
+to qw-level-b [ rows skills travels ]
+  let nt length item 0 first rows
+  let ngraves length rows
+  let ngr []
+  foreach range nt [ j ->
+    let k 0
+    foreach rows [ r -> if item j item 0 r > 0 [ set k k + 1 ] ]
+    set ngr lput k ngr ]
+  let sk [] let tr [] let sc []
+  foreach rows [ r ->
+    let a 0 let b 0 let c 0
+    foreach range nt [ j ->
+      let cnt item j item 0 r
+      if cnt > 0 [
+        set a a + cnt * item j skills
+        set b b + cnt * item j travels
+        set c c + ngraves / item j ngr ] ]
+    set sk lput a sk set tr lput b tr set sc lput c sc ]
+  let meat map [ r -> item 4 r ] rows
+  let known sort filter [ v -> v >= 0 ] map [ r -> item 3 r ] rows
+  let m length known
+  let med ifelse-value m = 0 [ 0 ] [ ifelse-value m mod 2 = 1 [ item floor (m / 2) known ] [ (item (m / 2 - 1) known + item (m / 2) known) / 2 ] ]
+  let depth map [ r -> ifelse-value item 3 r >= 0 [ item 3 r ] [ med ] ] rows
+  let measures (list map [ v -> ihs v ] idx-prestige map [ v -> ihs v ] sk map [ v -> ihs v ] sc
+    map [ v -> ihs v ] tr map [ v -> ihs v ] meat depth)
+  let normed map [ vs -> normalize vs ] measures
+  let w6 [] let m5 []
+  foreach range ngraves [ i ->
+    let acc 0
+    foreach range 6 [ k -> set acc acc + item i item k normed ]
+    set w6 lput acc w6
+    set acc 0
+    foreach range 5 [ k -> set acc acc + item i item k normed ]
+    set m5 lput acc m5 ]
+  set idx-wealth6 w6
+  set idx-material5 m5
+end
+
+to-report normalize [ vs ]
+  let lo min vs
+  let hi max vs
+  report map [ v -> ifelse-value hi > lo [ (v - lo) / (hi - lo) ] [ 0 ] ] vs
+end
+
+to-report gini-stats [ xs ]
+  ; [unbiased Gini, mean, absolute Gini]; the sums run in ascending order (index-definition.md, steps 8 and 9)
+  let x sort xs
+  let n length x
+  if n < 2 [ report [ -1 -1 -1 ] ]
+  let s 0
+  let t 0
+  foreach range n [ i ->
+    set s s + (i + 1) * item i x
+    set t t + item i x ]
+  if t <= 0 [ report [ -1 -1 -1 ] ]
+  let g (2 * s / t - (n + 1)) / (n - 1)
+  let mu t / n
+  report (list g mu (g * mu))
+end
+
+;; ---------------------------------------------------------------- the fixture test (claim K1)
+
+to-report fixture-rows
+  let rows read-table "data/qw-fixture-graves.csv"
+  report map [ r -> (list map [ s -> ifelse-value s = "" [ 0 ] [ num s ] ] sublist r 10 18
+    num item 5 r num item 6 r ifelse-value item 8 r = "" [ -1 ] [ num item 8 r ]
+    ifelse-value item 9 r = "" [ 0 ] [ num item 9 r ]) ] rows
+end
+
+to-report fixture-results
+  ; everything the fixture's expected block lists, in its order: weights, per-grave values, group statistics
+  let types read-table "data/qw-fixture-types.csv"
+  let rows fixture-rows
+  qw-level-a rows
+  qw-level-b rows map [ r -> num item 3 r ] types map [ r -> num item 4 r ] types
+  let out idx-weights
+  foreach range length rows [ i ->
+    set out sentence out (list item i idx-tot1 item i idx-prestige item i idx-bonus item i idx-combined
+      item i idx-wealth6 item i idx-material5) ]
+  foreach [ true false ] [ adult? ->
+    let idx filter [ i -> (item 1 item i rows > 0) = adult? ] range length rows
+    foreach (list idx-tot1 idx-prestige idx-combined idx-wealth6 idx-material5) [ vs ->
+      set out sentence out gini-stats map [ i -> item i vs ] idx ] ]
+  report out
+end
+
+to-report ln-probe [ path ]
+  ; ln (x + sqrt (x * x + 1)) for every number in the file, one per line
+  let out []
+  file-close-all
+  file-open path
+  while [ not file-at-end? ] [ set out lput ihs file-read out ]
+  file-close
+  report out
+end
+
+;; ---------------------------------------------------------------- export (claim K2)
+
+to export-graves
+  let tag (word "graves-" seed "-" narrowing-mechanism)
+  export-graves-to (word tag ".csv") (word tag "-index.csv")
+end
+
+to export-graves-to [ path index-path ]
+  ; the graves in the shared grave-table schema, and the model's own index values beside them
+  compute-index graves
+  file-close-all
+  if file-exists? path [ file-delete path ]
+  file-open path
+  file-print (word "grave_id,site_id,phase,age_class,sex_gender,n_adults,n_nonadults,lineage,grave_depth_cm,meat_kg,"
+    reduce [ [a b] -> (word a "," b) ] map [ t -> word "obj_" t ] type-names
+    ",year_bce,clade,household_herd_at_death,household_renown_at_death")
+  foreach graves [ g ->
+    let adult? item 3 g >= 20
+    file-print (word "G" item 0 g "," item 2 g "," phase-of item 1 g "," age-class item 3 g ","
+      sex-label g "," ifelse-value adult? [ "1,0" ] [ "0,1" ] ",P" item 5 g "," item 7 g "," item 8 g ","
+      reduce [ [a b] -> (word a "," b) ] item 9 g "," item 1 g "," item 6 g "," item 10 g "," item 11 g) ]
+  file-close
+  if file-exists? index-path [ file-delete index-path ]
+  file-open index-path
+  file-print "grave_id,tot1_s,prestige_total,count_bonus,combined_total,wealth6,material5"
+  foreach range length graves [ i ->
+    file-print (word "G" item 0 item i graves "," item i idx-tot1 "," item i idx-prestige "," item i idx-bonus ","
+      item i idx-combined "," ifelse-value empty? idx-wealth6 [ "" ] [ item i idx-wealth6 ] ","
+      ifelse-value empty? idx-material5 [ "" ] [ item i idx-material5 ]) ]
+  file-close
+end
+
+to-report age-class [ a ]
+  if a < 10 [ report "infans" ]
+  if a < 20 [ report "juvenis" ]
+  if a < 40 [ report "adultus" ]
+  report "maturus"
+end
+
+to-report sex-label [ g ]
+  if item 3 g < 15 [ report "undetermined" ]
+  report ifelse-value item 4 g = "m" [ "male" ] [ "female" ]
+end
+
+;; ---------------------------------------------------------------- claim reporters (BehaviorSpace metrics)
+
+to-report phase-graves [ ph ]
+  report filter [ g -> phase-of item 1 g = ph ] graves
+end
+
+to-report claim-wealth
+  ; per phase, adults, the whole region: [mean, Gini, absolute Gini, top-10 % share] of wealth6 (level B,
+  ; computed over all graves), and the non-adults' [mean, Gini, absolute Gini] of material5
+  compute-index-b graves
+  let out []
+  foreach [ "early" "middle" "late" ] [ ph ->
+    let ad filter [ i -> phase-of item 1 item i graves = ph and item 3 item i graves >= 20 ] range length graves
+    let ch filter [ i -> phase-of item 1 item i graves = ph and item 3 item i graves < 20 ] range length graves
+    let xs map [ i -> item i idx-wealth6 ] ad
+    set out sentence out gini-stats xs
+    set out lput top-share xs 0.1 out
+    set out sentence out gini-stats map [ i -> item i idx-material5 ] ch ]
+  report out
+end
+
+to-report top-share [ xs f ]
+  if empty? xs [ report -1 ]
+  let x reverse sort xs
+  let k max (list 1 round (f * length x))
+  let top 0 let all 0
+  foreach range length x [ i -> if i < k [ set top top + item i x ] set all all + item i x ]
+  report ifelse-value all > 0 [ top / all ] [ -1 ]
+end
+
+to-report claim-ages
+  ; per phase, the four age shares of the buried (whole region)
+  let out []
+  foreach [ "early" "middle" "late" ] [ ph ->
+    let ages map [ g -> item 3 g ] phase-graves ph
+    let n max (list 1 length ages)
+    set out sentence out (list (100 * length filter [ a -> a < 10 ] ages / n)
+      (100 * length filter [ a -> a >= 10 and a < 20 ] ages / n)
+      (100 * length filter [ a -> a >= 20 and a < 40 ] ages / n)
+      (100 * length filter [ a -> a >= 40 ] ages / n)) ]
+  report out
+end
+
+to-report m417-share-of-male-graves [ y-from y-to ]
+  ; share of men's graves (age 15+) with clade R1a-M417 among deaths in (y-to, y-from]
+  let gs filter [ g -> item 1 g <= y-from and item 1 g > y-to and item 3 g >= 15 and item 4 g = "m" ] graves
+  if empty? gs [ report -1 ]
+  report length filter [ g -> item 6 g = "R1a-M417" ] gs / length gs
+end
+
+
+to-report early-line-male-graves [ y-from y-to ]
+  ; early-lineage (not R1a-M417) men's graves per 25 years between y-from and y-to BCE
+  let gs filter [ g -> item 1 g <= y-from and item 1 g > y-to and item 3 g >= 15 and item 4 g = "m" and item 6 g != "R1a-M417" ] graves
+  report length gs * 25 / (y-from - y-to)
+end
+
+to-report lineage-wealth-rbc
+  ; middle phase, men's adult graves: rank-biserial correlation of wealth6, R1a-M417 against the others
+  compute-index-b graves
+  let a [] let b []
+  foreach range length graves [ i ->
+    let g item i graves
+    if phase-of item 1 g = "middle" and item 3 g >= 20 and item 4 g = "m" [
+      ifelse item 6 g = "R1a-M417" [ set a lput item i idx-wealth6 a ] [ set b lput item i idx-wealth6 b ] ] ]
+  report rbc a b
+end
+
+to-report rbc [ a b ]
+  ; rank-biserial correlation 2U/(n1 n2) - 1 (U counts a above b, ties as half)
+  if empty? a or empty? b [ report -2 ]
+  let u 0
+  foreach a [ x -> foreach b [ y -> set u u + ifelse-value x > y [ 1 ] [ ifelse-value x = y [ 0.5 ] [ 0 ] ] ] ]
+  report 2 * u / (length a * length b) - 1
+end
+
+to-report adna-sample [ n ]
+  ; Papac et al.'s split: n men who died before 2600 BCE and n after, drawn from all men's graves (age 15+),
+  ; without touching the main generator; reports [R1a-M417 early, lineages early, R1a-M417 late, lineages late]
+  let out []
+  with-local-randomness [
+    random-seed seed * 7919 + 17
+    foreach [ true false ] [ early? ->
+      let gs filter [ g -> item 3 g >= 15 and item 4 g = "m" and (item 1 g > 2600) = early? ] graves
+      let pick ifelse-value length gs > n [ n-of n gs ] [ gs ]
+      set out lput length filter [ g -> item 6 g = "R1a-M417" ] pick out
+      set out lput length remove-duplicates map [ g -> item 6 g ] pick out ] ]
+  report out
+end
+
+to-report small-sample-rbc [ n ]
+  ; K10: the lineage-wealth correlation on n middle-phase men's graves drawn without the main generator
+  compute-index-b graves
+  let idx filter [ i -> phase-of item 1 item i graves = "middle" and item 3 item i graves >= 20 and item 4 item i graves = "m" ] range length graves
+  let r -2
+  with-local-randomness [
+    random-seed seed * 104729 + 3
+    let pick ifelse-value length idx > n [ n-of n idx ] [ idx ]
+    let a map [ i -> item i idx-wealth6 ] filter [ i -> item 6 item i graves = "R1a-M417" ] pick
+    let b map [ i -> item i idx-wealth6 ] filter [ i -> item 6 item i graves != "R1a-M417" ] pick
+    set r rbc a b ]
+  report r
+end
+
+to-report reproductive-advantage
+  ; K12: sons reaching 15 per man-generation (25 years of men aged 20 to 44), R1a-M417 relative to the others,
+  ; minus 1, over 2725 to 2475 BCE
+  if item 0 men-exposure = 0 or item 1 men-exposure = 0 or item 1 sons-15 = 0 [ report -2 ]
+  report (item 0 sons-15 / item 0 men-exposure) / (item 1 sons-15 / item 1 men-exposure) - 1
+end
+
+to-report richest-late-child-female?
+  compute-index-b graves
+  let idx filter [ i -> phase-of item 1 item i graves = "late" and item 3 item i graves < 20 and item 3 item i graves >= 1 ] range length graves
+  if empty? idx [ report -1 ]
+  let best first idx
+  foreach idx [ i -> if item i idx-material5 > item best idx-material5 [ set best i ] ]
+  report ifelse-value item 4 item best graves = "f" [ 1 ] [ 0 ]
+end
+
+to-report state-summary
+  report (list count households count people length graves next-line)
+end
+
+to-report probe
+  report (list random-float 1 random-float 1 random 1000000)
+end
+
+
+to-report try-go [ n ]
+  ; for checks: run go n times and report the first error, if any
+  let msg "ok"
+  carefully [ repeat n [ go ] ] [ set msg error-message ]
+  report (word msg " (year " year ")")
+end
+
+to-report mean-herd
+  if not any? households [ report 0 ]
+  report sum map [ h -> [ herd ] of h ] sort households / count households
+end
+
+; @widget-color seed gray
+; @widget-color use-seed? gray
+; @widget-color index-level gray
+; @widget-color per-phase-weights? gray
+; @widget-color genomes-per-phase gray
+; @widget-color sample-like-paper? gray
+; @widget-color narrowing-mechanism blue
+; @widget-color takeover-strong? blue
+; @widget-color arrivals-a blue
+; @widget-color arrival-years blue
+; @widget-color emigration-rate blue
+; @widget-color arrival-rate-b blue
+; @widget-color mixed-weight blue
+; @widget-color ambition-advantage blue
+; @widget-color conflict-mortality blue
+; @widget-color displace-chance blue
+; @widget-color inheritance-share blue
+; @widget-color elder-respect blue
+; @widget-color status-effect blue
+; @widget-color feast-share blue
+; @widget-color bridewealth blue
+; @widget-color adorn-daughters? blue
+; @widget-color gac-bride-share blue
+; @widget-color fertility blue
+; @widget-color outside-bride-chance blue
+; @widget-color infant-burial blue
+; @widget-color child-burial blue
+; @widget-color founding-households blue
+; @widget-color max-households cyan
+; @widget-color climate-shock? cyan
+; @widget-color pasture-productivity cyan
+; @widget-color exchange-reach cyan
+; @widget-color weights-from-all-graves? red
+]]></code>
+  <widgets>
+    <note x="10" y="10" backgroundDark="0" fontSize="12" width="250" markdown="false" height="200" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">START HERE. Herders of the Corded Ware culture settle a river basin in Bohemia about 2900 BCE. Each house is a household; its color is its family line, passed from father to son (orange, yellow, and pink: early lines; blue: R1a-M417). Brown squares are cemeteries.
+Press setup, then go. One tick is one year; the run ends at 2300 BCE. Pick a narrowing-mechanism and watch whether one color takes over, and how the graves change.</note>
+    <button x="10" y="215" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80" display="setup">setup</button>
+    <button x="95" y="215" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80" display="go">go</button>
+    <button x="180" y="215" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80" display="100 years">go-100-years</button>
+    <note x="10" y="265" backgroundDark="0" fontSize="11" width="250" markdown="false" height="26" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">1. RUN</note>
+    <slider x="10" step="1" y="293" max="1000" width="250" display="seed" height="50" min="1" direction="Horizontal" default="1.0" variable="seed"></slider>
+    <switch x="10" y="348" height="40" on="true" variable="use-seed?" width="250" display="use-seed?"></switch>
+    <note x="10" y="393" backgroundDark="0" fontSize="11" width="250" markdown="false" height="46" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">2. WHICH MECHANISM narrows the family
+lines? (press setup after changing)</note>
+    <chooser x="10" y="441" height="45" variable="narrowing-mechanism" current="0" width="250" display="narrowing-mechanism">
+      <choice type="string" value="takeover"></choice>
+      <choice type="string" value="out-migration"></choice>
+      <choice type="string" value="drift"></choice>
+      <choice type="string" value="mixed"></choice>
+    </chooser>
+    <switch x="10" y="491" height="40" on="false" variable="takeover-strong?" width="250" display="takeover-strong?"></switch>
+    <note x="10" y="536" backgroundDark="0" fontSize="11" width="250" markdown="false" height="66" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">On: takeover and mixed use 20 arrivals,
+ambition-advantage 2 and status-effect 0.5
+(not the three sliders below). Off: sliders.</note>
+    <slider x="10" step="1" y="604" max="40" width="250" display="arrivals-a" height="50" min="0" direction="Horizontal" default="20.0" variable="arrivals-a" units="households"></slider>
+    <slider x="10" step="1" y="659" max="100" width="250" display="arrival-years" height="50" min="1" direction="Horizontal" default="25.0" variable="arrival-years" units="years"></slider>
+    <slider x="10" step="0.1" y="714" max="3" width="250" display="ambition-advantage" height="50" min="0" direction="Horizontal" default="2.0" variable="ambition-advantage"></slider>
+    <slider x="10" step="0.01" y="769" max="0.3" width="250" display="conflict-mortality" height="50" min="0" direction="Horizontal" default="0.05" variable="conflict-mortality"></slider>
+    <slider x="10" step="0.05" y="824" max="1" width="250" display="displace-chance" height="50" min="0" direction="Horizontal" default="0.4" variable="displace-chance"></slider>
+    <slider x="10" step="0.005" y="879" max="0.1" width="250" display="emigration-rate" height="50" min="0" direction="Horizontal" default="0.045" variable="emigration-rate" units="per year"></slider>
+    <slider x="10" step="0.1" y="934" max="3" width="250" display="arrival-rate-b" height="50" min="0" direction="Horizontal" default="0.4" variable="arrival-rate-b" units="per year"></slider>
+    <slider x="10" step="0.1" y="989" max="1" width="250" display="mixed-weight" height="50" min="0" direction="Horizontal" default="0.5" variable="mixed-weight"></slider>
+    <note x="10" y="1044" backgroundDark="0" fontSize="11" width="250" markdown="false" height="46" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">3. FAMILIES AND STATUS: marriage,
+feasts, achieved or inherited status</note>
+    <slider x="10" step="0.05" y="1092" max="1" width="250" display="inheritance-share" height="50" min="0" direction="Horizontal" default="0.3" variable="inheritance-share"></slider>
+    <slider x="10" step="0.1" y="1147" max="3" width="250" display="elder-respect" height="50" min="0" direction="Horizontal" default="1.0" variable="elder-respect"></slider>
+    <slider x="10" step="0.05" y="1202" max="1" width="250" display="status-effect" height="50" min="0" direction="Horizontal" default="0.5" variable="status-effect"></slider>
+    <slider x="10" step="0.05" y="1257" max="1" width="250" display="feast-share" height="50" min="0" direction="Horizontal" default="0.3" variable="feast-share"></slider>
+    <slider x="10" step="0.5" y="1312" max="10" width="250" display="bridewealth" height="50" min="0" direction="Horizontal" default="2.0" variable="bridewealth"></slider>
+    <switch x="10" y="1367" height="40" on="false" variable="adorn-daughters?" width="250" display="adorn-daughters?"></switch>
+    <slider x="10" step="0.05" y="1412" max="1" width="250" display="gac-bride-share" height="50" min="0" direction="Horizontal" default="0.3" variable="gac-bride-share"></slider>
+    <slider x="10" step="0.01" y="1467" max="0.6" width="250" display="fertility" height="50" min="0.1" direction="Horizontal" default="0.4" variable="fertility"></slider>
+    <slider x="10" step="0.05" y="1522" max="1" width="250" display="outside-bride-chance" height="50" min="0" direction="Horizontal" default="0.5" variable="outside-bride-chance"></slider>
+    <slider x="10" step="0.05" y="1577" max="1" width="250" display="infant-burial" height="50" min="0" direction="Horizontal" default="0.4" variable="infant-burial"></slider>
+    <slider x="10" step="0.05" y="1632" max="1" width="250" display="child-burial" height="50" min="0" direction="Horizontal" default="0.6" variable="child-burial"></slider>
+    <slider x="10" step="1" y="1687" max="40" width="250" display="founding-households" height="50" min="4" direction="Horizontal" default="20.0" variable="founding-households" units="households"></slider>
+    <note x="10" y="1742" backgroundDark="0" fontSize="11" width="250" markdown="false" height="26" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">4. LAND AND CLIMATE</note>
+    <slider x="10" step="1" y="1770" max="150" width="250" display="max-households" height="50" min="10" direction="Horizontal" default="70.0" variable="max-households" units="households"></slider>
+    <switch x="10" y="1825" height="40" on="true" variable="climate-shock?" width="250" display="climate-shock?"></switch>
+    <slider x="10" step="0.1" y="1870" max="2" width="250" display="pasture-productivity" height="50" min="0.2" direction="Horizontal" default="1.0" variable="pasture-productivity"></slider>
+    <slider x="10" step="0.1" y="1925" max="3" width="250" display="exchange-reach" height="50" min="0" direction="Horizontal" default="1.0" variable="exchange-reach"></slider>
+    <note x="10" y="1980" backgroundDark="0" fontSize="11" width="250" markdown="false" height="26" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">5. GRAVES AND THE INDEX</note>
+    <chooser x="10" y="2008" height="45" variable="index-level" current="0" width="250" display="index-level">
+      <choice type="string" value="B"></choice>
+      <choice type="string" value="A"></choice>
+    </chooser>
+    <switch x="10" y="2058" height="40" on="true" variable="per-phase-weights?" width="250" display="per-phase-weights?"></switch>
+    <slider x="10" step="1" y="2103" max="50" width="250" display="genomes-per-phase" height="50" min="2" direction="Horizontal" default="11.0" variable="genomes-per-phase"></slider>
+    <switch x="10" y="2158" height="40" on="false" variable="sample-like-paper?" width="250" display="sample-like-paper?"></switch>
+    <button x="10" y="2203" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="250" display="export graves (CSV)">export-graves</button>
+    <note x="10" y="2253" backgroundDark="0" fontSize="11" width="250" markdown="false" height="46" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">6. BROKEN ON PURPOSE. On: child graves
+set the type weights too. Off is the rule.</note>
+    <switch x="10" y="2301" height="40" on="false" variable="weights-from-all-graves?" width="250" display="weights-from-all-graves?"></switch>
+    <view x="275" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="-15" height="465" showTickCounter="true" patchSize="15.0" fontSize="9" wrappingAllowedY="false" width="615" maxPycor="15" updateMode="1" maxPxcor="20" minPxcor="-20" tickCounterLabel="years since 2900 BCE"></view>
+    <note x="275" y="485" backgroundDark="0" fontSize="11" width="615" markdown="true" height="330" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**COLOR KEY**
+
+The map:
+
+| Look | Meaning |
+|---|---|
+| orange, yellow or pink house | a household of an early family line (R1b-L151, Q1b or I2) |
+| blue house | a household of the R1a-M417 line |
+| tan square with a letter | a cemetery (A is the excavated one) |
+| dark square | an abandoned house site |
+| gray-green ground | pasture; the lighter, the richer |
+| thin cream line | an alliance between two households |
+| thick bright cyan line | an alliance made this year |
+
+The settings (in tools that color settings):
+
+| Color | Settings |
+|---|---|
+| blue | families, status and the mechanism |
+| cyan | land and climate |
+| gray | running and measuring |
+| red | broken on purpose (off is the real rule) |</note>
+    <note x="275" y="820" backgroundDark="0" fontSize="11" width="615" markdown="true" height="150" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**THE PLOTS**
+
+| Plot | What it shows |
+|---|---|
+| Lines over time | each family line's share of the men, by year (negative = BCE) |
+| Grave wealth by phase | the model's adult grave wealth and inequality, each divided by its early-phase value, beside the paper's (gray dots) |
+| Ages of the buried | the share of graves in each age class, beside the paper's Fig. 10 (gray dots) |
+
+Phases 1, 2 and 3 are early, middle and late.</note>
+    <note x="275" y="975" backgroundDark="0" fontSize="11" width="615" markdown="false" height="330" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">TRY THIS
+
+1. Run takeover, then out-migration, with the same seed. Both end with blue houses almost everywhere. Now compare the wealth plot: can you tell the two runs apart from the graves?
+
+2. Run drift. Blue rarely wins in three centuries. Make max-households small (15) and try again.
+
+3. Set inheritance-share to 0, then to 1, and compare the children's graves in the late phase.
+
+4. Turn on adorn-daughters?: girls carry ornaments their families invested in. Who has the richest child graves now?
+
+5. Turn on sample-like-paper?: the wealth plot then uses only as many graves as the paper had. How much does it jump from seed to seed?
+
+6. Press export graves at the end: the graves as a table any grave-wealth tool can score.</note>
+    <monitor x="902" precision="0" y="10" height="55" fontSize="11" width="130" display="year (BCE)">year</monitor>
+    <monitor x="1042" precision="0" y="10" height="55" fontSize="11" width="130" display="phase">obs-phase</monitor>
+    <monitor x="1182" precision="0" y="10" height="55" fontSize="11" width="120" display="graves">obs-graves</monitor>
+    <monitor x="902" precision="0" y="70" height="55" fontSize="11" width="130" display="households">obs-households</monitor>
+    <monitor x="1042" precision="0" y="70" height="55" fontSize="11" width="130" display="people">obs-people</monitor>
+    <monitor x="1182" precision="0" y="70" height="55" fontSize="11" width="120" display="family lines (men)">obs-lines</monitor>
+    <monitor x="902" precision="2" y="130" height="55" fontSize="11" width="200" display="R1a-M417 share of men">obs-m417-share</monitor>
+    <monitor x="1112" precision="3" y="130" height="55" fontSize="11" width="190" display="adult Gini, last phase">obs-adult-gini</monitor>
+    <plot x="902" autoPlotX="true" yMax="1.0" autoPlotY="true" yAxis="share" y="195" xMin="-2900.0" height="220" legend="true" xMax="-2300.0" yMin="0.0" width="400" xAxis="year (negative = BCE)" display="family lines: share of men">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="R1b-L151" color="-955883" legend="true"><setup></setup><update>plotxy (0 - year) item 0 obs-clade-shares</update></pen>
+      <pen interval="1.0" mode="0" display="Q1b" color="-1184463" legend="true"><setup></setup><update>plotxy (0 - year) item 1 obs-clade-shares</update></pen>
+      <pen interval="1.0" mode="0" display="I2" color="-5825686" legend="true"><setup></setup><update>plotxy (0 - year) item 2 obs-clade-shares</update></pen>
+      <pen interval="1.0" mode="0" display="R1a-M417" color="-13791810" legend="true"><setup></setup><update>plotxy (0 - year) item 3 obs-clade-shares</update></pen>
+    </plot>
+    <plot x="902" autoPlotX="true" yMax="3.0" autoPlotY="true" yAxis="relative to early" y="420" xMin="0.0" height="220" legend="true" xMax="3.5" yMin="0.0" width="400" xAxis="phase" display="grave wealth by phase (early = 1)">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="mean (model)" color="-13345367" legend="true"><setup></setup><update>plot-pen-reset if not empty? phase-results [ let e0 item 1 first phase-results if e0 &gt; 0 [ foreach range length phase-results [ i -&gt; plotxy i + 1 (item 1 item i phase-results) / e0 ] ] ]</update></pen>
+      <pen interval="1.0" mode="0" display="absolute Gini (model)" color="-2674135" legend="true"><setup></setup><update>plot-pen-reset if not empty? phase-results [ let e0 item 3 first phase-results if e0 &gt; 0 [ foreach range length phase-results [ i -&gt; plotxy i + 1 (item 3 item i phase-results) / e0 ] ] ]</update></pen>
+      <pen interval="1.0" mode="2" display="mean (paper)" color="-7500403" legend="true"><setup></setup><update>plot-pen-reset foreach range 3 [ i -&gt; plotxy i + 1 item i paper-wealth-mean / item 0 paper-wealth-mean ]</update></pen>
+      <pen interval="1.0" mode="2" display="absolute (paper)" color="-16777216" legend="true"><setup></setup><update>plot-pen-reset foreach range 3 [ i -&gt; plotxy i + 1 item i paper-abs / item 0 paper-abs ]</update></pen>
+    </plot>
+    <plot x="902" autoPlotX="true" yMax="60.0" autoPlotY="true" yAxis="% of graves" y="645" xMin="0.0" height="220" legend="true" xMax="3.5" yMin="0.0" width="400" xAxis="phase" display="ages of the buried by phase (%)">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="infans" color="-955883" legend="true"><setup></setup><update>plot-pen-reset foreach range length phase-results [ i -&gt; plotxy i + 1 item 0 item 4 item i phase-results ]</update></pen>
+      <pen interval="1.0" mode="0" display="juvenis" color="-10899396" legend="true"><setup></setup><update>plot-pen-reset foreach range length phase-results [ i -&gt; plotxy i + 1 item 1 item 4 item i phase-results ]</update></pen>
+      <pen interval="1.0" mode="0" display="adultus" color="-13345367" legend="true"><setup></setup><update>plot-pen-reset foreach range length phase-results [ i -&gt; plotxy i + 1 item 2 item 4 item i phase-results ]</update></pen>
+      <pen interval="1.0" mode="0" display="maturus" color="-6459832" legend="true"><setup></setup><update>plot-pen-reset foreach range length phase-results [ i -&gt; plotxy i + 1 item 3 item 4 item i phase-results ]</update></pen>
+      <pen interval="1.0" mode="2" display="paper (Fig. 10)" color="-7500403" legend="true"><setup></setup><update>plot-pen-reset foreach range 3 [ i -&gt; foreach item i paper-age-shares [ v -&gt; plotxy i + 1 v ] ]</update></pen>
+    </plot>
+  </widgets>
+  <info><![CDATA[<!--jump: What is it? | #What is it?-->
+<!--jump: The story from the graves | #The story from the graves-->
+<!--jump: How it works | #How it works-->
+<!--jump: Three ways one line can win | #Three ways one line can win-->
+<!--jump: Reading a grave | #Reading a grave-->
+<!--jump: How to use it | #How to use it-->
+<!--jump: The 3D view | #The 3D view-->
+<!--jump: What was found | #What was found-->
+<!--jump: Things to try | #Things to try-->
+<!--jump: Assumptions | #Assumptions-->
+<!--jump: What the model can't tell you | #What the model can't tell you-->
+<!--jump: Extending the model | #Extending the model-->
+<!--jump: How to cite | #How to cite-->
+<!--jump: Credits and references | #Credits and references-->
+
+## What is it?
+
+Herders of the Corded Ware culture settle a river basin in Bohemia (today's western Czechia) about 2900 BCE, and the model follows them for six centuries, to 2300 BCE. Each household is a family line passed from father to son. Wives marry in from other households. Families feast at funerals, trade for exotic goods, compete for standing, and bury their dead with goods.
+
+Two things changed in the real Bohemian Corded Ware over those centuries:
+
+- **Graves grew richer and more unequal.** The model leans on one paper: Nørtoft and Rohrlach (2026), "Cooperation and Competition: Changes in Wealth, Power, and Patrilines in the Czech Corded Ware Culture," in the *Journal of Neolithic Archaeology*. They scored more than 300 Czech Corded Ware graves and found little display at first, more competition from about 2700 BCE, and a few rich child graves late.
+
+- **The father-to-son lines narrowed.** Ancient DNA from Bohemia shows five Y-chromosome lineages among early Corded Ware men and almost only one, R1a-M417, among late ones (Papac et al. 2021).
+
+The model asks how the second could happen, and whether the first, the graves, could tell us. It runs three mechanisms side by side, scores every simulated grave the way the paper scores real ones, and shows which differences the graves and the DNA can and can't see.
+
+Real Corded Ware graves follow a strict pattern, and the model's grave scores read it. Women lie crouched on their left side with the head to the east, men on their right side with the head to the west, both facing south (Nørtoft 2024; Nørtoft and Rohrlach 2026, p. 224). A few late children's graves are rich, such as Čáchovice grave 41, a girl with a copper neck ring (Nørtoft 2024, fig. 11).
+
+![Three schematic Corded Ware burials seen from above with north at the top: an adult woman, an adult man, and a young girl, with a corded beaker, a flint blade, beads, a stone battle-axe, and a copper neck ring.](file:info/burials-schematic.png)
+
+*Three schematic burials seen from above. The body positions follow the sources; the finds are typical examples and their places are not from any real grave. Scale bar 1 m. An illustration made for this model with Gemini (Google), generated 26 November 2026.*
+
+## The story from the graves
+
+Nørtoft and Rohrlach read the graves in three phases (2026, pp. 245–252).
+
+- **Early, about 2900–2700 BCE.** Little wealth in the graves, and older adults are the most common burials: a fairly equal society that respected its elders, settling Bohemia after years of cold that followed a large volcanic eruption around 2900 BCE.
+
+- **Middle, 2700–2475 BCE.** More wealth, more differences, more young men among the dead, and more meat at funerals. The authors read competition between family lines, perhaps through funerary feasts.
+
+- **Late, 2475–2300 BCE.** Wealth still rising, children buried more often again, and a few very rich girls' graves, such as an infant at Čachovice buried with a rare copper neck ring.
+
+The DNA from these graves comes almost all from one cemetery, Vliněves, and there is none from Moravia, the eastern half of Czechia. The paper says so plainly.
+
+## How it works
+
+One tick is one year. Each year, in this order:
+
+<table style="border-collapse:collapse;">
+<tr><th style="background-color:#d9e2ec;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Order</th><th style="background-color:#d9e2ec;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Procedure</th><th style="background-color:#d9e2ec;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">What happens</th></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">1</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>update-climate</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">The cold years after 2900 BCE, a better middle phase, then a plateau.</td></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">2</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>grow-herds</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Herds grow on each household's pasture, and people eat from them.</td></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">3</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>exchange</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Households make and lose allies (the lines between houses; a new one is thick and bright cyan in the year it is made). Allies bring guests to funerals and exotic goods such as Baltic flint and copper.</td></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">4</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>marry</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Young men marry women from other households, the most renowned households first. The wife moves in (patrilocal residence), and bridewealth is paid in animals. When no local woman is free, a bride may come from outside, some early on from Globular Amphora families.</td></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">5</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>reproduce</code>, <code>age-and-die</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Births and deaths. Children of households above the basin's average renown die a little less often (<code>status-effect</code>).</td></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">6</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>feast-and-bury</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Every death in the cemeteries is a funeral. The household kills animals for a feast (meat), allies come (a deeper pit), and goods go into the grave according to the dead person's age, sex, and standing, the household's means, its allies' reach, and the fashions of the time (copper only late, for example).</td></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">7</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>inherit</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">When a head of household dies, his heir keeps the herd and <code>inheritance-share</code> of the household's renown. At 0, all standing must be earned again; at 1, it is all inherited.</td></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">8</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>fission-and-move</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Big households split, and sons found new households nearby. When the basin is full, young couples leave it.</td></tr>
+<tr><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">9</td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>migrate</code>, <code>compete</code></td><td style="background-color:#eef2f6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">What the chosen mechanism adds (next section).</td></tr>
+</table>
+
+## Three ways one line can win
+
+Every run starts with founding households of the early lines, in the proportions of Papac et al.'s early men: `R1b-L151` (orange) six times as common as `Q1b` (yellow) or `I2` (pink). From about 2725 BCE, households of `R1a-M417` (blue) arrive. Then `narrowing-mechanism` decides:
+
+- **takeover** (the paper's reading). The newcomers' line is more ambitious (`ambition-advantage`): its feasts earn more renown, and renown wins contests with neighbors of other lines. Losers lose animals and young men (`conflict-mortality`) and may be driven off their land (`displace-chance`), which a winner's son then takes.
+
+- **out-migration**. From 2800 BCE, households of the early lines leave the basin at `emigration-rate` a year, whatever their standing, and blue households keep arriving (`arrival-rate-b`) to settle the land they leave. Nobody has an advantage. This combines one of the possibilities Papac et al. name, an influx of nonlocal R1a-M417 lineages, with an onward move of the early lines. Olalde et al. (2026) found that Bell Beaker men in the Lower Rhine–Meuse region carried R1b-L151 lineages, which earlier in Europe are known only from early Corded Ware men in Czechia, with genetic links to Bohemia. That is consistent with such a move; neither paper proposes it. Here it is a modeling alternative.
+
+- **drift**. The same small arrival as takeover, with no advantage and no emigration. Lines win or vanish by chance.
+
+## Reading a grave
+
+Each grave is scored with a QuantWealth index (Nørtoft 2022; Nørtoft 2025; Nørtoft and Rohrlach 2026), computed in the model's own code:
+
+- `TOT+1`: the number of kinds of goods in the grave, plus one for the burial itself.
+
+- **Prestige**: each kind of good is worth the average `TOT+1` of the adult graves that hold it, so goods found in rich graves count for more. The paper estimates these values among adults, then applies them to children, and per phase (`per-phase-weights?`).
+
+- **The six-measure score** (`index-level` `B`): prestige, skill-weighted making time, scarcity, travel time of the raw materials, meat, and pit depth. The first five are compressed with the inverse hyperbolic sine, each is scaled to 0–1, and they are summed (0 to 6).
+
+- **Inequality**: the Gini coefficient, and the absolute Gini (Gini times the mean), which the paper prefers for comparing phases because poor graves inflate the plain Gini.
+
+The six-measure score, written out. Each measure is first compressed with the inverse hyperbolic sine:
+
+![latex: h_k = \operatorname{asinh}(x_k) = \ln\\!\left(x_k + \sqrt{x_k^{2}+1}\right)](file:info/eq-ihs.png)
+
+Here `x` is a grave's raw value for one measure and `h` is the compressed value. Pit depth is the sixth measure and is not compressed.
+
+Each measure is then scaled to 0–1 across the graves and the six are summed:
+
+![latex: W_i = \sum_{k=1}^{6} \frac{h_{ik} - \min_j h_{jk}}{\max_j h_{jk} - \min_j h_{jk}}](file:info/eq-quantwealth.png)
+
+Here `W` is the grave's wealth score (`i` is the grave, `k` the measure, `j` runs over all graves), from 0 to 6.
+
+The Gini coefficient of a group of `n` scores sorted from lowest to highest, and the absolute Gini:
+
+![latex: G = \frac{2\sum_{i=1}^{n} i\\,W_{(i)}}{(n-1)\sum_{i=1}^{n} W_{i}} - \frac{n+1}{n-1}, \qquad G_{\mathrm{abs}} = G\\,\bar{W}](file:info/eq-gini.png)
+
+Here `W(i)` is the i-th lowest score and the bar is the mean score.
+
+The same index is computed by the QuantWealth app (Nørtoft 2025) on any grave table. `export graves` writes the simulated graves in that table's form, so real and simulated graves can be scored side by side.
+
+## How to use it
+
+Press `setup`, then `go`. The run stops at 2300 BCE.
+
+The settings come in groups, each under a short heading. Their colors, in tools that color settings:
+
+<table style="border-collapse:collapse;">
+<tr><th style="background-color:#d9e2ec;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Color</th><th style="background-color:#d9e2ec;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Group</th><th style="background-color:#d9e2ec;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">What it holds</th></tr>
+<tr><td style="background-color:#cfe0f5;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">blue</td><td style="background-color:#cfe0f5;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">families, status and the mechanism</td><td style="background-color:#cfe0f5;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>takeover-strong?</code> sets <code>arrivals-a</code> to 20, <code>ambition-advantage</code> to 2, and <code>status-effect</code> to 0.5 for takeover and mixed, whatever those sliders say.</td></tr>
+<tr><td style="background-color:#cdf0f4;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">cyan</td><td style="background-color:#cdf0f4;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">land and climate</td><td style="background-color:#cdf0f4;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"></td></tr>
+<tr><td style="background-color:#e3e3e6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">gray</td><td style="background-color:#e3e3e6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">running and measuring</td><td style="background-color:#e3e3e6;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"></td></tr>
+<tr><td style="background-color:#f9d0d0;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">red</td><td style="background-color:#f9d0d0;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">broken on purpose</td><td style="background-color:#f9d0d0;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;"><code>weights-from-all-graves?</code> lets child graves set the prestige values too. Off is the paper's rule.</td></tr>
+</table>
+
+The map draws each household as a house. The colors are calm on purpose, so that the houses and the alliance lines stand out:
+
+<table style="border-collapse:collapse;">
+<tr><th style="background-color:#d9e2ec;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">On the map</th><th style="background-color:#d9e2ec;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Meaning</th></tr>
+<tr><td style="background-color:#f9dcc4;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Orange house</td><td style="background-color:#f9dcc4;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">A household of the early family line <code>R1b-L151</code>.</td></tr>
+<tr><td style="background-color:#f7ecb5;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Yellow house</td><td style="background-color:#f7ecb5;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">A household of the early family line <code>Q1b</code>.</td></tr>
+<tr><td style="background-color:#f7d3e3;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Pink house</td><td style="background-color:#f7d3e3;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">A household of the early family line <code>I2</code>.</td></tr>
+<tr><td style="background-color:#cfe0f5;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Blue house</td><td style="background-color:#cfe0f5;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">A household of the <code>R1a-M417</code> line.</td></tr>
+<tr><td style="background-color:#e8d6bd;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Tan square with a letter</td><td style="background-color:#e8d6bd;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">A cemetery. A is the one excavated.</td></tr>
+<tr><td style="background-color:#1c1a1a;color:#ffffff;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Dark square</td><td style="background-color:#1c1a1a;color:#ffffff;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">An abandoned house site.</td></tr>
+<tr><td style="background-color:#d6e0cd;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Gray-green ground</td><td style="background-color:#d6e0cd;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Pasture. The lighter it is, the richer.</td></tr>
+<tr><td style="background-color:#f4efd8;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Thin cream line</td><td style="background-color:#f4efd8;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">An alliance between two households.</td></tr>
+<tr><td style="background-color:#c4f3fa;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">Thick bright cyan line</td><td style="background-color:#c4f3fa;color:#1b1f23;border:1px solid #8a94a0;padding:4px 8px;text-align:left;vertical-align:top;">An alliance made this year. It turns thin and cream the next year.</td></tr>
+</table>
+
+The plots:
+
+- **Lines over time.** Each family line's share of the men, by year. The year axis counts BCE as negative numbers, so 2900 BCE is -2900 and 2300 BCE is -2300.
+
+- **Grave wealth by phase.** The model's adult grave wealth and inequality per phase, each relative to the early phase, beside the paper's values (gray).
+
+- **Ages of the buried.** The ages of the buried per phase, beside the paper's Figure 10 (gray).
+
+## The 3D view
+
+The 3D tab (Logos only) draws the basin as terrain. Its height is the pasture: the river meadow stands highest and the dry uplands lowest. This is an invented basin, not real ground. The ground is colored by kind (pasture, cemetery, or abandoned house site), and the poorer pasture is paler. Each house is a household, colored by its family line. The title shows the year (BCE) and the number of households, and the sentences under it say what the picture is. The alliance lines and the people are not drawn in 3D.
+
+![The 3D tab at 2600 BCE: the basin as terrain on a tilt, with the houses standing, a legend at the upper left, pale uplands, greener river meadow, dark abandoned house sites, and houses colored by family line.](file:info/3d-view.png)
+
+*The 3D tab in the Logos app at 2600 BCE (year 300), `seed` 1: the basin as terrain on a tilt, with the houses standing. Rendered by Logos modeling software.*
+
+The 3D tab is set up by comment lines at the top of the code. NetLogo 7.0.4 reads them as ordinary comments, and they change no number.
+
+## What was found
+
+Each statement below comes from 20 seeded runs of each mechanism at the default settings (the claim runs).
+
+![The basin at 2475 BCE, seed 1: takeover, out-migration, and drift. Orange, yellow, and pink houses are early lines; blue is R1a-M417. Every other setting at its default. Rendered by NetLogo 7.0.4.](file:info/three-endings.png)
+
+*The basin at 2475 BCE under each mechanism (`narrowing-mechanism` `takeover`, `out-migration`, `drift`), `seed` 1, every other setting at its default. Rendered by NetLogo 7.0.4.*
+
+- **Two very different stories end the same way.** Under `takeover`, R1a-M417 holds at least 90 % of the men by 2475 BCE in 13 runs of 20; under `out-migration`, in all 20.
+
+- **Drift alone almost never does it.** Under `drift` it never reached 90 % (median 19 %). That matches Papac et al.'s finding that chance in a closed population can't explain the narrowing.
+
+- **The order of decline is the clearest difference.** Under `out-migration` the early lines' graves thin out before R1a-M417 arrives (from about 80 men's graves per 25 years to about 28). Under `takeover` and `drift` they keep growing until the newcomers come.
+
+- **The graves get richer in every mechanism.** Mean adult grave wealth rises from early to middle to late in 17 to 20 runs of 20, as in the paper.
+
+![R1a-M417's share of men at 2475 BCE (left) and adult grave wealth by phase (right), 20 runs of each mechanism. Drawn with matplotlib from the claim runs (seeds 1 to 20, NetLogo 7.0.4).](file:info/claims-chart.png)
+
+*20 runs of each mechanism at the default settings, `seed` 1 to 20. Drawn with matplotlib from the claim runs (NetLogo 7.0.4).*
+
+![A takeover run, seed 1: the basin every ten years from 2900 to 2300 BCE. Every other setting at its default. Rendered by NetLogo 7.0.4.](file:info/takeover.gif)
+
+*`narrowing-mechanism` `takeover`, `seed` 1, every other setting at its default; a frame every ten years, 2900 to 2300 BCE. Rendered by NetLogo 7.0.4.*
+
+## Things to try
+
+- Run `takeover`, then `out-migration`, with the same `seed`. Both end with blue houses almost everywhere. Can you tell them apart from the wealth plot?
+
+- Run `drift`. Then make `max-households` small (15) and run it again.
+
+- Set `inheritance-share` to 0, then 1, and look at the children's graves.
+
+- Turn on `adorn-daughters?`, and look at who has the richest child graves late.
+
+- Turn on `sample-like-paper?`: the wealth plot then uses only as many graves as the paper had. How much does it move from seed to seed?
+
+## Assumptions
+
+- One tick is one year, and the run goes from 2900 BCE to 2300 BCE.
+
+- The basin is invented, not real ground.
+
+- **Graves are performance.** Every simulated grave also records the household's herd and renown at the funeral, which no real grave does. A grave index measures display, not lived wealth.
+
+## What the model can't tell you
+
+Some of the model's checks failed. Those failures are part of what it shows:
+
+- **Richer R1a-M417 graves don't prove a takeover.** Newcomers settling land the early lines had left were as rich in their graves as the aggrandizers of the takeover, or richer: the R1a-M417 men's graves of the middle phase were clearly richer in 15 out-migration runs of 20, but in only 7 takeover runs.
+
+- **A "selection" estimate can't tell them apart either.** Counting sons per man the way a closed-population model does, R1a-M417 men raised about 29 % more sons under out-migration (where no line had an advantage, only more land to fill) and about 3 % more under takeover. Papac et al.'s estimate of about 16 % fits the out-migration runs better.
+
+- **Small samples can't see much.** Six middle-phase men's graves showed the lineage-wealth link in only 6 takeover runs of 20.
+
+- **The graves keep some trace of the mechanism.** Wealth over time differed somewhat between takeover and out-migration in the model, for example in the middle phase's mean and in the late children's graves. That is the model's own world, and the paper's sample sizes may hide it.
+
+- **Some of the paper's patterns don't appear.** The model's graves don't reproduce the paper's rise in absolute inequality, its change in the ages of the buried (most older adults early, young adults middle), or a clear effect of investing in daughters: girls have the richest child graves late even without it, because their ornaments come in many pieces.
+
+## Extending the model
+
+<sup>This model can be extended in several ways; three directions are listed below.</sup>
+
+- Moravia, as a second region with its own phases.
+
+- Real terrain around the cemeteries instead of the abstract basin.
+
+- Dated genomes with grave contexts, if new ones are published, against the lineage-wealth test.
+
+## How to cite
+
+Tuoti, T. (2026). *Corded Ware Households, Graves and Patrilines* (version 1.0.0) [NetLogo model]. GitHub: https://github.com/well-noted/corded-ware-abm.
+
+Please also cite the paper the model is built on:
+
+Nørtoft, M. and Rohrlach, A.B. (2026). Cooperation and Competition: Changes in Wealth, Power, and Patrilines in the Czech Corded Ware Culture. *Journal of Neolithic Archaeology* 28: 215-263. doi:10.12766/jna.2026.7
+
+## Credits and references
+
+### Sources for the model
+
+Nørtoft, M. and Rohrlach, A.B. (2026). Cooperation and Competition: Changes in Wealth, Power, and Patrilines in the Czech Corded Ware Culture. *Journal of Neolithic Archaeology* 28: 215-263. doi:10.12766/jna.2026.7
+
+Papac, L. et al. (2021). Dynamic changes in genomic and social structures in third millennium BCE central Europe. *Science Advances* 7: eabi6941. doi:10.1126/sciadv.abi6941
+
+Olalde, I. et al. (2026). Lasting Lower Rhine-Meuse forager ancestry shaped Bell Beaker expansion. *Nature* 652: 938-946. doi:10.1038/s41586-026-10111-8
+
+Nørtoft, M. (2022). A new framework for quantifying prehistoric grave wealth. *Journal of Computer Applications in Archaeology* 5: 123-139. doi:10.5334/jcaa.86
+
+Nørtoft, M. (2024). *Ranks to Riches, Bust to Posh: Modelling Wealth and Inequality in the Czech Corded Ware culture.* PhD thesis, Saxo Institute, University of Copenhagen.
+
+Nørtoft, M. (2025). QuantWealth.eu: an online app for easy quantitative wealth and inequality studies. SocArXiv. doi:10.31235/osf.io/wzcqy_v1
+
+### Data
+
+The grave table of Nørtoft and Rohrlach (2026) and its scripts: Zenodo, doi:10.5281/zenodo.23882268. License: CC BY 4.0.
+
+The values in `data/` read from Nørtoft and Rohrlach (2026): CC BY 4.0, credited to the paper.
+
+Counts and lineages restated from Papac et al. (2021): CC BY-NC 4.0, credited to the paper. Their table of Y-chromosome lineages comes by way of the Zenodo deposit above.
+
+Each file in `data/` has a `.dictionary.toml` that gives its source and license.
+
+### Software
+
+NetLogo 7.0.4. Wilensky, U. (1999). NetLogo. Center for Connected Learning and Computer-Based Modeling, Northwestern University. https://ccl.northwestern.edu/netlogo/
+
+Logos modeling software, for renderings: https://github.com/well-noted/Logos
+
+## Copyright and license
+
+Copyright 2026 Thomas Tuoti.
+
+The model's code is released under the GNU General Public License, version 3 or (at your option) any later version.
+
+The data keep their own licenses: the Zenodo grave table and the values read from Nørtoft and Rohrlach (2026) are CC BY 4.0, and the text of Papac et al. (2021) is CC BY-NC 4.0 (see Data).
+]]></info>
+  <turtleShapes>
+    <shape name="house" rotatable="false" editableColorIndex="0">
+      <rectangle endX="255" startY="120" marked="true" color="-1920102913" endY="285" startX="45" filled="true"></rectangle>
+      <rectangle endX="180" startY="210" marked="false" color="255" endY="285" startX="120" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true"><point x="15" y="120"></point><point x="150" y="15"></point><point x="285" y="120"></point></polygon>
+      <line endX="285" startY="120" marked="false" color="255" endY="120" startX="15"></line>
+    </shape>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true"><point x="150" y="5"></point><point x="40" y="250"></point><point x="150" y="205"></point><point x="260" y="250"></point></polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+        <line x="0.0" visible="true"><dash value="1.0"></dash><dash value="0.0"></dash></line>
+        <line x="0.2" visible="false"><dash value="0.0"></dash><dash value="1.0"></dash></line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup repeat 300 [ go ]</previewCommands>
+  <experiments>
+    <experiment name="claims-takeover" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>state-summary</metric>
+        <metric>claim-wealth</metric>
+        <metric>claim-ages</metric>
+        <metric>m417-share-of-male-graves 2900 2600</metric>
+        <metric>m417-share-of-male-graves 2600 2300</metric>
+        <metric>m417-2475</metric>
+        <metric>early-line-male-graves 2850 2800</metric>
+        <metric>early-line-male-graves 2750 2725</metric>
+        <metric>lineage-wealth-rbc</metric>
+        <metric>adna-sample genomes-per-phase</metric>
+        <metric>small-sample-rbc 6</metric>
+        <metric>reproductive-advantage</metric>
+        <metric>richest-late-child-female?</metric>
+        <metric>probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="use-seed?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="narrowing-mechanism"><value value="&quot;takeover&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="takeover-strong?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrivals-a"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-years"><value value="25"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="emigration-rate"><value value="0.045"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-rate-b"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="mixed-weight"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="ambition-advantage"><value value="2.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="conflict-mortality"><value value="0.05"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="displace-chance"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="inheritance-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="elder-respect"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="status-effect"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="feast-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="bridewealth"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="adorn-daughters?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="gac-bride-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="fertility"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="outside-bride-chance"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="infant-burial"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="child-burial"><value value="0.6"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="founding-households"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-households"><value value="70"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="climate-shock?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="pasture-productivity"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="exchange-reach"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="index-level"><value value="&quot;B&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="per-phase-weights?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="genomes-per-phase"><value value="11"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="sample-like-paper?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="weights-from-all-graves?"><value value="false"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="claims-out-migration" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>state-summary</metric>
+        <metric>claim-wealth</metric>
+        <metric>claim-ages</metric>
+        <metric>m417-share-of-male-graves 2900 2600</metric>
+        <metric>m417-share-of-male-graves 2600 2300</metric>
+        <metric>m417-2475</metric>
+        <metric>early-line-male-graves 2850 2800</metric>
+        <metric>early-line-male-graves 2750 2725</metric>
+        <metric>lineage-wealth-rbc</metric>
+        <metric>adna-sample genomes-per-phase</metric>
+        <metric>small-sample-rbc 6</metric>
+        <metric>reproductive-advantage</metric>
+        <metric>richest-late-child-female?</metric>
+        <metric>probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="use-seed?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="narrowing-mechanism"><value value="&quot;out-migration&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="takeover-strong?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrivals-a"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-years"><value value="25"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="emigration-rate"><value value="0.045"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-rate-b"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="mixed-weight"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="ambition-advantage"><value value="2.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="conflict-mortality"><value value="0.05"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="displace-chance"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="inheritance-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="elder-respect"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="status-effect"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="feast-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="bridewealth"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="adorn-daughters?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="gac-bride-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="fertility"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="outside-bride-chance"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="infant-burial"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="child-burial"><value value="0.6"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="founding-households"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-households"><value value="70"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="climate-shock?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="pasture-productivity"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="exchange-reach"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="index-level"><value value="&quot;B&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="per-phase-weights?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="genomes-per-phase"><value value="11"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="sample-like-paper?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="weights-from-all-graves?"><value value="false"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="claims-drift" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>state-summary</metric>
+        <metric>claim-wealth</metric>
+        <metric>claim-ages</metric>
+        <metric>m417-share-of-male-graves 2900 2600</metric>
+        <metric>m417-share-of-male-graves 2600 2300</metric>
+        <metric>m417-2475</metric>
+        <metric>early-line-male-graves 2850 2800</metric>
+        <metric>early-line-male-graves 2750 2725</metric>
+        <metric>lineage-wealth-rbc</metric>
+        <metric>adna-sample genomes-per-phase</metric>
+        <metric>small-sample-rbc 6</metric>
+        <metric>reproductive-advantage</metric>
+        <metric>richest-late-child-female?</metric>
+        <metric>probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="use-seed?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="narrowing-mechanism"><value value="&quot;drift&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="takeover-strong?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrivals-a"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-years"><value value="25"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="emigration-rate"><value value="0.045"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-rate-b"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="mixed-weight"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="ambition-advantage"><value value="2.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="conflict-mortality"><value value="0.05"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="displace-chance"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="inheritance-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="elder-respect"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="status-effect"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="feast-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="bridewealth"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="adorn-daughters?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="gac-bride-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="fertility"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="outside-bride-chance"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="infant-burial"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="child-burial"><value value="0.6"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="founding-households"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-households"><value value="70"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="climate-shock?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="pasture-productivity"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="exchange-reach"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="index-level"><value value="&quot;B&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="per-phase-weights?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="genomes-per-phase"><value value="11"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="sample-like-paper?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="weights-from-all-graves?"><value value="false"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="claims-takeover-adorn" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>state-summary</metric>
+        <metric>claim-wealth</metric>
+        <metric>claim-ages</metric>
+        <metric>m417-share-of-male-graves 2900 2600</metric>
+        <metric>m417-share-of-male-graves 2600 2300</metric>
+        <metric>m417-2475</metric>
+        <metric>early-line-male-graves 2850 2800</metric>
+        <metric>early-line-male-graves 2750 2725</metric>
+        <metric>lineage-wealth-rbc</metric>
+        <metric>adna-sample genomes-per-phase</metric>
+        <metric>small-sample-rbc 6</metric>
+        <metric>reproductive-advantage</metric>
+        <metric>richest-late-child-female?</metric>
+        <metric>probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="use-seed?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="narrowing-mechanism"><value value="&quot;takeover&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="takeover-strong?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrivals-a"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-years"><value value="25"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="emigration-rate"><value value="0.045"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-rate-b"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="mixed-weight"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="ambition-advantage"><value value="2.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="conflict-mortality"><value value="0.05"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="displace-chance"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="inheritance-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="elder-respect"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="status-effect"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="feast-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="bridewealth"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="adorn-daughters?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="gac-bride-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="fertility"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="outside-bride-chance"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="infant-burial"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="child-burial"><value value="0.6"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="founding-households"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-households"><value value="70"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="climate-shock?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="pasture-productivity"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="exchange-reach"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="index-level"><value value="&quot;B&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="per-phase-weights?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="genomes-per-phase"><value value="11"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="sample-like-paper?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="weights-from-all-graves?"><value value="false"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="20"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-takeover" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>state-summary</metric>
+        <metric>claim-wealth</metric>
+        <metric>claim-ages</metric>
+        <metric>m417-share-of-male-graves 2900 2600</metric>
+        <metric>m417-share-of-male-graves 2600 2300</metric>
+        <metric>m417-2475</metric>
+        <metric>early-line-male-graves 2850 2800</metric>
+        <metric>early-line-male-graves 2750 2725</metric>
+        <metric>lineage-wealth-rbc</metric>
+        <metric>adna-sample genomes-per-phase</metric>
+        <metric>small-sample-rbc 6</metric>
+        <metric>reproductive-advantage</metric>
+        <metric>richest-late-child-female?</metric>
+        <metric>probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="use-seed?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="narrowing-mechanism"><value value="&quot;takeover&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="takeover-strong?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrivals-a"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-years"><value value="25"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="emigration-rate"><value value="0.045"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-rate-b"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="mixed-weight"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="ambition-advantage"><value value="2.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="conflict-mortality"><value value="0.05"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="displace-chance"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="inheritance-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="elder-respect"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="status-effect"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="feast-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="bridewealth"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="adorn-daughters?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="gac-bride-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="fertility"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="outside-bride-chance"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="infant-burial"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="child-burial"><value value="0.6"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="founding-households"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-households"><value value="70"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="climate-shock?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="pasture-productivity"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="exchange-reach"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="index-level"><value value="&quot;B&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="per-phase-weights?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="genomes-per-phase"><value value="11"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="sample-like-paper?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="weights-from-all-graves?"><value value="false"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-out-migration" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>state-summary</metric>
+        <metric>claim-wealth</metric>
+        <metric>claim-ages</metric>
+        <metric>m417-share-of-male-graves 2900 2600</metric>
+        <metric>m417-share-of-male-graves 2600 2300</metric>
+        <metric>m417-2475</metric>
+        <metric>early-line-male-graves 2850 2800</metric>
+        <metric>early-line-male-graves 2750 2725</metric>
+        <metric>lineage-wealth-rbc</metric>
+        <metric>adna-sample genomes-per-phase</metric>
+        <metric>small-sample-rbc 6</metric>
+        <metric>reproductive-advantage</metric>
+        <metric>richest-late-child-female?</metric>
+        <metric>probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="use-seed?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="narrowing-mechanism"><value value="&quot;out-migration&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="takeover-strong?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrivals-a"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-years"><value value="25"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="emigration-rate"><value value="0.045"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-rate-b"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="mixed-weight"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="ambition-advantage"><value value="2.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="conflict-mortality"><value value="0.05"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="displace-chance"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="inheritance-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="elder-respect"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="status-effect"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="feast-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="bridewealth"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="adorn-daughters?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="gac-bride-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="fertility"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="outside-bride-chance"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="infant-burial"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="child-burial"><value value="0.6"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="founding-households"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-households"><value value="70"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="climate-shock?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="pasture-productivity"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="exchange-reach"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="index-level"><value value="&quot;B&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="per-phase-weights?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="genomes-per-phase"><value value="11"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="sample-like-paper?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="weights-from-all-graves?"><value value="false"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="determinism-drift" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="600">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>state-summary</metric>
+        <metric>claim-wealth</metric>
+        <metric>claim-ages</metric>
+        <metric>m417-share-of-male-graves 2900 2600</metric>
+        <metric>m417-share-of-male-graves 2600 2300</metric>
+        <metric>m417-2475</metric>
+        <metric>early-line-male-graves 2850 2800</metric>
+        <metric>early-line-male-graves 2750 2725</metric>
+        <metric>lineage-wealth-rbc</metric>
+        <metric>adna-sample genomes-per-phase</metric>
+        <metric>small-sample-rbc 6</metric>
+        <metric>reproductive-advantage</metric>
+        <metric>richest-late-child-female?</metric>
+        <metric>probe</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="use-seed?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="narrowing-mechanism"><value value="&quot;drift&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="takeover-strong?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrivals-a"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-years"><value value="25"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="emigration-rate"><value value="0.045"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-rate-b"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="mixed-weight"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="ambition-advantage"><value value="2.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="conflict-mortality"><value value="0.05"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="displace-chance"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="inheritance-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="elder-respect"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="status-effect"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="feast-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="bridewealth"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="adorn-daughters?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="gac-bride-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="fertility"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="outside-bride-chance"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="infant-burial"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="child-burial"><value value="0.6"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="founding-households"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-households"><value value="70"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="climate-shock?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="pasture-productivity"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="exchange-reach"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="index-level"><value value="&quot;B&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="per-phase-weights?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="genomes-per-phase"><value value="11"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="sample-like-paper?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="weights-from-all-graves?"><value value="false"></value></enumeratedValueSet>
+        <steppedValueSet variable="seed" first="1" step="1" last="3"></steppedValueSet>
+      </constants>
+    </experiment>
+    <experiment name="fixture" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>fixture-results</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="use-seed?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="narrowing-mechanism"><value value="&quot;takeover&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="takeover-strong?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrivals-a"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-years"><value value="25"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="emigration-rate"><value value="0.045"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="arrival-rate-b"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="mixed-weight"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="ambition-advantage"><value value="2.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="conflict-mortality"><value value="0.05"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="displace-chance"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="inheritance-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="elder-respect"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="status-effect"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="feast-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="bridewealth"><value value="2"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="adorn-daughters?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="gac-bride-share"><value value="0.3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="fertility"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="outside-bride-chance"><value value="0.5"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="infant-burial"><value value="0.4"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="child-burial"><value value="0.6"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="founding-households"><value value="20"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="max-households"><value value="70"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="climate-shock?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="pasture-productivity"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="exchange-reach"><value value="1.0"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="index-level"><value value="&quot;B&quot;"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="per-phase-weights?"><value value="true"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="genomes-per-phase"><value value="11"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="sample-like-paper?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="weights-from-all-graves?"><value value="false"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="seed"><value value="1"></value></enumeratedValueSet>
+      </constants>
+    </experiment>
+  </experiments>
+</model>

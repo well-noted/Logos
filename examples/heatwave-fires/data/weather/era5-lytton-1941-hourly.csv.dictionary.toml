@@ -1,0 +1,169 @@
+description = "Hourly weather of the lytton window, 1941-04-01 to 1941-08-31 (UTC hours), from ERA5: the area-weighted mean of the bracketing 0.25-degree grid points, each weighted by the patches nearest to it: (50.0, -121.75) 2146 patches, (50.0, -121.5) 5563 patches, (50.0, -121.25) 6248 patches, (50.0, -121.0) 7055 patches, (50.0, -120.75) 1720 patches, (50.25, -121.75) 20100 patches, (50.25, -121.5) 49557 patches, (50.25, -121.25) 49564 patches, (50.25, -121.0) 49570 patches, (50.25, -120.75) 12530 patches, (50.5, -121.75) 8265 patches, (50.5, -121.5) 20948 patches, (50.5, -121.25) 20277 patches, (50.5, -121.0) 19478 patches, (50.5, -120.75) 5383 patches. Route: the CDS point time-series dataset as CSV (the gridded dataset's NetCDF4 could not be read with what is installed). Precipitation is the hour's total ending at the time given. Relative humidity is from the mean temperature and dewpoint (Tetens over water, ECMWF IFS constants), capped at 100."
+source = "ERA5 hourly time-series data on single levels from 1940 to present (reanalysis-era5-single-levels-timeseries), Copernicus Climate Change Service"
+format = "csv"
+crs = "WGS 84 grid points (0.25 degree); the window is the world's UTM 10N envelope"
+units = "see columns"
+license = "CC BY 4.0 (Copernicus Climate Change Service): Hersbach, H. et al. (2023), ERA5 hourly time-series data on single levels from 1940 to present, Copernicus Climate Change Service (C3S) Climate Data Store; contains modified Copernicus Climate Change Service information 2026"
+error = "A reanalysis, not observations: about 31 km resolution, so no valley winds or ridge gusts. In 1941 far fewer observations were assimilated than in 2021 (claim H3 compares it with stations). The point series are ERA5's nearest grid point to each requested location."
+
+[derived]
+by = "examples/heatwave-fires/tools/prepare_weather.py"
+rows = 3672
+weighting = "share of the world's 100 m patches nearest each grid point"
+output_sha256 = "98bdd7dc7602077c84fb975076056585f21d16212c9be3aef0517aef29d11638"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.00--121.75-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.75, latitude: 50.0}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:45:11+00:00"
+bytes = 89341
+sha256 = "4ef52b9d6109366915b08c8084b4d0ff76bba4942aa22dad1c3835f26956a2be"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.00--121.50-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.5, latitude: 50.0}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:46:04+00:00"
+bytes = 88675
+sha256 = "9a07d40de71a513a7efce008b880fb34cbe938e50bb12587da287d30f21f70fe"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.00--121.25-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.25, latitude: 50.0}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:46:55+00:00"
+bytes = 87541
+sha256 = "5d494419a45c8fa03f754d0c7ecd289bf3d8506227389f9419dd4f41a2f0dc56"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.00--121.00-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.0, latitude: 50.0}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:47:38+00:00"
+bytes = 87621
+sha256 = "dd787cefe4b9530c9faab61c8a820046a15c872043d432c23cadcda52749918b"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.00--120.75-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -120.75, latitude: 50.0}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:49:24+00:00"
+bytes = 87572
+sha256 = "6b0c75a5f503bddb8c5eaa4fc337031f916ba4198d179fc4e1d116d82cb88714"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.25--121.75-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.75, latitude: 50.25}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:50:14+00:00"
+bytes = 89046
+sha256 = "16e5d56a6b02673eb25ae595459395a620af8eab94b94f9594a96d3545b75d8d"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.25--121.50-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.5, latitude: 50.25}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:50:58+00:00"
+bytes = 88170
+sha256 = "e93a0852e1ddd190069958a233c63d74bfe09f5de73bf919ae9c3a273513368e"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.25--121.25-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.25, latitude: 50.25}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:51:32+00:00"
+bytes = 87337
+sha256 = "f65376c8db79eefdd31b738e75bdab62e12dbbf7f595051a7c73751ade1e7d77"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.25--121.00-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.0, latitude: 50.25}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:52:06+00:00"
+bytes = 87533
+sha256 = "ecb0e0225a54856baebdd2aec2eb45cc9c091c935b6881e55b198ca2d1f59dfc"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.25--120.75-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -120.75, latitude: 50.25}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:52:48+00:00"
+bytes = 88134
+sha256 = "cff4f19280ec957fe46486c3cfca7223277fe7fb322bbc699f3e249305fa476d"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.50--121.75-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.75, latitude: 50.5}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:53:30+00:00"
+bytes = 89252
+sha256 = "8a938eb227244c6309e09c24aded2b632a09391158dde22ba8d35e472cb70c8c"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.50--121.50-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.5, latitude: 50.5}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:54:20+00:00"
+bytes = 88104
+sha256 = "da3df14a691161aec526c42b4aa3f5716f0b1adc9be16f09354210679a4cf71d"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.50--121.25-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.25, latitude: 50.5}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:55:15+00:00"
+bytes = 87586
+sha256 = "90c15344ab73a3109347f0c93d62c7fe7dac2a6e88eded3ea65c9ffa076fc408"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.50--121.00-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -121.0, latitude: 50.5}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:55:50+00:00"
+bytes = 88355
+sha256 = "e7d0afe72f593c13c7ac22d74fbce2f18c929dc8b51ce6b4dee7e27eacef6a03"
+
+[[derived.sources]]
+file = "era5-timeseries/era5-50.50--120.75-1941.zip"
+url = "cds.climate.copernicus.eu reanalysis-era5-single-levels-timeseries {variable: [2m_temperature, 2m_dewpoint_temperature, 10m_u_component_of_wind, 10m_v_component_of_wind, total_precipitation], location: {longitude: -120.75, latitude: 50.5}, date: [1941-04-01/1941-08-31], data_format: csv}"
+retrieved = "2026-11-16T02:56:25+00:00"
+bytes = 88813
+sha256 = "f3787060cd9d8d5515f88ac87c9c4d011f947633103f3a5a165feebb4125d158"
+
+[[column]]
+name = "time_utc"
+type = "datetime"
+description = "Hour, UTC (local standard time is UTC - 8)."
+
+[[column]]
+name = "temp_c"
+type = "number"
+unit = "degC"
+description = "2 m temperature."
+
+[[column]]
+name = "dewpoint_c"
+type = "number"
+unit = "degC"
+description = "2 m dewpoint."
+
+[[column]]
+name = "rh_pct"
+type = "number"
+unit = "%"
+description = "Relative humidity, from temp_c and dewpoint_c."
+
+[[column]]
+name = "wind_u_kmh"
+type = "number"
+unit = "km/h"
+description = "10 m wind toward the east."
+
+[[column]]
+name = "wind_v_kmh"
+type = "number"
+unit = "km/h"
+description = "10 m wind toward the north."
+
+[[column]]
+name = "wind_kmh"
+type = "number"
+unit = "km/h"
+description = "10 m wind speed of the mean vector."
+
+[[column]]
+name = "precip_mm"
+type = "number"
+unit = "mm"
+description = "Total precipitation in the hour ending at time_utc."
+
+[sensitivity]
+class = "public"
+indigenous = false

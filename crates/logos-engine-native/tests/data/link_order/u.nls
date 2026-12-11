@@ -1,0 +1,271 @@
+to u-undirected
+  clear-all
+  create-turtles 6
+  ask turtle 3 [ create-link-with turtle 0 ]
+  ask turtle 0 [ create-link-with turtle 1 ]
+  ask turtle 5 [ create-link-with turtle 0 ]
+  ask turtle 0 [ create-link-with turtle 2 ]
+  ask turtle 2 [ create-link-with turtle 4 ]
+  ask turtle 1 [ create-link-with turtle 2 ]
+  ask turtle 2 [ create-link-with turtle 5 ]
+  ask turtle 0 [ create-link-with turtle 3 ]  ; already there: no new link
+  reset-ticks
+end
+
+to-report p-undirected
+  report (list
+    (list "t0 link-neighbors" ord [ link-neighbors ] of turtle 0)
+    (list "t0 my-links" ord [ my-links ] of turtle 0)
+    (list "t2 link-neighbors" ord [ link-neighbors ] of turtle 2)
+    (list "t2 my-links" ord [ my-links ] of turtle 2)
+    (list "t0 out-link-neighbors" ord [ out-link-neighbors ] of turtle 0)
+    (list "t0 in-link-neighbors" ord [ in-link-neighbors ] of turtle 0)
+    (list "t0 my-out-links" ord [ my-out-links ] of turtle 0)
+    (list "links" ord links)
+    (list "t0 link-with 5" with-picks 0 5)
+    (list "t0 link-neighbors asked" asked [ link-neighbors ] of turtle 0)
+    (list "t0 my-links asked" asked [ my-links ] of turtle 0)
+    (list "t0 link-neighbors of" ofs [ link-neighbors ] of turtle 0)
+    (list "links asked" asked links)
+    (list "links of" ofs links))
+end
+
+to u-link-dies
+  u-undirected
+  ask turtle 0 [ ask link-with turtle 1 [ die ] ]
+  ask turtle 2 [ ask link-with turtle 4 [ die ] ]
+end
+
+to-report p-link-dies
+  report (list
+    (list "t0 link-neighbors" ord [ link-neighbors ] of turtle 0)
+    (list "t2 link-neighbors" ord [ link-neighbors ] of turtle 2)
+    (list "t2 my-links" ord [ my-links ] of turtle 2)
+    (list "links" ord links))
+end
+
+to u-link-remade
+  u-link-dies
+  ask turtle 1 [ create-link-with turtle 0 ]
+  ask turtle 2 [ create-link-with turtle 4 ]
+end
+
+to-report p-link-remade
+  report p-link-dies
+end
+
+to u-turtle-dies
+  u-undirected
+  ask turtle 5 [ die ]
+end
+
+to-report p-turtle-dies
+  report p-link-dies
+end
+
+to u-directed
+  clear-all
+  create-turtles 6
+  ask turtle 0 [ create-link-to turtle 3 ]
+  ask turtle 1 [ create-link-to turtle 0 ]
+  ask turtle 0 [ create-link-to turtle 2 ]
+  ask turtle 4 [ create-link-to turtle 0 ]
+  ask turtle 0 [ create-link-to turtle 1 ]
+  ask turtle 5 [ create-link-from turtle 0 ]
+  ask turtle 3 [ create-link-to turtle 2 ]
+  ask turtle 2 [ create-link-to turtle 1 ]
+  reset-ticks
+end
+
+to-report p-directed
+  report (list
+    (list "t0 link-neighbors" ord [ link-neighbors ] of turtle 0)
+    (list "t0 out-link-neighbors" ord [ out-link-neighbors ] of turtle 0)
+    (list "t0 in-link-neighbors" ord [ in-link-neighbors ] of turtle 0)
+    (list "t0 my-links" ord [ my-links ] of turtle 0)
+    (list "t0 my-out-links" ord [ my-out-links ] of turtle 0)
+    (list "t0 my-in-links" ord [ my-in-links ] of turtle 0)
+    (list "t2 link-neighbors" ord [ link-neighbors ] of turtle 2)
+    (list "t2 my-links" ord [ my-links ] of turtle 2)
+    (list "t1 link-neighbors" ord [ link-neighbors ] of turtle 1)
+    (list "t1 my-links" ord [ my-links ] of turtle 1)
+    (list "links" ord links)
+    (list "t0 my-links asked" asked [ my-links ] of turtle 0)
+    (list "links asked" asked links))
+end
+
+to u-directed-dies
+  u-directed
+  ask turtle 0 [ ask out-link-to turtle 3 [ die ] ]
+  ask turtle 0 [ ask in-link-from turtle 1 [ die ] ]
+  ask turtle 1 [ create-link-to turtle 0 ]
+end
+
+to-report p-directed-dies
+  report p-directed
+end
+
+to u-links-with-set
+  clear-all
+  create-turtles 7
+  random-seed 7
+  ask turtle 3 [ create-links-with other turtles with [ who mod 2 = 0 ] ]
+  ask turtle 0 [ create-links-with other turtles [ set color red ] ]
+  reset-ticks
+end
+
+to-report p-links-with-set
+  report (list
+    (list "t0 link-neighbors" ord [ link-neighbors ] of turtle 0)
+    (list "t3 link-neighbors" ord [ link-neighbors ] of turtle 3)
+    (list "t3 my-links" ord [ my-links ] of turtle 3)
+    (list "t5 link-neighbors" ord [ link-neighbors ] of turtle 5)
+    (list "links" ord links))
+end
+
+to u-links-to-set
+  clear-all
+  create-turtles 7
+  random-seed 11
+  ask turtle 3 [ create-links-to other turtles with [ who mod 2 = 0 ] ]
+  ask turtle 3 [ create-links-from other turtles with [ who mod 2 = 1 ] [ set color red ] ]
+  ask turtle 0 [ create-links-from other turtles with [ who > 3 ] ]
+  reset-ticks
+end
+
+to-report p-links-to-set
+  report (list
+    (list "t3 link-neighbors" ord [ link-neighbors ] of turtle 3)
+    (list "t3 my-links" ord [ my-links ] of turtle 3)
+    (list "t3 out-link-neighbors" ord [ out-link-neighbors ] of turtle 3)
+    (list "t3 in-link-neighbors" ord [ in-link-neighbors ] of turtle 3)
+    (list "t0 link-neighbors" ord [ link-neighbors ] of turtle 0)
+    (list "t0 my-links" ord [ my-links ] of turtle 0)
+    (list "links" ord links))
+end
+
+to u-both-ways
+  clear-all
+  create-turtles 4
+  ask turtle 0 [ create-link-to turtle 1 ]
+  ask turtle 2 [ create-link-to turtle 0 ]
+  ask turtle 1 [ create-link-to turtle 0 ]
+  ask turtle 0 [ create-link-to turtle 3 ]
+  ask turtle 0 [ create-link-to turtle 2 ]
+  reset-ticks
+end
+
+to-report p-both-ways
+  report (list
+    (list "t0 link-neighbors count ord sorted" nb 0)
+    (list "t1 link-neighbors count ord sorted" nb 1)
+    (list "t0 out-link-neighbors count" count [ out-link-neighbors ] of turtle 0)
+    (list "t0 in-link-neighbors count" count [ in-link-neighbors ] of turtle 0)
+    (list "t0 link-neighbors of" ofs [ link-neighbors ] of turtle 0)
+    (list "t0 link-neighbors asked" asked [ link-neighbors ] of turtle 0)
+    (list "t0 is-link-neighbor 1" [ link-neighbor? turtle 1 ] of turtle 0)
+    (list "t0 link-with 1" with-picks 0 1)
+    (list "t0 link-with 1 draws" with-draws 0 1)
+    (list "t0 link-with 3 draws" with-draws 0 3))
+end
+
+to u-single-with
+  u-undirected
+end
+
+to-report p-single-with
+  report (list (list "t0 link-with 5 draws" with-draws 0 5) (list "t0 nb" nb 0))
+end
+
+to u-random
+  clear-all
+  random-seed 3
+  create-turtles 14
+  ask turtles [ create-links-with n-of 3 other turtles ]  ; not n-of 2: an agentset's n-of 1 and 2 draw another way in native (separate bug)
+  ask n-of 4 links [ die ]
+  ask turtle 4 [ die ]
+  ask n-of 3 turtles [ create-links-with n-of 3 other turtles ]
+  reset-ticks
+end
+
+to-report p-random
+  report everyone
+end
+
+to go
+  tick
+end
+
+; The name of a turtle or link: who, or "end1-end2 breed" (">" for a directed link).
+to-report id [ a ]
+  if is-turtle? a [ report [ who ] of a ]
+  report [ (word [ who ] of end1 (ifelse-value is-directed-link? self [ ">" ] [ "-" ]) [ who ] of end2 " " breed) ] of a
+end
+
+to-report seed-for [ n k ]
+  let s 0
+  random-seed s
+  while [ one-of range n != k ] [ set s s + 1 random-seed s ]
+  report s
+end
+
+; The internal order of an agentset, read through one-of.
+to-report ord [ s ]
+  let n count s
+  let result []
+  foreach range n [ k ->
+    random-seed seed-for n k
+    set result lput id one-of s result
+  ]
+  report result
+end
+
+to-report asked [ s ]
+  let result []
+  random-seed 42
+  ask s [ set result lput id self result ]
+  report result
+end
+
+to-report ofs [ s ]
+  random-seed 42
+  report [ id self ] of s
+end
+
+; For seeds 1 to 8, which link link-with gives (a random one when there are several).
+to-report with-picks [ a b ]
+  report map [ s -> with-pick s a b ] [ 1 2 3 4 5 6 7 8 ]
+end
+
+to-report with-pick [ s a b ]
+  random-seed s
+  report id [ link-with turtle b ] of turtle a
+end
+
+; For seeds 1 to 8, the first `random 1000` after link-with, against the same seed with no
+; link-with first: whether link-with draws.
+to-report with-draws [ a b ]
+  report map [ s -> (list with-draw s a b base-draw s) ] [ 1 2 3 4 5 6 7 8 ]
+end
+
+to-report with-draw [ s a b ]
+  random-seed s
+  let l [ link-with turtle b ] of turtle a
+  report random 1000
+end
+
+to-report base-draw [ s ]
+  random-seed s
+  report random 1000
+end
+
+; count, the internal order and the sorted members of a turtle's neighbors.
+to-report nb [ t ]
+  let s [ link-neighbors ] of turtle t
+  report (list count s ord s map [ a -> [ who ] of a ] sort s)
+end
+
+; Every turtle's link-neighbors and my-links, for the random scenarios.
+to-report everyone
+  report map [ t -> (list [ who ] of t ord [ link-neighbors ] of t ord [ my-links ] of t ord [ out-link-neighbors ] of t ord [ in-link-neighbors ] of t) ] sort turtles
+end

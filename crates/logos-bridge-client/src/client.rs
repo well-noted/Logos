@@ -1,9 +1,9 @@
 //! The running bridge process and request/response handling.
 
 use std::collections::{HashMap, VecDeque};
-use std::io::{BufRead, BufReader, BufWriter};
+use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::Path;
-use std::process::{Child, ChildStdin, ExitStatus, Stdio};
+use std::process::{Child, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
@@ -30,7 +30,7 @@ use crate::config::BridgeConfig;
 
 /// How long to wait for a response when the caller doesn't say.
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(300);
-/// How long to wait for the process to exit after shutdown or closing stdin (A10 allows 2 s).
+/// How long to wait for the process to exit after shutdown or closing stdin.
 const EXIT_TIMEOUT: Duration = Duration::from_secs(3);
 /// Lines of bridge stderr kept for error messages.
 const STDERR_LINES: usize = 200;
@@ -60,13 +60,36 @@ pub struct Notification {
     pub params: Json,
 }
 
+/// The HubNet server a native workspace's `hubnet-reset` started (PROTOCOL.md,
+/// `workspace.hubnet` and the `workspace.hubnetChanged` notification, whose params read as
+/// one): its port, `None` before a reset or once it stopped, the server's name, and the
+/// clients logged in, in the order they logged in.
+#[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+pub struct HubNetServer {
+    pub port: Option<u16>,
+    #[serde(default)]
+    pub server: Option<String>,
+    #[serde(default)]
+    pub clients: Vec<String>,
+}
+
 type Pending = Arc<Mutex<HashMap<u64, Sender<Result<Json, RpcError>>>>>;
 
-/// A running bridge process. Dropping it closes stdin, which makes the bridge exit, and kills
-/// the process if it hasn't exited within a few seconds.
+/// What runs the bridge: a child process (NetLogo's bridge, on Java), or a thread in this
+/// process (the native engine's, `logos-native-bridge`).
+enum Process {
+    Child(Mutex<Child>),
+    Thread(Mutex<Option<JoinHandle<()>>>),
+}
+
+/// The stream the requests go to: the process's stdin, or the thread's.
+type Requests = Box<dyn Write + Send>;
+
+/// A running bridge. Dropping it closes the bridge's stdin, which makes the bridge exit, and
+/// kills a bridge process that hasn't exited within a few seconds.
 pub struct Bridge {
-    child: Mutex<Child>,
-    stdin: Mutex<Option<BufWriter<ChildStdin>>>,
+    process: Process,
+    stdin: Mutex<Option<Requests>>,
     pending: Pending,
     next_id: AtomicU64,
     notifications: Mutex<Receiver<Notification>>,
@@ -93,7 +116,54 @@ impl Bridge {
         let stdin = child.stdin.take().expect("stdin is piped");
         let stdout = child.stdout.take().expect("stdout is piped");
         let stderr_pipe = child.stderr.take().expect("stderr is piped");
+        Bridge::connect(
+            Process::Child(Mutex::new(child)),
+            Box::new(BufWriter::new(stdin)),
+            stdout,
+            stderr_pipe,
+        )
+    }
 
+    /// Starts a bridge that runs on a thread in this process. `serve` gets three streams, as
+    /// a bridge process gets its stdin, stdout and stderr: the requests, the stream for
+    /// responses, notifications and binary frames, and one for log lines. It speaks the same
+    /// protocol over them and returns when the requests' stream ends (when this `Bridge` is
+    /// dropped) or on `engine.shutdown`. The native engine's bridge starts this way, so it
+    /// needs neither an executable of its own nor Java.
+    pub fn in_process<F>(name: &str, serve: F) -> Result<Bridge, ClientError>
+    where
+        F: FnOnce(Box<dyn Read + Send>, Box<dyn Write + Send>, Box<dyn Write + Send>)
+            + Send
+            + 'static,
+    {
+        let (requests_in, requests_out) = std::io::pipe().map_err(ClientError::Spawn)?;
+        let (replies_in, replies_out) = std::io::pipe().map_err(ClientError::Spawn)?;
+        let (log_in, log_out) = std::io::pipe().map_err(ClientError::Spawn)?;
+        let server = std::thread::Builder::new()
+            .name(name.into())
+            .spawn(move || {
+                serve(
+                    Box::new(requests_in),
+                    Box::new(replies_out),
+                    Box::new(log_out),
+                )
+            })
+            .map_err(ClientError::Spawn)?;
+        Bridge::connect(
+            Process::Thread(Mutex::new(Some(server))),
+            Box::new(BufWriter::new(requests_out)),
+            replies_in,
+            log_in,
+        )
+    }
+
+    /// Starts reading what the bridge sends and performs the `engine.hello` handshake.
+    fn connect(
+        process: Process,
+        stdin: Requests,
+        stdout: impl Read + Send + 'static,
+        stderr_pipe: impl Read + Send + 'static,
+    ) -> Result<Bridge, ClientError> {
         let pending: Pending = Arc::default();
         let stderr: Arc<Mutex<VecDeque<String>>> = Arc::default();
         let (notify_tx, notify_rx) = mpsc::channel();
@@ -124,8 +194,8 @@ impl Bridge {
         };
 
         let mut bridge = Bridge {
-            child: Mutex::new(child),
-            stdin: Mutex::new(Some(BufWriter::new(stdin))),
+            process,
+            stdin: Mutex::new(Some(stdin)),
             pending,
             next_id: AtomicU64::new(1),
             notifications: Mutex::new(notify_rx),
@@ -151,9 +221,18 @@ impl Bridge {
         &self.hello
     }
 
-    /// The operating system's process id of the bridge.
+    /// The operating system's process id of the bridge: this process's for a bridge that runs
+    /// on a thread here.
     pub fn pid(&self) -> u32 {
-        self.child.lock().unwrap().id()
+        match &self.process {
+            Process::Child(child) => child.lock().unwrap().id(),
+            Process::Thread(_) => std::process::id(),
+        }
+    }
+
+    /// Whether the bridge runs on a thread in this process rather than as a process of its own.
+    pub fn is_in_process(&self) -> bool {
+        matches!(self.process, Process::Thread(_))
     }
 
     /// Sends a request and waits for its response.
@@ -283,7 +362,7 @@ impl Bridge {
         )
     }
 
-    /// The syntax of every core primitive and of the given extensions' primitives (A8).
+    /// The syntax of every core primitive and of the given extensions' primitives.
     pub fn primitives(&self, extensions: &[&str]) -> Result<PrimitivesResult, ClientError> {
         self.call_typed(
             "engine.primitives",
@@ -292,7 +371,7 @@ impl Bridge {
         )
     }
 
-    /// Converts a `.nlogo` file to `.nlogox` the way NetLogo's GUI does (A9). Fails with
+    /// Converts a `.nlogo` file to `.nlogox` the way NetLogo's GUI does. Fails with
     /// `FileExists` rather than replace `output`; never writes to `source`.
     pub fn convert_legacy(
         &self,
@@ -356,8 +435,8 @@ impl Bridge {
     }
 
     /// Runs commands, then sends the view and agent state as snapshot frames (run 0) when no
-    /// run is active (protocol 1, G15). During a run the commands run between two iterations
-    /// (G1), and the run's own frames show the result.
+    /// run is active. During a run the commands run between two iterations, and the run's own
+    /// frames show the result.
     pub fn command_and_snapshot(
         &self,
         workspace: WorkspaceId,
@@ -377,7 +456,7 @@ impl Bridge {
         Ok(())
     }
 
-    /// Sends the current view and agent state as frames with run number 0 (G15); between two
+    /// Sends the current view and agent state as frames with run number 0; between two
     /// iterations when the workspace is running.
     pub fn snapshot(
         &self,
@@ -397,7 +476,7 @@ impl Bridge {
         Ok(())
     }
 
-    /// Changes a run in progress (G2): its pace, stop condition and streams. Returns whether a
+    /// Changes a run in progress: its pace, stop condition and streams. Returns whether a
     /// run was there to change.
     pub fn run_settings(
         &self,
@@ -415,7 +494,7 @@ impl Bridge {
     }
 
     /// Installs new code in the workspace the way NetLogo's Check button does, keeping the
-    /// world (G5). With `dry_run`, only says what the world would lose.
+    /// world. With `dry_run`, only says what the world would lose.
     pub fn recompile(
         &self,
         workspace: WorkspaceId,
@@ -435,7 +514,7 @@ impl Bridge {
         )
     }
 
-    /// Every plot with its points (G4). From then on the bridge sends `run.plots`
+    /// Every plot with its points. From then on the bridge sends `run.plots`
     /// notifications with the changes.
     pub fn plots(&self, workspace: WorkspaceId) -> Result<PlotsResult, ClientError> {
         self.call_typed(
@@ -445,7 +524,7 @@ impl Bridge {
         )
     }
 
-    /// Evaluates reporters without affecting the run (D-14).
+    /// Evaluates reporters without affecting the run.
     pub fn observe(
         &self,
         workspace: WorkspaceId,
@@ -505,6 +584,7 @@ impl Bridge {
         experiment: u64,
         run_number: u64,
         update_plots: bool,
+        seed: Option<i64>,
         timeout: Duration,
     ) -> Result<LabRunResult, ClientError> {
         let v = self.call(
@@ -514,6 +594,7 @@ impl Bridge {
                 experiment,
                 run_number,
                 update_plots,
+                seed,
             },
             timeout,
         )?;
@@ -571,8 +652,7 @@ impl Bridge {
         self.run_with(workspace, source, repeat, stream, &RunOptions::default())
     }
 
-    /// Like [`run`](Self::run), with a delay after each iteration and a stop condition
-    /// (protocol 1, G2 and G6).
+    /// Like [`run`](Self::run), with a delay after each iteration and a stop condition.
     pub fn run_with(
         &self,
         workspace: WorkspaceId,
@@ -611,6 +691,55 @@ impl Bridge {
             DEFAULT_TIMEOUT,
         )?;
         Ok(())
+    }
+
+    /// Watch the flow's pause (PROTOCOL.md, workspace.flowPause): after the model prints a
+    /// line that starts with `mark`, it waits `seconds`; 0 turns the pause off. Answered at
+    /// once, also during a run or a pause.
+    pub fn flow_pause(
+        &self,
+        workspace: WorkspaceId,
+        seconds: f64,
+        mark: &str,
+    ) -> Result<(), ClientError> {
+        self.call(
+            "workspace.flowPause",
+            serde_json::json!({ "workspace": workspace, "seconds": seconds, "mark": mark }),
+            DEFAULT_TIMEOUT,
+        )?;
+        Ok(())
+    }
+
+    /// The HubNet server of a workspace on the native engine; `None` from NetLogo's bridge,
+    /// which doesn't report NetLogo's HubNet.
+    pub fn hubnet(&self, workspace: WorkspaceId) -> Result<Option<HubNetServer>, ClientError> {
+        match self.call_typed(
+            "workspace.hubnet",
+            WorkspaceParams { workspace },
+            DEFAULT_TIMEOUT,
+        ) {
+            Ok(server) => Ok(Some(server)),
+            Err(ClientError::Rpc(e)) if e.code == logos_protocol::codes::METHOD_NOT_FOUND => {
+                Ok(None)
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Kicks a client off a native workspace's HubNet server, as a HubNet Control Center's
+    /// Kick does; false when no client of that name is logged in.
+    pub fn hubnet_kick(&self, workspace: WorkspaceId, client: &str) -> Result<bool, ClientError> {
+        let v = self.call(
+            "workspace.hubnetKick",
+            serde_json::json!({ "workspace": workspace, "client": client }),
+            DEFAULT_TIMEOUT,
+        )?;
+        v.get("kicked")
+            .and_then(Json::as_bool)
+            .ok_or_else(|| ClientError::BadResponse {
+                method: "workspace.hubnetKick".into(),
+                detail: v.to_string(),
+            })
     }
 
     /// Takes the next notification, if one has arrived.
@@ -715,7 +844,7 @@ impl Bridge {
     fn wait(&self, timeout: Duration) -> Option<ExitStatus> {
         let deadline = Instant::now() + timeout;
         loop {
-            if let Ok(Some(status)) = self.child.lock().unwrap().try_wait() {
+            if let Some(status) = self.exit_status() {
                 return Some(status);
             }
             if Instant::now() >= deadline {
@@ -725,18 +854,52 @@ impl Bridge {
         }
     }
 
+    /// How the bridge ended, if it has. A bridge thread that returned counts as success.
+    fn exit_status(&self) -> Option<ExitStatus> {
+        match &self.process {
+            Process::Child(child) => child.lock().unwrap().try_wait().ok().flatten(),
+            Process::Thread(thread) => {
+                let mut thread = thread.lock().unwrap();
+                match thread.as_ref() {
+                    Some(t) if !t.is_finished() => None,
+                    _ => {
+                        if let Some(t) = thread.take() {
+                            let _ = t.join();
+                        }
+                        Some(success())
+                    }
+                }
+            }
+        }
+    }
+
+    /// Closes stdin and waits; a process that is still running is then killed. A thread can't
+    /// be killed: one still running is left to end on its own.
     fn wait_or_kill(&self, timeout: Duration) -> Option<ExitStatus> {
         self.stdin.lock().unwrap().take();
         if let Some(status) = self.wait(timeout) {
             return Some(status);
         }
-        let mut child = self.child.lock().unwrap();
-        let _ = child.kill();
-        child.wait().ok()
+        match &self.process {
+            Process::Child(child) => {
+                let mut child = child.lock().unwrap();
+                let _ = child.kill();
+                child.wait().ok()
+            }
+            Process::Thread(_) => None,
+        }
+    }
+
+    /// Ends the bridge's process at once, abandoning what it is doing: its calls in progress
+    /// fail as closed. A bridge thread can't be ended this way and goes on.
+    pub fn kill(&self) {
+        if let Process::Child(child) = &self.process {
+            let _ = child.lock().unwrap().kill();
+        }
     }
 
     fn has_exited(&self) -> bool {
-        matches!(self.child.lock().unwrap().try_wait(), Ok(Some(_)))
+        self.exit_status().is_some()
     }
 
     /// The last lines the bridge wrote to stderr.
@@ -756,16 +919,38 @@ impl Bridge {
 
 impl Drop for Bridge {
     fn drop(&mut self) {
-        let _ = self.wait_or_kill(EXIT_TIMEOUT);
-        for t in self.threads.drain(..) {
-            let _ = t.join();
+        // The readers end when the bridge's streams close, which a bridge thread that is
+        // still running hasn't done; they are left to end with it.
+        if self.wait_or_kill(EXIT_TIMEOUT).is_some() {
+            for t in self.threads.drain(..) {
+                let _ = t.join();
+            }
         }
+    }
+}
+
+/// The exit status of a bridge thread that returned.
+fn success() -> ExitStatus {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::ExitStatusExt;
+        ExitStatus::from_raw(0)
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        ExitStatus::from_raw(0)
+    }
+    // A web page (`wasm32`) has no processes; its default status is success.
+    #[cfg(not(any(windows, unix)))]
+    {
+        ExitStatus::default()
     }
 }
 
 /// Reads frames from the bridge's stdout and routes them until the stream ends.
 fn read_loop(
-    stdout: std::process::ChildStdout,
+    stdout: impl Read,
     pending: Pending,
     notify: Sender<Notification>,
     data: Sender<DataFrame>,

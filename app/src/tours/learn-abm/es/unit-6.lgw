@@ -1,0 +1,311 @@
+---
+title: Unidad 6. Redes y recableado
+for: student
+summary: Observa cómo viaja una infección por un anillo de personas, escribe el código que recablea algunos de los links, mide la red con la extensión nw y haz un barrido de parámetros para ver cómo el recableado cambia la epidemia.
+time: unas 6 horas
+needs: Las unidades 1 y 4 ayudan; necesitas Python para el paso del cuaderno
+format: 1
+---
+
+Una infección no se propaga al azar entre una multitud. Viaja por los links entre las personas: quién vive con quién, quién trabaja junto a quién, quién se encuentra con quién. La forma de esa red de links cambia lo que hace la infección.
+
+En esta unidad las personas están en un anillo y están unidas a sus vecinos más cercanos. Una infección empieza con una persona y viaja por los links. Escribirás el código que **recablea** algunos de los links (reemplaza un link a un vecino cercano por un link a alguien cualquiera del anillo). Luego te preguntarás cuánto recableado hace falta para cambiar la epidemia.
+
+**Qué podrás hacer después**
+
+- Explicar qué es un link en NetLogo, y crear, contar y reemplazar links.
+- Escribir un reporter que use la extensión `nw` para medir la longitud de camino promedio de una red y su agrupamiento.
+- Explicar qué es un **small world**: una red donde todos están a pocos pasos de todos los demás, y los amigos aún se conocen entre sí.
+- Repetir el método de la Unidad 4, con réplicas y un barrido de parámetros, en una pregunta nueva.
+
+# Un anillo
+
+## Abre el modelo inicial
+open: starter rewire-and-spread
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos guardó una copia personal de **Rewire and Spread** en tu carpeta Documents, dentro de *Learn ABM / Unit 6*, y la abrió. Si tu carpeta Documents está en OneDrive, la copia también está en OneDrive. La vista está vacía hasta que presionas **setup**. Presiónalo y las personas toman su lugar en un círculo. Cada persona está unida a las dos personas más cercanas de cada lado; las líneas son los links.
+
+Si haces clic fuera de la pestaña que indica un paso, la tarjeta se pliega en una pequeña ficha que dice *Pausado*; presiona **Llévame de vuelta** en ella. **Esc** pausa el recorrido guiado del mismo modo, y **Continuar** en la ficha lo reanuda.
+
+Los deslizadores fijan cuántas personas hay, a cuántos vecinos está unida cada persona de cada lado, cuántas personas empiezan enfermas, qué tan fácil es contagiarse y cómo se construye la red. El selector **network-type** y el deslizador **rewire-percent** están en la Interfaz, pero todavía nada los usa.
+
+## Lee la pestaña Info
+open: tab info
+point: tab.info
+focus: page.content
+
+Lee la pestaña Info. Dice qué hace cada persona en un tick y qué muestran los monitores.
+
+## Ejecuta la epidemia en el anillo
+open: tab interface
+point: widget:go
+also: widget:setup, widget:% ever sick
+check: ticks > 0 | El modelo se ha ejecutado | Presiona setup y luego go.
+write: Ejecútalo tres veces, presionando setup cada vez. Anota el **% ever sick** y el tick en que se detiene. Observa el rojo: ¿cómo se mueve la infección por el anillo?
+model: En el anillo la infección avanza despacio, como un arco rojo que se ensancha poco a poco, porque solo puede pasar a los cuatro vecinos unidos a una persona. En 20 ejecuciones, una ejecución típica llegó a cerca de una cuarta parte de las personas (25 por ciento en promedio) y duró unos 31 ticks. Cada ejecución es muy distinta, desde unos pocos por ciento de las personas hasta la mitad: la primera persona puede no contagiar a nadie, y un anillo no tiene atajos para rodear un hueco.
+
+Presiona **setup** (el botón de la Interfaz del modelo, no el menú superior) y luego **go**. Observa cómo se mueve el rojo. Ejecútalo tres veces y anota lo que ves. La tarjeta no puede contar tus ejecuciones, así que se marca después de la primera.
+
+# Recablea los links
+
+## Lee cómo se construye el anillo
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | La pestaña Código está abierta | Abre la pestaña Código.
+
+Abre la pestaña **Código** y busca **make-network**. Su comentario dice que por ahora solo construye el anillo; vas a cambiar eso. Recorre a las personas en orden y une a cada persona con las siguientes **neighbors-each-side** personas.
+
+Un **link** une a dos personas. `create-link-with` crea uno, y las dos personas de sus extremos son `end1` y `end2`.
+
+El selector **network-type** está en la Interfaz, y nada en el código lo lee todavía.
+
+## Escribe el recableado
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to rewire-links | Escribiste el procedimiento rewire-links | Agrega un procedimiento llamado rewire-links que reciba el porcentaje a recablear.
+check: code has n-of how-many links | Elige esa cantidad de links al azar | Usa n-of how-many links para elegir los links que se reemplazan.
+check: changed >= 1 | El procedimiento nuevo está marcado | Pon un comentario que empiece con CHANGED encima de rewire-links. Has marcado {value}.
+
+Escribe un procedimiento **rewire-links** que reciba un porcentaje y reemplace esa parte de los links. Por cada link que elige, conserva un extremo y cambia el otro extremo por una persona, en cualquier lugar del anillo, a la que el primer extremo no esté unido. El número de links no debe cambiar.
+
+...
+
+Esta es una forma de escribirlo. Primero inténtalo por tu cuenta y luego usa esto para comparar. Cuenta cada link que reemplaza en la variable global **rewired**, que muestra el monitor:
+
+```
+; CHANGED: replace a share of the links. Each link chosen keeps one end and swaps the other for
+; a person it is not yet linked to, chosen from the whole ring. The number of links stays the same.
+to rewire-links [ percent ]
+  let how-many round (percent / 100 * count links)
+  ask n-of how-many links [
+    let keeper end1
+    let stranger one-of turtles with [ self != keeper and not link-neighbor? keeper ]
+    if stranger != nobody [
+      ask keeper [ create-link-with stranger ]
+      set rewired rewired + 1
+      die
+    ]
+  ]
+end
+```
+
+Aquí `die` elimina el link viejo; un link puede morir, como una turtle. Agrega el procedimiento al final de la pestaña Código. No presiones **Aplicar** todavía: el siguiente paso termina el código.
+
+## Conecta el selector
+open: tab code
+point: tab.code
+focus: page.content
+check: code has network-type = "small world" | make-network lee el selector | En make-network, construye primero el anillo y luego recablea si network-type es "small world" o "random".
+check: changed >= 2 | Ambos cambios están marcados | Pon un comentario que empiece con CHANGED encima de rewire-links y encima de make-network. Has marcado {value}.
+
+Ahora **make-network** tiene que leer el selector:
+
+- **ring** deja el anillo como está.
+- **small world** es un anillo recableado según **rewire-percent**.
+- **random** es un anillo recableado al 100 por ciento.
+
+Mueve los bucles de **make-network** a un procedimiento nuevo llamado **make-ring**. Luego escribe un nuevo **make-network** que construya el anillo y lo recablee según **network-type**. Reemplaza también el comentario viejo y empieza el nuevo con CHANGED. Luego presiona **Aplicar** en la esquina superior izquierda del editor.
+
+...
+
+```
+; CHANGED: build the ring, then rewire it as the chooser says.
+to make-network
+  make-ring
+  if network-type = "small world" [ rewire-links rewire-percent ]
+  if network-type = "random" [ rewire-links 100 ]
+end
+```
+
+## Pruébalo
+open: tab interface
+point: widget:network-type
+also: widget:rewire-percent, widget:setup
+check: applied = yes | Tu código está aplicado | Presiona Aplicar en la esquina superior izquierda de la pestaña Código y vuelve aquí.
+check: widget:network-type = small world | network-type es small world | network-type es {value}; elige small world.
+check: widget:rewire-percent = 10 | rewire-percent es 10 | rewire-percent es {value}; arrástralo a 10.
+check: widget:links >= 200 | Hay 200 links | El monitor links dice {value}. Presiona setup. Debe decir 200 sin importar el recableado.
+check: widget:links <= 200 | No más de 200 links | El monitor links dice {value}. Presiona setup. Debe decir 200 sin importar el recableado.
+check: widget:rewired >= 20 | Se recablearon 20 links | El monitor rewired dice {value}. Presiona setup. El 10 por ciento de 200 links es 20.
+check: widget:rewired <= 20 | No se recablearon más de 20 links | El monitor rewired dice {value}. Presiona setup. El 10 por ciento de 200 links es 20.
+
+Elige **small world**, fija **rewire-percent** en **10** y presiona **setup**. En la vista, la mayoría de los links siguen siendo cortos y unos pocos cruzan el círculo. **rewired** debe decir **20** (10 por ciento de 200 links), y **links** debe seguir diciendo **200**.
+
+Prueba con 50 por ciento y luego elige **random**. Debe recablear los 200 links, y el círculo debe volverse una maraña.
+
+# Mide la red
+
+## Dos medidas
+open: tab code
+point: tab.code
+focus: page.content
+check: code has extensions [ nw ] | La extensión nw está cargada | Agrega extensions [ nw ] al principio del código.
+check: code has nw:mean-path-length | Usas nw para medir la longitud de camino | Escribe el reporter average-path-length con nw:mean-path-length.
+check: code has nw:clustering-coefficient | Usas nw para medir el agrupamiento | Escribe el reporter average-clustering con nw:clustering-coefficient.
+check: changed >= 4 | Tus cambios están marcados | Pon un comentario que empiece con CHANGED encima de cada uno de los dos reporters, además de encima de los dos procedimientos anteriores. Has marcado {value}.
+
+Dos números describen la forma de una red:
+
+- La **longitud de camino promedio** es el número de links de la ruta más corta entre dos personas, promediado sobre todos los pares. Un valor pequeño significa que todos están a pocos pasos de todos los demás.
+- El **agrupamiento** dice con qué frecuencia los amigos de una persona son amigos entre sí, en una escala de 0 a 1.
+
+El modelo inicial tiene dos reporters para estas medidas que devuelven 0, con un comentario que lo dice. Reemplaza ambos reporters y sus comentarios, y empieza cada comentario nuevo con CHANGED. La extensión `nw` (un complemento de NetLogo para redes) hace el trabajo:
+
+1. Agrega `extensions [ nw ]` al principio del código.
+2. Completa los dos reporters.
+3. Presiona **Aplicar** en la esquina superior izquierda del editor.
+
+```
+; CHANGED: the average number of links on the shortest route between two people.
+; It reports -1 if the network has come apart into pieces.
+to-report average-path-length
+  nw:set-context turtles links
+  let p nw:mean-path-length
+  report ifelse-value is-number? p [ p ] [ -1 ]
+end
+
+; CHANGED: the average of everyone's clustering coefficient.
+to-report average-clustering
+  nw:set-context turtles links
+  report mean [ nw:clustering-coefficient ] of turtles
+end
+```
+
+## Léelas
+open: tab interface
+point: widget:path length
+also: widget:clustering, widget:network-type, widget:setup
+check: applied = yes | Tu código está aplicado | Presiona Aplicar en la esquina superior izquierda de la pestaña Código y vuelve aquí.
+check: widget:path length > 0 | El monitor path length muestra un número | Presiona setup. path length dice {value}.
+check: widget:clustering > 0 | El monitor de agrupamiento muestra un número | Presiona setup. clustering dice {value}.
+write: Completa la longitud de camino y el agrupamiento para el anillo, para un small world al 5 por ciento y al 25 por ciento, y para random. ¿Qué notas?
+model: Son promedios de muchas redes, así que cada vez que presionas setup salen números un poco distintos (al 5 por ciento, 100 redes dieron longitudes de camino de 5.5 a 7.7, y un setup podría decir 5.8). Anillo: longitud de camino 12.9, agrupamiento 0.50 (un anillo es igual cada vez). Small world al 5 por ciento: camino 6.2, agrupamiento 0.44. Al 25 por ciento: camino 4.0, agrupamiento 0.23. Random: camino cerca de 3.5, agrupamiento cerca de 0.04 (5 de 40 redes random se partieron, y para ellas el reporter dice -1). Recablear el 5 por ciento de los links reduce a la mitad la longitud de camino (de 12.9 a 6.2) y cuesta muy poco agrupamiento (de 0.50 a 0.44): se puede ir de cualquiera a cualquiera en pocos pasos, y los amigos de las personas aún se conocen. Eso es un small world. Para reducir el agrupamiento hace falta mucho más recableado.
+
+Elige cada red, presiona **setup** y lee los monitores. Anota los valores que pide la pregunta.
+
+...
+
+Las redes de mundo pequeño llamaron la atención porque están en todas partes: redes sociales, conexiones del cerebro y redes eléctricas. Unos pocos links largos cambian mucho las distancias y casi nada los vecindarios.
+
+## Qué le hace a una epidemia
+open: tab interface
+point: widget:go
+also: widget:% ever sick
+check: ticks-since-setup >= 10 | El modelo se ha ejecutado al menos 10 ticks | Presiona setup y luego go.
+write: Ejecuta la epidemia varias veces en un anillo, en un small world al 5 por ciento y en una red random. ¿El recableado ayuda a la infección o a las personas?
+model: Ayuda a la infección. En 20 ejecuciones con la misma infection-chance de 20 por ciento, en el anillo solo una cuarta parte de las personas se contagia en promedio (25 por ciento); con 5 por ciento de recableado, más de la mitad (55 por ciento), y con 25 por ciento de recableado, más de cuatro de cada cinco personas (84 por ciento). Los links largos dejan que la infección salte a través del círculo en vez de avanzar despacio alrededor. La epidemia también termina antes en una red random (23 ticks, frente a 31 en el anillo). Aun así, una sola ejecución dice poco: el **% ever sick** de una ejecución va de 2 a 100 por ciento.
+
+Ejecuta cada red varias veces. La misma configuración da ejecuciones muy distintas: algunas epidemias se apagan tras unas pocas personas, y otras llegan a casi todos.
+
+# Haz un barrido de parámetros
+
+## Primero elige la red
+open: tab interface
+point: widget:network-type
+check: widget:network-type = small world | network-type es small world | network-type es {value}; elige small world.
+
+Ahora repite el método de la Unidad 4 con esta pregunta: ¿cuánto cambia el recableado la epidemia? Un barrido de parámetros varía un deslizador y deja todo lo demás como está ahora en la Interfaz. Así que primero elige **small world** en **network-type**.
+
+## Cuánto importa el recableado
+open: panel experiments
+point: experiments.new-sweep
+focus: sweep.form
+check: sweep.form shown | El formulario de nuevo barrido está abierto | Presiona Nuevo barrido de parámetros… en el panel Experimentos.
+
+Presiona **Nuevo barrido de parámetros…** en el panel **Experimentos**.
+
+## El formulario
+point: sweep.form
+focus: sweep.form
+check: sweep.vary = rewire-percent | Varía rewire-percent | Estás variando {value}; elige rewire-percent.
+check: sweep.values = 0, 5, 25, 100 | Valores 0, 5, 25, 100 | Los valores son {value}; escribe 0, 5, 25, 100.
+check: sweep.runs >= 100 | Al menos 100 ejecuciones por valor | Tienes {value} ejecuciones por valor; haz que sean al menos 100.
+check: sweep.stop-tick = 400 | Cada ejecución se detiene en el tick 400 | Cada ejecución se detiene en el tick {value}; haz que sea 400.
+
+Completa el formulario:
+
+1. Varía **rewire-percent** con los valores **0, 5, 25, 100**.
+2. Fija **100** ejecuciones por valor. Las ejecuciones de este modelo difieren mucho, así que necesita muchas.
+3. Detén cada ejecución en el tick **400**.
+4. Registra **% ever sick** y **path length**. El formulario los nombra como los monitores del modelo; registran `percent-ever-infected` y `average-path-length`.
+5. Crea el experimento y ejecútalo.
+
+Cuando eliges **rewire-percent**, el formulario llena la casilla de valores con `0, 10, 100`; reemplázalos por tus valores. También marca **sick now** para registrarlo; desmárcalo, porque no lo necesitas. En la página del experimento, ignora la línea que dice que la condición de parada no está definida; solo significa que cada ejecución llega al tick 400. Presiona **Ejecutar** dentro de la página, no el menú **Ejecutar** de la parte superior de la ventana.
+
+## Lee los resultados
+point: run.results
+check: run.progress shown | La página del lote está abierta | Presiona Ejecutar en la página del experimento.
+write: ¿Cuáles son la media y la dispersión del porcentaje de infectados en cada valor de recableado? ¿La media sube de forma constante con el recableado?
+model: Con 100 ejecuciones por valor encontré: 0 por ciento de recableado, media de 28 por ciento enfermos (DE 19); 5 por ciento, 59 (DE 31); 25 por ciento, 90 (DE 17); 100 por ciento, 84 (DE 26). La media sube mucho al principio y luego se estabiliza: pasado cerca del 25 por ciento de recableado hay poco más que ganar, porque para entonces la infección ya llega a casi todos los que puede alcanzar. La dispersión es enorme en cada fila, y en cada fila algunas ejecuciones se apagan porque la primera persona casi no contagia a nadie (menos del 10 por ciento de las personas enfermas en 17 de 100 ejecuciones en el anillo, 7 con 5 por ciento, 3 con 25 por ciento y 9 con 100 por ciento). Si tus números difieren un poco, revisa que network-type fuera small world y que el tick de parada fuera 400; las semillas son fijas.
+
+Abre la pestaña Resultados. Lee la media y la **DE** (desviación estándar, la dispersión de las ejecuciones) para cada valor de **rewire-percent**. En la tabla de path length, la fila de 100 por ciento también cuenta las redes random que se partieron, que dan -1, así que su media es menor que el 3.5 de las redes conectadas.
+
+## ¿Cuántas ejecuciones?
+point: run.next
+write: ¿Qué dice Logos sobre el número de ejecuciones que necesita cada configuración, y coincide con lo que hiciste?
+model: Dice que unas 98 ejecuciones por configuración: el número más grande que necesita cualquier medida, donde el coeficiente de variación deja de cambiar en más de 0.01. Para el **% ever sick**, el anillo necesita 81, 5 por ciento necesita 93, 25 por ciento necesita 91 y 100 por ciento necesita 85; el 98 viene de path length al 100 por ciento, cuyas ejecuciones incluyen las redes que se partieron (-1). Con solo 40 ejecuciones, ninguna se había estabilizado. La medida necesita tantas ejecuciones porque una epidemia o despega o se apaga, y la proporción de ejecuciones de cada tipo se estabiliza despacio. Así que 100 ejecuciones apenas alcanzaban, y 20 habrían sido muy pocas. Para esto sirve la regla del CV: te dice cuándo todavía no tienes suficientes.
+
+Usa el número que da Logos, como hiciste en la Unidad 4. Si dice que tus ejecuciones no se estabilizaron, ejecuta más. Si Logos no da un número (porque el barrido no varió un número en más de dos valores), lee lo mismo en la gráfica del **CV** (coeficiente de variación) en el cuaderno.
+
+# Tarea
+
+## El conteo de recableado
+open: tab interface
+point: widget:rewire-percent
+also: widget:rewired, widget:links, widget:setup
+check: widget:network-type = small world | network-type es small world | network-type es {value}; elige small world.
+check: widget:rewire-percent = 20 | rewire-percent es 20 | rewire-percent es {value}; arrástralo a 20.
+check: widget:rewired >= 40 | Se recablearon 40 links | rewired dice {value}. Presiona setup. El 20 por ciento de 200 links es 40.
+check: widget:rewired <= 40 | No se recablearon más de 40 links | rewired dice {value}. Presiona setup. El 20 por ciento de 200 links es 40.
+check: widget:links >= 200 | El número de links no cambió | links dice {value}. Debe seguir en 200.
+check: widget:links <= 200 | No más de 200 links | links dice {value}. Debe seguir en 200.
+
+Revisa tu código con el deslizador. Con **rewire-percent** en 20, **rewired** debe decir 40 y **links** debe seguir diciendo 200. Prueba también con 0 y 100.
+
+## El selector
+open: tab interface
+point: widget:network-type
+also: widget:path length, widget:setup
+check: widget:network-type = ring | network-type es ring | network-type es {value}; elige ring.
+check: widget:path length > 10 | La longitud de camino del anillo es mayor que 10 | path length dice {value}. Presiona setup con ring elegido.
+check: widget:rewired >= 0 | No se recableó nada | rewired dice {value}. Presiona setup.
+check: widget:rewired <= 0 | No se recablearon más de 0 links | rewired dice {value}. Presiona setup.
+
+Elige cada una de las tres redes y presiona **setup**. El anillo debe mostrar una longitud de camino mayor que 10 y **rewired** en 0. **random** debe recablear 200 links y mostrar una longitud de camino menor que 6, o -1 si esa red random se partió; en ese caso presiona setup otra vez.
+
+## Escribe el informe de sensibilidad
+open: panel results
+point: run.notebook
+write: Escribe un informe breve: cómo difieren las redes con varios niveles de recableado (longitud de camino, agrupamiento y la epidemia), y un informe de sensibilidad del barrido: cuántas ejecuciones usaste y por qué, la media y la dispersión en cada nivel, y qué puedes y qué no puedes concluir.
+model: Un buen informe tiene dos partes. La primera compara las redes: el anillo tiene caminos largos (12.9) y alto agrupamiento (0.50); unos pocos links al azar reducen a la mitad la longitud de camino (6.2 al 5 por ciento) mientras el agrupamiento casi no se mueve (0.44); al 100 por ciento el camino es cerca de 3 y el agrupamiento cerca de 0. La segunda informa el barrido: el número de ejecuciones y por qué (según el CV), las medias y DE en cada nivel de recableado, y la conclusión que permiten los datos: el recableado hace que la infección llegue a más personas (de 28 a 59 a 90 por ciento), con una meseta, pero las ejecuciones de una misma configuración van desde unos pocos por ciento hasta casi todos, así que una sola ejecución no dice nada. También debe decir qué deja fuera el modelo: personas que cambian sus links, personas que se recuperan y vuelven a contagiarse, y la forma de una red real.
+
+Escribe el informe en el cuaderno o con tus propias palabras, usando los resultados de tu barrido.
+
+# Finish
+
+Tu copia del modelo y los resultados del barrido están en tu carpeta Documents, dentro de *Learn ABM / Unit 6*; si Documents está en OneDrive, están en OneDrive.
+
+Un anillo con unos pocos links largos es un small world: caminos cortos y amigos que se conocen entre sí. La misma infección que avanza despacio por un anillo salta por un small world. Y como en la Unidad 4, una ejecución de una configuración dice muy poco.
+
+question: Recablear el 5 por ciento de los links de un anillo reduce a la mitad la longitud de camino promedio, pero cambia muy poco el agrupamiento. ¿Por qué?
+answer: Unos pocos links largos crean atajos a través de todo el anillo, mientras que la mayoría de los links, y por tanto la mayoría de los grupos de amigos, siguen como estaban.
+wrong: El recableado saca personas de la red.
+wrong: El agrupamiento cuenta links, y el número de links no cambió.
+why: La longitud de camino es un promedio sobre todos los pares, así que unos pocos atajos acortan muchas rutas. El agrupamiento cuenta amigos de amigos, y cada atajo rompe eso solo para unas pocas personas.
+
+question: Tu código de recableado usa die para eliminar un link. ¿Qué pasaría con el número de links si olvidaras crear el nuevo?
+answer: Bajaría, en uno por cada link reemplazado.
+wrong: Se mantendría igual, porque el link vuelve solo.
+wrong: Subiría, porque el link viejo se queda y se agrega uno nuevo.
+why: Reemplazar un link significa eliminar uno y crear uno. Comprobar que links siga diciendo 200 después del recableado prueba que mantuviste ambos pasos al mismo ritmo.
+
+question: La misma configuración en la misma red puede dar una epidemia que llega al 3 por ciento de las personas o al 99 por ciento. ¿Qué significa esto para comparar dos redes?
+answer: Compara medias de muchas ejecuciones, con la dispersión, y decide el número de ejecuciones con el coeficiente de variación.
+wrong: Compara la mejor ejecución de cada red.
+wrong: Usa una semilla aleatoria distinta cada vez hasta que las redes den la respuesta que esperabas.
+why: Una epidemia que empieza con una persona enferma o despega o se apaga por azar. Una sola ejecución muestra qué ocurrió, no qué tan probable es cada resultado.

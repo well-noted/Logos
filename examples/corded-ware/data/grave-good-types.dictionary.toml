@@ -1,0 +1,68 @@
+description = "The model's grave-good types, in the column order of the exported grave table: what each is made of, when and for whom it can go into a grave, how likely it is, and the two values the six-measure index needs. A model assumption guided by the paper's Table 1 and grave-good descriptions, not data."
+source = "Set for this model. Phase windows after Nørtoft and Rohrlach 2026, Table 1 (p. 223) and pp. 225, 240, 246-248; sex tendencies after p. 225. skill_hours and travel_hours are round values of the size the QuantWealth reference tables give (Nørtoft 2022, data CC0), not taken from them object by object."
+license = "MIT (part of the model)"
+format = "csv"
+error = "None: a model assumption, not measured data. Values are round numbers of the size the QuantWealth reference tables give."
+
+[[column]]
+name = "type"
+type = "text"
+description = "Object type; the grave table's column is obj_<type>."
+
+[[column]]
+name = "material"
+type = "text"
+description = "ceramic, flint, stone, copper, bone or shell."
+
+[[column]]
+name = "category"
+type = "text"
+description = "vessel, tool, weapon or ornament."
+
+[[column]]
+name = "skill_hours"
+type = "number"
+unit = "h"
+description = "Skill-weighted making time per item (index level B)."
+
+[[column]]
+name = "travel_hours"
+type = "number"
+unit = "h"
+description = "Weighted travel time from the raw-material source per item (index level B); Baltic flint and copper are far."
+
+[[column]]
+name = "sex"
+type = "text"
+description = "Who can be buried with it: m (men and boys), f (women and girls) or b (both)."
+
+[[column]]
+name = "from_bce"
+type = "integer"
+unit = "year BCE"
+description = "First year it can go into a grave."
+
+[[column]]
+name = "to_bce"
+type = "integer"
+unit = "year BCE"
+description = "Last year it can go into a grave."
+
+[[column]]
+name = "base"
+type = "number"
+description = "How readily it goes into a grave: the chance is 1 - exp(-base x display), halved for children."
+
+[[column]]
+name = "count_max"
+type = "integer"
+description = "Most items of the type in one grave (at the highest display)."
+
+[[column]]
+name = "exotic"
+type = "integer"
+description = "1 if it comes through the exchange network (its chance is scaled by the household's allies), else 0."
+
+[sensitivity]
+class = "public"
+indigenous = false

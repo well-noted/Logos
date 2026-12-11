@@ -1,7 +1,7 @@
 // Agent state as the host sends it (session.rs, encode_agents), decoded by frames.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decode } from "../src/frames";
+import { decode } from "../src/view2d/frames";
 
 /** Builds the host's layout: a 2 x 1 world, two turtles and `links` links. */
 function agentsMessage(links: number): ArrayBuffer {

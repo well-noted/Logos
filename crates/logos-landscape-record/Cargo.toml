@@ -1,0 +1,25 @@
+[package]
+name = "logos-landscape-record"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "A landscape model's view hints, its patch grids from a run, and recordings of a run (the CLI's export and the app's button share it)"
+
+[dependencies]
+# Protected inputs and the egress scan.
+logos-protected-data = { path = "../logos-protected-data" }
+logos-geo = { path = "../logos-geo" }
+logos-native-bridge = { path = "../logos-native-bridge" }
+logos-nlogox = { path = "../logos-nlogox" }
+logos-protocol = { path = "../logos-protocol" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# Kept runs' run.toml (the version logos-app uses) and the time a run was kept.
+toml_edit = "0.25"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[dev-dependencies]
+tempfile = "3"

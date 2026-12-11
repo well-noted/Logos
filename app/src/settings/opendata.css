@@ -1,0 +1,8 @@
+/* Open data: the Settings page and the Get live panel. */
+.od-cards { display: flex; flex-direction: column; gap: 12px; }
+.od-card, .od-live-row { border: 1px solid var(--border, #8884); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.od-live-row + .od-live-row { margin-top: 8px; }
+.od-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.od-result { padding: 4px 8px; border-radius: 4px; }
+.od-result.ok { background: color-mix(in srgb, var(--ok, #2a8a4a) 15%, transparent); }
+.od-result.no { background: color-mix(in srgb, var(--warn, #b8651b) 15%, transparent); }

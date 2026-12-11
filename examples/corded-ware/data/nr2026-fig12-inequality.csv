@@ -1,0 +1,6 @@
+region,phase,cai,wcai,absolute_mean,absolute_median,absolute_child,wealth_mean_line
+Bohemia,early,0.746,0.702,0.192,0.177,0.15,0.238
+Bohemia,middle,0.666,0.615,0.259,0.244,0.192,0.386
+Bohemia,late,0.656,0.6,0.281,0.247,0.192,0.436
+Moravia,middle,0.758,0.722,0.717,0.529,0.285,1.091
+Moravia,late,0.699,0.67,0.6,0.435,0.334,0.977

@@ -71,6 +71,8 @@ pub struct Symbol {
     /// The name.
     pub name_range: Range<usize>,
     pub detail: Option<String>,
+    /// For a declaration, each name in its list (as written) and its range.
+    pub names: Vec<(String, Range<usize>)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -250,6 +252,26 @@ impl Analysis {
             .map(|d| d.key.clone())
     }
 
+    /// Everything the program defines with this name (any case): procedures, globals, breeds
+    /// and agent variables, each once. Locals are left out, since a local's name says nothing
+    /// without its place.
+    pub fn keys_named(&self, name: &str) -> Vec<Key> {
+        let upper = name.to_ascii_uppercase();
+        let mut out: Vec<Key> = Vec::new();
+        for d in &self.defs {
+            let matches = match &d.key {
+                Key::Procedure(n) | Key::Global(n) | Key::Breed(n) | Key::Variable(_, n) => {
+                    *n == upper
+                }
+                Key::Local(..) => false,
+            };
+            if matches && !out.contains(&d.key) {
+                out.push(d.key.clone());
+            }
+        }
+        out
+    }
+
     pub fn definitions(&self, key: &Key) -> Vec<Loc> {
         self.defs
             .iter()
@@ -308,7 +330,14 @@ impl Analysis {
                 "extensions" | "__includes" => SymbolKind::Extension,
                 _ => SymbolKind::Variable,
             };
-            let names: Vec<String> = d.names().iter().map(|t| t.text().to_owned()).collect();
+            let names: Vec<(String, Range<usize>)> = d
+                .names()
+                .iter()
+                .map(|t| {
+                    let r = t.text_range();
+                    (t.text().to_owned(), r.start().into()..r.end().into())
+                })
+                .collect();
             let kw_token = d.keyword();
             out.push(Symbol {
                 name: kw_token.text().to_owned(),
@@ -316,7 +345,14 @@ impl Analysis {
                 range: d.span(),
                 name_range: kw_token.text_range().start().into()
                     ..kw_token.text_range().end().into(),
-                detail: Some(names.join(" ")),
+                detail: Some(
+                    names
+                        .iter()
+                        .map(|(n, _)| n.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                ),
+                names,
             });
         }
         for p in file.procedures() {
@@ -334,10 +370,120 @@ impl Analysis {
                 range: p.span(),
                 name_range,
                 detail: (!params.is_empty()).then(|| format!("[{}]", params.join(" "))),
+                names: Vec::new(),
             });
         }
         out.sort_by_key(|s| s.range.start);
         out
+    }
+
+    /// What each reporter procedure of a source returns, by its name in upper case, where
+    /// that can be told: every `report` in it reports a literal, a primitive whose return type
+    /// the primitive table gives, or a call to a reporter procedure whose type can be told, and
+    /// all of them agree. Without a primitive table, only literals count, and only where the
+    /// literal is the last thing in its block. Type names are NetLogo's (`TypeNames.name`):
+    /// the primitive table's for primitives, and `number`, `string`, `list` and `TRUE/FALSE`
+    /// for literals.
+    pub fn report_types(&self, source: usize) -> std::collections::HashMap<String, String> {
+        let mut known = std::collections::HashMap::new();
+        let file = self.file(source);
+        for p in file.procedures() {
+            if p.is_reporter()
+                && let Some(name) = p.name()
+            {
+                let upper = name.text().to_ascii_uppercase();
+                if let Some(t) = self.report_type(&upper, &mut Vec::new()) {
+                    known.insert(upper, t);
+                }
+            }
+        }
+        known
+    }
+
+    /// The return type of the reporter procedure `upper`; `seen` holds the procedures being
+    /// worked out, so that recursion gives no answer instead of looping.
+    fn report_type(&self, upper: &str, seen: &mut Vec<String>) -> Option<String> {
+        if seen.iter().any(|s| s == upper) {
+            return None;
+        }
+        let (source, p) = (0..self.sources.len()).find_map(|i| {
+            self.file(i)
+                .procedures()
+                .find(|p| {
+                    p.is_reporter()
+                        && p.name()
+                            .is_some_and(|n| n.text().eq_ignore_ascii_case(upper))
+                })
+                .map(|p| (i, p))
+        })?;
+        let span = p.span();
+        let parsed = &self.parsed[source];
+        // A body with errors may be missing some of its `report`s.
+        if parsed
+            .parse()
+            .errors
+            .iter()
+            .any(|e| span.start <= e.span.start && e.span.start < span.end)
+        {
+            return None;
+        }
+        let body = p.body()?;
+        seen.push(upper.to_owned());
+        let mut types = body
+            .descendants_with_tokens()
+            .filter_map(|e| e.into_token())
+            .filter(|t| t.kind() == SyntaxKind::IDENT && t.text().eq_ignore_ascii_case("report"))
+            .map(|t| match parsed {
+                Parsed::Full(f) => {
+                    // `report` heads a statement whose argument is the next node.
+                    let statement = t.parent().filter(|n| n.kind() == SyntaxKind::STATEMENT);
+                    let reported = statement.and_then(|n| n.children().next());
+                    reported.and_then(|n| self.expression_type(f, &n, seen))
+                }
+                Parsed::Structure(_) => literal_after(&t),
+            })
+            .collect::<Vec<_>>()
+            .into_iter();
+        seen.pop();
+        let first = types.next()??;
+        types.all(|t| t.as_ref() == Some(&first)).then_some(first)
+    }
+
+    /// The type of a reported expression in a full parse, if it can be told.
+    fn expression_type(
+        &self,
+        f: &FullParse,
+        node: &logos_syntax::SyntaxNode,
+        seen: &mut Vec<String>,
+    ) -> Option<String> {
+        let lang = self.language.as_deref()?;
+        match node.kind() {
+            SyntaxKind::LITERAL => literal_type(&node.first_token()?),
+            SyntaxKind::LITERAL_LIST => Some("list".into()),
+            SyntaxKind::PARENS => node
+                .children()
+                .next()
+                .and_then(|n| self.expression_type(f, &n, seen)),
+            SyntaxKind::REPORTER_APP => {
+                // The reporter's name is its node's own name token; an infix reporter's left
+                // argument is a child node before it.
+                let head = node
+                    .children_with_tokens()
+                    .filter_map(|e| e.into_token())
+                    .find(|t| t.kind() == SyntaxKind::IDENT)?;
+                let start: usize = head.text_range().start().into();
+                let r = f.references.iter().find(|r| r.span.start == start)?;
+                let returns = match &r.target {
+                    Target::Primitive(n) => lang.returns.get(n)?,
+                    Target::BreedPrimitive { pattern, .. } => lang.returns.get(pattern)?,
+                    Target::Procedure(n) => return self.report_type(n, seen),
+                    _ => return None,
+                };
+                // `anything` says nothing.
+                (returns.mask != lang.masks.wildcard).then(|| returns.name.clone())
+            }
+            _ => None,
+        }
     }
 
     /// A description of the name at `offset`.
@@ -803,6 +949,60 @@ impl Analysis {
     }
 }
 
+/// The type of a number, string or `true`/`false` token.
+fn literal_type(t: &logos_syntax::SyntaxToken) -> Option<String> {
+    match t.kind() {
+        SyntaxKind::NUMBER => Some("number".into()),
+        SyntaxKind::STRING => Some("string".into()),
+        SyntaxKind::IDENT
+            if t.text().eq_ignore_ascii_case("true") || t.text().eq_ignore_ascii_case("false") =>
+        {
+            Some("TRUE/FALSE".into())
+        }
+        _ => None,
+    }
+}
+
+/// Without a primitive table: the type of the literal after `report`, when nothing follows it
+/// in its block (anything after it could be an infix reporter such as `+`).
+fn literal_after(report: &logos_syntax::SyntaxToken) -> Option<String> {
+    // The next sibling that isn't whitespace or a comment.
+    let after = |mut e: Option<logos_syntax::SyntaxElement>| {
+        while let Some(x) = e.as_ref().filter(|x| x.kind().is_trivia()) {
+            e = x.next_sibling_or_token();
+        }
+        e
+    };
+    let value = after(report.next_sibling_or_token())?;
+    let ty = match (value.as_token(), value.as_node()) {
+        (Some(t), _) => literal_type(t)?,
+        // A bracket group of literals only is a list.
+        (_, Some(n))
+            if n.kind() == SyntaxKind::BRACKET_GROUP
+                && n.descendants_with_tokens().all(|e| {
+                    e.kind().is_trivia()
+                        || matches!(
+                            e.kind(),
+                            SyntaxKind::BRACKET_GROUP
+                                | SyntaxKind::L_BRACKET
+                                | SyntaxKind::R_BRACKET
+                                | SyntaxKind::NUMBER
+                                | SyntaxKind::STRING
+                        )
+                        || e.as_token().is_some_and(|t| literal_type(t).is_some())
+                }) =>
+        {
+            "list".into()
+        }
+        _ => return None,
+    };
+    match after(value.next_sibling_or_token()) {
+        None => Some(ty),
+        Some(e) if matches!(e.kind(), SyntaxKind::R_BRACKET | SyntaxKind::R_PAREN) => Some(ty),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -848,5 +1048,113 @@ to-report older [n]\n  report n + 1\nend\n";
             .map(|c| c.label)
             .collect();
         assert!(completions.is_empty(), "{completions:?}");
+    }
+
+    fn report_types_of(code: &str, language: Option<Arc<Language>>) -> Vec<(String, String)> {
+        let a = Analysis::new(
+            vec![Source {
+                name: "m".into(),
+                code: code.into(),
+            }],
+            vec![],
+            language,
+        );
+        let mut t: Vec<_> = a.report_types(0).into_iter().collect();
+        t.sort();
+        t
+    }
+
+    fn pairs(p: &[(&str, &str)]) -> Vec<(String, String)> {
+        p.iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn report_types_from_literals_without_a_table() {
+        let code = "to-report a report 5 end\n\
+            to-report b [x] report 5 + x end\n\
+            to-report c report [1 \"a\" [true]] end\n\
+            to-report d [x] ifelse x [ report true ] [ report false ] end\n\
+            to-report e report \"s\" end\n\
+            to-report f [x] ifelse x [ report 1 ] [ report \"one\" ] end\n\
+            to-report g [x] report x end\n\
+            to-report h report [ [x] -> x ] end\n\
+            to go end\n";
+        assert_eq!(
+            report_types_of(code, None),
+            pairs(&[
+                ("A", "number"),
+                ("C", "list"),
+                ("D", "TRUE/FALSE"),
+                ("E", "string")
+            ])
+        );
+    }
+
+    /// A small primitive table with made-up masks.
+    fn table() -> Arc<Language> {
+        let ty = |name: &str, mask: u32| serde_json::json!({"name": name, "mask": mask});
+        let prim = |name: &str,
+                    kind: &str,
+                    left: serde_json::Value,
+                    args: Vec<serde_json::Value>,
+                    returns: serde_json::Value,
+                    precedence: i32| {
+            let n = args.len();
+            serde_json::json!({
+                "name": name, "kind": kind, "left": left, "args": args, "returns": returns,
+                "defaultArgCount": n, "minimumArgCount": n, "variadic": false,
+                "precedence": precedence, "isRightAssociative": false, "agentClass": "OTPL",
+                "blockAgentClass": null, "introducesContext": false, "canBeConcise": false,
+                "extension": null
+            })
+        };
+        let (number, boolean, agentset, wildcard) = (1, 2, 16, 0xff);
+        let null = serde_json::Value::Null;
+        let t: logos_protocol::PrimitivesResult = serde_json::from_value(serde_json::json!({
+            "netlogoVersion": "test",
+            "primitives": [
+                prim("report", "command", null.clone(), vec![ty("anything", wildcard)], null.clone(), 0),
+                prim("+", "reporter", ty("number", number), vec![ty("number", number)], ty("number", number), 7),
+                prim(">", "reporter", ty("number", number), vec![ty("number", number)], ty("TRUE/FALSE", boolean), 6),
+                prim("count", "reporter", null.clone(), vec![ty("agentset", agentset)], ty("number", number), 10),
+                prim("turtles", "reporter", null.clone(), vec![], ty("agentset", agentset), 10),
+                prim("one-of", "reporter", null.clone(), vec![ty("anything", wildcard)], ty("anything", wildcard), 10),
+            ],
+            "constants": [{"name": "true", "value": true}, {"name": "false", "value": false}],
+            "keywords": ["to", "to-report", "end", "globals"],
+            "typeMasks": {
+                "number": number, "list": 8, "command": 0x100, "reporter": 0x200,
+                "reference": 0x400, "commandBlock": 0x800, "reporterBlock": 0x1000,
+                "repeatable": 0x2000, "optional": 0x4000, "codeBlock": 0x8000,
+                "symbol": 0x10000, "wildcard": wildcard, "commandPrecedence": 0,
+                "normalPrecedence": 10
+            }
+        }))
+        .unwrap();
+        Arc::new(Language::from_table(&t).unwrap())
+    }
+
+    #[test]
+    fn report_types_from_the_primitive_table() {
+        let code = "to-report n report count turtles + 1 end\n\
+            to-report b report 1 > 2 end\n\
+            to-report s report \"x\" end\n\
+            to-report m report (n) end\n\
+            to-report a report one-of turtles end\n\
+            to-report l [x] report x end\n\
+            to-report r report r end\n\
+            to-report q report [1 2] end\n";
+        assert_eq!(
+            report_types_of(code, Some(table())),
+            pairs(&[
+                ("B", "TRUE/FALSE"),
+                ("M", "number"),
+                ("N", "number"),
+                ("Q", "list"),
+                ("S", "string")
+            ])
+        );
     }
 }

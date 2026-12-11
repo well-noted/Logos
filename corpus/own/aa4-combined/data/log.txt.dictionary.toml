@@ -1,0 +1,19 @@
+description = "The NetLogo Models Library change log of the Artificial Anasazi model (19 lines of prose: 'Added Jun 20, 2011', changes by Forrest Stonedahl in 2011 and 2012). Not data the model reads; it sits in data/ with the model's files."
+source = "NetLogo Models Library, Artificial Anasazi (Stonedahl, F. and Wilensky, U. (2010). NetLogo Artificial Anasazi model. http://ccl.northwestern.edu/netlogo/models/ArtificialAnasazi. Center for Connected Learning and Computer-Based Modeling, Northwestern University), a light adaptation of Marco Janssen's NetLogo replication (Janssen, M. A. (2009). Understanding Artificial Anasazi. Journal of Artificial Societies and Social Simulation 12(4) 13; codebase https://www.comses.net/codebases/2222/releases/1.1.0/) of the Artificial Anasazi model of Dean, Gumerman, Epstein, Axtell, Swedlund, Parker and McCarroll (Dean et al. 2000; see also Axtell et al. 2002). Copied into this repository unchanged."
+format = "text"
+license = "Creative Commons Attribution-NonCommercial-ShareAlike 3.0 (corpus/own/aa4-combined/LICENSE.md: the files in data/ were copied from the NetLogo 7.0.4 Models Library copy of Artificial Anasazi, Copyright 2010 Uri Wilensky; the model's Info tab carries the BSD notice of the original Ascape code and the full statement)."
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+sha256 = "99dcb2d24852418da46dc64f919bbe1c00152199a9ce22532f7299fd6a0cab16"
+
+[[column]]
+name = "line"
+type = "string"
+description = "One line of the change log."
+
+[known_gaps_and_cautions]
+note = "Prose about the model's code history; holds no values, no coordinates and nothing about people or land."
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Classed public on review of the data."

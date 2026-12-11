@@ -1,4 +1,4 @@
-//! Proposing a project's file list (`logos project init`, Phase 1 Part P).
+//! Proposing a project's file list (`logos project init`).
 //!
 //! Sources, in order of confidence:
 //!
@@ -457,6 +457,38 @@ fn count_files(dir: &Path) -> usize {
                 .sum()
         })
         .unwrap_or(0)
+}
+
+/// The project Logos assumes for a folder without `logos.toml`: the model, the files its code
+/// reads or runs with their roles, Python requirements and the secret names it uses, as
+/// `logos project init` would propose them. `logos run` and the app record a run's
+/// provenance from it, so both describe the same inputs.
+pub fn detected_project(dir: &Path, model: &str) -> Result<crate::Project, String> {
+    let text = std::fs::read_to_string(dir.join(model))
+        .map_err(|e| format!("cannot read {model}: {e}"))?;
+    let f = logos_nlogox::Nlogox::parse(text).map_err(|e| format!("{model}: {e}"))?;
+    let code = f.code().map_err(|e| format!("{model}: {e}"))?;
+    let d = detect(dir, model, &code);
+    let mut p = crate::Project::new(dir, model).map_err(|e| e.to_string())?;
+    for file in d.files.iter().filter(|f| f.role.is_some()) {
+        let mut e = crate::FileEntry::new(&file.path, file.role.unwrap());
+        e.language = file.language.clone();
+        p.set_file(&e).map_err(|e| e.to_string())?;
+    }
+    if let Some(req) = d.requirements {
+        p.set_python(&crate::Python {
+            requirements: Some(req),
+            interpreter: None,
+        });
+    }
+    if !d.secret_names.is_empty() {
+        p.set_secrets(&crate::Secrets {
+            required: Vec::new(),
+            optional: d.secret_names.into_iter().collect(),
+        })
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(p)
 }
 
 #[cfg(test)]

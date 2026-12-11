@@ -1,0 +1,5 @@
+{
+  "name": "from a file",
+  "values": [1, 2.5, "three"],
+  "nested": { "ok": true, "count": 2 }
+}

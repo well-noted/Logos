@@ -1,0 +1,105 @@
+; eq-archaeology.nls: archaeology equations as plain NetLogo reporters (Logos equation library).
+;
+; Plain NetLogo 7.0.4 only: NetLogo and Logos run this same file and give the same numbers, bit
+; for bit (equations/golden, tools/equations/golden.py). No reporter draws random numbers. Every
+; sum is an explicit loop in a fixed order (graves in table order, types in column order); no
+; sum or mean primitive.
+
+; QuantWealth: the grave-wealth index of Nortoft and Rohrlach (2026, JNA 28: 215-263), level B,
+; cut down from the Corded Ware showcase (examples/corded-ware/src/code.nls, qw-level-a and
+; qw-level-b). Takes the grave table and the two per-type tables and reports one wealth value
+; per grave, from 0 to 6 (the sum of six measures, each scaled to 0..1 over all the graves).
+;   qw-rows: one row per grave, [ counts n-adults n-nonadults depth meat ], where counts is the
+;     number of objects of each type in the grave (the same types, in the same order, in every
+;     row), depth is the grave depth in cm (-1 when unknown: the median of the known depths
+;     stands in) and meat is the kilograms of meat. At least one row.
+;   qw-skills, qw-travels: per type, the hours of skill and the hours of travel it takes.
+; Steps: (1) TOT+1 of a grave = 1 + the number of types it holds; (2) a type's weight = the mean
+; TOT+1 over the graves with an adult that hold it (a type found only in graves without adults:
+; over those graves); (3) prestige of a grave = (1 + the weights of the types it holds) per
+; person buried (the adults if there are any, else the children); (4) six measures per grave:
+; prestige, skill hours, scarcity (the sum over its types of graves / graves holding the type),
+; travel hours, meat, depth; all but the depth go through the inverse hyperbolic sine
+; ln(x + sqrt(x x + 1)); then each is scaled to 0..1 over all graves (0 when all are equal);
+; (5) the wealth is the six scaled values added in that order.
+to-report quantwealth-wealth [ qw-rows qw-skills qw-travels ]
+  let qw-ntypes length item 0 first qw-rows
+  let qw-ngraves length qw-rows
+  ; step 1: TOT+1 of each grave
+  let qw-tot1 []
+  foreach qw-rows [ qw-r ->
+    let qw-k 0
+    foreach item 0 qw-r [ qw-c -> if qw-c > 0 [ set qw-k qw-k + 1 ] ]
+    set qw-tot1 lput (1 + qw-k) qw-tot1 ]
+  ; step 2: the type weights, from the graves with an adult
+  let qw-ws []
+  foreach range qw-ntypes [ qw-j ->
+    let qw-acc 0
+    let qw-n 0
+    foreach range qw-ngraves [ qw-i ->
+      let qw-r item qw-i qw-rows
+      if item 1 qw-r > 0 and item qw-j item 0 qw-r > 0 [
+        set qw-acc qw-acc + item qw-i qw-tot1
+        set qw-n qw-n + 1 ] ]
+    if qw-n = 0 [
+      foreach range qw-ngraves [ qw-i ->
+        let qw-r item qw-i qw-rows
+        if item 1 qw-r = 0 and item qw-j item 0 qw-r > 0 [
+          set qw-acc qw-acc + item qw-i qw-tot1
+          set qw-n qw-n + 1 ] ] ]
+    set qw-ws lput ifelse-value qw-n > 0 [ qw-acc / qw-n ] [ 0 ] qw-ws ]
+  ; step 3: prestige per person buried
+  let qw-prestige []
+  foreach qw-rows [ qw-r ->
+    let qw-acc 1
+    foreach range qw-ntypes [ qw-j ->
+      if item qw-j item 0 qw-r > 0 [ set qw-acc qw-acc + item qw-j qw-ws ] ]
+    let qw-d ifelse-value item 1 qw-r > 0 [ item 1 qw-r ] [ item 2 qw-r ]
+    set qw-prestige lput (qw-acc / qw-d) qw-prestige ]
+  ; the per-grave sums of the other measures
+  let qw-ngr []
+  foreach range qw-ntypes [ qw-j ->
+    let qw-k 0
+    foreach qw-rows [ qw-r -> if item qw-j item 0 qw-r > 0 [ set qw-k qw-k + 1 ] ]
+    set qw-ngr lput qw-k qw-ngr ]
+  let qw-sk []
+  let qw-tr []
+  let qw-sc []
+  foreach qw-rows [ qw-r ->
+    let qw-a 0
+    let qw-b 0
+    let qw-c2 0
+    foreach range qw-ntypes [ qw-j ->
+      let qw-cnt item qw-j item 0 qw-r
+      if qw-cnt > 0 [
+        set qw-a qw-a + qw-cnt * item qw-j qw-skills
+        set qw-b qw-b + qw-cnt * item qw-j qw-travels
+        set qw-c2 qw-c2 + qw-ngraves / item qw-j qw-ngr ] ]
+    set qw-sk lput qw-a qw-sk
+    set qw-tr lput qw-b qw-tr
+    set qw-sc lput qw-c2 qw-sc ]
+  let qw-meat map [ qw-r -> item 4 qw-r ] qw-rows
+  let qw-known sort filter [ qw-v -> qw-v >= 0 ] map [ qw-r -> item 3 qw-r ] qw-rows
+  let qw-m length qw-known
+  let qw-med ifelse-value qw-m = 0 [ 0 ] [
+    ifelse-value qw-m mod 2 = 1
+      [ item floor (qw-m / 2) qw-known ]
+      [ (item (qw-m / 2 - 1) qw-known + item (qw-m / 2) qw-known) / 2 ] ]
+  let qw-depth map [ qw-r -> ifelse-value item 3 qw-r >= 0 [ item 3 qw-r ] [ qw-med ] ] qw-rows
+  ; step 4: the inverse hyperbolic sine of each measure but the depth, then 0..1 over all graves
+  let qw-measures (list qw-prestige qw-sk qw-sc qw-tr qw-meat qw-depth)
+  let qw-normed []
+  foreach range 6 [ qw-k ->
+    let qw-vs item qw-k qw-measures
+    let qw-h ifelse-value qw-k < 5 [ map [ qw-v -> ln (qw-v + sqrt (qw-v * qw-v + 1)) ] qw-vs ] [ qw-vs ]
+    let qw-lo min qw-h
+    let qw-hi max qw-h
+    set qw-normed lput map [ qw-v -> ifelse-value qw-hi > qw-lo [ (qw-v - qw-lo) / (qw-hi - qw-lo) ] [ 0 ] ] qw-h qw-normed ]
+  ; step 5: the wealth, the six measures added in order
+  let qw-wealth []
+  foreach range qw-ngraves [ qw-i ->
+    let qw-acc 0
+    foreach range 6 [ qw-k -> set qw-acc qw-acc + item qw-i item qw-k qw-normed ]
+    set qw-wealth lput qw-acc qw-wealth ]
+  report qw-wealth
+end

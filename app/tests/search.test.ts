@@ -1,7 +1,7 @@
-// Part R: search and replace across a model.
+// search and replace across a model.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compile, findAll, replaceRanges, searchModel } from "../src/search";
+import { compile, findAll, replaceRanges, searchModel } from "../src/editor/search";
 import type { Widget } from "../src/ipc";
 
 const opts = { caseSensitive: false, wholeWord: false, regex: false };

@@ -1,0 +1,282 @@
+---
+title: Unidade 3. Regras simples, grandes padrões
+for: student
+summary: Veja trilhas se formarem em terreno aberto sem que ninguém as planeje, mude uma configuração por vez para ver o que as molda, depois posicione as casas com um controle deslizante e adicione um lago.
+time: cerca de 4 horas
+needs: A Unidade 2 ajuda, mas você pode começar aqui sem ela
+format: 1
+---
+
+Atravesse um gramado vezes suficientes e você deixa uma trilha. Ninguém a desenhou. Cada pessoa deu o passo mais fácil em direção ao seu destino, e o passo mais fácil foi o que a pessoa anterior deu.
+
+Neste modelo, pessoas andam entre casas em terreno aberto. Cada passo desgasta um pouco o chão. O chão desgastado é mais fácil de pisar, então o próximo caminhante tende a escolhê-lo; o chão que ninguém usa volta a crescer. Essas são todas as regras. Sua pergunta é de onde vêm as trilhas e o que as molda.
+
+**O que você será capaz de fazer depois**
+
+- Mudar uma configuração por vez, anotar antes o que você espera e comparar com o que acontece.
+- Explicar como uma **retroalimentação** (um ciclo em que um efeito reforça a própria causa: o desgaste atrai caminhantes, os caminhantes causam desgaste) cria um padrão a partir de regras simples.
+- Encontrar onde o código de um modelo posiciona as coisas e trocar um posicionamento fixo por um controle deslizante.
+- Adicionar uma barreira que os agentes precisam contornar.
+
+# Veja acontecer
+
+## Abra o modelo inicial
+open: starter footpaths
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+O Logos salvou uma cópia pessoal de **Footpaths** na sua pasta Documents, em *Learn ABM / Unit 3*, e a abriu. Se a sua pasta Documents fica no OneDrive, a cópia também está no OneDrive. Você vê seis casas vermelhas em chão verde; as pessoas dentro delas estão prestes a caminhar.
+
+Se você clicar fora da aba que um passo indica, o cartão se recolhe em uma pequena etiqueta que diz *Pausado*. Pressione **Voltar ao passo** na etiqueta para retornar. **Esc** pausa o tour guiado do mesmo modo, e **Continuar** na etiqueta o retoma.
+
+Os controles deslizantes à esquerda definem três coisas: quantos caminhantes existem (**number-of-walkers**), quanto eles se importam com o chão desgastado (**pull**) e quão rápido o chão volta a crescer (**fade**, em porcentagem por tick). Os outros dois controles, **number-of-houses** e **pond?**, são para depois; o modelo ainda não os lê.
+
+## Leia a aba Informações
+open: tab info
+point: tab.info
+focus: page.content
+
+Leia a aba Informações. Procure as três coisas que acontecem a cada tick: o que um caminhante faz, o que um passo faz ao chão e o que o tempo faz ao chão.
+
+## Execute o modelo
+open: tab interface
+point: widget:go
+also: widget:setup, widget:worn patches
+check: ticks-since-setup >= 400 | O modelo executou por 400 ticks | Pressione setup, depois go, e deixe o contador de ticks chegar a 400; o modelo para sozinho aí.
+check: widget:worn patches > 100 | Algumas trilhas se formaram | O monitor worn patches mostra {value}. Deixe o modelo executar por mais tempo.
+
+Pressione **setup** (o botão na Interface do modelo, não o menu superior), depois **go**, e deixe executar. Ele para sozinho em **400 ticks**, então toda execução tem o mesmo tamanho. Para acelerar, arraste o controle deslizante **Velocidade** para a direita.
+
+Observe o chão. No começo ele é todo verde. Logo as linhas entre as casas ficam marrom-claras, e as linhas mais usadas ficam mais escuras. O monitor **worn patches** conta os patches desgastados além de uma pequena quantidade.
+
+...
+
+Ninguém disse aos caminhantes onde fazer uma trilha. Entre os passos que o aproximam da casa, cada caminhante escolhe aquele em que o chão é mais desgastado, mais um pouco de acaso. O padrão vem de muitos caminhantes seguindo essa única regra.
+
+# Um controle deslizante por vez
+
+## Preveja e depois execute
+open: tab interface
+point: widget:pull
+check: widget:pull = 0 | pull é 0 | pull é {value}; arraste para 0.
+write: Antes de executar: com pull em 0, os caminhantes ignoram o desgaste. Como você espera que o chão fique após 400 ticks, e haverá mais ou menos patches desgastados do que com pull em 2?
+model: Com pull em 0, os caminhantes escolhem qualquer passo que os aproxime, seja qual for o chão; então o desgaste se espalha em uma faixa larga entre cada par de casas, em vez de se acumular em uma só linha. Espero mais patches desgastados, não menos, e nenhuma trilha clara.
+
+Anote o que você espera antes de mudar uma configuração. Comparar sua previsão com o resultado é como você descobre quando sua imagem de um modelo está errada.
+
+Defina **pull** como **0** e anote sua previsão. Depois pressione **setup**, execute o modelo até 400 ticks e compare.
+
+## Pull em zero
+open: tab interface
+point: widget:worn patches
+also: widget:pull, widget:setup, widget:go
+check: widget:pull = 0 | pull é 0 | pull é {value}; arraste para 0.
+check: ticks-since-setup >= 400 | O modelo executou por 400 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 400.
+write: O que aconteceu com o número de patches desgastados, e como o chão ficou?
+model: Com pull em 0 houve cerca de 720 patches desgastados após 400 ticks (em 5 execuções, de 714 a 733), contra cerca de 200 com pull em 2. O desgaste fica espalhado em uma faixa larga entre as casas, e não há trilhas claras. Menos patches desgastados significa trilhas estreitas e concentradas; mais significa caminhantes espalhados.
+
+Execute o modelo até 400 ticks e compare o monitor com a sua previsão.
+
+Muita gente chuta *menos*. Com pull em 0, o caminhante ignora o chão, então seus passos se espalham numa faixa larga entre as casas: muitos patches ficam pouco desgastados, e nenhum fica muito desgastado. A contagem de patches desgastados sobe, e o chão vira uma teia de linhas finas marrom-claras sem trilha escura. O monitor conta chão desgastado; ele não mede trilhas. Menos patches, porém mais escuros, são o sinal de uma trilha.
+
+## Pull alto
+open: tab interface
+point: widget:pull
+also: widget:setup, widget:go
+check: widget:pull = 5 | pull é 5 | pull é {value}; arraste para 5.
+check: ticks-since-setup >= 400 | O modelo executou por 400 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 400.
+write: Preveja e depois execute com pull em 5. Como as trilhas mudam em comparação com pull em 2?
+model: Com pull em 5 há cerca de 183 patches desgastados (contra 202 com 2, em 5 execuções cada), então as trilhas ficam só um pouco mais estreitas: quando o chão já está bem desgastado, o caminhante já o escolhe quase sempre, e mais pull não torna a escolha muito mais forte. O efeito de pull é grande de 0 a 2 (720 para 202 patches) e pequeno acima disso.
+
+Defina **pull** como **5**, anote o que você espera e execute até 400 ticks.
+
+## Fade
+open: tab interface
+point: widget:fade
+also: widget:setup, widget:go
+check: widget:pull = 2 | pull voltou a 2 | pull é {value}; volte para 2.
+check: widget:fade = 6 | fade é 6 | fade é {value}; arraste para 6.
+check: ticks-since-setup >= 400 | O modelo executou por 400 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 400.
+write: Volte pull para 2 e defina fade como 6. Preveja e depois execute. O que acontece com as trilhas?
+model: Com fade em 6 por cento há só cerca de 95 patches desgastados (contra 202 com o fade padrão de 1, em 5 execuções): as linhas mais movimentadas sobrevivem, porque são pisadas a cada poucos ticks, e as finas desaparecem antes que alguém as pise de novo. Um fade maior significa que só as trilhas mais movimentadas permanecem.
+
+Agora teste a força oposta: o chão volta a crescer **fade** por cento por tick. Volte **pull** para **2** e **fade** para **6**, depois compare.
+
+## Caminhantes
+open: tab interface
+point: widget:number-of-walkers
+also: widget:setup, widget:go
+check: widget:fade = 1 | fade voltou a 1 | fade é {value}; volte para 1.
+check: widget:number-of-walkers = 10 | number-of-walkers é 10 | number-of-walkers é {value}; arraste para 10.
+check: ticks-since-setup >= 400 | O modelo executou por 400 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 400.
+write: Volte fade para 1 e execute com 10 caminhantes. O que você espera, e o que você vê?
+model: Com 10 caminhantes há cerca de 107 patches desgastados (contra 202 com 60 e 260 com 150, em 5 execuções cada). Menos caminhantes desgastam menos chão, então cada trilha é pisada menos e desaparece mais rápido. Os dois efeitos apontam para o mesmo lado: poucos caminhantes deixam poucas trilhas finas, uma multidão deixa trilhas largas.
+
+A última das três: volte **fade** para **1** e defina **number-of-walkers** como **10**, depois compare. Depois, deixe os controles deslizantes como quiser.
+
+# De onde vêm as casas
+
+## Leia o código
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | A aba Código está aberta | Abra a aba Código.
+
+Abra a aba **Código** e encontre **place-houses**. Ela cria as seis casas a partir de uma lista de coordenadas; cada par é um x e um y. Leia e veja como **setup** a chama.
+
+O modelo nunca lê o controle deslizante **number-of-houses**. Você vai mudar isso.
+
+## Adicione uma sétima casa à mão
+open: tab code
+point: tab.code
+focus: page.content
+check: widget:houses >= 7 | Há pelo menos sete casas | Adicione um sétimo par de coordenadas à lista em place-houses, pressione Aplicar e depois setup. O monitor houses mostra {value}.
+check: widget:houses <= 7 | Não há mais de sete casas | O monitor houses mostra {value}; deveria mostrar exatamente 7.
+
+Adicione um sétimo par, por exemplo `[ 0 0 ]`, à lista em **place-houses**. Pressione **Aplicar** no canto superior esquerdo do editor, depois vá para a Interface e pressione **setup**. O monitor **houses** deve mostrar 7, e uma casa nova aparece no meio.
+
+Se o modelo estiver executando, pressione **go** para pausá-lo antes; Aplicar não funciona enquanto o modelo executa.
+
+Execute o modelo por um tempo e veja o que a nova casa faz com as trilhas. Depois remova o par, para que a lista volte ao que era.
+
+# Tarefa
+
+## O que cada controle deslizante faz
+open: tab interface
+point: widget:number-of-walkers
+write: Para cada um dos três controles deslizantes (number-of-walkers, pull, fade), diga o que aumentá-lo faz às trilhas e por quê. Use os números que você viu.
+model: Mais caminhantes: mais chão desgastado e trilhas mais largas (107 patches desgastados com 10 caminhantes, 202 com 60, 260 com 150), porque há mais desgaste a desaparecer. Mais pull: trilhas menos numerosas e mais estreitas (720 patches com pull 0, 202 com pull 2, 183 com pull 5), porque os caminhantes seguem a linha desgastada em vez de se espalhar; a maior parte do efeito vem entre 0 e 2. Mais fade: trilhas menos numerosas e mais concentradas (284 com 0.2, 202 com 1, 150 com 3, 95 com 6), porque o chão pouco usado se recupera antes de ser usado de novo.
+
+Use o que você descobriu no último capítulo. Para cada controle deslizante, escreva uma ou duas frases sobre o que ele faz e por quê.
+
+## Faça as trilhas desaparecerem
+open: tab interface
+point: widget:fade
+also: widget:pull, widget:number-of-walkers
+check: widget:fade >= 6 | fade é 6 ou mais | fade é {value}; aumente.
+check: widget:worn patches < 100 | Menos de 100 patches estão desgastados | worn patches é {value}. Aumente fade, diminua number-of-walkers ou pull, pressione setup e execute 400 ticks.
+write: Encontre configurações em que as trilhas quase desaparecem. Anote as configurações e o que você vê.
+model: Com 10 caminhantes, fade em 6 deixa quase nada (cerca de 1 patch desgastado após 400 ticks, em 5 execuções), e fade em 10 não deixa nenhum: o chão fica só levemente desgastado, porque poucas pessoas não conseguem pisar o mesmo chão com frequência suficiente para vencer o fade. Menos caminhantes, ou mais fade, fazem as trilhas sumirem. Pull em 0 não faz isso: ele as torna difusas, não as elimina.
+
+Encontre configurações em que as trilhas quase somem: menos de 100 patches desgastados após 400 ticks. Anote os valores que você usou.
+
+## Casas a partir de um controle deslizante
+open: tab code
+point: tab.code
+focus: page.content
+check: code has number-of-houses | place-houses lê o controle deslizante | Em place-houses, crie as casas com create-houses number-of-houses em vez da lista fixa.
+check: changed >= 1 | A mudança está marcada | Coloque um comentário começando com CHANGED acima de place-houses. Você marcou {value}.
+
+Faça o controle deslizante **number-of-houses** funcionar. Em **place-houses**, troque a lista fixa por um único bloco **create-houses number-of-houses [ ... ]** que põe cada casa em um patch livre aleatório, a pelo menos 6 patches de qualquer outra casa. Acima dele, coloque um comentário começando com a palavra CHANGED.
+
+...
+
+Atenção a duas coisas. Primeiro, uma casa não pode ficar colada em outra, ou os caminhantes ficam sem espaço; escolha o patch dela com algo como `one-of patches with [ not any? houses in-radius 6 ]`. Segundo, se não existir tal patch, `one-of` devolve `nobody`. Nesse caso, a casa deve se remover (`die`) em vez de parar o modelo com um erro.
+
+```
+; CHANGED: the houses come from the slider, at random, at least 6 patches apart.
+to place-houses
+  create-houses number-of-houses [
+    set shape "house"
+    set size 3
+    set color red
+    let spot one-of patches with [ not any? houses in-radius 6 ]
+    ifelse spot = nobody
+      [ die ]
+      [ move-to spot ]
+  ]
+end
+```
+
+Pressione Aplicar, vá para a Interface, defina o controle deslizante como 4 e pressione **setup**.
+
+## Confira as casas
+open: tab interface
+point: widget:houses
+also: widget:number-of-houses, widget:setup
+check: applied = yes | Seu código está aplicado | Pressione Aplicar no canto superior esquerdo da aba Código e depois volte aqui.
+check: widget:number-of-houses = 4 | number-of-houses é 4 | number-of-houses é {value}; arraste para 4.
+check: widget:houses >= @widget:number-of-houses | Há pelo menos tantas casas quanto o controle deslizante indica | houses mostra {value}. Pressione setup depois de ajustar o controle deslizante.
+check: widget:houses <= @widget:number-of-houses | Não há mais casas do que o controle deslizante indica | houses mostra {value}. Pressione setup depois de ajustar o controle deslizante.
+
+Defina **number-of-houses** como **4** e pressione **setup**. O monitor **houses** também deve mostrar 4. Depois tente 8 e 10; a cada vez, o monitor deve coincidir com o controle deslizante.
+
+## Adicione um lago
+open: tab code
+point: tab.code
+focus: page.content
+check: code has water? | Os patches sabem se são água | Dê aos patches uma variável chamada water? com patches-own e defina-a em setup.
+check: changed >= 3 | Suas mudanças estão marcadas | Coloque um comentário começando com CHANGED acima de cada coisa que você adicionar ou mudar aqui (a variável, make-pond, as novas linhas em walk). Você marcou {value} até agora, contando o de place-houses.
+
+Agora adicione uma barreira. Um lago no meio do terreno funciona bem: uma área redonda de água onde ninguém pode entrar, então toda viagem pelo meio precisa contorná-la.
+
+Você precisa de três mudanças:
+
+- uma variável de patch **water?**;
+- um procedimento, chamado em **setup** antes de as casas serem posicionadas, que define **water?** como true para o lago e false em todo o resto;
+- uma mudança em **walk**, para que o caminhante só pise em um patch que não seja água.
+
+Pinte também a água de azul-céu em **recolor-ground**.
+
+...
+
+Um caminhante que só pisa em vizinhos mais próximos do destino pode ficar preso na margem do lago. Se o caminhante não tem vizinho seco mais próximo, deixe-o pegar qualquer vizinho seco; assim ele encontrará o caminho ao redor.
+
+```
+; CHANGED: a pond in the middle of the ground, 5 patches across from the middle.
+to make-pond
+  ask patches with [ distance patch 0 0 < 5.5 ] [ set water? true ]
+end
+```
+
+```
+; CHANGED: never step into water; if every dry neighbor is farther away, take any dry neighbor.
+let dry neighbors with [ not water? ]
+let options dry with [ distance target < here ]
+if not any? options [ set options dry ]
+```
+
+Use a chave **pond?**: construa o lago só quando ela estiver ligada. Coloque um comentário começando com CHANGED acima de cada coisa que você adicionar ou mudar. Quando terminar, pressione **Aplicar** no canto superior esquerdo do editor.
+
+## O lago funciona?
+open: tab interface
+point: widget:pond?
+also: widget:setup, widget:go
+check: applied = yes | Seu código está aplicado | Pressione Aplicar no canto superior esquerdo da aba Código e depois volte aqui.
+check: widget:pond? = on | O lago está ligado | Ligue a chave pond?.
+check: ticks-since-setup >= 400 | O modelo executou por 400 ticks | Pressione setup, depois go, e deixe o contador de ticks passar de 400.
+write: Com o lago ligado, execute 400 ticks. Onde estão as trilhas agora, e o que os caminhantes fazem quando o lago está no caminho?
+model: As trilhas se curvam ao redor do lago, e a margem do lago se desgasta muito: o chão a até 2.5 patches da borda ficou cerca de duas vezes mais desgastado do que sem o lago (desgaste médio de cerca de 30, contra 14, em 6 execuções de 400 ticks). Toda viagem pelo meio precisa contornar, e os caminhantes que contornam pelo mesmo lado seguem uns aos outros. Nenhum caminhante pisa na água. Sem o lago, as mesmas casas são ligadas por linhas retas.
+
+Ligue **pond?**, pressione **setup**, execute até 400 ticks e veja onde as trilhas se formam.
+
+## Explique como barreiras remodelam trilhas
+open: tab interface
+point: widget:view
+write: Com suas palavras, como uma barreira remodela as trilhas, e por que uma trilha real faria o mesmo?
+model: Uma barreira faz toda viagem que a cruzaria dar a volta, então o chão ao longo da borda se desgasta muito e vira a trilha mais forte, e as linhas retas entre as casas se curvam para segui-la. A mesma retroalimentação que cria trilhas em terreno aberto cria uma trilha ao longo da barreira: o desgaste atrai mais desgaste, e a barreira decide onde vai o primeiro desgaste. Trilhas reais se curvam ao redor de lagos e cercas pelo mesmo motivo.
+
+Por fim, escreva uma ou duas frases sobre o que você viu.
+
+# Finish
+
+Sua cópia do modelo está na sua pasta Documents, em *Learn ABM / Unit 3*; se Documents fica no OneDrive, a cópia está no OneDrive. Poucas regras simples fizeram trilhas que ninguém desenhou, e uma barreira as fez se curvar. Isso é retroalimentação em ação: o que acontece agora empurra o que acontece depois ainda mais na direção que já seguia.
+
+question: Neste modelo, por que as trilhas aparecem, se ninguém decide por onde elas vão?
+answer: Caminhar desgasta o chão, e os caminhantes preferem chão desgastado, então cada caminhante torna o próximo mais propenso a seguir.
+wrong: Cada caminhante conhece a rota mais curta até sua casa, e as trilhas marcam essas rotas.
+wrong: O modelo desenha uma linha entre cada par de casas.
+why: Uma retroalimentação não precisa de plano. O desgaste atrai caminhantes, e os caminhantes causam desgaste, então uma linha que sai na frente continua na frente.
+
+question: Com pull em 0, o chão fica mais desgastado, não menos. Por quê?
+answer: Os caminhantes escolhem qualquer passo em direção ao destino, então espalham seus passos em uma faixa larga em vez de se acumular em uma só linha.
+wrong: Com pull em 0, os caminhantes dão o dobro de passos.
+wrong: Pull em 0 desliga o fade, então nada se recupera.
+why: O número de passos é o mesmo, mas o desgaste fica espalhado. Um patch conta como desgastado quando seu desgaste passa de 3, e uma faixa larga tem muitos patches com desgaste moderado.
+
+question: Você muda um controle deslizante e as trilhas mudam. O que você deve fazer antes de dizer que esse controle causou a mudança?
+answer: Executar mais de uma vez, porque só o acaso já faz cada execução diferir um pouco.
+wrong: Nada; uma execução basta se as trilhas parecem diferentes.
+wrong: Mudar um segundo controle deslizante ao mesmo tempo para conferir.
+why: O modelo usa acaso, então duas execuções com as mesmas configurações diferem. Neste modelo, cinco execuções em cada configuração bastam para distinguir uma diferença real de ruído; a Unidade 4 mostra como decidir quantas execuções você precisa.

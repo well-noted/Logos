@@ -1,0 +1,56 @@
+description = "A made-up grave table for testing the grave-wealth index bit for bit. Not real graves."
+source = "Constructed for the shared index definition (2026-11-15)."
+license = "CC0 1.0"
+format = "csv"
+
+[[column]]
+name = "grave_id"
+type = "string"
+description = "Unique grave id; row order is the processing order."
+[[column]]
+name = "site_id"
+type = "string"
+description = "Cemetery id."
+[[column]]
+name = "phase"
+type = "string"
+description = "early, middle or late."
+[[column]]
+name = "age_class"
+type = "string"
+description = "infans, juvenis, adultus, maturus, senilis, adult, non-adult or unknown."
+[[column]]
+name = "sex_gender"
+type = "string"
+description = "female, male, uncertain or undetermined."
+[[column]]
+name = "n_adults"
+type = "integer"
+description = "Adults in the grave."
+[[column]]
+name = "n_nonadults"
+type = "integer"
+description = "Non-adults in the grave."
+[[column]]
+name = "lineage"
+type = "string"
+description = "Patriline id (in the model) or Y-haplogroup (real data); optional."
+[[column]]
+name = "grave_depth_cm"
+type = "number"
+unit = "cm"
+description = "Grave-pit depth; blank = missing."
+[[column]]
+name = "meat_kg"
+type = "number"
+unit = "kg"
+description = "Usable meat from animal remains (MNI times meat-utility index); blank = 0."
+[[column]]
+name = "obj_amphora"
+type = "integer"
+description = "Count of this object type; blank = 0. The other obj_ columns are alike; their types are in fixture-types.csv."
+
+[sensitivity]
+class = "public"
+indigenous = false
+class_note = "Made up for testing the index; no real graves, sites or people (ruling of 2026-12-04 on the public-tree grep)."

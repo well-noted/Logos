@@ -1,0 +1,282 @@
+---
+title: Unit 3. Simple rules, large patterns
+for: student
+summary: Watch footpaths form on open ground with nobody planning them, change one setting at a time to see what shapes them, then place the houses from a slider and add a pond.
+time: about 4 hours
+needs: Unit 2 helps, but you can start here without it
+format: 1
+---
+
+Walk across a lawn often enough and you leave a path. Nobody drew it. Each person took the easiest step toward where they were going, and the easiest step was the one the last person took.
+
+In this model, people walk between houses on open ground. Each step wears the ground a little. Worn ground is easier to walk on, so the next walker tends to pick it; ground nobody uses grows back. Those are all the rules. Your question is where the paths come from, and what shapes them.
+
+**What you will be able to do afterwards**
+
+- Change one setting at a time, write down what you expect first, and compare it with what happens.
+- Explain how a **feedback** (a loop where an effect strengthens its own cause: wear attracts walkers, walkers cause wear) makes a pattern from simple rules.
+- Find where a model's code places things, and replace a fixed placement with a slider.
+- Add a barrier that agents must walk around.
+
+# Watch it happen
+
+## Open the starter
+open: starter footpaths
+open: tab interface
+point: widget:view
+focus: interface.widgets
+
+Logos has saved a personal copy of **Footpaths** to your Documents folder under *Learn ABM / Unit 3*, and opened it. If your Documents folder lives in OneDrive, the copy is in OneDrive too. You see six red houses on green ground; the people in them are about to walk.
+
+If you click away from the tab a step points at, the card folds into a small chip that says *Paused*. Press **Take me back** on the chip to return. **Esc** pauses the walkthrough the same way, and **Go on** on the chip resumes it.
+
+The sliders on the left set three things: how many walkers there are (**number-of-walkers**), how much they care about worn ground (**pull**), and how fast ground grows back (**fade**, in percent per tick). The other two controls, **number-of-houses** and **pond?**, are for later; the model does not read them yet.
+
+## Read the Info tab
+open: tab info
+point: tab.info
+focus: page.content
+
+Read the Info tab. Look for the three things that happen each tick: what a walker does, what a step does to the ground, and what time does to the ground.
+
+## Run it
+open: tab interface
+point: widget:go
+also: widget:setup, widget:worn patches
+check: ticks-since-setup >= 400 | The model has run for 400 ticks | Press setup, then go, and let the tick counter reach 400; the model stops there by itself.
+check: widget:worn patches > 100 | Some paths have formed | The worn patches monitor says {value}. Let the model run longer.
+
+Press **setup** (the button on the model's Interface, not the top menu), then **go**, and let it run. It stops by itself at **400 ticks**, so every run is the same length. To speed it up, drag the **Speed** slider to the right.
+
+Watch the ground. At first it is all green. Soon the lines between the houses turn tan, and the most-used lines turn darkest. The **worn patches** monitor counts the patches worn past a small amount.
+
+...
+
+Nobody told the walkers where to put a path. Among the steps that bring it closer to its house, each walker picks the one where the ground is most worn, plus a little chance. The pattern comes from many walkers following that one rule.
+
+# One slider at a time
+
+## Predict, then run
+open: tab interface
+point: widget:pull
+check: widget:pull = 0 | pull is 0 | pull is {value}; drag it to 0.
+write: Before you run it: with pull at 0, walkers ignore wear. What do you expect the ground to look like after 400 ticks, and will there be more or fewer worn patches than with pull at 2?
+model: With pull at 0, walkers pick any step that brings them closer, whatever the ground; so the wear spreads out in a wide band between each pair of houses instead of piling up on one line. I expect more worn patches, not fewer, and no clear paths.
+
+Write down what you expect before you change a setting. Comparing your prediction with the result is how you find out when your picture of a model is wrong.
+
+Set **pull** to **0** and write your prediction. Then press **setup**, run the model to 400 ticks, and compare.
+
+## Pull at zero
+open: tab interface
+point: widget:worn patches
+also: widget:pull, widget:setup, widget:go
+check: widget:pull = 0 | pull is 0 | pull is {value}; drag it to 0.
+check: ticks-since-setup >= 400 | The model has run for 400 ticks | Press setup, then go, and let the tick counter pass 400.
+write: What happened to the number of worn patches, and what does the ground look like?
+model: With pull at 0 there were about 720 worn patches after 400 ticks (over 5 runs, from 714 to 733), against about 200 with pull at 2. The wear is spread over a wide band between the houses, and there are no clear paths. Fewer worn patches means the paths are narrow and concentrated; more means the walkers are spread out.
+
+Run the model to 400 ticks and compare the monitor with your prediction.
+
+Many people guess *fewer*. With pull at 0, a walker ignores the ground, so its steps scatter over a wide band between the houses: many patches are worn a little, and none is worn a lot. The count of worn patches goes up, and the ground becomes a web of thin tan lines with no dark path. The monitor counts worn ground; it does not measure paths. Fewer, darker patches are the sign of a path.
+
+## High pull
+open: tab interface
+point: widget:pull
+also: widget:setup, widget:go
+check: widget:pull = 5 | pull is 5 | pull is {value}; drag it to 5.
+check: ticks-since-setup >= 400 | The model has run for 400 ticks | Press setup, then go, and let the tick counter pass 400.
+write: Predict, then run it with pull at 5. How do the paths change compared with pull at 2?
+model: With pull at 5 there are about 183 worn patches (against 202 at 2, over 5 runs each), so the paths are only a little narrower: once the ground is worn enough, a walker already picks it nearly every time, and more pull cannot make the choice much stronger. The effect of pull is big from 0 to 2 (720 to 202 patches) and small above that.
+
+Set **pull** to **5**, write what you expect, and run to 400 ticks.
+
+## Fade
+open: tab interface
+point: widget:fade
+also: widget:setup, widget:go
+check: widget:pull = 2 | pull is back at 2 | pull is {value}; set it back to 2.
+check: widget:fade = 6 | fade is 6 | fade is {value}; drag it to 6.
+check: ticks-since-setup >= 400 | The model has run for 400 ticks | Press setup, then go, and let the tick counter pass 400.
+write: Put pull back at 2 and set fade to 6. Predict, then run. What happens to the paths?
+model: With fade at 6 percent there are only about 95 worn patches (against 202 at the default fade of 1, over 5 runs): the busiest lines survive, because they are walked on every few ticks, and the thin ones fade before anyone walks them again. A higher fade means that only the busiest paths stay.
+
+Now test the opposing force: ground grows back by **fade** percent per tick. Set **pull** back to **2** and **fade** to **6**, then compare.
+
+## Walkers
+open: tab interface
+point: widget:number-of-walkers
+also: widget:setup, widget:go
+check: widget:fade = 1 | fade is back at 1 | fade is {value}; set it back to 1.
+check: widget:number-of-walkers = 10 | number-of-walkers is 10 | number-of-walkers is {value}; drag it to 10.
+check: ticks-since-setup >= 400 | The model has run for 400 ticks | Press setup, then go, and let the tick counter pass 400.
+write: Put fade back at 1 and run with 10 walkers. What do you expect, and what do you see?
+model: With 10 walkers there are about 107 worn patches (against 202 with 60, and 260 with 150, over 5 runs each). Fewer walkers wear less ground, and so each path is walked less and fades faster. Both effects point the same way: a few walkers leave a few thin paths, a crowd leaves broad ones.
+
+The last of the three: set **fade** back to **1** and **number-of-walkers** to **10**, then compare. Afterward, leave the sliders wherever you like.
+
+# Where the houses come from
+
+## Read the code
+open: tab code
+point: tab.code
+focus: page.content
+check: tab = code | The Code tab is open | Open the Code tab.
+
+Open the **Code** tab and find **place-houses**. It makes the six houses from a list of coordinates; each pair is an x and a y. Read it, and see how **setup** calls it.
+
+The model never reads the **number-of-houses** slider. You will change that.
+
+## Add a seventh house by hand
+open: tab code
+point: tab.code
+focus: page.content
+check: widget:houses >= 7 | There are at least seven houses | Add a seventh pair of coordinates to the list in place-houses, press Apply, then press setup. The houses monitor says {value}.
+check: widget:houses <= 7 | There are no more than seven houses | The houses monitor says {value}; it should say exactly 7.
+
+Add a seventh pair, for example `[ 0 0 ]`, to the list in **place-houses**. Press **Apply** in the top-left corner of the editor, then go to the Interface and press **setup**. The **houses** monitor should say 7, and a new house stands in the middle.
+
+If the model is running, press **go** to pause it first; Apply does not work while the model runs.
+
+Run the model for a while and watch what the new house does to the paths. Then remove the pair, so the list is back as you found it.
+
+# Assignment
+
+## What does each slider do
+open: tab interface
+point: widget:number-of-walkers
+write: For each of the three sliders (number-of-walkers, pull, fade), say what making it larger does to the paths, and why. Use the numbers you saw.
+model: More walkers: more worn ground and broader paths (107 worn patches with 10 walkers, 202 with 60, 260 with 150), because there is more wear to fade. More pull: fewer, narrower paths (720 patches at pull 0, 202 at pull 2, 183 at pull 5), because walkers follow the worn line instead of spreading out; most of the effect comes between 0 and 2. More fade: fewer, more concentrated paths (284 at 0.2, 202 at 1, 150 at 3, 95 at 6), because lightly used ground heals before it is used again.
+
+Use what you found in the last chapter. For each slider, write a sentence or two on what it does and why.
+
+## Make paths fade away
+open: tab interface
+point: widget:fade
+also: widget:pull, widget:number-of-walkers
+check: widget:fade >= 6 | fade is 6 or more | fade is {value}; raise it.
+check: widget:worn patches < 100 | Fewer than 100 patches are worn | worn patches is {value}. Raise fade, lower number-of-walkers or pull, press setup, and run 400 ticks.
+write: Find settings where the paths almost disappear. Write down the settings and what you see.
+model: With 10 walkers, fade at 6 leaves almost nothing (about 1 worn patch after 400 ticks, over 5 runs), and fade at 10 leaves none: the ground is only ever faintly worn, because a few people cannot walk the same ground often enough to outrun the fade. Fewer walkers, or more fade, makes the paths vanish. Pull at 0 does not: it makes them diffuse, not gone.
+
+Find settings where the paths nearly vanish: fewer than 100 worn patches after 400 ticks. Write down the values you used.
+
+## Houses from a slider
+open: tab code
+point: tab.code
+focus: page.content
+check: code has number-of-houses | place-houses reads the slider | In place-houses, create the houses with create-houses number-of-houses instead of the fixed list.
+check: changed >= 1 | The change is marked | Put a comment beginning with CHANGED above place-houses. You have marked {value}.
+
+Make the **number-of-houses** slider work. In **place-houses**, replace the fixed list with a single **create-houses number-of-houses [ ... ]** block that puts each house on a random free patch, at least 6 patches from every other house. Above it, put a comment beginning with the word CHANGED.
+
+...
+
+Watch for two things. First, a house must not sit right next to another, or the walkers have no room; choose its patch with something like `one-of patches with [ not any? houses in-radius 6 ]`. Second, if no such patch exists, `one-of` returns `nobody`. In that case the house should remove itself (`die`) instead of stopping the model with an error.
+
+```
+; CHANGED: the houses come from the slider, at random, at least 6 patches apart.
+to place-houses
+  create-houses number-of-houses [
+    set shape "house"
+    set size 3
+    set color red
+    let spot one-of patches with [ not any? houses in-radius 6 ]
+    ifelse spot = nobody
+      [ die ]
+      [ move-to spot ]
+  ]
+end
+```
+
+Press Apply, go to the Interface, set the slider to 4, and press **setup**.
+
+## Check the houses
+open: tab interface
+point: widget:houses
+also: widget:number-of-houses, widget:setup
+check: applied = yes | Your code is applied | Press Apply in the top-left corner of the Code tab, then come back here.
+check: widget:number-of-houses = 4 | number-of-houses is 4 | number-of-houses is {value}; drag it to 4.
+check: widget:houses >= @widget:number-of-houses | There are at least as many houses as the slider says | houses says {value}. Press setup after you set the slider.
+check: widget:houses <= @widget:number-of-houses | There are no more houses than the slider says | houses says {value}. Press setup after you set the slider.
+
+Set **number-of-houses** to **4** and press **setup**. The **houses** monitor should also say 4. Then try 8 and 10; each time, the monitor should match the slider.
+
+## Add a pond
+open: tab code
+point: tab.code
+focus: page.content
+check: code has water? | Patches know whether they are water | Give patches a variable called water? with patches-own, and set it in setup.
+check: changed >= 3 | Your changes are marked | Put a comment beginning with CHANGED above each thing you add or change here (the variable, make-pond, the new lines in walk). You have marked {value} so far, counting the one in place-houses.
+
+Now add a barrier. A pond in the middle of the ground works well: a round area of water nobody can walk into, so every trip across the middle has to go around it.
+
+You need three changes:
+
+- a patch variable **water?**;
+- a procedure, called from **setup** before the houses are placed, that sets **water?** to true for the pond and false everywhere else;
+- a change to **walk**, so a walker only steps on a patch that is not water.
+
+Also color the water sky blue in **recolor-ground**.
+
+...
+
+A walker that only steps to neighbors closer to its goal can get stuck at the pond's edge. If a walker has no dry neighbor that is closer, let it take any dry neighbor; it will then find its way around.
+
+```
+; CHANGED: a pond in the middle of the ground, 5 patches across from the middle.
+to make-pond
+  ask patches with [ distance patch 0 0 < 5.5 ] [ set water? true ]
+end
+```
+
+```
+; CHANGED: never step into water; if every dry neighbor is farther away, take any dry neighbor.
+let dry neighbors with [ not water? ]
+let options dry with [ distance target < here ]
+if not any? options [ set options dry ]
+```
+
+Use the **pond?** switch: build the pond only when it is on. Put a comment beginning with CHANGED above each thing you add or change. When you are done, press **Apply** in the top-left corner of the editor.
+
+## Does the pond work?
+open: tab interface
+point: widget:pond?
+also: widget:setup, widget:go
+check: applied = yes | Your code is applied | Press Apply in the top-left corner of the Code tab, then come back here.
+check: widget:pond? = on | The pond is on | Turn the pond? switch on.
+check: ticks-since-setup >= 400 | The model has run for 400 ticks | Press setup, then go, and let the tick counter pass 400.
+write: With the pond on, run 400 ticks. Where are the paths now, and what do the walkers do when the pond is in the way?
+model: The paths bend around the pond, and the shore of the pond wears heavily: the ground within 2.5 patches of its edge was worn about twice as much as without the pond (an average wear of about 30, against 14, over 6 runs of 400 ticks). Every trip across the middle has to go around, and the walkers who go around the same side follow each other. No walker steps in the water. Without the pond the same houses are joined by straight lines.
+
+Turn **pond?** on, press **setup**, run to 400 ticks, and look at where the paths form.
+
+## Say how barriers reshape paths
+open: tab interface
+point: widget:view
+write: In your own words, how does a barrier reshape the paths, and why would a real path do the same?
+model: A barrier makes every trip that would cross it go around instead, so the ground along its edge wears heavily and becomes the strongest path, and the straight lines between houses bend to follow it. The same feedback that makes paths from open ground makes a path along the barrier: wear attracts more wear, and the barrier decides where the first wear goes. Real paths bend around ponds and fences for the same reason.
+
+Last, write a sentence or two on what you saw.
+
+# Finish
+
+Your copy of the model is in your Documents folder under *Learn ABM / Unit 3*; if Documents lives in OneDrive, the copy is in OneDrive. A few simple rules made paths nobody drew, and one barrier made them bend. That is feedback at work: what happens now pushes what happens next further in the direction it already went.
+
+question: In this model, why do paths appear at all, when nobody decides where they go?
+answer: Walking wears the ground, and walkers prefer worn ground, so each walker makes the next one more likely to follow.
+wrong: Each walker knows the shortest route to its house, and the paths mark those routes.
+wrong: The model draws a line between every pair of houses.
+why: A feedback needs no plan. Wear attracts walkers, and walkers cause wear, so a line that gets a head start keeps it.
+
+question: With pull set to 0, the ground ends up more worn, not less. Why?
+answer: Walkers choose any step toward the goal, so they spread their steps over a wide band instead of piling onto one line.
+wrong: With pull at 0, walkers take twice as many steps.
+wrong: Pull at 0 turns off fade, so nothing heals.
+why: The number of steps is the same, but the wear is spread out. A patch counts as worn when its wear passes 3, and a wide band has many patches with moderate wear.
+
+question: You change one slider and the paths change. What should you do before you say that slider caused it?
+answer: Run it more than once, because chance alone makes each run differ a little.
+wrong: Nothing; one run is enough if the paths look different.
+wrong: Change a second slider at the same time to check.
+why: The model uses chance, so two runs with the same settings differ. In this model, five runs at each setting are enough to tell a real difference from noise; Unit 4 shows how to decide how many runs you need.

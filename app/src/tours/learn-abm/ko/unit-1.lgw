@@ -1,0 +1,463 @@
+---
+title: 1단원. 나의 첫 모델
+for: student
+summary: 빈 모델에서 시작해 아기 돼지 삼형제 모델을 여덟 개의 작은 체크포인트로 만들고, 나만의 모델로 바꿔 보세요.
+time: 약 3시간
+needs: 0단원이 도움이 되지만 꼭 필요하지는 않아요
+format: 1
+---
+
+이야기는 잘 알죠? 아기 돼지 삼형제가 짚, 나뭇가지, 벽돌로 집을 짓고, 늑대가 후 하고 불어요. 여기서는 이 이야기가 작은 세계가 됩니다. 초원에 집이 많이 있고 늑대가 몇 마리 있어요. 늑대는 돌아다니다가 집 옆을 지나면 집을 날려 버릴 수 있어요. 집은 자기 옆에 새 집을 지어서 맞서요.
+
+마지막에 답할 질문은 이거예요. **어떤 집이 이길까요?**
+
+모델은 여러분이 직접, 몇 줄씩 써 나갑니다. 체크포인트마다 모델이 실행되니, 방금 쓴 코드가 무엇을 했는지 늘 볼 수 있어요.
+
+**이 단원을 마치면 할 수 있는 일**
+
+- 모든 모델에 있는 두 프로시저 `setup`와 `go`를 씁니다.
+- 에이전트의 한 종류(*breed*)를 만들고, 그 종류만의 변수를 주고, 에이전트를 만듭니다.
+- 에이전트가 어느 정도 확률로 움직이고, 죽고, 번식하게 합니다.
+- 코드로 플롯을 그리고, 모델의 숫자가 무엇을 보여 주는지 말합니다.
+
+# 준비하기
+
+## 시작 모델 열기
+open: starter three-little-pigs
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos가 시작 모델의 개인 사본을 Documents 폴더의 *Learn ABM / Unit 1*에 저장하고 열어 두었어요. 마음껏 실험해 보세요. 이 사본은 여러분의 것이고, Logos가 여러분의 변경 내용을 덮어쓰는 일은 없어요.
+
+**인터페이스** 탭의 모든 것은 이미 연결되어 있어요. 컨트롤, 검은색 세계 **view**, 실시간 **agents** 모니터, 플롯이 있어요. **코드** 탭에는 도움이 되는 주석과 비어 있는 프로시저 두 개(`setup`와 `go`)가 있어요. 지금은 버튼을 눌러도 아무 일도 없어요. 이 프로시저에 생명을 불어넣는 것이 여러분의 일이에요.
+
+## 틱 카운터
+open: tab interface
+point: interface.ticks
+
+**인터페이스** 탭의 오른쪽 위에 있는 **ticks:**는 시뮬레이션의 시계예요. 모델이 실행되면 한 단계(한 "tick")씩 올라가며 시뮬레이션 시간이 얼마나 지났는지 세고, **setup**을 눌러 새로 시작할 때마다 0으로 돌아가요.
+
+## 코드 탭과 적용
+open: tab code
+point: tab.code
+also: code.apply
+
+모든 명령은 **코드** 탭에서 쓰고 고칩니다. 코드를 바꿀 때마다 편집기 왼쪽 위의 **적용**을 눌러야 해요. 그러면 바뀐 코드가 컴파일되어 모델에 전달돼요. 모델이 실행 중일 때는 적용이 되지 않으니 먼저 멈추세요(**go**를 다시 누르세요). 적용을 누르기 전에는 모델이 이전 코드를 그대로 써요.
+
+## 처음에 있는 컨트롤
+open: tab interface
+point: widget:number-of-wolves
+also: widget:number-of-houses, widget:straw-blown-down
+
+슬라이더는 코드에 숫자를 전달해요. 늑대가 몇 마리인지(1), 집이 몇 채인지(2), 그리고 늑대가 짚집을 날려 버릴 확률이 몇 퍼센트인지(3)예요. 아래에는 나뭇가지와 벽돌용 슬라이더, 각 집이 지어지는 속도 슬라이더도 더 있어요. 지금은 그대로 두세요.
+
+# 만들기
+
+## 체크포인트 1: 버튼이 작동하게 하기
+open: tab code
+point: tab.code
+focus: page.content
+check: code has reset-ticks | setup이 세계를 지우고 시계를 초기화해요 | setup 프로시저의 to setup과 end 사이에 reset-ticks가 들어 있는지 확인하세요(세계를 깨끗이 지우는 clear-all과 함께).
+check: code has tick end | go가 시뮬레이션 시계를 앞으로 보내요 | go 프로시저의 to go와 end 사이에 tick 명령을 추가하세요.
+check: applied = yes | 바뀐 코드를 적용했어요 | 코드 탭에서 바꾼 내용은 편집기 왼쪽 위의 적용을 누르기 전에는 반영되지 않아요.
+
+**코드** 탭으로 가서 거의 모든 모델을 움직이는 핵심 프로시저 두 개를 쓰세요. **setup**(setup 버튼을 누르면 실행돼요)과 **go**(go를 누르면 실행돼요)예요. **프로시저**는 `to`와 `end` 사이에 묶어 둔, 이름 붙은 명령 목록일 뿐이에요.
+
+편집기에 있는 내용을 모두 아래 코드로 바꾸세요.
+
+- 코드 블록의 **복사**를 누르세요.
+- 코드 탭 안을 클릭하고, Ctrl+A를 눌러 기존 텍스트를 모두 선택한 뒤 Ctrl+V를 눌러 붙여넣으세요.
+- 모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요.
+- 편집기 왼쪽 위의 **적용**을 눌러 Logos가 코드를 컴파일하게 하세요.
+
+```
+to setup
+  clear-all
+  reset-ticks
+end
+
+to go
+  tick
+end
+```
+
+각 명령은 이런 일을 해요.
+
+- `clear-all`는 세계를 깨끗이 지워서 처음부터 시작하게 해요.
+- `reset-ticks`는 시뮬레이션 시계를 0으로 되돌려요.
+- `tick`는 시계를 한 단계 앞으로 보내요.
+
+## 버튼 눌러 보기
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks > 0 | 틱 카운터가 올라가기 시작했어요 | 인터페이스 탭으로 가서 setup을 누른 다음 go를 눌러 ticks: 카운터가 올라가게 하세요.
+
+**인터페이스** 탭으로 돌아가 새 코드를 시험해 보세요. **setup**을 눌러 세계를 초기화한 다음 **go**를 눌러 시뮬레이션을 시작하세요. 오른쪽 위의 **ticks:** 카운터를 보세요. 숫자가 올라가야 해요! 아직 에이전트를 추가하지 않았으니 세계 뷰는 검은색 그대로예요. 시계가 계획대로 잘 작동한다는 뜻이에요. 멈추고 싶을 때 **go**를 다시 누르세요.
+
+## 체크포인트 2: 두 종류의 에이전트
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | wolves와 houses breed가 모두 정의되었어요 | 코드 맨 위, to setup 위에 breed [ wolves wolf ]와 breed [ houses house ]를 추가하세요.
+check: code has houses-own [ material ] | 집이 자기만의 material 변수를 가져요 | 두 breed 줄 바로 아래(여전히 to setup 위)에 houses-own [ material ]을 추가하세요.
+check: applied = yes | 바뀐 코드를 적용했어요 | Logos가 새 breed를 인식하도록 편집기 왼쪽 위의 적용을 누르세요.
+
+이제 시계가 작동하니, 등장인물을 정의할 차례예요. NetLogo에서는 세계 안의 각 행위자를 **agents**라고 부르고, 서로 다른 종류의 에이전트를 **breeds**로 묶을 수 있어요. 여기서는 늑대와 집이 그 예예요. 각 breed에는 고유한 **변수**(집이 무엇으로 만들어졌는지처럼, 각 에이전트가 스스로 기억하는 정보)도 줄 수 있어요.
+
+**코드** 탭으로 돌아가 편집기 맨 위, `to setup` 바로 위에 이 세 줄을 추가하세요.
+
+```
+breed [ wolves wolf ]
+breed [ houses house ]
+
+houses-own [ material ]
+```
+
+문법은 이렇게 나뉘어요.
+
+- `breed [ plural singular ]`는 새로운 에이전트 종류를 정의해요. 첫 단어는 그룹 전체의 이름(wolves)이고, 두 번째 단어는 구성원 하나의 이름(wolf)이에요. 대괄호 `[`와 `]` 안쪽에 공백을 꼭 넣으세요.
+- `houses-own [ material ]`는 모든 집에 자기만의 `material` 변수를 줘요. 그래서 각 집이 짚, 나뭇가지, 벽돌 중 무엇으로 지어졌는지 기억할 수 있어요.
+
+모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요. 맨 위에 그 줄들을 추가했으면 **적용**을 눌러 변경 내용을 저장하세요.
+
+## 체크포인트 3: 에이전트 흩뿌리기
+open: tab code
+point: tab.code
+focus: page.content
+check: code has create-houses number-of-houses | setup 프로시저가 집을 만들어요 | create-houses number-of-houses [ ... ] 블록이 setup 프로시저 안, end 앞에 있는지 확인하세요.
+check: code has create-wolves number-of-wolves | setup 프로시저가 늑대를 만들어요 | create-wolves number-of-wolves [ ... ] 블록이 setup 프로시저 안, end 앞에 있는지 확인하세요.
+check: applied = yes | 바뀐 코드를 적용했어요 | Logos가 확장된 setup 프로시저를 인식하도록 편집기 왼쪽 위의 적용을 누르세요.
+
+이제 Logos가 houses와 wolves가 무엇인지 알았으니 세계를 채울 차례예요. `setup` 프로시저를 확장해서 인터페이스의 슬라이더 값을 읽고 처음 에이전트를 지도 곳곳에 놓아 볼게요.
+
+모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요. **코드** 탭에서 기존 `setup` 프로시저 전체(`to setup`부터 `end`까지)를 선택하고 아래 코드로 바꾼 뒤 **적용**을 누르세요.
+
+```
+to setup
+  clear-all
+  create-houses number-of-houses [
+    set shape "house"
+    set size 1.4
+    setxy random-xcor random-ycor
+  ]
+  create-wolves number-of-wolves [
+    set shape "default"
+    set size 2
+    set color gray
+    setxy random-xcor random-ycor
+  ]
+  reset-ticks
+end
+```
+
+setup이 실행될 때 새 줄들은 이런 일을 해요.
+
+- `create-houses number-of-houses`와 `create-wolves number-of-wolves`는 인터페이스 슬라이더의 현재 값을 확인하고, 각 breed를 정확히 그 수만큼 만들어요.
+- `set shape`, `set size`, `set color`는 각 에이전트가 세계 뷰에서 어떻게 보일지 정해요.
+- `setxy random-xcor random-ycor`는 각 에이전트를 무작위 x, y 좌표에 놓아서 지도 곳곳에 흩어져 시작하게 해요.
+
+(아직 인터페이스 탭에서 setup을 누르지 마세요. 다음 단계에서 시험해 볼 거예요!)
+
+## setup이 만든 것 보기
+open: tab interface
+point: widget:view
+check: widget:agents > 10 | 세계에 집과 늑대가 만들어졌어요 | 인터페이스 탭으로 가서 setup을 누르세요. 세계가 비어 있으면 코드 탭으로 돌아가 적용을 눌렀는지 확인하세요!
+
+**인터페이스** 탭으로 가서 **setup**을 눌러 세계에 생명을 불어넣으세요. 검은 뷰 곳곳에 집과 회색 늑대가 흩어진 모습이 보일 거예요! 다음으로 **agents** 모니터를 보세요. 지금 세계에 있는 집과 늑대의 총수를 더해서 보여 줘요. **number-of-houses** 슬라이더를 다른 값으로 끌고 setup을 다시 눌러서 모니터가 자동으로 바뀌는지 보세요.
+
+## 체크포인트 4: 늑대가 돌아다녀요
+open: tab code
+point: tab.code
+focus: page.content
+check: code has to prowl | 늑대에게 prowl 동작이 있어요 | 코드 탭 맨 아래에 to prowl ... end 블록(rt random 360과 fd 2 포함)을 추가하세요.
+check: code has ask wolves [ prowl ] | go 프로시저가 매 tick마다 늑대에게 prowl을 시켜요 | go 프로시저 안, tick 바로 위에 ask wolves [ prowl ]을 추가하세요.
+check: applied = yes | 바뀐 코드를 적용했어요 | 인터페이스 탭으로 돌아가기 전에 편집기 왼쪽 위의 적용을 누르세요.
+
+지금은 시계가 가는데도 늑대가 가만히 서 있어요. `go` 프로시저를 고쳐서 모든 늑대가 매 tick마다 새 `prowl` 동작을 실행하게 해서 움직이게 해 봐요.
+
+**코드** 탭에서 기존 `go` 프로시저(`to go`부터 `end`까지)를 아래 코드로 바꾸고, 새 `prowl` 프로시저를 파일 맨 아래, 바로 그 밑에 추가하세요.
+
+```
+to go
+  ask wolves [ prowl ]
+  tick
+end
+```
+
+```
+to prowl
+  rt random 360
+  fd 2
+end
+```
+
+움직임은 이렇게 작동해요.
+
+- `ask wolves [ prowl ]`는 세계의 모든 늑대에게 매 tick마다 `prowl` 프로시저를 실행하라고 해요.
+- `rt random 360`는 각 늑대를 0도에서 359도 사이의 무작위 각도만큼 오른쪽으로 돌려서 새 방향을 고르게 해요.
+- `fd 2`는 각 늑대를 그 새 방향으로 2걸음 앞으로 움직여요.
+
+모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요. 코드를 추가했으면 **적용**을 누르고 **인터페이스** 탭으로 가서 **setup**, 이어서 **go**를 눌러 늑대들이 지도를 돌아다니는 모습을 보세요!
+
+## 체크포인트 5: 무언가로 만든 집
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has one-of [ "straw" "sticks" "brick" ] | 각 집이 짚, 나뭇가지, 벽돌 중 하나를 무작위로 골라요 | setup의 create-houses 안, set size 1.4 바로 아래에 set material one-of [ "straw" "sticks" "brick" ]을 추가하세요.
+check: code has to-report material-color | 집이 material-color 리포터로 색을 정해요 | create-houses 안에 set color material-color를 추가하고, to-report material-color [ kind ] ... end 프로시저가 코드 맨 아래에 있는지 확인하세요.
+check: applied = yes | 바뀐 코드를 적용했어요 | 인터페이스 탭에서 setup을 누르기 전에 편집기 왼쪽 위의 적용을 누르세요.
+
+지금은 모든 집이 똑같이 생겼어요. 각 집에 무작위로 고른 건축 재료(**straw**, **sticks**, **brick**)를 주고 색으로 구분해서 한눈에 알아보게 해 봐요.
+
+코드를 깔끔하게 하려고 **리포터**(`to-report`)도 소개할게요. 동작을 수행하는 일반 프로시저와 달리, 리포터는 값을 계산해서 돌려줘요. 작은 계산기 같은 거예요. 여기서 `material-color` 리포터는 집의 재료를 입력(`[ kind ]`)으로 받아 알맞은 색을 돌려줘요.
+
+**1. `setup` 고치기.** `create-houses` 블록 안(`set size 1.4` 바로 아래)에 이 두 줄을 추가하세요. 각 집이 재료를 무작위로 고르고 `material-color`에게 알맞은 색을 물어봐요.
+
+```
+    set material one-of [ "straw" "sticks" "brick" ]
+    set color material-color material
+```
+
+**2. 리포터 추가하기.** **코드** 탭 맨 아래(`to prowl ... end` 아래)에 `material-color` 리포터를 추가하세요.
+
+```
+to-report material-color [ kind ]
+  if kind = "straw"  [ report yellow ]
+  if kind = "sticks" [ report brown ]
+  report red
+end
+```
+
+둘이 함께 작동하는 방식은 이래요.
+
+- `one-of [ "straw" "sticks" "brick" ]`는 세 단어 중 하나를 무작위로 골라 집의 `material` 변수에 저장해요.
+- `material-color material`는 새로 고른 재료를 리포터의 `[ kind ]` 입력으로 넘겨요. 리포터는 그것이 straw(노랑)인지, sticks(갈색)인지, 아니면 그 밖의 것(brick, 빨강)인지 확인해서 그 색을 `set color`에 돌려줘요.
+
+모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요. **적용**을 누르고 **인터페이스** 탭으로 가서 **setup**을 누르세요. 노랑(straw), 갈색(sticks), 빨강(brick) 집이 알록달록 섞여 세계에 흩어진 모습이 보일 거예요!
+
+## 체크포인트 6: 늑대가 집을 날려 버려요
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has in-radius | 늑대가 반경 2.5 안의 집을 확인해요 | prowl 프로시저를 ask houses in-radius 2.5 [ ... ]가 들어 있는 새 버전으로 바꾸세요.
+check: code has die | 집이 확률 검사를 하고, 날아가면 die로 사라져요 | if random-float 100 < blown-down-chance material [ die ]가 ask houses 블록 안에 있는지 확인하고, 코드 맨 아래에 to-report blown-down-chance 리포터를 추가하세요.
+check: applied = yes | 바뀐 코드를 적용했어요 | 인터페이스 탭에서 시뮬레이션을 실행하기 전에 편집기 왼쪽 위의 적용을 누르세요.
+
+이제 집에 재료가 있고 늑대가 돌아다니니, 늑대가 후 하고 불게 할 차례예요. 늑대가 움직인 뒤 근처의 집을 확인하고 날려 버릴 수 있는지 시험하게 할 거예요. 짚집은 쉽게 쓰러지고 벽돌집은 튼튼하게 버텨요.
+
+**1. `prowl` 고치기.** **코드** 탭에서 기존 `prowl` 프로시저(`to prowl`부터 `end`까지)를 아래의 확장된 버전으로 바꾸세요.
+
+```
+to prowl
+  rt random 360
+  fd 2
+  ask houses in-radius 2.5 [
+    if random-float 100 < blown-down-chance material [ die ]
+  ]
+end
+```
+
+**2. 확률 리포터 추가하기.** **코드** 탭 맨 아래(`material-color` 아래)에, 인터페이스 슬라이더에서 각 재료의 약한 정도를 찾아보는 두 번째 리포터를 추가하세요.
+
+```
+to-report blown-down-chance [ kind ]
+  if kind = "straw"  [ report straw-blown-down ]
+  if kind = "sticks" [ report sticks-blown-down ]
+  report brick-blown-down
+end
+```
+
+매 단계에서 상호작용은 이렇게 진행돼요.
+
+- `ask houses in-radius 2.5`는 늑대의 새 위치에서 2.5걸음 안에 있는 모든 집을 찾고, 대괄호 안의 검사를 실행해요.
+- `random-float 100 < blown-down-chance material`는 0에서 100 사이의 무작위 소수를 뽑아 그 집 재료의 슬라이더 값과 비교해요. 예를 들어 `straw-blown-down`가 60이면, 뽑은 값이 60보다 작을 확률은 대략 60%예요.
+- `[ die ]`는 그 확률 검사가 성공할 때마다 집을 시뮬레이션에서 없애요.
+
+모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요. **적용**을 누르고 **인터페이스** 탭으로 돌아가 **setup**, 이어서 **go**를 누르세요. 노란 짚집이 먼저 사라지고, 집이 날아갈수록 **agents** 모니터 값이 내려가는 걸 보세요!
+
+## 체크포인트 7: 집이 집을 지어요
+open: tab code
+point: tab.code
+near: code.apply
+focus: page.content
+check: code has hatch 1 | 집이 비어 있는 이웃 patch를 찾아 그 위에 1개를 hatch해요 | 코드 탭 맨 아래에 to maybe-build ... end 프로시저(hatch 1 [ move-to spot ] 포함)와 build-chance 리포터를 추가하세요.
+check: code has ask houses [ maybe-build ] | go 프로시저가 매 tick마다 집에게 maybe-build를 실행시켜요 | go 프로시저 안, ask wolves [ prowl ]과 tick 사이에 ask houses [ maybe-build ]를 추가하세요.
+check: applied = yes | 바뀐 코드를 적용했어요 | 인터페이스 탭에서 시뮬레이션을 실행하기 전에 편집기 왼쪽 위의 적용을 누르세요.
+
+지금은 늑대가 결국 지도의 모든 집을 없애 버릴 거예요. 세계가 회복할 방법을 주기 위해 살아남은 집이 다시 짓게 해 봐요. 매 tick마다 모든 집은 바로 옆의 빈 칸에 **같은 재료**로 새 집을 지을 작은 확률을 가져요.
+
+**1. `go` 고치기.** **코드** 탭에서 기존 `go` 프로시저(`to go`부터 `end`까지)를 바꿔서, 집들이 매 tick마다 새 `maybe-build` 검사를 실행하게 하세요.
+
+```
+to go
+  ask wolves [ prowl ]
+  ask houses [ maybe-build ]
+  tick
+end
+```
+
+**2. 짓기 프로시저 추가하기.** **코드** 탭 맨 아래(`blown-down-chance` 아래)에 `maybe-build`와, 짓기 슬라이더를 읽는 `build-chance` 리포터를 추가하세요.
+
+```
+to maybe-build
+  if random-float 100 < build-chance material [
+    let spot one-of neighbors with [ not any? houses-here ]
+    if spot != nobody [
+      hatch 1 [ move-to spot ]
+    ]
+  ]
+end
+
+to-report build-chance [ kind ]
+  if kind = "straw"  [ report straw-built ]
+  if kind = "sticks" [ report sticks-built ]
+  report brick-built
+end
+```
+
+집이 옆에 집을 짓는 방식은 이래요.
+
+- `neighbors with [ not any? houses-here ]`는 집을 둘러싼 여덟 개의 격자 칸(**patches**라고 해요)을 확인하고 빈 칸만 남겨요. `let spot ...`는 무작위로 고른 빈 patch 하나를 `spot`라는 임시 지역 변수에 저장해요.
+- `if spot != nobody`는 빈 patch가 실제로 있었는지 확인해요(`nobody`는 NetLogo에서 "찾지 못함"을 뜻해요). 이웃한 여덟 칸이 모두 차 있으면 집은 짓기를 건너뛰어요.
+- `hatch 1 [ move-to spot ]`는 부모 집의 똑같은 복사본을 만들어 `material`, `color`, `shape`를 자동으로 물려받게 하고, 그 새 집을 `spot`로 옮겨요.
+
+모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요. **적용**을 누르고 **인터페이스** 탭으로 돌아가 **setup**, 이어서 **go**를 누르세요. 늑대가 집을 날려 버리고 살아남은 동네가 다시 짓는 동안 초원이 밀려갔다 밀려오는 걸 보세요!
+
+## 체크포인트 8: 플롯 그리기
+open: tab code
+point: tab.code
+focus: page.content
+check: code has set-current-plot "houses by material" | update-plot 프로시저가 코드에 정의되어 있어요 | 코드 탭 맨 아래에 to update-plot ... end 블록을 추가하세요.
+check: code has update-plot reset-ticks | setup이 ticks를 초기화하기 전에 update-plot을 호출해요 | setup 안, reset-ticks 바로 위에 update-plot 줄을 추가하세요.
+check: code has update-plot tick | go가 매 tick마다 update-plot을 호출해요 | go 안, tick 바로 위에 update-plot 줄을 추가하세요.
+check: applied = yes | 바뀐 코드를 적용했어요 | Logos가 플롯 코드를 인식하도록 편집기 왼쪽 위의 적용을 누르세요.
+
+이제 집이 늘었다 줄었다 하니, **houses by material** 플롯에서 시간에 따른 개체 수를 추적해 봐요. 플롯은 **pen**마다 선 하나를 그려요. 여기서는 `straw`, `sticks`, `brick`에 각각 pen이 있어요. 전용 `update-plot` 프로시저를 쓰고 그 이름을 `setup`와 `go` 안에서 호출하면, 처음 개수를 기록하고 매 tick마다 그래프를 갱신할 수 있어요.
+
+**1. 플롯 프로시저 추가하기.** **코드** 탭 맨 아래(`build-chance` 아래)에 `update-plot`를 추가하세요.
+
+```
+to update-plot
+  set-current-plot "houses by material"
+  set-current-plot-pen "straw"
+  plot count houses with [ material = "straw" ]
+  set-current-plot-pen "sticks"
+  plot count houses with [ material = "sticks" ]
+  set-current-plot-pen "brick"
+  plot count houses with [ material = "brick" ]
+end
+```
+
+**2. `setup`와 `go`에서 `update-plot` 호출하기.** 프로시저를 실행하려면 그 이름을 한 줄에 단독으로 쓰면 돼요. `update-plot`를 두 곳에 추가하세요.
+
+- `setup` 안, `reset-ticks` 바로 위(그러면 플롯이 tick 0의 처음 개체 수를 보여 줘요).
+- `go` 안, `tick` 바로 위(그러면 플롯이 매 단계 끝에 새 데이터 점을 더해요).
+
+모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요. 다 했으면 편집기 왼쪽 위의 **적용**을 누르세요.
+
+## 실행하고 플롯 읽기
+open: tab interface
+point: widget:houses by material
+also: widget:setup, widget:go
+check: ticks-since-setup >= 1000 | 모델이 최소 1000 ticks 동안 실행되었어요 | 인터페이스 탭으로 가서 setup을 눌러 시계를 초기화한 다음 go를 누르고, 카운터가 1000을 넘으면 go를 다시 눌러 멈추세요.
+write: 실행이 끝났을 때 어떤 건축 재료의 집이 가장 많나요? 왜 그렇다고 생각하나요?
+model: 늑대 8마리가 지도를 돌아다니면 결국 벽돌이 우세해져서 짚이나 나뭇가지보다 집이 훨씬 많아져요. 초반에는 빨리 다시 짓는 짚이 앞서지만, 늑대는 짚집과 나뭇가지집을 다시 지어지는 속도보다 훨씬 빨리 날려 버려요. 그래서 튼튼한 벽돌 동네가 600 tick 즈음에 앞지르고 초원을 차지해요.
+
+**인터페이스** 탭으로 돌아가 완성된 시뮬레이션을 시험해 보세요. **setup**을 눌러 tick 카운터를 0으로 초기화한 다음 **go**를 누르고, **houses by material** 플롯이 시간에 따라 각 개체 수를 추적하는 모습을 보세요. 카운터가 **1000 ticks**를 넘으면 **go**를 다시 눌러 모델을 멈추고 최종 개수를 보세요.
+
+더 빠르게 할 수 있어요. 인터페이스 위쪽 도구 모음의 **속도** 슬라이더를 오른쪽으로 끄세요(맨 오른쪽이 최고 속도예요). 보통 속도에서는 1000 ticks에 약 1분이 걸려요.
+
+## 늑대를 줄이면
+open: tab interface
+point: widget:number-of-wolves
+also: widget:setup, widget:go
+check: widget:number-of-wolves = 2 | number-of-wolves 슬라이더가 2로 설정되어 있어요 | 지금은 {value}로 설정되어 있어요. setup을 누르기 전에 number-of-wolves 슬라이더를 2로 끄세요.
+check: ticks-since-setup >= 300 | 모델이 최소 300 ticks 동안 실행되었어요 | setup을 눌러 시계를 0으로 초기화한 다음 go를 누르고, 카운터가 300을 넘으면 멈추세요.
+write: 이제는 어떤 재료가 이기나요? 왜 그럴까요?
+model: 지도에 늑대가 몇 마리뿐이면 대신 짚이 이겨요. 짚이 가장 빨리 다시 지어지고, 늑대가 너무 적어서 짚집을 따라잡을 만큼 빨리 날려 버리지 못하거든요. 어떤 재료가 우세한지는 환경의 늑대 압력 정도에 직접 달려 있어요.
+
+늑대 압력이 줄어들면 어떻게 되는지 봐요. **number-of-wolves** 슬라이더를 **2**로 내리고 **setup**을 눌러 세계를 초기화한 다음 **go**를 눌러 시뮬레이션이 **300 ticks**를 넘어가게 한 뒤 멈추세요. **houses by material** 플롯에서 균형이 어떻게 바뀌는지 보세요.
+
+# 과제
+
+## 바꿀 것 고르기
+open: tab code
+point: tab.code
+focus: page.content
+write: 어떤 변경을 할 건가요? 계획을 한 문장으로 설명하세요.
+model: 예: breed와 이야기를 바꿔서 늑대는 여우가 되고 집은 굴이 되게 할 거예요.
+
+이제 모델을 나만의 것으로 만들 차례예요. **코드** 탭에서 실험해 볼 아래 방법 중 하나를 고르세요.
+
+- **breed와 이야기 이름 바꾸기:** 여우와 굴, 폭풍과 텐트처럼 새로운 주제로 시뮬레이션을 바꿔 보세요.
+- **네 번째 건축 재료 추가하기:** `material-color`에 자기만의 색이 있는 새 재료를 넣고, 각 리포터에 그에 맞는 규칙을 추가하세요(확률은 `report 10`처럼 평범한 숫자를 쓰세요).
+- **두 번째 종류의 늑대 추가하기:** 지도에서 더 빨리 움직이거나 집을 더 쉽게 날려 버리는 특수한 포식자 breed를 만드세요.
+
+## 변경하기
+open: tab code
+point: tab.code
+focus: page.content
+check: breeds >= 2 | 바뀐 모델에 여전히 서로 다른 breed가 최소 두 개 있어요 | 적용을 누르기 전에 코드 맨 위에 breed [ ... ] 줄이 최소 두 개 선언되어 있는지 확인하세요.
+
+이제 **코드** 탭에서 나만의 변경을 실현할 차례예요.
+
+코드를 고칠 때 몇 가지 간단한 팁을 기억하세요.
+
+- **기존 프로시저 고치기:** `to`부터 `end`까지 프로시저 전체를 선택한 뒤 그 위에 고친 버전을 붙여넣거나 입력하세요.
+- **breed 이름 바꾸기:** breed 이름을 바꿨다면 파일 전체에서 그 이름이 나오는 곳을 모두 고치세요. **Ctrl+F**를 누르면 모두 찾기 좋아요.
+- **먼저 멈추기:** 모델이 아직 실행 중이면 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요.
+- **세계 초기화 확인하기:** **적용**을 누르면 변경 내용이 현재 세계의 일부를 지울 거라고 Logos가 알릴 수 있어요. 아주 정상이에요. 확인을 누르고 **인터페이스** 탭으로 가서 **setup**을 눌러 새로 만든 것을 시험해 보세요.
+
+## 주석 달기
+open: tab code
+point: tab.code
+focus: page.content
+check: comments >= 4 | 변경 내용을 설명하는 주석 줄을 최소 네 개 추가했어요 | 고친 각 부분 바로 위에 ;로 시작하는 줄을 추가하세요. 지금 코드에 주석이 {value}개 있어요.
+check: applied = yes | 바뀐 코드를 적용했어요 | Logos가 최신 변경을 인식하도록 편집기 왼쪽 위의 적용을 누르세요.
+
+좋은 코드는 컴퓨터만을 위한 것이 아니에요. 나중에 읽을 사람을 위한 것이기도 해요. NetLogo에서는 세미콜론(`;`)으로 시작하는 줄이 **주석**이에요. Logos는 모델을 실행할 때 주석 줄을 완전히 무시해요. 그래서 각 부분이 하는 일을 설명하는 메모를 남길 수 있어요.
+
+**코드** 탭을 다시 훑어보며, 고치거나 추가한 모든 부분 바로 위에 짧은 주석을 추가하세요(예: `; a faster wolf` 또는 `; added stone material`). 바꾼 내용을 쉽게 따라갈 수 있도록 모두 합쳐 최소 네 개를 목표로 하세요. 다 끝나면, 모델이 아직 실행 중일 경우 먼저 **go**를 눌러 멈추세요. 실행 중에는 적용이 되지 않아요. 그런 다음 **적용**을 누르고 **인터페이스** 탭으로 가서 **setup**과 **go**를 눌러 모든 것이 여전히 잘 실행되는지 확인하세요.
+
+## 아직 잘 실행되나요?
+open: tab interface
+point: widget:setup
+also: widget:go
+check: ticks-since-setup >= 200 | 바뀐 모델이 최소 200 ticks 동안 실행되었어요 | setup을 눌러 tick 카운터를 0으로 초기화한 다음 go를 누르고, 시뮬레이션이 200 ticks를 넘으면 멈추세요.
+
+**인터페이스** 탭으로 가서 바꾼 내용을 시험해 보세요. **setup**을 눌러 tick 카운터를 0으로 되돌린 다음 **go**를 누르고, 시뮬레이션이 **200 ticks**를 넘어가게 한 뒤 **go**를 다시 눌러 멈추세요.
+
+문제가 생기거나 모델이 실행되지 않으면 아래쪽 패널의 **문제** 탭을 확인하세요. 문법 오류나 실행 오류를 한 줄에 하나씩, 정확한 줄 번호와 함께 보여 줘서 원인을 찾을 수 있어요.
+
+## 무엇이 우세한지 말하기
+point: widget:houses by material
+write: 내가 만든 모델에서는 어떤 종류의 집이나 에이전트가 가장 많아지나요? 왜일까요? 늑대가 각 종류에 하는 일과 각 종류가 얼마나 빨리 다시 지어지는지를 모두 꼭 설명하세요.
+model: 전체적인 생존 균형이 가장 좋은 종류가 보통 이겨요. 두 가지 경쟁하는 비율로 결정돼요. 늑대가 얼마나 자주 부수는지, 그리고 얼마나 빨리 다시 지어지는지예요. 쉽게 날아가는 종류도 늑대가 적을 때 빨리 다시 지어지면 우세할 수 있고, 천천히 다시 지어지는 종류도 늑대가 많을 때 거의 부서지지 않으면 차지할 수 있어요. 한 가지 요인만 보지 말고, 각 종류의 파괴 비율과 재건 비율을 모두 설명에 넣으세요.
+
+바꾼 시뮬레이션의 플롯을 보세요(아직 그래프에 없는 새 에이전트 종류를 추가했다면 세계 뷰와 **agents** 모니터를 보세요). 변경이 어떻게 전개되었는지 알 수 있어요.
+
+# Finish
+
+잘했어요! 방금 처음부터 완전한 에이전트 기반 모델을 만들었어요. breed를 정의하고, 파괴와 번식의 확률을 코드로 쓰고, 어떤 전략이 시간이 지나며 이기는지 플롯으로 그렸어요. 서로 반대인 두 힘 사이의 이런 긴장은 앞으로 탐구할 거의 모든 복잡계에 나타나요. 마치기 전에 마지막 질문 세 개로 이해를 확인해 보세요.
+
+question: NetLogo에서 breed란 무엇인가요?
+answer: 자기만의 이름이 있고, 원하면 그 breed만의 변수도 가지는 별개의 에이전트 종류예요.
+wrong: 모든 에이전트가 tick마다 한 번씩 자동으로 실행하는 프로시저예요.
+wrong: 인터페이스 탭에서 처음 개체 수를 조절하는 슬라이더예요.
+why: wolves와 houses는 서로 다른 두 breed예요. houses-own을 쓰면 houses breed에만 material 변수가 생기고 wolves에는 영향이 없어요.
+
+question: reset-ticks는 무엇을 하고, 왜 setup에 들어가나요?
+answer: 시뮬레이션 시계를 0으로 되돌려서, 새로 시작하는 실행이 항상 tick 0에서 시작하게 해요.
+wrong: 모든 에이전트를 원래의 시작 좌표로 되돌려요.
+wrong: 시뮬레이션을 멈추고 go 버튼을 멈춰요.
+why: setup은 세계를 지우고, 처음 에이전트를 만들고, 시계를 0으로 초기화해요. 그 시작 상태가 준비되면 go가 시뮬레이션을 한 tick씩 앞으로 보내요.
+
+question: 매 tick마다 복사본을 지을 확률이 4%이고, 늑대가 근처를 지나갈 때마다 날아갈 확률이 30%인 집 종류가 있다고 해 봐요. 이 집 종류가 퍼질지 사라질지는 무엇이 결정하나요?
+answer: 늑대가 얼마나 자주 마주치는지와 얼마나 빨리 다시 지을 수 있는지 사이의 균형이에요.
+wrong: 짓는 확률만이에요. 다시 짓기는 매 tick에서 늑대가 돌아다닌 뒤에 일어나기 때문이에요.
+wrong: 지도에 있는 늑대의 총수만이에요. 집이 얼마나 빨리 지어지는지와는 상관없어요.
+why: 파괴와 번식이라는 서로 반대인 두 힘이 맞서고 있어요. 늑대가 많으면 30%의 파괴 비율이 우세하고, 늑대가 드물면 4%의 짓기 비율 덕분에 집이 퍼질 수 있어요.

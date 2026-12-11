@@ -1,0 +1,31 @@
+[package]
+name = "logos-publish"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Publishing a model with its evidence: CoMSES's layout, an RO-Crate, or both, and the routes to CoMSES and Zenodo"
+
+[dependencies]
+# The protected-data scan, re-exported as `logos_publish::protected`.
+logos-protected-data = { path = "../logos-protected-data" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+logos-experiment = { path = "../logos-experiment" }
+logos-llm = { path = "../logos-llm" }
+logos-nlogox = { path = "../logos-nlogox" }
+logos-project = { path = "../logos-project" }
+logos-syntax = { path = "../logos-syntax" }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# Reads a kept run's run.toml.
+toml_edit = "0.25"
+# The Zenodo route's requests (MIT OR Apache-2.0).
+ureq = "3"
+# The package as one file for Zenodo, which keeps no folders (MIT).
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+tempfile = "3"

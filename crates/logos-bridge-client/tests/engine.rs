@@ -7,9 +7,9 @@
 //! cargo test -p logos-bridge-client -- --ignored --test-threads=1
 //! ```
 //!
-//! Phase 0 criteria covered here: A1 (start with NetLogo's bundled runtime from a path with
-//! spaces), A2 (time to first result, printed), A10 (bridge exits when its stdin closes),
-//! A11 (errors come back structured and the bridge keeps running).
+//! Covered here: starting with NetLogo's bundled runtime from a path with spaces, the time to
+//! the first result (printed), the bridge exiting when its stdin closes, and errors coming back
+//! structured while the bridge keeps running.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -49,7 +49,7 @@ fn number(v: &Result<NlValue, logos_bridge_client::protocol::RpcError>) -> f64 {
     }
 }
 
-/// A1: the bridge runs on NetLogo's bundled Java runtime from the install folder.
+/// The bridge runs on NetLogo's bundled Java runtime from the install folder.
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
 fn a1_starts_on_the_bundled_runtime() {
@@ -75,7 +75,7 @@ fn a1_starts_on_the_bundled_runtime() {
     bridge.shutdown().unwrap();
 }
 
-/// A2: time from starting the bridge to the first reporter result on an opened model.
+/// Time from starting the bridge to the first reporter result on an opened model.
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
 fn a2_time_to_first_result() {
@@ -98,7 +98,7 @@ fn a2_time_to_first_result() {
     bridge.shutdown().unwrap();
 }
 
-/// A10: when the client goes away its end of the stdin pipe closes, and the bridge must exit.
+/// When the client goes away its end of the stdin pipe closes, and the bridge must exit.
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
 fn a10_bridge_exits_when_stdin_closes() {
@@ -125,7 +125,7 @@ fn shutdown_exits_cleanly() {
     assert!(status.success());
 }
 
-/// A11: errors come back structured and the workspace stays usable.
+/// Errors come back structured and the workspace stays usable.
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
 fn a11_errors_are_structured() {
@@ -217,7 +217,7 @@ fn run_streams_view_frames_until_the_model_stops() {
     bridge.shutdown().unwrap();
 }
 
-/// Part of A4: AA4 run speed with and without view frames, printed for docs/phase-0-results.md.
+/// AA4 run speed with and without view frames, printed.
 #[test]
 #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
 fn a4_run_speed_with_and_without_frames() {

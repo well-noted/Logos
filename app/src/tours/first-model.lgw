@@ -1,0 +1,125 @@
+---
+title: Run your first model
+for: everyone
+summary: Open Wolf Sheep Predation from NetLogo's Models Library, set it up, run it and read about it.
+time: 5 minutes
+needs: NetLogo 7, for the Models Library
+format: 1
+---
+
+This walkthrough opens a model from NetLogo's Models Library (the collection of example models that comes with NetLogo) and runs it. It needs NetLogo 7 installed on this computer. Each step opens what it talks about, and you can try every step for real. Leave at any step with **Leave** or Esc.
+
+**What you will be able to do afterwards**
+
+- Set up a model and run it, and stop it again.
+- Read a plot to see what the model is doing.
+- Change a slider and ask "what if?".
+- Find a model's description and its code.
+
+# Run it
+
+## A model opens on its Interface
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Welcome to **Wolf Sheep Predation** -- a classic ecosystem model where wolves hunt sheep, and sheep graze on grass. If the simulation does not appear and you see a missing runtime message instead, **NetLogo 7** is likely not installed on your system yet. Click **Leave** to exit this walkthrough, install NetLogo 7, and then launch this tour again once it is ready.
+
+Here is the layout the model's author built for you: **Buttons** start, pause, or reset the simulation. **Sliders** are draggable bars that let you adjust key numbers -- like how many sheep or wolves start in the world. **Plots** are live charts that track how populations rise and fall over time. **The view** is the black square on the right where the **agents** live. An agent is an individual creature in the model that acts on its own -- in this world, every sheep and every wolf is its own agent.
+
+Along the very top of the window is a row of tabs for everything you currently have open, such as this model and any experiments you create later. Right below that, the model itself has three tabs of its own: **Interface** *(highlighted in the ring)* -- where you run and watch the simulation; **Info** -- the author's notes explaining how the model works and what to try; and **Code** -- the underlying instructions written out in code.
+
+## Now you try: choose the version with grass
+open: tab interface
+point: widget:model-version
+check: widget:model-version = 1 | The version with grass is chosen | Open the model-version list and choose sheep-wolves-grass. It now shows {value}.
+
+This model has two versions. **sheep-wolves** has no grass, so the sheep either die out or multiply without limit. Open the **model-version** list and choose **sheep-wolves-grass**: now the sheep eat grass and the wolves eat sheep. The three can keep going together for a long time, rising and falling.
+
+## Now you try: set it up
+point: widget:setup
+check: ticks >= 0 | The world is set up | Press setup. It makes the sheep and wolves.
+
+Press **setup**. It clears the world (everything shown in the view) and makes as many sheep and wolves as the **initial-number** sliders say. The view fills with grass and animals, but nothing moves yet.
+
+## Now you try: run it
+point: widget:go
+check: ticks > 0 | The model is running | Press go; the tick counter should climb.
+
+Press **go** and watch **ticks** at the top right of the window count up. A tick is one step of the model's clock. The model runs one tick after another until you press **go** again. The two arrows on the button mean it keeps going by itself.
+
+If **go** is grayed out, press **setup** first, then **go**.
+
+## Watch what happens
+point: widget:populations
+focus: widget:view
+
+A plot is a chart. This one, **populations**, draws a line for the sheep (orange), one for the wolves (black) and one for the grass (green), and adds a point at each tick. The grass line is drawn at a quarter of its real size so it fits on the chart. The lines rise and fall: when there are many sheep, the wolves do well, until the sheep run short.
+
+Let it run for about a minute. In the view, watch the sheep and wolves move and the grass get eaten and grow back. If the tick counter stops by itself, the run has ended. Press **setup**, then **go**, to start again.
+
+# Ask "what if?"
+
+## Stop the model
+point: widget:go
+check: running = no | The model is stopped | Press go again; it should stop and the tick counter stay still.
+
+Press **go** again to stop the model. The tick counter stands still. If it was already still when this step opened, the model was not running: press **go** once to start it, then again to stop it.
+
+## Change one thing
+point: widget:initial-number-sheep
+check: widget:initial-number-sheep != 100 | You moved the slider | The slider is still at {value}; drag it to a new number.
+
+A model is a way of asking "what if?": change one thing, run it again, and compare. Drag the **initial-number-sheep** slider to a new number. It sets how many sheep the model starts with. It began at 100. The new number is used the next time you press **setup**.
+
+## Set it up again
+point: widget:setup
+check: ticks = 0 | The world is set up again | Press setup.
+
+Press **setup**. It builds a new world with your new number of sheep, sets the tick counter back to 0 and erases the old lines on the plot.
+
+## Run it again
+point: widget:go
+check: running = yes | The model is running again | Press go.
+
+Press **go**. Watch the plot. Setup erased the old lines, so compare with what you remember from the first run. Is the shape different?
+
+## Faster or slower
+point: interface.speed
+
+The **speed** slider sets how fast the model runs on screen. It changes only how fast you see the run, not what happens in it. Slow it down to watch each tick. Move it all the way right to run as fast as the computer can.
+
+# Read it
+
+## What the model is about
+open: tab info
+point: tab.info
+focus: page.content
+
+The **Info** tab is the model's own description: what it is, how it works, and things to try. Read it before you trust what a model shows.
+
+## How it works
+open: tab code
+point: tab.code
+focus: page.content
+
+The **Code** tab holds the model's code, written in NetLogo, a programming language for models like this one. You only need to read it now. You don't need to change anything.
+
+A procedure is a named list of instructions. It starts with `to` and its name, and ends with `end`. When you press **setup**, the app runs the procedure `to setup`. When you press **go**, it runs `to go`. Scroll down to find them.
+
+# Finish
+
+That's a model, from opening it to reading its code. Your model may still be running. Click the **Interface** tab and press **go** to stop it. **Help › Walkthroughs** has more: **Your first sweep** runs a model many times over a range of values.
+
+question: What does the setup button do?
+answer: It clears the world and makes the agents the sliders ask for.
+wrong: It starts the model running until you press it again.
+wrong: It saves the model's results to a file.
+why: Setup gets the model ready at tick 0. The go button then runs it tick by tick.
+
+question: Where do you read what a model is meant to show and how it works?
+answer: On its Info tab, the model's own description.
+wrong: On the Interface tab, in the plot's legend.
+wrong: In the speed slider's tooltip.
+why: The Info tab is the author's description, with things to try. The Code tab shows the NetLogo code itself.

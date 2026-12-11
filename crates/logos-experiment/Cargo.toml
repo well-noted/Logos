@@ -7,15 +7,41 @@ publish.workspace = true
 rust-version.workspace = true
 description = "BehaviorSpace experiments: run them through the bridge and write NetLogo's output formats"
 
+[features]
+# GPU diffusion on the native engine; the programs turn it on.
+gpu = ["logos-engine-native/gpu"]
+# Recording NetLogo's LLM extension on NetLogo through its configuration's addresses.
+# `logos-capabilities`' `llm-and-publishing` turns it on.
+llm-and-publishing = []
+
 [dependencies]
+# fdlibm's log, exp, cos and pow (the engine's own copy), so the optimizers give the same bits on every platform.
+logos-landscape = { path = "../logos-landscape" }
+# Protected inputs and the egress scan.
+logos-protected-data = { path = "../logos-protected-data" }
 arrow-array = "60"
 arrow-buffer = "60"
 arrow-schema = "60"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 logos-bridge-client = { path = "../logos-bridge-client" }
+logos-engine-native = { path = "../logos-engine-native" }
+logos-hubnet = { path = "../logos-hubnet" }
+logos-interface = { path = "../logos-interface" }
+logos-llm = { path = "../logos-llm" }
 parquet = { version = "60", default-features = false, features = ["arrow", "snap"] }
 quick-xml = "0.38"
+schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+logos-nlogox = { path = "../logos-nlogox" }
+logos-syntax = { path = "../logos-syntax" }
 sha2 = "0.10"
+toml_edit = "0.25"
 thiserror = "2"
+# Exported replies (`replies.rs`); MIT.
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+# Compare engines' tests change one primitive on purpose (`tests/compare.rs`).
+logos-engine-native = { path = "../logos-engine-native", features = ["test-hooks"] }
+tempfile = "3"

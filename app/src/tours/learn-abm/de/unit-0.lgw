@@ -1,0 +1,166 @@
+---
+title: Einheit 0. Lernen Sie Logos kennen
+for: student
+summary: Öffnen Sie ein fertiges Modell, führen Sie es aus, ändern Sie es, schauen Sie in einen Agenten hinein und lesen Sie den Code. Prüfen Sie sich dann mit kurzen Aufgaben.
+time: etwa 45 Minuten
+needs: NetLogo 7, für die Modellbibliothek
+format: 1
+---
+
+Agentenbasierte Modellierung heißt: Man baut eine kleine Welt aus einfachen Wesen, gibt jedem ein paar Regeln und beobachtet, was die ganze Gruppe tut. Sie schreiben noch nichts selbst. Diese Einheit ist ein Rundgang: Sie führen ein fertiges Modell aus, probieren daran herum und lernen, wo alles ist.
+
+Das Modell heißt **Wolf Sheep Predation**. Wölfe jagen Schafe, und Schafe fressen Gras.
+
+**Das können Sie danach**
+
+- Die Reiter Oberfläche, Info und Code finden und sagen, wofür jeder gut ist.
+- Ein Modell einrichten, ausführen und stoppen und zwischen zwei Läufen einen Schieberegler ändern.
+- Ein Diagramm lesen und in einen Agenten hineinschauen.
+- Die zwei Prozeduren `setup` und `go` finden, die jedes Modell ausführt.
+
+# Das Fenster
+
+## Die Reiter des Modells
+open: library Sample Models/Biology/Wolf Sheep Predation.nlogox
+open: tab interface
+point: tab.interface
+focus: interface.widgets
+
+Logos hat das Modell auf dem Reiter **Oberfläche** geöffnet. Das ist Ihre Schaltzentrale, um die Simulation auszuführen und zu beobachten. Hier finden Sie Schaltflächen zum Starten und Anhalten, Schieberegler für die Einstellungen des Modells, Diagramme für Verläufe und das schwarze Quadrat, in dem die Wesen leben. Es heißt **view**.
+
+Schauen Sie sich die zwei Reihen von Reitern oben im Fenster an:
+
+- **Obere Reihe (Arbeitsbereich):** wechselt zwischen allem, was gerade offen ist, zum Beispiel diesem Modell und Experimenten, die Sie später anlegen.
+- **Zweite Reihe (Modell):** wechselt zwischen den Teilen des aktuellen Modells. Das sind **Oberfläche** (jetzt gewählt), wo Sie die Simulation steuern und beobachten, **Info**, die Anleitung der Autorin oder des Autors dazu, wie das Modell funktioniert und was man ausprobieren kann, und **Code**, die eigentlichen Anweisungen als Programmtext.
+
+Die Reiter **Flussdiagramm** und **3D-Ansicht** können Sie vorerst ignorieren. Wir bleiben bei diesen drei Hauptreitern.
+
+## Eine Version wählen
+open: tab interface
+point: widget:model-version
+check: widget:model-version = 1 | Die Version mit Gras ist gewählt | Öffnen Sie die Liste und wählen Sie sheep-wolves-grass; jetzt steht dort {value}.
+
+Das Modell gibt es in zwei Versionen. In **sheep-wolves** gibt es kein Gras, die Schafe haben also nichts zu fressen. Wir wollen die ganze Nahrungskette: Gras, Schafe und Wölfe. Öffnen Sie die Liste **model-version** und wählen Sie **sheep-wolves-grass**.
+
+# Ausführen
+
+## Einrichten
+point: widget:setup
+check: ticks >= 0 | Die Welt ist eingerichtet | Drücken Sie setup.
+
+Drücken Sie **setup**. Das baut die Startwelt auf: Schafe, Wölfe und Gras. Noch bewegt sich nichts.
+
+## Starten
+point: widget:go
+check: ticks > 0 | Das Modell läuft | Drücken Sie go; der Tick-Zähler oben rechts sollte hochzählen.
+
+Drücken Sie **go** und beobachten Sie, wie die **ticks** oben rechts im Fenster hochzählen. Das Modell läuft **tick** für **tick**. Ein Tick ist ein Schritt der Modelluhr, und jedes Wesen handelt einmal pro Tick.
+
+## Stoppen
+point: widget:go
+check: running = no | Das Modell ist gestoppt | Drücken Sie go noch einmal, um zu stoppen.
+
+Drücken Sie **go** noch einmal zum Stoppen. Die Schaltfläche **go** funktioniert wie ein Schalter. Ein Druck startet das Modell, der nächste stoppt es.
+
+## Das Diagramm lesen
+point: widget:populations
+focus: widget:view
+
+Ein **plot** ist ein Diagramm. Dieses zeichnet eine Linie für die Schafe, eine für die Wölfe und eine für das Gras und setzt bei jedem Tick einen Punkt. Drücken Sie **go**, schauen Sie etwa eine Minute zu und stoppen Sie dann. Oft steigen und fallen die Linien abwechselnd: Mehr Schafe ernähren mehr Wölfe, und mehr Wölfe lassen weniger Schafe übrig. Fällt eine Linie auf null, ist diese Art ausgestorben. Das kann auch passieren. Merken Sie sich diese Form, machen Sie einen Screenshot oder skizzieren Sie sie auf einem Zettel.
+
+# Herumprobieren
+
+## Eine Einstellung ändern
+point: widget:initial-number-sheep
+check: widget:initial-number-sheep != 100 | Sie haben den Schieberegler bewegt | Der Schieberegler steht noch auf {value}; ziehen Sie ihn auf eine neue Zahl.
+
+Ein **slider** (Schieberegler) ist eine Einstellung, die Sie ändern können. Dieser legt fest, mit wie vielen Schafen das Modell startet. Er stand auf 100. Ziehen Sie ihn auf eine neue Zahl.
+
+## Noch einmal ausführen
+point: widget:setup
+also: widget:go
+check: running = yes | Das Modell läuft wieder | Drücken Sie setup, dann go.
+
+Drücken Sie zuerst **setup** (1), um die neue Welt zu bauen. Drücken Sie dann **go** (2). Beobachten Sie das Diagramm. Setup hat die alten Linien gelöscht, vergleichen Sie also mit dem, woran Sie sich vom letzten Lauf erinnern. Sieht die Form anders aus? Eine Sache ändern und noch einmal ausführen ist der Kern des Modellierens.
+
+## Stoppen
+point: widget:go
+check: running = no | Das Modell ist gestoppt | Drücken Sie go, um das Modell zu stoppen.
+
+Drücken Sie **go** noch einmal, um das Modell zu stoppen.
+
+## Ein Schaf anklicken
+point: widget:view
+check: inspecting = yes | Sie haben ein Schaf gewählt, um seine inneren Eigenschaften zu sehen | Klicken Sie direkt auf eines der Schafe in der schwarzen Ansicht (drücken Sie zuerst setup, falls noch keine Schafe zu sehen sind).
+
+Jedes Schaf und jeder Wolf in der Simulation ist ein eigener **Agent**: ein unabhängiges Wesen mit eigenen Zahlen, das seinen eigenen Regeln folgt.
+
+Um eines genauer anzusehen, klicken Sie direkt auf ein Schaf in der schwarzen **view** (ist die Ansicht leer, drücken Sie zuerst **setup**, um die Welt zu füllen). Rechts öffnet sich ein Bereich mit den inneren Variablen dieses Schafs, etwa seinen Koordinaten (`xcor` und `ycor`), seiner Blickrichtung (`heading`) und wie viel `energy` es gerade hat.
+
+# Unter die Haube schauen
+
+## Darüber lesen
+open: tab info
+point: tab.info
+focus: page.content
+write: Was passiert in Ihren eigenen Worten, wenn einem Schaf oder Wolf die Energie ausgeht, und wie laden sie sich wieder auf?
+model: Ein Schaf oder ein Wolf, dem die Energie ausgeht, stirbt. Beide verlieren beim Bewegen Energie und gewinnen sie durch Fressen zurück: Wölfe fressen Schafe, und Schafe fressen Gras.
+
+Bevor Sie weitermachen, öffnen Sie den Reiter **Info**: Dort erklärt die Autorin oder der Autor die Regeln und Annahmen des Modells. Scrollen Sie zum Abschnitt **sheep-wolves-grass**, um zu sehen, wie die Simulation das Überleben behandelt.
+
+## setup und go finden
+open: tab code
+point: tab.code
+focus: page.content
+
+Logos hat den Reiter **Code** geöffnet. Dort sind die Regeln des Modells in der Programmiersprache **NetLogo** geschrieben. NetLogo gliedert Anweisungen in benannte Blöcke, die **procedures** (Prozeduren) heißen. Jede beginnt mit `to` (gefolgt vom Namen) und endet mit `end`.
+
+Ein Modell kann viele Hilfsprozeduren enthalten, aber zwei Kernprozeduren treiben die ganze Simulation an:
+
+- `to setup` läuft, sobald Sie auf die Schaltfläche **setup** klicken, und baut die Startwelt auf.
+- `to go` läuft wiederholt, einmal pro Tick, solange die Schaltfläche **go** aktiv ist.
+
+Um zu sehen, wie sie im Inneren arbeiten, drücken Sie **Ctrl+F**, um die Suchleiste zu öffnen. Suchen Sie zuerst nach `to setup`, dann nach `to go`, um die Hauptschleife der Simulation zu sehen.
+
+# Aufgabe
+
+## Aufgabe 1: einstellen und ausführen
+open: tab interface
+point: widget:initial-number-sheep
+also: widget:setup, widget:go
+check: widget:initial-number-sheep = 50 | Der Schieberegler initial-number-sheep steht auf 50 | Aktuell steht er auf {value}. Ziehen Sie den Schieberegler initial-number-sheep, bis er 50 anzeigt.
+check: ticks-since-setup >= 100 | Das Modell hat mindestens 100 Ticks erreicht | Das Modell steht gerade bei Tick {value}. Klicken Sie zuerst auf setup zum Zurücksetzen, drücken Sie dann go und warten Sie, bis der Zähler 100 überschreitet, bevor Sie stoppen.
+
+Wir machen einen Basistest. Ziehen Sie zuerst den Schieberegler **initial-number-sheep** auf 50. Klicken Sie dann auf **setup**, um die Welt zurückzusetzen und den Tick-Zähler auf 0 zu stellen. Drücken Sie danach **go** und sehen Sie zu, wie die Simulation über 100 Ticks hinausläuft. Klicken Sie dann noch einmal auf **go**, um zu pausieren.
+
+## Aufgabe 2: eine Zahl ablesen
+open: tab interface
+point: widget:wolves
+check: running = no | Das Modell ist gerade gestoppt | Die Simulation läuft noch! Klicken Sie auf go, um zu pausieren, damit sich die Zahl der Wölfe nicht mehr ändert.
+check: answer = @widget:wolves | Sie haben die aktuelle Zahl aus dem Monitor wolves eingegeben | Sie haben {value} eingegeben, das stimmt nicht mit dem Monitor überein. Sehen Sie in das Feld wolves auf der Oberfläche und tippen Sie nur diese Zahl.
+write: Wie viele Wölfe gibt es?
+
+Achten Sie darauf, dass Ihre Simulation aus Aufgabe 1 pausiert ist, damit die Zahlen stabil bleiben. Suchen Sie den Monitor **wolves**, das kleine Feld, das zeigt, wie viele Wölfe gerade leben, und geben Sie genau diese Zahl unten ein (zum Beispiel 23).
+
+## Aufgabe 3: erklären, was Sie gesehen haben
+point: widget:populations
+write: Was hat sich im Diagramm mit 50 Schafen verändert, und was hat diese Unterschiede wohl verursacht?
+model: Mit weniger Schafen am Anfang haben die Wölfe weniger Nahrung, daher erreicht die Wolfspopulation ihren Höhepunkt meist später und bleibt kleiner. Die Schafpopulation erholt sich dagegen langsamer, und das Gras hat mehr Zeit nachzuwachsen. Da das Modell Zufall nutzt, sind die genauen Kurven in jedem Lauf anders: Achten Sie auf das Gesamtmuster, nicht auf eine einzelne Linie.
+
+Sehen Sie sich das Populationsdiagramm Ihres Laufs mit 50 Schafen an und vergleichen Sie es mit dem, woran Sie sich vom Lauf mit 100 Schafen erinnern, oder mit einem Screenshot, den Sie davon gemacht haben.
+
+# Finish
+
+Gut gemacht! Sie haben erkundet, wie ein vollständiges Modell in Logos funktioniert: von den drei Reitern und dem Einstellen von Schiebereglern über das Lesen von Diagrammen bis zum Blick auf die Prozeduren unter der Haube. Bevor es mit der nächsten Einheit weitergeht, in der Sie ein Modell von Grund auf bauen, testen Sie mit zwei kurzen Fragen, was Sie gelernt haben.
+
+question: Was macht die Schaltfläche setup?
+answer: Sie leert die Welt und baut einen neuen Startzustand auf, bereit für go.
+wrong: Sie lässt die Simulation Tick für Tick weiterlaufen.
+wrong: Sie speichert Ihre Änderungen in der Modelldatei.
+why: Setup setzt die Umgebung zurück und erzeugt die Start-Agenten anhand Ihrer aktuellen Einstellungen der Schieberegler. Ist die Welt gebaut, führt go die Simulation Tick für Tick aus.
+
+question: Angenommen, Sie ändern initial-number-sheep, während schon eine Simulation läuft. Wie starten Sie einen neuen Lauf mit dieser neuen Zahl?
+answer: Drücken Sie setup, dann go.
+wrong: Drücken Sie noch einmal go, weil sich das Modell beim Bewegen des Schiebereglers automatisch aktualisiert.
+wrong: Schließen Sie das Modell und öffnen Sie es neu, damit der neue Wert des Schiebereglers gilt.
+why: Das Bewegen eines Schiebereglers ändert einen laufenden Lauf nicht nachträglich. Setup löscht den alten Lauf und baut mit Ihren neuen Einstellungen eine neue Welt, und go startet sie.

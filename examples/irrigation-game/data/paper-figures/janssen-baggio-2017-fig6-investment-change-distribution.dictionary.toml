@@ -1,0 +1,63 @@
+description = "Distribution of the change in investment between rounds, by position and treatment (Fig. 6): how many of the group-rounds changed by each amount. Log axis, 1 to 100. Values read from the figure and credited to the authors."
+source = "Janssen, M. A., and Baggio, J. A. (2017). Using agent-based models to compare behavioral theories on experimental data: Application for irrigation games. Journal of Environmental Psychology 52: 194-203. doi:10.1016/j.jenvp.2016.04.018. Figure 6, printed page 197."
+url = "https://doi.org/10.1016/j.jenvp.2016.04.018"
+retrieved = "2026-11-13"
+format = "csv"
+license = "Values read from a figure in a copyrighted journal article (Elsevier); the authors hold the data. Used as data with credit, not as the figure; no page images are included. Cite Janssen and Baggio (2017), Figure 6, wherever the numbers are shown or used. Do not republish the article or its figure images."
+
+[credit]
+author = "Marco A. Janssen and Jacopo A. Baggio"
+cite = "Janssen, M. A., and Baggio, J. A. (2017). Using agent-based models to compare behavioral theories on experimental data: Application for irrigation games. Journal of Environmental Psychology 52: 194-203. doi:10.1016/j.jenvp.2016.04.018"
+note = "The experiments are Anderies, Janssen, Lee and Wasserman (2013), Ecological Economics 93: 166-176 (full communication) and Janssen, Anderies, Perez and Yu (2015), Water Resources and Economics 12: 14-26 (limited communication). The group records are not available; these are the paper's own published averages."
+
+[how_the_series_was_built]
+method = "The figure is a vector graphic in the PDF: marker circles, squares, diamonds and bar rectangles are drawings with coordinates, which compare/digitize_figures.py reads (PyMuPDF); no page image is measured."
+axis_calibration = "y log10 1-100; the plot area rectangle in the PDF (points, x0 y0 x1 y1) [343.32, 401.49, 550.77, 523.31] gives the axis minimum and maximum; checked against the tick labels (vector glyphs): residuals None pt"
+note = "A change with count 0 cannot be drawn on a log axis and has no row; read it as 0. Axis calibration is logarithmic: value = 10^(2 (y_bottom - y) / (y_bottom - y_top))."
+
+[reading_error]
+value = 0.0
+unit = "none: counts (the read values are within 0.5 percent of integers)"
+basis = "worst case 0.24 pt (the largest tick-label residual 0.23 pt plus 0.01 pt for the marker size) times the figure's axis units per point. For a stacked bar this is per segment."
+
+[derived]
+by = "compare/digitize_figures.py, from the paper's PDF (a private copy; not in this repository)"
+rows = 154
+output_sha256 = "55ab081d47160d7c250044bfe4fd35df133cc00f347177b3ffeb27151a47e6aa"
+
+[[column]]
+name = "treatment"
+type = "string"
+unit = "text"
+description = "full (the full-communication experiment: 21 groups, Anderies et al. 2013) or limited (the limited-communication experiment: 23 groups, Janssen et al. 2015)"
+
+[[column]]
+name = "position"
+type = "string"
+unit = "text"
+description = "player position along the canal, A (head) to E (tail)"
+
+[[column]]
+name = "change"
+type = "integer"
+unit = "tokens"
+description = "change in investment from one round to the next, -10 to 10"
+
+[[column]]
+name = "frequency_read"
+type = "number"
+unit = "count"
+description = "count as read from the log axis"
+
+[[column]]
+name = "frequency_rounded_to_count"
+type = "integer"
+unit = "count"
+description = "the count (frequency_read rounded; every series sums to 189 for full = 21 groups x 9 changes, 207 for limited = 23 x 9)"
+
+[sensitivity]
+class = "public"
+indigenous = false
+permission = "none"
+cluster = "yes"
+answer = "no"

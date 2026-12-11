@@ -1,0 +1,113 @@
+---
+title: The Dust Bowl on a real county
+for: everyone
+summary: Read a 3D map of Morton County, Kansas, in the 1930s, run ten years of drought on it, keep your run, and see what soil conservation changes.
+time: 15 minutes
+needs: The Dust Bowl model open (Dust-Bowl-real-place-native.nlogox)
+format: 1
+---
+
+This model puts farm families on 2,304 real patches of Morton County, in the far southwest corner of Kansas, and lets a decade of drought and dust storms happen to them, a month at a time from 1930 to 1939. The **3D** tab draws it as a map you can read without knowing the model, and runs it from a bar under the picture. Nothing here changes the model's numbers: the picture is drawn from notes in the model's code (comment lines), and a run started in the 3D tab is the same run, with the same numbers, as one started on the Interface tab.
+
+# Read the map
+
+## Read the title
+point: landscape.title
+
+Open the **3D** tab, choose the natural look, and read the title block. It says what the picture is (a computer simulation, not a photograph), the year and month it shows, how many days of dust storm there were this month and what that means in words ("A few days of dust storm this month"), and how many of the 79 farm families are still on the land. Before the model is set up, a card in the middle of the picture says so.
+
+## Read the key
+point: landscape.key
+
+Dark green is native prairie; gold is plowed wheat; light green is a field going back to grass; dark gray is abandoned land; near black is the spot where a family that left had its house; the pale squares are land that has lost a sixth or more of its topsoil.
+
+Thin lines are the survey's sections, each one square mile, and a white house is a farm family. A family that leaves takes its house off the map. Each line of the key with a ✎ can be renamed: click it and the **Legend and labels** panel opens on that line.
+
+## Look from above, then from the side
+point: landscape.tilt
+
+The map opens looking nearly straight down, with the houses lying flat like footprints. Press **Tilt view** to stand them up and see the land. It is a plain: 91 meters of rise across 19 kilometers, sloping from west to east with a draw, so the picture draws it 14 times taller than it is. The land's shape is today's, from U.S. government surveys; ponds, terraces and roads made since 1935 are not taken out.
+
+# Run ten years
+
+## Set it up
+point: landscape.setup
+near: landscape.player
+check: ticks >= 0 | The world is set up | Press setup in the bar under the picture.
+
+Press **setup** in the bar under the picture. It is the model's own setup button, the same one as on the Interface tab: it makes the world, January 1930, with all 79 families on the land. The line over the timeline says **Ready: press go**.
+
+## Run it
+point: landscape.go
+near: landscape.time, landscape.speed
+check: ticks >= 24 | Two years have gone by | {value} months so far: press go and let it run.
+
+Press **go**. It turns into **Pause** while the model runs, and the months count up on the timeline. Drag **Speed** to the right to go faster. The Interface tab shows the same run: its go button is pressed too, and pausing either one pauses both.
+
+## Watch the dust
+
+In a month with dust storms the land washes amber and soft clouds of dust drift over it, one for each day of storm, and the title counts them: in the authors' run (start number 1935), April 1935 says "Dust in the air: 14 days of dust storm". Your run's months will differ.
+
+Wheat fields turn pale where the wind has taken the topsoil, some families leave (their fields turn dark gray, and the spot where the house stood near black), and some fields turn light green as grass comes back.
+
+The dust builds through the middle of the decade. Black Sunday, in April 1935, is the best remembered storm, but at Dodge City the dustiest year on record was 1937, and in the model 1935, 1936 and 1937 are about equally dusty: which of them is a run's worst is chance (1937 beats 1935 in 8 of 20 runs).
+
+## Let it finish
+point: landscape.time
+check: ticks >= 120 | The run reached December 1939 | {value} of 120 months: let it run to the end.
+
+The model stops by itself after December 1939 (its **end-with-period?** switch is on; turn it off to run on past the decade), and a card says so: the run stays on screen until you press setup. The timeline holds every month the tab has drawn. Drag its dot back to January 1930 to see the county before the drought, and forward again; the title changes with it. **Back to newest** returns to the end.
+
+## Keep this run
+point: landscape.keep or landscape.end
+check: landscape.end has kept | Your run is kept | Press Keep this run on the card.
+
+Press **Keep this run** on the card. Logos makes the run again in the background from the same start and settings, checks that it comes out the same to the last number, and keeps it in the model's folder. It is still there the next time you open the model.
+
+# Compare
+
+## Compare with soil conservation
+point: landscape.compare
+check: landscape.compare-line shown | The picture is split in two | Press Compare, then Compare with on the conservation run.
+
+Press **Compare with…** in the bar and choose **The same ten years with soil conservation**, a run the model's authors made with soil conservation (fields listed into ridges against the wind) and windbreaks. The picture splits: your run on the left, theirs on the right, with one camera and one timeline. The line above both sides gives the month and the farm families in each. A drought still happens in their run; what changes is how much soil the wind can take.
+
+## Gray out what is the same
+point: landscape.compare-line
+
+Tick **Gray out what is the same in both**: every square that is the same in both runs turns gray, so only the differences keep their colors. Drag the timeline back to January 1930. Your run started from other random numbers than theirs, so its farms stand in other places and the two maps differ from the first month.
+
+With the same start number, the two settings give the same map square for square until April 1935, when the policies begin, and part after it: by December 1939 about a quarter of the land (532 of 2,304 squares) differs (start number 1935). Press **Stop comparing** to see your run alone again.
+
+## Find your run again
+point: landscape.runs
+
+Press **Kept runs** above the picture. Your run is at the top, with its picture, the date, its settings and, under Details, its start number (the random seed). **Open** shows it as it was kept, with its own timeline; **Compare with** puts it beside the run on screen. You can rename it, and delete it when you no longer need it; the authors' run can't be deleted.
+
+# Try it yourself
+
+## Change the settings
+point: widget:soil-conservation?
+open: tab interface
+
+To run it with soil conservation yourself, turn on **soil-conservation?** and **shelterbelts?** on the Interface tab (keep **end-with-period?** on: the policies need it to start in their historical months), then come back to the 3D tab, press setup and run the ten years. The model draws random numbers, so two runs differ a little even with the same settings; read the pattern, not a single square. Keep it, and compare it with your first run.
+
+## What is real and what is drawn
+point: landscape.key
+
+The county's land, soils, survey grid and the 1930s' weather and census are real data; the farms (79 families, their fields, their choices) are the model's own, drawn to fit the census, not a record of any one farm. Richfield, the county seat in the 1930s, is marked where it is on today's map; the model itself has no towns.
+
+# Finish
+You ran a decade of the Dust Bowl on a real county, kept your run, and compared it with soil conservation.
+
+question: What does Gray out what is the same in both show?
+answer: Only the squares that differ between the two runs keep their colors.
+wrong: The squares where the soil is gone.
+wrong: The months with dust storms.
+why: Squares that are the same in both runs turn gray, so the differences stand out.
+
+question: Why can a kept run be shown again exactly as it was?
+answer: The same start number and settings give the same run, and Logos checks that before keeping it.
+wrong: The 3D tab saves a screenshot of every month.
+wrong: The model has no random numbers.
+why: Logos makes the run again from its start number (the random seed) and settings, and keeps it only when it comes out the same.
