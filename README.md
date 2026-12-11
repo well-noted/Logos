@@ -44,7 +44,7 @@
   &nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://github.com/well-noted/Logos/releases/download/v0.1.0/Logos_0.1.0_aarch64.dmg"><img src="docs/media/icons/apple.svg" alt="" width="20" height="20">&nbsp;<b>macOS</b></a>
   <br>
-  <sub>Windows installer <code>Logos_0.1.0_x64-setup.exe</code>, SHA-256 <code>0b5b25084acc0c2e31f6154c026e2c263a39795c754535060e5856445dab3183</code>. Linux: Ubuntu 26.04 and newer. macOS: Apple silicon, experimental. More under <a href="#platforms">Platforms</a>.</sub>
+  <sub>Windows installer <code>Logos_0.1.0_x64-setup.exe</code>, SHA-256 <code>aa28d7b3d9d75f5dacb4575c3156d663d5851ad96b168d7a958778518aedfa34</code>. Linux: Ubuntu 26.04 and newer. macOS: Apple silicon, experimental. More under <a href="#platforms">Platforms</a>.</sub>
   <br>
   <sub>Platform icons: Apple and Linux from <a href="https://simpleicons.org">Simple Icons</a> (CC0 1.0); Windows from <a href="https://fontawesome.com">Font Awesome</a> Free 6.7.2 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</sub>
 </p>
