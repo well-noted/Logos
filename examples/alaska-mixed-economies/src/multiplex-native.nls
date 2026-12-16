@@ -1,0 +1,130 @@
+; The `mux-` procedures of the Alaska model, each a call of the `multiplex` extension's primitive of
+; the same name. Include THIS FILE in Logos, where the extension runs on the native engine (and say
+; `extensions [ multiplex ]` in the model). NetLogo has no such extension: a model that is to run
+; there includes src/multiplex-plain.nls, which has the same `mux-` names in plain NetLogo and
+; gives the same answers to the last bit (the model includes that one, so it runs in both; this
+; file is what the tests swap in to compare the two, and what a model that wants the compiled
+; measures in Logos would include).
+;
+; Nothing here decides anything: a name, and the primitive it stands for. The first six are the
+; Hohokam example's file; the others are what the Alaska replication needs beyond it.
+
+; ---- The file -----------------------------------------------------------------------------------
+
+to mux-import-edgelist [ file layer-map ]
+  multiplex:import-edgelist file layer-map
+end
+
+to-report mux-import-report
+  report multiplex:import-report
+end
+
+; ---- The context --------------------------------------------------------------------------------
+
+to mux-set-context [ nodes layer-names ]
+  multiplex:set-context nodes layer-names
+end
+
+to mux-set-layer-attributes [ layer pairs ]
+  multiplex:set-layer-attributes layer pairs
+end
+
+to mux-set-cascade [ mode ]
+  multiplex:set-cascade mode
+end
+
+to mux-set-weight [ variable ]
+  multiplex:set-weight variable
+end
+
+to mux-snapshot [ name ]
+  multiplex:snapshot name
+end
+
+to-report mux-layers
+  report multiplex:layers
+end
+
+to-report mux-layers-where [ attribute value ]
+  report multiplex:layers-where attribute value
+end
+
+to-report mux-groups [ attribute ]
+  report multiplex:groups attribute
+end
+
+; ---- Node reporters: ask a household for them ---------------------------------------------------
+
+to-report mux-layer-count [ direction ]
+  report multiplex:layer-count direction
+end
+
+to-report mux-degree [ direction ]
+  report multiplex:degree direction
+end
+
+to-report mux-strength [ layer direction ]
+  report multiplex:strength layer direction
+end
+
+to-report mux-strengths [ direction ]
+  report multiplex:strengths direction
+end
+
+to-report mux-participation [ direction ]
+  report multiplex:participation direction
+end
+
+to-report mux-removed?
+  report multiplex:removed?
+end
+
+; ---- The network --------------------------------------------------------------------------------
+
+to-report mux-interconnectedness
+  report multiplex:interconnectedness
+end
+
+to-report mux-relative-interconnectedness
+  report multiplex:relative-interconnectedness
+end
+
+to-report mux-components
+  report multiplex:components
+end
+
+to-report mux-largest-component-share
+  report multiplex:largest-component-share
+end
+
+; ---- Removals: commands, and a reporter that only reads -----------------------------------------
+
+to mux-remove-nodes [ nodes ]
+  multiplex:remove-nodes nodes
+end
+
+to mux-remove-layers [ layer-names ]
+  multiplex:remove-layers layer-names
+end
+
+to mux-remove-group [ attribute value ]
+  multiplex:remove-group attribute value
+end
+
+to-report mux-last-removed
+  report multiplex:last-removed
+end
+
+; ---- Rankings and curves ------------------------------------------------------------------------
+
+to-report mux-rank-nodes [ criterion ]
+  report multiplex:rank-nodes criterion
+end
+
+to-report mux-rank-groups [ attribute criterion ]
+  report multiplex:rank-groups attribute criterion
+end
+
+to-report mux-robustness-curve [ unit targeting steps runs ]
+  report multiplex:robustness-curve unit targeting steps runs
+end

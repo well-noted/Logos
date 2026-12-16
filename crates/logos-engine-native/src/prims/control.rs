@@ -34,6 +34,7 @@ pub(crate) fn split_scope(args: &[Node]) -> (&[Node], &[(Arc<str>, Slot)]) {
 fn block_stop(ran: Exec, in_lambda: bool) -> Exec {
     match ran {
         Ok(Flow::Stop) | Err(Error::StopProcedure) if !in_lambda => Ok(Flow::Next),
+        Err(Error::StopRun) => Ok(Flow::Next),
         other => other,
     }
 }
@@ -147,7 +148,13 @@ impl Machine<'_> {
             }
             Prim::AskConcurrent => {
                 let target = self.arg(args, 0, env)?;
-                self.ask_concurrent(prim, target, commands(args, 1)?, env)?;
+                self.ask_concurrent(
+                    prim,
+                    target,
+                    commands(args, 1)?,
+                    super::concurrent::Own::of(args),
+                    env,
+                )?;
             }
             Prim::Carefully => {
                 match block_stop(self.careful_block(commands(args, 0)?, env), args.len() > 2) {
@@ -277,13 +284,25 @@ impl Machine<'_> {
     }
 
     fn with_local_randomness(&mut self, args: &[Node], env: Env) -> Exec {
-        // The commands draw from a copy of the generator; the model's generator is
-        // left as it was.
+        // The commands draw from a copy of the model's generator, which is left as it was. As
+        // in NetLogo, a block inside another starts from a copy of the model's generator too,
+        // not from where the enclosing block's draws have taken it; when it ends, the
+        // enclosing block goes on from where it was.
         let block = commands(args, 0)?;
         let saved = self.world.rng().clone();
+        let outermost = self.io.local_randomness == 0;
+        if outermost {
+            self.io.local_main = Some(saved.clone());
+        } else if let Some(main) = &self.io.local_main {
+            let main = main.clone();
+            self.world.rng().put_back(main);
+        }
         self.io.local_randomness += 1;
         let result = self.exec_block(block, env);
         self.io.local_randomness -= 1;
+        if outermost {
+            self.io.local_main = None;
+        }
         self.world.rng().put_back(saved);
         block_stop(result, args.len() > 1)
     }

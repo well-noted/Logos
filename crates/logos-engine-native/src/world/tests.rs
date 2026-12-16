@@ -775,6 +775,7 @@ fn live_next(w: &mut World, order: &mut ShuffledOrder<Agent>) -> Option<Agent> {
     let live = Liveness {
         turtles: &w.turtles,
         links: &w.links,
+        found: &w.link_found,
     };
     order.next(&mut w.rng, |a| live.alive(a))
 }
@@ -895,4 +896,72 @@ fn walk_cost() {
     }
     let ns = start.elapsed().as_nanos() as f64 / (rounds as f64 * n as f64);
     println!("shuffle alone: {ns:.1} ns a member ({sum})");
+}
+
+/// `Links::holds`, which tries the place noted for a key before the index, says what the
+/// index says for every key ever made, as links die, change breed and are packed, with
+/// places noted before and after each change.
+#[test]
+fn a_link_is_held_where_the_index_says() {
+    let mut w = world_from(WOLF_SHEEP, &[]);
+    let friendships = w.layout().breed_id("friendships").unwrap();
+    let chases = w.layout().breed_id("chases").unwrap();
+    let whos = w.create_turtles(30, BreedId::TURTLES);
+    let mut made = Vec::new();
+    for (i, pair) in whos.windows(2).enumerate() {
+        let (breed, directed) = if i % 3 == 0 {
+            (chases, true)
+        } else {
+            (friendships, false)
+        };
+        if let Ok(Some(k)) = w.create_link(pair[0], pair[1], breed, directed) {
+            made.push(k);
+        }
+    }
+    let check = |w: &World, made: &[LinkKey]| {
+        for k in made {
+            assert_eq!(
+                w.links.holds(&w.link_found, *k),
+                w.links.index.contains_key(k),
+                "{k:?}"
+            );
+        }
+    };
+    for round in 0..6 {
+        // Places noted for some keys, as reads note them.
+        for k in made.iter().skip(round % 2).step_by(2) {
+            let _ = w.resolve_link(*k);
+        }
+        check(&w, &made);
+        match round {
+            0 => {
+                for k in made.iter().step_by(5) {
+                    w.kill_link(*k);
+                }
+            }
+            1 => {
+                for k in made.clone().iter().skip(1).step_by(4) {
+                    let living = w.links.index.contains_key(k);
+                    if living && k.breed == friendships && w.change_link_breed(*k, chases).is_ok() {
+                        made.push(LinkKey {
+                            breed: chases,
+                            ..*k
+                        });
+                    }
+                }
+            }
+            2 => w.links.pack(),
+            3 => {
+                w.kill_turtle(whos[7]);
+                w.kill_turtle(whos[20]);
+            }
+            4 => {
+                w.links.pack();
+                let more = w.create_link(whos[0], whos[29], friendships, false);
+                made.extend(more.ok().flatten());
+            }
+            _ => {}
+        }
+        check(&w, &made);
+    }
 }

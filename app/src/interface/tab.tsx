@@ -14,8 +14,9 @@ import { Icon } from "../icons";
 import { RecordButton, RecordNote } from "../experiments/recordbutton";
 import {
   observePart, replaying,   applyCode, inspect, interfaceLock, model, monitors, notApplied, outline, output, pressButton, running, setSpeed, setWidgetValue, speed, stepModel,
-  settings, stopModel, theme, ticks, viewOnTicks, viewPopped,
+  seedField, settings, stopModel, theme, ticks, viewOnTicks, viewPopped,
 } from "../state";
+import { parseSeed } from "./seedlogic";
 import { errorText, ipc } from "../ipc";
 import { AddMenu, EditFrame, addAt, canRedo, canUndo, editMode, editWidget, guides, interfaceMenu, placing, selected, undoInterface } from "./editor";
 import { TidyButton } from "./layoutactions";
@@ -217,10 +218,26 @@ function Toolbar() {
         <button class="icon-btn" title={$t("interface.pause_f6")} aria-label={$t("interface.pause")} disabled={!isRunning} onClick={stopModel}>
           <Icon name="pause" />
         </button>
+        <SeedField />
         <RecordButton />
         <span role="status" class="muted tb-word run-state">{isRunning ? L("running") : L("stopped")}</span>
       </div>
     </div>
+  );
+}
+
+/** The seed for the next setup press: empty for a fresh seed each time, or a whole number (the seed `random-seed` takes). */
+function SeedField() {
+  const entry = parseSeed(seedField.value);
+  const bad = entry.kind === "invalid";
+  return (
+    <span class="seed-field">
+      <label for="run-seed" class="muted tb-word">{$t("seed.label")}</label>
+      <input id="run-seed" type="text" inputMode="numeric" autocomplete="off" spellcheck={false} value={seedField.value}
+        placeholder={$t("seed.placeholder")} title={$t("seed.tip")} aria-invalid={bad} aria-describedby={bad ? "run-seed-problem" : undefined}
+        onInput={(e) => { seedField.value = (e.target as HTMLInputElement).value; }} />
+      {bad && <span id="run-seed-problem" role="alert" class="seed-problem">{$t(entry.problem)}</span>}
+    </span>
   );
 }
 

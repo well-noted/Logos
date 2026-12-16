@@ -1,0 +1,54 @@
+description = "What each layer number of the three edge files is: the species and the social relation. The data repository of the authors gives no key; it was worked out for the replication (36, 37 and 43 layers)."
+source = "Recovered from the supporting information of Baggio et al. (2016), PNAS 113(48): 13708-13713, doi:10.1073/pnas.1604401113: its bar charts (Figs. 15 to 17) name each layer, and sorted alphabetically without regard to case the names fall on the layer numbers 1 to L. Checked three ways (units of the weights, the bar charts layer by layer, and Fig. 3); see the Info tab."
+license = "GPL-3.0-or-later (the model's license; see LICENSE.md)"
+error = "The key was worked out, not published: layer numbers follow from the alphabetical order of the names in the supporting information's bar charts. It was checked three ways (the units of the weights, the bar charts layer by layer, and Fig. 3); an error would show as a curve that does not reproduce, and the Info lists the three that do not."
+format = "csv"
+
+[sensitivity]
+class = "public"
+indigenous = true
+
+[[column]]
+name = "community"
+type = "text"
+description = "Wainwright, Kaktovik or Venetie."
+
+[[column]]
+name = "layer"
+type = "integer"
+description = "The layer number used in the community's edge file (1 to L)."
+
+[[column]]
+name = "name"
+type = "text"
+description = "The layer's name: species and relation."
+
+[[column]]
+name = "label"
+type = "text"
+description = "The layer's label in the supporting information's bar chart (Figs. 15 to 17)."
+
+[[column]]
+name = "resource"
+type = "text"
+description = "The species; empty for the cash and equipment layers, which have none."
+
+[[column]]
+name = "category"
+type = "text"
+description = "terrestrial, marine or riverine; empty where there is no species."
+
+[[column]]
+name = "relation"
+type = "text"
+description = "The social relation as Fig. 3 and the supporting information's Table 3 group them (the bowhead crew-share layer counts as cooperative)."
+
+[[column]]
+name = "unit"
+type = "text"
+description = "pounds (food) or items (contributions, cash and equipment, scaled to pounds by the authors)."
+
+[[column]]
+name = "role"
+type = "text"
+description = "produce, redistribute or support: used only by the model's own optional flow rule, not by any curve here."

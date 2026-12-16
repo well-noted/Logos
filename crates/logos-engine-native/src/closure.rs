@@ -298,7 +298,10 @@ impl Inline {
             unreachable!("only anonymous commands are rewritten for commands")
         };
         self.enter(m, args)?;
-        m.run_body(body, &env)
+        match m.run_body(body, &env) {
+            Err(Error::StopRun) => Ok(Flow::Next),
+            other => other,
+        }
     }
 
     /// Runs it as a reporter, as [`Machine::report_closure`] runs an anonymous reporter:
@@ -962,6 +965,12 @@ fn val(cx: &Ctx, node: &Node) -> Val {
         Node::Prim(Prim::Sum, args) if args.len() == 1 && slotted_map(&args[0]).is_some() => {
             lists::sum_of_map(cx, args)
         }
+        Node::Prim(Prim::Sum, args) if args.len() == 1 && agents::of_computed(&args[0]) => {
+            let Node::Prim(Prim::Of, of) = &args[0] else {
+                unreachable!("matched above")
+            };
+            agents::sum_of_reporter(cx, of)
+        }
         Node::Prim(Prim::Reduce, args) if args.len() == 2 && sentence_of_inputs(&args[0]) => {
             lists::reduce_sentence(cx, args)
         }
@@ -1313,8 +1322,9 @@ fn slotted_map(node: &Node) -> Option<(&std::sync::Arc<crate::code::Lambda>, &[N
 /// a list of the right length goes to the primitive as it would, with its inputs worked out.
 enum ListArg {
     Whole(Val),
-    ButFirst(Val),
-    ButLast(Val),
+    /// The input, and whether it is written as a constant.
+    ButFirst(Val, bool),
+    ButLast(Val, bool),
     Sublist(Val, Val, Val),
 }
 
@@ -1322,8 +1332,12 @@ fn list_args(cx: &Ctx, nodes: &[Node]) -> Box<[ListArg]> {
     nodes
         .iter()
         .map(|n| match n {
-            Node::Prim(Prim::ButFirst, a) if a.len() == 1 => ListArg::ButFirst(val(cx, &a[0])),
-            Node::Prim(Prim::ButLast, a) if a.len() == 1 => ListArg::ButLast(val(cx, &a[0])),
+            Node::Prim(Prim::ButFirst, a) if a.len() == 1 => {
+                ListArg::ButFirst(val(cx, &a[0]), crate::fold::is_constant(&a[0]))
+            }
+            Node::Prim(Prim::ButLast, a) if a.len() == 1 => {
+                ListArg::ButLast(val(cx, &a[0]), crate::fold::is_constant(&a[0]))
+            }
             Node::Prim(Prim::Sublist, a) if a.len() == 3 => {
                 ListArg::Sublist(val(cx, &a[0]), val(cx, &a[1]), val(cx, &a[2]))
             }
@@ -1382,8 +1396,8 @@ impl ListArg {
     fn get(&self, m: &mut Machine<'_>, env: &Env<'_>) -> Result<std::result::Result<Part, Value>> {
         let made = match self {
             ListArg::Whole(f) => f(m, env)?,
-            ListArg::ButFirst(f) | ListArg::ButLast(f) => {
-                let first = matches!(self, ListArg::ButFirst(_));
+            ListArg::ButFirst(f, constant) | ListArg::ButLast(f, constant) => {
+                let first = matches!(self, ListArg::ButFirst(..));
                 match f(m, env)? {
                     Value::List(list) if !list.is_empty() => {
                         let len = list.len() - 1;
@@ -1392,7 +1406,7 @@ impl ListArg {
                     }
                     v => {
                         let prim = if first { Prim::ButFirst } else { Prim::ButLast };
-                        tree_with(m, prim, vec![v], env)?
+                        tree_with_input(m, prim, v, *constant, env)?
                     }
                 }
             }
@@ -1622,6 +1636,28 @@ fn sentence_of_inputs(node: &Node) -> bool {
 fn tree_with(m: &mut Machine<'_>, prim: Prim, inputs: Vec<Value>, env: &Env) -> Result<Value> {
     let node = Node::Prim(prim, inputs.into_iter().map(Node::Const).collect());
     m.eval(&node, *env)
+}
+
+/// `prim` of one worked-out input, left to the tree. `constant` is whether the code writes the
+/// input as a constant: the tree words the error of an empty string differently for one it
+/// works out (`prims/lists.rs`), so a worked-out input is handed over as code, not as a
+/// constant.
+pub(crate) fn tree_with_input(
+    m: &mut Machine<'_>,
+    prim: Prim,
+    input: Value,
+    constant: bool,
+    env: &Env,
+) -> Result<Value> {
+    if constant {
+        return tree_with(m, prim, vec![input], env);
+    }
+    let held = input.clone();
+    let node = Node::Compiled(std::sync::Arc::new(Compiled {
+        val: Box::new(move |_, _| Ok(held.clone())),
+        node: Node::Const(input),
+    }));
+    m.eval(&Node::Prim(prim, vec![node].into()), *env)
 }
 
 /// Whether an anonymous reporter reads only its own inputs: no local of the code it is
@@ -2907,7 +2943,7 @@ impl Machine<'_> {
         let ran = self.exclusively(|m| m.run_body_by(body, &env.with_agent(agent), &agent));
         self.io.context = outer;
         match ran {
-            Ok(Flow::Next | Flow::Stop) | Err(Error::Died) => Ok(()),
+            Ok(Flow::Next | Flow::Stop) | Err(Error::Died | Error::StopRun) => Ok(()),
             Ok(Flow::Report(_)) => Err(crate::eval::report_outside()),
             Err(e) => Err(e),
         }
@@ -2931,7 +2967,7 @@ impl Machine<'_> {
         let ran = self.exclusively(|m| m.run_closures(body, &env.with_agent(agent)));
         self.io.context = outer;
         match ran {
-            Ok(Flow::Next | Flow::Stop) | Err(Error::Died) => Ok(()),
+            Ok(Flow::Next | Flow::Stop) | Err(Error::Died | Error::StopRun) => Ok(()),
             Ok(Flow::Report(_)) => Err(crate::eval::report_outside()),
             Err(e) => Err(e),
         }
@@ -2962,7 +2998,7 @@ impl Machine<'_> {
             return match self.call_slotted(index, body, args, *env) {
                 Ok(Flow::Report(v)) => Ok(v),
                 Ok(_) => Err(crate::eval::no_report()),
-                Err(Error::Died) => {
+                Err(Error::Died | Error::StopRun) => {
                     Err(crate::eval::died_reporting(&program.procedures[index].name))
                 }
                 Err(e) => Err(e),

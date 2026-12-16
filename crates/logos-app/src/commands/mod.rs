@@ -236,6 +236,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         library::library_entry,
         library::logos_library_index,
         library::logos_library_entry,
+        library::logos_library_media,
         library::logos_library_copy,
         experiments::results_past,
         experiments::results_read,

@@ -1,0 +1,39 @@
+description = "The curves of Fig. 3 of Baggio et al. (2016): relative interconnectedness left as a fraction of the units is removed, for households, relations, species and the three categories of species, in three communities, targeted and random."
+source = "Fig. 3 of Baggio, J. A., BurnSilver, S. B., Arenas, A., Magdanz, J. S., Kofinas, G. P., and De Domenico, M. (2016), PNAS 113(48): 13708-13713, doi:10.1073/pnas.1604401113. The figure is a vector drawing in the article's PDF, so each curve's vertices are exact coordinates of the drawing, taken to four decimals; random curves are the mean of 100 realizations. Copied unchanged from data/baggio-fig3.csv, whose README is data/baggio-fig3-README.md."
+license = "The article's published results, credited to the authors; reshaped into one table in this project (GPL-3.0-or-later for the table's layout, no claim on the authors' values)"
+error = "Each curve vertex is an exact coordinate of the figure's vector drawing, taken to four decimals, so there is no reading error beyond that rounding. The values are the authors' published results, not new measurements; the random curves are the mean of 100 realizations, with no band given."
+format = "csv"
+
+[sensitivity]
+class = "public"
+indigenous = true
+
+[[column]]
+name = "community"
+type = "text"
+description = "Wainwright, Kaktovik or Venetie."
+
+[[column]]
+name = "unit"
+type = "text"
+description = "What is removed: households, relations, resources (the figure's word for species), or a category of species: terrestrial, marine or riverine."
+
+[[column]]
+name = "targeting"
+type = "text"
+description = "targeted (most productive households first; relations and species with the most households taking part first) or random (mean of 100 realizations)."
+
+[[column]]
+name = "fraction"
+type = "number"
+description = "Fraction of the units removed (0 to 1), the figure's x axis. Households: out of all nodes. Categories: out of that category's species."
+
+[[column]]
+name = "value"
+type = "number"
+description = "Relative interconnectedness left (0 to 1), the figure's y axis."
+
+[[column]]
+name = "note"
+type = "text"
+description = "Empty, or where the replication does not reproduce this curve."

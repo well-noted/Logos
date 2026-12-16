@@ -1,0 +1,1805 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[; Alaska mixed economies: the three communities of Baggio et al. (2016) as households joined by
+; layers of food and help, and what happens to the community when parts of it are removed.
+; The Info tab says what the model is, how to use it, and what it does not do.
+;
+; THE CODE IS MIT. The edge files it reads are the authors' (GNU GPL v3) and are read at run
+; time: nothing of them is in this code. See the Info tab for the citation and the license.
+
+; No extension beyond NetLogo's own is needed: src/multiplex-plain.nls is the multiplex measures in
+; plain NetLogo (with NetLogo's own array extension), and src/multiplex-import-plain.nls reads the
+; edge files. A native multiplex extension gives the same numbers, to the last bit
+; (src/multiplex-native.nls has the same `mux-` names as calls of it; the tests run the model both
+; ways and compare).
+__includes [ "src/alaska-layers.nls" "src/multiplex-import-plain.nls" "src/multiplex-plain.nls" "src/baggio-curves.nls" "src/baggio-reference.nls" "src/decisions.nls" ]
+
+links-own [ weight ]        ; pounds a year (items for the contribution layers, as the authors scale them)
+
+globals [
+  removal-order-now         ; the things the next removals take, in order, for the unit and targeting chosen
+  removals-done             ; how many of them are gone
+  whole                     ; how many things the fraction on the x axis counts
+  path-points               ; [fraction relative-interconnectedness] after each removal made by hand
+  targeted-points           ; the last targeted curve drawn
+  random-points             ; the last random curve drawn
+  curve-note                ; what the curve button last drew, or why it did not
+  prepared-for              ; [unit targeting] the removal order was made for
+  ready?                    ; true once a community is set up (the interface's monitors ask before)
+  flow-points               ; [fraction pounds-share links-share] after each removal made by hand
+  view-flows                ; every flow of the intact community: [link giver taker group relation pounds? weight]
+  view-gives                ; by who: the pounds a household gave in the intact community
+  view-group-lb             ; by who: [marine land river] pounds it gave
+  view-help                 ; by who: the flows of items or help it gave
+  view-total-lb             ; the intact community's pounds a year
+  view-max-weight           ; its heaviest flow in pounds
+  view-max-gives            ; the most pounds one household gave
+  view-for                  ; [community layout] the households were placed for
+  view-places               ; for each layout, [x y] by who, from the intact community
+  view-main-weight          ; the lightest of the main flows (the heaviest that carry 80% of the pounds)
+  view-top-weight           ; the lightest of the top N flows (flow-detail "top N flows")
+  view-pairs                ; the intact flows joined by giver, receiver, relation and species group: [giver taker relation group pounds? pounds links]
+  view-ring-places          ; for the ring view, [x y angle] by who
+  view-ring-order           ; the households in the ring's order (who numbers)
+  view-notes                ; the two lines at the top of the view
+]
+
+; ---- Setup ----------------------------------------------------------------------------------------
+
+to setup
+  clear-all
+  random-seed seed
+  load-baggio-reference
+  if not file-exists? (word data-path (alaska-edge-file community)) [
+    user-message (word "The edge file " (alaska-edge-file community) " is not in the folder \""
+      data-path "\". Put the three files from github.com/manlius/Alaska (see the Info tab) there, "
+      "or name their folder in the data-folder box.")
+    stop
+  ]
+  mux-import-edgelist (word data-path (alaska-edge-file community)) (alaska-layer-map community)
+  mux-set-context (turtles with [ who >= 1 ]) (alaska-layer-names community)
+  mux-set-weight "weight"
+  foreach (alaska-layer-attributes community) [ entry ->
+    mux-set-layer-attributes (item 0 entry) (item 1 entry)
+  ]
+  ; The article's rule: a removal takes only the removed parts.
+  mux-set-cascade cascade-rule
+  set ready? true
+  rank-households
+  set path-points (list (list 0 1))
+  set targeted-points []
+  set random-points []
+  set curve-note ""
+  set decision-log []
+  prepare-view
+  set household default-household
+  prepare-removals
+  draw-view
+  draw-plot
+end
+
+; The things a hand removal takes, for the unit and targeting now chosen, from the network as it is
+; now. (A random order draws the model's random numbers, so a seeded run repeats.) Choosing another
+; unit or order starts a new series by hand from the network as it is.
+to prepare-removals
+  set removal-order-now removal-order what-to-remove which-first
+  set removals-done 0
+  set whole whole-of what-to-remove
+  set prepared-for (list what-to-remove which-first)
+  set path-points (list (list 0 relative-i))
+  set flow-points (list (list 0 flow-share links-share))
+end
+
+; ---- Removals by hand -------------------------------------------------------------------------------
+
+; One more household, relation or species goes, in the order chosen. If the choosers were changed
+; since the order was made, a new one is made first.
+to remove-next
+  if not community-ready? [ stop ]
+  if prepared-for != (list what-to-remove which-first) [ prepare-removals ]
+  if removals-done >= length removal-order-now [ stop ]
+  mux-set-cascade cascade-rule
+  let attribute unit-attribute what-to-remove
+  let thing item removals-done removal-order-now
+  ifelse attribute = "" [ mux-remove-nodes (turtle-set thing) ] [ mux-remove-group attribute thing ]
+  set removals-done removals-done + 1
+  set path-points lput (list (removals-done / whole) relative-i) path-points
+  set flow-points lput (list (removals-done / whole) flow-share links-share) flow-points
+  draw-view
+  draw-plot
+end
+
+; The removals one after another, a step at a time, until nothing is left: the `go` button
+; (forever). Each step is exactly a press of remove next, so it gives the same numbers.
+to go
+  if not community-ready? [ stop ]
+  if prepared-for != (list what-to-remove which-first) [ prepare-removals ]
+  if removals-done >= length removal-order-now [ stop ]
+  remove-next
+  display
+end
+
+; What the unit and targeting chosen would take next, for a monitor ("" before setup).
+to-report next-removal
+  if not is-list? removal-order-now [ report "" ]
+  if prepared-for != (list what-to-remove which-first) [ report "(press remove next)" ]
+  if removals-done >= length removal-order-now [ report "nothing left" ]
+  let thing item removals-done removal-order-now
+  report ifelse-value (unit-attribute what-to-remove = "") [ (word "household " [ who ] of thing) ] [ thing ]
+end
+
+; Whether a community has been set up.
+to-report community-ready?
+  report ready? = true
+end
+
+; The relative interconnectedness now: 1 for the intact community (0 before setup).
+to-report relative-i
+  report ifelse-value community-ready? [ mux-relative-interconnectedness ] [ 0 ]
+end
+
+; The interconnectedness now (0 before setup).
+to-report interconnectedness-now
+  report ifelse-value community-ready? [ mux-interconnectedness ] [ 0 ]
+end
+
+; How many households are still in the community (0 before setup).
+to-report households-left
+  report ifelse-value community-ready? [ count turtles with [ who >= 1 and not mux-removed? ] ] [ 0 ]
+end
+
+; The folder with the edge files, with the slash at its end that a path needs.
+to-report data-path
+  report ifelse-value (data-folder = "" or last data-folder = "/" or last data-folder = "\\") [ data-folder ] [ (word data-folder "/") ]
+end
+
+; ---- The curves ---------------------------------------------------------------------------------------
+
+; Draws the whole curve of the unit and targeting chosen, on a private copy of the network as it is
+; now (press setup first for the intact community; the curve's 1 is the network it started from),
+; without touching the removals made by hand. Random curves take `runs` runs and draw the model's
+; random numbers.
+to run-curve
+  mux-set-cascade cascade-rule
+  if which-first = "targeted" [
+    set targeted-points targeted-curve what-to-remove
+    set targeted-for setting-now
+    set curve-note (word "targeted, " what-to-remove)
+  ]
+  if which-first = "random" [
+    ifelse unit-category what-to-remove != "" [
+      set curve-note "a category's species are only removed in order: choose targeted"
+    ] [
+      let parts ifelse-value (what-to-remove = "households") [ curve-steps ] [ whole-of what-to-remove ]
+      set random-points random-curve what-to-remove parts curve-runs
+      set random-for setting-now
+      set curve-note (word "random, " what-to-remove ", " curve-runs " runs")
+    ]
+  ]
+  draw-plot
+end
+
+; Draws the curves, the hand removals, the published curve for the setting and the gap from it. (Only
+; reading and drawing: no random number.)
+to draw-plot
+  update-reference
+  set-current-plot "relative interconnectedness"
+  clear-plot
+  set-current-plot-pen "this model: targeted"
+  plot-pen-reset
+  foreach targeted-points [ p -> plotxy (item 0 p) (item 1 p) ]
+  set-current-plot-pen "this model: random (mean)"
+  plot-pen-reset
+  foreach random-points [ p -> plotxy (item 0 p) (item 1 p) ]
+  set-current-plot-pen "your removals"
+  plot-pen-reset
+  foreach path-points [ p -> plotxy (item 0 p) (item 1 p) ]
+  set-current-plot-pen "Baggio et al. 2016"
+  plot-pen-reset
+  foreach baggio-points [ p -> plotxy (item 0 p) (item 1 p) ]
+  set-current-plot "flow still moving"
+  clear-plot
+  set-current-plot-pen "pounds still shared"
+  plot-pen-reset
+  if is-list? flow-points [ foreach flow-points [ p -> plotxy (item 0 p) (item 1 p) ] ]
+  set-current-plot-pen "flows still there"
+  plot-pen-reset
+  if is-list? flow-points [ foreach flow-points [ p -> plotxy (item 0 p) (item 2 p) ] ]
+  set-current-plot-pen "relative interconnectedness"
+  plot-pen-reset
+  foreach path-points [ p -> plotxy (item 0 p) (item 1 p) ]
+  set-current-plot "gap from Baggio"
+  clear-plot
+  set-current-plot-pen "zero (no gap)"
+  plot-pen-reset
+  plotxy 0 0
+  plotxy 1 0
+  set-current-plot-pen "gap: this model minus Baggio"
+  plot-pen-reset
+  foreach gap-points [ p -> plotxy (item 0 p) (item 1 p) ]
+end
+
+; ---- The view (only reads and draws: no random number from the model's generator, no change to the network) ----
+;
+; Three views, chosen by `network-view`:
+;
+;   "focus" (the default): the flows of one household only, the one in the `household` box, each
+;   with an arrowhead at the receiver. The household is in the middle, the households it gave to
+;   on the right, the ones it received from on the left, those that did both on a small inner
+;   ring, and every other household a small gray dot on the outer ring.
+;
+;   "ring": all households on one circle, in blocks by what they gave most (marine, land, river,
+;   help, received only), the biggest givers first in each block. The heaviest flows (the
+;   `top-n-flows` slider) cross the middle as curved arrows, as in a chord diagram. A removed
+;   household leaves a gap in its block and a red ring on the circle.
+;
+;   "current": the earlier view, one circle per household placed by `view-layout` and one line per
+;   flow, filtered by `flow-detail`, `show-relation` and `show-species-group`.
+;
+; In every view: a circle is a household (size: pounds given; fill: the group it gave most of,
+; with a dark outline), a line is a flow (colored by relation, or by species group in "current" if
+; `color-flows-by` says so), and red is only for what a removal took. One legend block on the left
+; says so, and the top of the view says what share of the community's pounds the flows shown
+; carry. The flows that a removal took stay as faded red lines.
+;
+; Everything below runs inside `with-local-randomness`, so even the primitives that visit agents in
+; a random order (`ask patches`, `of`, `layout-spring`) leave the model's random numbers as they
+; were. The places are worked out once, from the intact community, at setup (the focus view's, when
+; the household or a filter changes).
+
+; The three species groups, in the order of the view's sectors.
+to-report species-groups
+  report [ "marine" "terrestrial" "riverine" ]
+end
+
+; The groups in the order of the ring's blocks.
+to-report ring-groups
+  report [ "marine" "terrestrial" "riverine" "help" "receives" ]
+end
+
+; The nine relations, in the order of the legend.
+to-report relation-names
+  report [ "sharing" "cooperative" "helper" "household-share" "trading" "small-feast" "contribution" "equipment-lending" "cash-sharing" ]
+end
+
+; Where the circle of households is centered: to the right of the middle, so the legend has the left side.
+to-report view-center-x
+  report 5.8
+end
+
+; The "current" layouts were worked out for a circle of radius 20.5; this makes room for the legend.
+to-report view-current-scale
+  report 0.89
+end
+
+; Records every flow of the intact community, and what each household gave, for the view and the
+; flow monitors. Called by setup, before any removal.
+to prepare-view
+  with-local-randomness [
+    let top max [ who ] of turtles
+    set view-gives n-values (top + 1) [ 0 ]
+    set view-group-lb n-values (top + 1) [ [ 0 0 0 ] ]
+    set view-help n-values (top + 1) [ 0 ]
+    set view-flows []
+    set view-total-lb 0
+    set view-max-weight 0
+    foreach (alaska-layer-attributes community) [ entry ->
+      let category layer-value entry "category"
+      let relation layer-value entry "relation"
+      let pounds? (layer-value entry "unit") = "pounds"
+      let g ifelse-value is-string? category [ position category species-groups ] [ false ]
+      foreach sort layer-links item 0 entry [ lk ->
+        let giver [ [ who ] of end1 ] of lk
+        let taker [ [ who ] of end2 ] of lk
+        let w [ weight ] of lk
+        set view-flows lput (list lk giver taker (ifelse-value is-string? category [ category ] [ "help" ]) relation pounds? w) view-flows
+        ifelse pounds? [
+          set view-total-lb view-total-lb + w
+          set view-max-weight max (list view-max-weight w)
+          set view-gives replace-item giver view-gives (item giver view-gives + w)
+          if g != false [
+            let row item giver view-group-lb
+            set view-group-lb replace-item giver view-group-lb (replace-item g row (item g row + w))
+          ]
+        ] [
+          set view-help replace-item giver view-help (item giver view-help + 1)
+        ]
+      ]
+    ]
+    set view-max-gives max view-gives
+    ; The main flows: the heaviest flows in pounds that together carry 80% of all the pounds.
+    let heaviest sort-by > map [ f -> item 6 f ] filter [ f -> item 5 f ] view-flows
+    let carried 0
+    set view-main-weight 0
+    foreach heaviest [ w ->
+      if carried < 0.8 * view-total-lb [
+        set carried carried + w
+        set view-main-weight w
+      ]
+    ]
+    ; The "current" layouts, worked out now from the intact community (the force layout follows the
+    ; links, which removals take away), as [x y] by who, in the order of view-layouts, scaled to
+    ; leave the left side for the legend.
+    set view-places []
+    foreach view-layouts [ layout ->
+      place-in-rings
+      if layout = "force (fixed seed)" [ place-by-force ]
+      set view-places lput (map [ w -> ifelse-value (w >= 1) [ [ list (view-center-x + view-current-scale * xcor) (view-current-scale * ycor) ] of turtle w ] [ [ 0 0 ] ] ] range (top + 1)) view-places
+    ]
+    set view-pairs make-pairs view-flows
+    make-ring-places
+    set view-for []
+  ]
+end
+
+; The layouts the chooser view-layout offers.
+to-report view-layouts
+  report [ "rings by giving" "force (fixed seed)" ]
+end
+
+; An attribute of a layer from its entry in alaska-layer-attributes, or false.
+to-report layer-value [ entry name ]
+  let found filter [ pair -> first pair = name ] item 1 entry
+  report ifelse-value empty? found [ false ] [ item 1 first found ]
+end
+
+; A household's group: the species group it gave the most pounds of, "help" if it gave only items
+; or help, "receives" if it gave nothing.
+to-report household-group [ w ]
+  let row item w view-group-lb
+  if max row > 0 [ report item (position max row row) species-groups ]
+  report ifelse-value (item w view-help > 0) [ "help" ] [ "receives" ]
+end
+
+; The fill of a household's circle, by the group it gave most of.
+to-report group-color [ g ]
+  if g = "marine" [ report [ 31 119 180 ] ]
+  if g = "terrestrial" [ report [ 166 97 26 ] ]
+  if g = "riverine" [ report [ 26 152 80 ] ]
+  if g = "help" [ report [ 140 81 160 ] ]
+  report [ 150 150 150 ]
+end
+
+; The colors of the nine relations (lines). None is red: red is only for what a removal took.
+to-report relation-color [ relation ]
+  if relation = "sharing" [ report [ 235 140 0 ] ]
+  if relation = "cooperative" [ report [ 0 70 150 ] ]
+  if relation = "helper" [ report [ 0 150 110 ] ]
+  if relation = "household-share" [ report [ 120 50 170 ] ]
+  if relation = "trading" [ report [ 170 150 0 ] ]
+  if relation = "small-feast" [ report [ 110 70 30 ] ]
+  if relation = "contribution" [ report [ 225 100 170 ] ]
+  if relation = "equipment-lending" [ report [ 70 70 70 ] ]
+  if relation = "cash-sharing" [ report [ 0 175 200 ] ]
+  report [ 150 150 150 ]
+end
+
+; The color of what a removal took: a red nothing else in the view uses.
+to-report removed-color
+  report [ 200 30 30 ]
+end
+
+; ---- The flows, joined: one entry for each giver, receiver, relation and species group ----------------
+
+; Joins the flows of the intact community that share a giver, a receiver, a relation and a species
+; group (the layers of one relation and group, such as sharing salmon and sharing whitefish, are one
+; pair). Each is [giver taker relation group pounds? pounds links], heaviest first.
+to-report make-pairs [ flows ]
+  let entries map [ f -> (list (item 1 f) (item 2 f) (name-index relation-names item 4 f) (name-index (lput "help" species-groups) item 3 f) f) ] flows
+  let sorted sort-by [ [ a b ] -> entry-before? a b ] entries
+  let pairs []
+  let current []
+  let pounds 0
+  let lks []
+  let pounds? false
+  foreach sorted [ en ->
+    let k sublist en 0 4
+    if k != current [
+      if not empty? current [ set pairs lput (make-pair current pounds? pounds lks) pairs ]
+      set current k
+      set pounds 0
+      set lks []
+      set pounds? false
+    ]
+    let f item 4 en
+    set lks lput (item 0 f) lks
+    if item 5 f [
+      set pounds? true
+      set pounds pounds + item 6 f
+    ]
+  ]
+  if not empty? current [ set pairs lput (make-pair current pounds? pounds lks) pairs ]
+  report sort-by [ [ a b ] -> pair-heavier? a b ] pairs
+end
+
+; The place of a name in a list, or the length of the list if it is not there.
+to-report name-index [ names name ]
+  let p position name names
+  report ifelse-value (p = false) [ length names ] [ p ]
+end
+
+to-report entry-before? [ a b ]
+  foreach [ 0 1 2 3 ] [ i ->
+    if item i a != item i b [ report item i a < item i b ]
+  ]
+  report false
+end
+
+to-report make-pair [ key pounds? pounds lks ]
+  let r item 2 key
+  let g item 3 key
+  report (list (item 0 key) (item 1 key)
+    (ifelse-value (r < length relation-names) [ item r relation-names ] [ "other" ])
+    (ifelse-value (g < 3) [ item g species-groups ] [ "help" ])
+    pounds? pounds lks)
+end
+
+; Whether a pair comes before another: more pounds first, then by giver, receiver, relation and group.
+to-report pair-heavier? [ a b ]
+  if item 5 a != item 5 b [ report item 5 a > item 5 b ]
+  foreach [ 0 1 2 3 ] [ i ->
+    if item i a != item i b [ report item i a < item i b ]
+  ]
+  report false
+end
+
+; Whether a pair is one the choosers `show-relation` and `show-species-group` show.
+to-report pair-shown? [ p ]
+  if show-relation != "all" and item 2 p != show-relation [ report false ]
+  if show-species-group = "all" [ report true ]
+  if show-species-group = "marine" [ report item 3 p = "marine" ]
+  if show-species-group = "land" [ report item 3 p = "terrestrial" ]
+  if show-species-group = "river" [ report item 3 p = "riverine" ]
+  report item 3 p = "help"
+end
+
+; Whether a pair still has a link in the network.
+to-report pair-alive? [ p ]
+  report not empty? filter [ lk -> lk != nobody ] item 6 p
+end
+
+; The pounds a pair carries now (its links that are still there, at their weights now).
+to-report pair-pounds-now [ p ]
+  report ifelse-value item 4 p [ sum map [ lk -> ifelse-value (lk = nobody) [ 0 ] [ [ weight ] of lk ] ] item 6 p ] [ 0 ]
+end
+
+; The pairs of pounds the ring shows: the heaviest `top-n-flows` that the filters let through.
+to-report ring-pairs
+  let found []
+  let n 0
+  foreach view-pairs [ p ->
+    if n < top-n-flows and item 4 p and pair-shown? p [
+      set found lput p found
+      set n n + 1
+    ]
+  ]
+  report found
+end
+
+; The pairs the focus view shows: every flow into or out of the household in the box.
+to-report focus-pairs
+  report filter [ p -> (item 0 p = household or item 1 p = household) and pair-shown? p ] view-pairs
+end
+
+; Whether household a gave more pounds than household b (the lower number first when equal).
+to-report gave-more? [ a b ]
+  if item a view-gives != item b view-gives [ report item a view-gives > item b view-gives ]
+  report a < b
+end
+
+; A household for the focus view to start on: the one that gave the most pounds among those with
+; between 15 and 60 flows in or out (the biggest ones have hundreds, too many arrows to follow);
+; the biggest giver if there is none. Setup puts it in the household box.
+to-report default-household
+  let counts n-values length view-gives [ 0 ]
+  foreach view-pairs [ p ->
+    set counts replace-item (item 0 p) counts (1 + item (item 0 p) counts)
+    set counts replace-item (item 1 p) counts (1 + item (item 1 p) counts)
+  ]
+  let whos sort-by [ [ a b ] -> gave-more? a b ] (range 1 length view-gives)
+  let fit filter [ w -> item w counts >= 15 and item w counts <= 60 ] whos
+  report ifelse-value empty? fit [ first whos ] [ first fit ]
+end
+
+; Whether the number in the household box is a household of this community.
+to-report household-valid?
+  report is-list? view-gives and household >= 1 and household <= length view-gives - 1 and household = floor household
+end
+
+; ---- The ring: every household on one circle -------------------------------------------------------
+
+; Households in the order of the ring: by group (marine, land, river, help, received only), then
+; most pounds given first (most items for help), then by number.
+to-report ring-before? [ a b ]
+  let wa [ who ] of a
+  let wb [ who ] of b
+  let ga position household-group wa ring-groups
+  let gb position household-group wb ring-groups
+  if ga != gb [ report ga < gb ]
+  let sa ring-score wa
+  let sb ring-score wb
+  if sa != sb [ report sa > sb ]
+  report wa < wb
+end
+
+to-report ring-score [ w ]
+  let g household-group w
+  if g = "help" [ report item w view-help ]
+  if g = "receives" [ report 0 ]
+  report item w view-gives
+end
+
+; Finds each household's place on the ring, [x y angle] by who, and the order of the households.
+to make-ring-places
+  let order sort-by [ [ a b ] -> ring-before? a b ] households
+  let n length order
+  set view-ring-order map [ h -> [ who ] of h ] order
+  set view-ring-places n-values (max [ who ] of turtles + 1) [ [ 0 0 0 ] ]
+  let i 0
+  foreach view-ring-order [ w ->
+    let a 360 * (i + 0.5) / n
+    set view-ring-places replace-item w view-ring-places (list (view-center-x + ring-radius * sin a) (ring-radius * cos a) a)
+    set i i + 1
+  ]
+end
+
+to-report ring-radius
+  report 16
+end
+
+; ---- The focus: one household and the households it shares with ------------------------------------
+
+; Places for the focus view, [x y] by who. The household is in the middle; those it gave to are on
+; the right half of a ring, those it received from on the left half, those that did both on a small
+; inner ring; everyone else on the outer ring (in the ring's order).
+to-report focus-places
+  let top max [ who ] of turtles
+  let places n-values (top + 1) [ [ 0 0 ] ]
+  let pairs focus-pairs
+  let outs remove-duplicates map [ p -> item 1 p ] filter [ p -> item 0 p = household ] pairs
+  let ins remove-duplicates map [ p -> item 0 p ] filter [ p -> item 1 p = household ] pairs
+  let both filter [ w -> member? w ins ] outs
+  let out-only filter [ w -> not member? w ins ] outs
+  let in-only filter [ w -> not member? w outs ] ins
+  if household-valid? [ set places replace-item household places (list view-center-x 0) ]
+  set places spread-partners places out-only 20 160
+  set places spread-partners places in-only 200 340
+  set places spread-partners places both 0 360
+  let rest filter [ w -> w != household and not member? w outs and not member? w ins ] view-ring-order
+  let i 0
+  foreach rest [ w ->
+    let a 360 * (i + 0.5) / length rest
+    set places replace-item w places (list (view-center-x + 17.5 * sin a) (17.5 * cos a))
+    set i i + 1
+  ]
+  report places
+end
+
+; Partners in an arc from angle a0 to a1 (degrees clockwise from the top), best givers first; in a
+; full circle they sit on the small inner ring, in a half circle on up to three staggered rings.
+to-report spread-partners [ places partners a0 a1 ]
+  let people sort-by [ [ a b ] -> ring-before? a b ] map [ w -> turtle w ] partners
+  let n length people
+  let i 0
+  foreach people [ h ->
+    let w [ who ] of h
+    let a a0 + (a1 - a0) * (i + 0.5) / n
+    let r ifelse-value (a1 - a0 = 360) [ 4 + 2.5 * (i mod 2) ] [ ifelse-value (n > 30) [ 9.5 + 2.5 * (i mod 3) ] [ 12 ] ]
+    set places replace-item w places (list (view-center-x + r * sin a) (r * cos a))
+    set i i + 1
+  ]
+  report places
+end
+
+; ---- Drawing ---------------------------------------------------------------------------------------
+
+; Redraws the households and the flows as the network is now.
+to draw-view
+  if not is-list? view-flows [ stop ]
+  with-local-randomness [
+    if view-for != view-key [ place-households ]
+    ask patches [ set pcolor white set plabel "" ]
+    draw-households
+    draw-flows
+    draw-legend
+    draw-notes
+  ]
+end
+
+; What the places depend on.
+to-report view-key
+  report (list community network-view view-layout household show-relation show-species-group)
+end
+
+; Where each household goes, for the view chosen (the places worked out at setup, or for the focus).
+to place-households
+  let places view-places-now
+  foreach households [ h -> ask h [ setxy (item 0 item who places) (item 1 item who places) ] ]
+  set view-for view-key
+end
+
+to-report view-places-now
+  if network-view = "ring" [ report view-ring-places ]
+  if network-view = "focus" [ report focus-places ]
+  report item (position view-layout view-layouts) view-places
+end
+
+; Rings by giving: a sector for each species group, the households that gave most of it near the
+; middle (the distance from the middle is on a log scale of the pounds given); the households
+; that gave only help, or only received, on the outer ring.
+to place-in-rings
+  let givers filter [ h -> member? household-group [ who ] of h species-groups ] households
+  let outer filter [ h -> not member? h givers ] households
+  let counts map [ g -> length filter [ h -> household-group [ who ] of h = g ] givers ] species-groups
+  let start 0
+  foreach range 3 [ k ->
+    let g item k species-groups
+    let these sort-by [ [ a b ] -> item [ who ] of a view-gives > item [ who ] of b view-gives ] filter [ h -> household-group [ who ] of h = g ] givers
+    let width 360 * (item k counts) / max (list 1 length givers)
+    let i 0
+    foreach these [ h ->
+      let gives item [ who ] of h view-gives
+      let r 2.5 + 15.5 * (1 - ln (1 + gives) / ln (1 + view-max-gives))
+      let a start + width * (i + 0.5) / length these
+      ask h [ setxy (r * sin a) (r * cos a) ]
+      set i i + 1
+    ]
+    set start start + width
+  ]
+  let i 0
+  foreach sort-by [ [ a b ] -> household-group [ who ] of a < household-group [ who ] of b ] outer [ h ->
+    let a 360 * (i + 0.5) / length outer
+    ask h [ setxy (20.5 * sin a) (20.5 * cos a) ]
+    set i i + 1
+  ]
+end
+
+; A spring layout from the rings, the same every time: the view's own generator is seeded, inside
+; with-local-randomness, so the model's random numbers are untouched.
+to place-by-force
+  random-seed 2016
+  let hs turtles with [ who >= 1 ]
+  repeat 60 [ layout-spring hs links 0.3 2 1 ]
+  ; Centered and scaled to a circle of radius 20.5, so the view's corners keep room for the legend.
+  let cx mean [ xcor ] of hs
+  let cy mean [ ycor ] of hs
+  let far max [ distancexy cx cy ] of hs
+  if far > 0 [ ask hs [ setxy ((xcor - cx) * 20.5 / far) ((ycor - cy) * 20.5 / far) ] ]
+end
+
+; Households: size by pounds given, color by group (outlined); a removed household is a red ring.
+to draw-households
+  ask-turtle-zero-away
+  let mates focus-mates
+  let loud top-partners
+  foreach households [ h ->
+    ask h [
+      let s 0.7 + 2.8 * sqrt (item who view-gives / max (list 1 view-max-gives))
+      let kind household-group who
+      set label ""
+      if network-view = "ring" [ set s 0.45 + 0.95 * sqrt (item who view-gives / max (list 1 view-max-gives)) ]
+      if network-view = "focus" [
+        ifelse who = household [ set s 3.2 ] [
+          ifelse member? who mates [ set s 0.8 + 1.4 * sqrt (item who view-gives / max (list 1 view-max-gives)) ] [ set s 0.6 ]
+        ]
+        if who = household or member? who loud [ set label who set label-color [ 0 0 0 ] ]
+      ]
+      ifelse mux-removed? [
+        set shape "ring"
+        set color removed-color
+        set size max (list (ifelse-value (network-view = "current") [ 1.4 ] [ 1.2 ]) s)
+      ] [
+        ifelse network-view = "focus" and who != household and not member? who mates [
+          set shape "dot"
+          set color [ 170 170 170 ]
+          set size s
+        ] [
+          set shape "circle"
+          set color lput 230 group-color kind
+          set size s
+        ]
+      ]
+    ]
+  ]
+end
+
+; The households that share with the household in focus (empty in the other views).
+to-report focus-mates
+  if network-view != "focus" [ report [] ]
+  report remove-duplicates map [ p -> ifelse-value (item 0 p = household) [ item 1 p ] [ item 0 p ] ] focus-pairs
+end
+
+; The five partners that exchange the most pounds with the household in focus, to label by number.
+to-report top-partners
+  if network-view != "focus" [ report [] ]
+  let found []
+  foreach focus-pairs [ p ->
+    let w ifelse-value (item 0 p = household) [ item 1 p ] [ item 0 p ]
+    if length found < 5 and not member? w found [ set found lput w found ]
+  ]
+  report found
+end
+
+; Nobody's turtle (who 0) is not a household: it is hidden (the view uses its pen to draw the flows
+; that are gone, the arrows and the legend).
+to ask-turtle-zero-away
+  ask turtle 0 [ hide-turtle ]
+end
+
+; Whether a flow passes the choosers `show-relation` and `show-species-group`.
+to-report flow-in-filters? [ f ]
+  if show-relation != "all" and item 4 f != show-relation [ report false ]
+  if show-species-group = "all" [ report true ]
+  if show-species-group = "marine" [ report item 3 f = "marine" ]
+  if show-species-group = "land" [ report item 3 f = "terrestrial" ]
+  if show-species-group = "river" [ report item 3 f = "riverine" ]
+  report item 3 f = "help"
+end
+
+; Whether a flow is one the choosers `flow-detail`, `show-relation` and `show-species-group` show.
+to-report flow-shown? [ f ]
+  if flow-detail = "main flows" and not (item 5 f and item 6 f >= view-main-weight) [ report false ]
+  if flow-detail = "top N flows" and not (item 5 f and item 6 f >= view-top-weight) [ report false ]
+  report flow-in-filters? f
+end
+
+; Draws the flows of the view chosen, and says in view-notes what they are.
+to draw-flows
+  clear-drawing
+  ask turtle 0 [ pen-up set pen-size 1.5 set color lput 120 removed-color ]
+  if network-view = "current" [ draw-flows-current stop ]
+  ask links [ hide-link ]
+  ifelse network-view = "ring" [ draw-flows-ring ] [ draw-flows-focus ]
+end
+
+; The flows of "current": lines by weight with no arrowheads (they run from giver to receiver);
+; the flows a removal took, faded red in the drawing.
+to draw-flows-current
+  ; The weight of the N-th heaviest flow the filters let through, for flow-detail "top N flows".
+  if flow-detail = "top N flows" [
+    let weights sort-by > map [ f -> item 6 f ] filter [ f -> item 5 f and flow-in-filters? f ] view-flows
+    set view-top-weight ifelse-value empty? weights [ 0 ] [ item (min (list (top-n-flows - 1) (length weights - 1))) weights ]
+  ]
+  let carried 0
+  foreach view-flows [ f ->
+    let lk item 0 f
+    let on? flow-shown? f
+    if on? and item 5 f [ set carried carried + item 6 f ]
+    ifelse lk = nobody [
+      if on? [
+        ask turtle 0 [
+          move-to turtle item 1 f
+          pen-down
+          move-to turtle item 2 f
+          pen-up
+        ]
+      ]
+    ] [
+      ask lk [
+        ifelse on? [
+          show-link
+          set shape "flow"
+          let c ifelse-value (color-flows-by = "relation") [ relation-color item 4 f ] [ group-color item 3 f ]
+          set color lput 100 c
+          ; A hairline for a small flow (under a twentieth of the heaviest) or one of items; wider with the pounds.
+          let share ifelse-value item 5 f [ [ weight ] of lk / max (list 1 view-max-weight) ] [ 0 ]
+          set thickness ifelse-value (share < 0.05) [ 0 ] [ 0.1 + 0.5 * sqrt share ]
+        ] [
+          hide-link
+        ]
+      ]
+    ]
+  ]
+  set view-notes (list
+    "Every household, placed by what it gave"
+    (word "These flows carry " share-text carried " of the community's pounds"))
+end
+
+; The ring's flows: the heaviest ones as curved arrows through the middle.
+to draw-flows-ring
+  let pairs ring-pairs
+  let carried 0
+  let heaviest max (fput 1 map [ p -> item 5 p ] pairs)
+  foreach reverse pairs [ p ->
+    set carried carried + item 5 p
+    let a turtle item 0 p
+    let b turtle item 1 p
+    let x0 [ xcor ] of a
+    let y0 [ ycor ] of a
+    let x1 [ xcor ] of b
+    let y1 [ ycor ] of b
+    let mx (x0 + x1) / 2
+    let my (y0 + y1) / 2
+    ; The control point: a quarter of the way from the middle to the chord's midpoint, pushed a little to the right of the way the flow runs.
+    let qx view-center-x + 0.25 * (mx - view-center-x) + 0.07 * (y1 - y0)
+    let qy 0.25 * my - 0.07 * (x1 - x0)
+    draw-flow-arrow p x0 y0 x1 y1 qx qy ([ size ] of b / 2 + 0.3) heaviest
+  ]
+  draw-ring-blocks
+  set view-notes (list
+    (word "One ring: blocks by what households gave most, biggest givers first")
+    (word "The " length pairs " heaviest flows carry " share-text carried " of the pounds"))
+end
+
+; The blocks of the ring's outer band, one short mark for each household in its group's color; a
+; removed household leaves a gap.
+to draw-ring-blocks
+  let step 360 / length view-ring-order
+  foreach view-ring-order [ w ->
+    if not [ mux-removed? ] of turtle w [
+      let a item 2 item w view-ring-places
+      ask turtle 0 [
+        set color group-color household-group w
+        set pen-size 4
+        setxy (view-center-x + (ring-radius + 2.2) * sin (a - 0.42 * step)) ((ring-radius + 2.2) * cos (a - 0.42 * step))
+        pen-down
+        setxy (view-center-x + (ring-radius + 2.2) * sin (a + 0.42 * step)) ((ring-radius + 2.2) * cos (a + 0.42 * step))
+        pen-up
+      ]
+    ]
+  ]
+end
+
+; The focus: every flow of the household in the box, as an arrow from giver to receiver.
+to draw-flows-focus
+  let pairs focus-pairs
+  let carried 0
+  let heaviest max (fput 1 map [ p -> item 5 p ] pairs)
+  foreach reverse pairs [ p ->
+    set carried carried + item 5 p
+    let a turtle item 0 p
+    let b turtle item 1 p
+    let x0 [ xcor ] of a
+    let y0 [ ycor ] of a
+    let x1 [ xcor ] of b
+    let y1 [ ycor ] of b
+    let bend 0.12 + 0.05 * (position item 2 p relation-names mod 3)
+    let q arrow-control x0 y0 x1 y1 bend
+    draw-flow-arrow p x0 y0 x1 y1 (item 0 q) (item 1 q) ([ size ] of b / 2 + 0.25) heaviest
+  ]
+  let gave length remove-duplicates map [ p -> item 1 p ] filter [ p -> item 0 p = household ] pairs
+  let got length remove-duplicates map [ p -> item 0 p ] filter [ p -> item 1 p = household ] pairs
+  ifelse household-valid? [
+    set view-notes (list
+      (word "Household " household ": gave to " gave ", received from " got " households")
+      (word "Its flows carry " share-text carried " of the community's pounds"))
+  ] [
+    set view-notes (list "Type a household's number in the household box" "and press redraw view")
+  ]
+end
+
+; One pair as an arrow: its relation's color and a width for its pounds if it is still in the
+; network, faded red if a removal took it all.
+to draw-flow-arrow [ p x0 y0 x1 y1 qx qy gap heaviest ]
+  let alive? pair-alive? p
+  let share ifelse-value item 4 p [ (ifelse-value alive? [ pair-pounds-now p ] [ item 5 p ]) / heaviest ] [ 0 ]
+  let w 1 + 2.5 * sqrt share
+  let c ifelse-value alive? [ lput 210 relation-color item 2 p ] [ lput 130 removed-color ]
+  draw-arrow x0 y0 x1 y1 qx qy gap c w
+end
+
+; A curved arrow from (x0, y0) to (x1, y1) bent toward (qx, qy), drawn with turtle 0's pen; it ends
+; `gap` patches before the receiver, with an arrowhead.
+to draw-arrow [ x0 y0 x1 y1 qx qy gap c w ]
+  let n 36
+  let pts n-values (n + 1) [ i -> bezier-point x0 y0 qx qy x1 y1 (i / n) ]
+  let keep filter [ q -> sqrt ((item 0 q - x1) ^ 2 + (item 1 q - y1) ^ 2) >= gap ] pts
+  if length keep < 2 [ stop ]
+  let last-point last keep
+  let before last but-last keep
+  let ux item 0 last-point - item 0 before
+  let uy item 1 last-point - item 1 before
+  let len sqrt (ux * ux + uy * uy)
+  if len = 0 [ stop ]
+  set ux ux / len
+  set uy uy / len
+  let tipx item 0 last-point
+  let tipy item 1 last-point
+  ; Extend the last bit straight on to the receiver's edge.
+  let rest sqrt ((tipx - x1) ^ 2 + (tipy - y1) ^ 2) - gap
+  if rest > 0 [
+    set tipx tipx + ux * rest
+    set tipy tipy + uy * rest
+  ]
+  ask turtle 0 [
+    set color c
+    set pen-size w
+    setxy (item 0 first keep) (item 1 first keep)
+    pen-down
+    foreach but-first keep [ q -> setxy (item 0 q) (item 1 q) ]
+    setxy tipx tipy
+    pen-up
+    let head 1.1 + 0.15 * w
+    foreach [ 26 -26 ] [ phi ->
+      pen-down
+      setxy tipx tipy
+      setxy (tipx - head * (ux * cos phi - uy * sin phi)) (tipy - head * (ux * sin phi + uy * cos phi))
+      pen-up
+    ]
+  ]
+end
+
+to-report bezier-point [ x0 y0 qx qy x1 y1 t ]
+  let u 1 - t
+  report (list (u * u * x0 + 2 * u * t * qx + t * t * x1) (u * u * y0 + 2 * u * t * qy + t * t * y1))
+end
+
+; The middle of the way from (x0, y0) to (x1, y1), pushed to the right of the way travelled by
+; `bend` times the distance, so a flow one way and a flow the other way do not lie on one line.
+to-report arrow-control [ x0 y0 x1 y1 bend ]
+  report (list ((x0 + x1) / 2 + bend * (y1 - y0)) ((y0 + y1) / 2 - bend * (x1 - x0)))
+end
+
+; A share of the community's pounds, as a percent.
+to-report share-text [ pounds ]
+  report (word precision (100 * pounds / max (list 1 view-total-lb)) 1 "%")
+end
+
+; ---- The legend and the notes ------------------------------------------------------------------------
+
+; One legend block down the left side: circles (what a circle is), lines (what a line is), red. The
+; text is right-aligned in a column, with the swatch to its right.
+to draw-legend
+  let y 20
+  legend-text y "CIRCLES" [ 80 80 80 ]
+  set y y - 2
+  foreach (list (list "marine" "gave most marine") (list "terrestrial" "gave most land") (list "riverine" "gave most river") (list "help" "gave only help") (list "receives" "only received")) [ en ->
+    legend-circle y group-color item 0 en
+    legend-text y item 1 en [ 0 0 0 ]
+    set y y - 2
+  ]
+  legend-text y "size: pounds" [ 0 0 0 ]
+  set y y - 2
+  let by-group? network-view = "current" and color-flows-by = "species group"
+  legend-text y ifelse-value by-group? [ "LINES: species" ] [ "LINES: relation" ] [ 80 80 80 ]
+  set y y - 2
+  ifelse by-group? [
+    foreach (list (list "marine" "marine") (list "terrestrial" "land") (list "riverine" "river") (list "help" "help (no species)")) [ en ->
+      legend-line y group-color item 0 en
+      legend-text y item 1 en [ 0 0 0 ]
+      set y y - 2
+    ]
+  ] [
+    foreach relation-names [ r ->
+      legend-line y relation-color r
+      legend-text y (ifelse-value (r = "equipment-lending") [ "equipment" ] [ replace-dash r ]) [ 0 0 0 ]
+      set y y - 2
+    ]
+  ]
+  if network-view != "current" [
+    legend-text y "head = receiver" [ 0 0 0 ]
+    set y y - 2
+  ]
+  legend-ring y
+  legend-text y "removed one" [ 0 0 0 ]
+  set y y - 2
+  legend-line y removed-color
+  legend-text y "flow it took" [ 0 0 0 ]
+end
+
+; A relation's name with a space for its dash.
+to-report replace-dash [ r ]
+  report reduce [ [ a b ] -> (word a ifelse-value (b = "-") [ " " ] [ b ]) ] (fput "" n-values length r [ i -> item i r ])
+end
+
+; Text ending at the legend's column (the label of a patch ends at the patch).
+to legend-text [ y text c ]
+  ask patch (min-pxcor + 8) y [ set plabel text set plabel-color c ]
+end
+
+; A circle as the households are drawn, to the right of the legend's text.
+to legend-circle [ y c ]
+  stamp-in-legend "circle" 1.3 y lput 230 c
+end
+
+to legend-ring [ y ]
+  stamp-in-legend "ring" 1.5 y removed-color
+end
+
+to stamp-in-legend [ the-shape the-size y c ]
+  ask turtle 0 [
+    set shape the-shape
+    set size the-size
+    set color c
+    setxy (min-pxcor + 10.2) y
+    show-turtle
+    stamp
+    hide-turtle
+    set shape "default"
+  ]
+end
+
+; A short arrow with a head, as the flows are drawn, to the right of the legend's text.
+to legend-line [ y c ]
+  draw-arrow (min-pxcor + 9.4) y (min-pxcor + 11.2) y (min-pxcor + 10.3) y 0 (lput 220 c) 2
+end
+
+; The two lines at the top of the view: what is shown, and what share of the pounds it carries.
+to draw-notes
+  if not is-list? view-notes [ stop ]
+  ask patch (min-pxcor + 40) max-pycor [ set plabel item 0 view-notes set plabel-color [ 0 0 0 ] ]
+  ask patch (min-pxcor + 40) (max-pycor - 2) [ set plabel item 1 view-notes set plabel-color [ 0 0 0 ] ]
+end
+
+; ---- The flow still moving --------------------------------------------------------------------------
+
+; The pounds a year still moving between the households (the flows weighed in pounds that are still
+; there, at their weights now), 0 before setup.
+to-report pounds-moving
+  if not community-ready? or not is-list? view-flows [ report 0 ]
+  report sum map [ f -> ifelse-value (item 0 f != nobody and item 5 f) [ [ weight ] of item 0 f ] [ 0 ] ] view-flows
+end
+
+; The share of the intact community's pounds still moving, from 1 to 0.
+to-report flow-share
+  if not community-ready? or not is-number? view-total-lb or view-total-lb = 0 [ report 0 ]
+  report pounds-moving / view-total-lb
+end
+
+; The share of the intact community's flows (links, of every kind) still there.
+to-report links-share
+  if not community-ready? or not is-list? view-flows or empty? view-flows [ report 0 ]
+  report (length filter [ f -> item 0 f != nobody ] view-flows) / length view-flows
+end
+
+; A household's numbers, for the monitors: the household number in the box. They are shown every tick, so they must not move the run:
+; `max [ who ] of turtles` and the turtle reporters use the random-number generator, and with-local-randomness puts it back.
+to-report household-layers
+  let result 0
+  with-local-randomness [ set result ifelse-value (any? turtles and household >= 1 and household <= max [ who ] of turtles) [ [ mux-layer-count "any" ] of turtle household ] [ 0 ] ]
+  report result
+end
+
+to-report household-participation
+  let result 0
+  with-local-randomness [ set result ifelse-value (any? turtles and household >= 1 and household <= max [ who ] of turtles) [ [ mux-participation "any" ] of turtle household ] [ 0 ] ]
+  report result
+end
+
+to-report household-gives
+  let result 0
+  with-local-randomness [ set result ifelse-value (any? turtles and household >= 1 and household <= max [ who ] of turtles) [ [ productivity ] of turtle household ] [ 0 ] ]
+  report result
+end
+
+; The view's settings, in one gray group beside the view.
+; @widget-color network-view gray
+; @widget-color top-n-flows gray
+; @widget-color view-layout gray
+; @widget-color show-relation gray
+; @widget-color show-species-group gray
+; @widget-color color-flows-by gray
+; @widget-color flow-detail gray
+
+; The 3D floors view: one floor for each layer (a species and a relation), the households as the nodes.
+; Floor colors are the relation colors of the legend; floors are grouped marine, land, river, then help.
+; @view3d-network of=turtles floors=breed weight=weight order=group
+; @view3d-floor beluga-contribution "Beluga contribution" #e164aa marine
+; @view3d-floor beluga-cooperative "Beluga cooperative harvest" #004696 marine
+; @view3d-floor beluga-helper-share "Beluga helper" #00966e marine
+; @view3d-floor beluga-sharing "Beluga sharing" #eb8c00 marine
+; @view3d-floor bowhead-contribution "Bowhead contribution" #e164aa marine
+; @view3d-floor bowhead-crew-share "Bowhead cooperative harvest" #004696 marine
+; @view3d-floor bowhead-helper-share "Bowhead helper" #00966e marine
+; @view3d-floor bowhead-household-share "Bowhead household share" #7832aa marine
+; @view3d-floor bowhead-sharing "Bowhead sharing" #eb8c00 marine
+; @view3d-floor bowhead-small-feast "Bowhead small feast" #6e461e marine
+; @view3d-floor bowhead-trading "Bowhead trading" #aa9600 marine
+; @view3d-floor seal-contribution "Seal contribution" #e164aa marine
+; @view3d-floor seal-cooperative "Seal cooperative harvest" #004696 marine
+; @view3d-floor seal-helper-share "Seal helper" #00966e marine
+; @view3d-floor seal-sharing "Seal sharing" #eb8c00 marine
+; @view3d-floor seal-trading "Seal trading" #aa9600 marine
+; @view3d-floor berries-contribution "Berries contribution" #e164aa land
+; @view3d-floor berries-cooperative "Berries cooperative harvest" #004696 land
+; @view3d-floor berries-helper-share "Berries helper" #00966e land
+; @view3d-floor berries-sharing "Berries sharing" #eb8c00 land
+; @view3d-floor berries-trading "Berries trading" #aa9600 land
+; @view3d-floor caribou-contribution "Caribou contribution" #e164aa land
+; @view3d-floor caribou-cooperative "Caribou cooperative harvest" #004696 land
+; @view3d-floor caribou-helper-share "Caribou helper" #00966e land
+; @view3d-floor caribou-sharing "Caribou sharing" #eb8c00 land
+; @view3d-floor caribou-trading "Caribou trading" #aa9600 land
+; @view3d-floor ducks-contribution "Ducks contribution" #e164aa land
+; @view3d-floor ducks-cooperative "Ducks cooperative harvest" #004696 land
+; @view3d-floor ducks-helper-share "Ducks helper" #00966e land
+; @view3d-floor ducks-sharing "Ducks sharing" #eb8c00 land
+; @view3d-floor ducks-trading "Ducks trading" #aa9600 land
+; @view3d-floor geese-contribution "Geese contribution" #e164aa land
+; @view3d-floor geese-cooperative "Geese cooperative harvest" #004696 land
+; @view3d-floor geese-helper-share "Geese helper" #00966e land
+; @view3d-floor geese-sharing "Geese sharing" #eb8c00 land
+; @view3d-floor geese-trading "Geese trading" #aa9600 land
+; @view3d-floor moose-contribution "Moose contribution" #e164aa land
+; @view3d-floor moose-cooperative "Moose cooperative harvest" #004696 land
+; @view3d-floor moose-helper-share "Moose helper" #00966e land
+; @view3d-floor moose-sharing "Moose sharing" #eb8c00 land
+; @view3d-floor moose-trading "Moose trading" #aa9600 land
+; @view3d-floor sheep-contribution "Sheep contribution" #e164aa land
+; @view3d-floor sheep-cooperative "Sheep cooperative harvest" #004696 land
+; @view3d-floor sheep-helper-share "Sheep helper" #00966e land
+; @view3d-floor sheep-sharing "Sheep sharing" #eb8c00 land
+; @view3d-floor char-contribution "Char contribution" #e164aa river
+; @view3d-floor char-cooperative "Char cooperative harvest" #004696 river
+; @view3d-floor char-helper-share "Char helper" #00966e river
+; @view3d-floor char-sharing "Char sharing" #eb8c00 river
+; @view3d-floor char-trading "Char trading" #aa9600 river
+; @view3d-floor grayling-contribution "Grayling contribution" #e164aa river
+; @view3d-floor grayling-cooperative "Grayling cooperative harvest" #004696 river
+; @view3d-floor grayling-helper-share "Grayling helper" #00966e river
+; @view3d-floor grayling-sharing "Grayling sharing" #eb8c00 river
+; @view3d-floor salmon-contribution "Salmon contribution" #e164aa river
+; @view3d-floor salmon-cooperative "Salmon cooperative harvest" #004696 river
+; @view3d-floor salmon-helper-share "Salmon helper" #00966e river
+; @view3d-floor salmon-sharing "Salmon sharing" #eb8c00 river
+; @view3d-floor salmon-trading "Salmon trading" #aa9600 river
+; @view3d-floor smelt-contribution "Smelt contribution" #e164aa river
+; @view3d-floor smelt-cooperative "Smelt cooperative harvest" #004696 river
+; @view3d-floor smelt-helper-share "Smelt helper" #00966e river
+; @view3d-floor smelt-sharing "Smelt sharing" #eb8c00 river
+; @view3d-floor smelt-trading "Smelt trading" #aa9600 river
+; @view3d-floor cash-sharing "Cash sharing" #00afc8 help
+; @view3d-floor equipment-lending "Equipment lending" #464646 help
+]]></code>
+  <widgets>
+    <note x="10" y="10" backgroundDark="0" fontSize="12" width="490" markdown="true" height="70" textColorDark="-1" textColorLight="-16777216" backgroundLight="-2347">**Start here.** Choose a **community**, press **setup**, then **go**. Households leave one at a time, the one that gives the most first, and the food-sharing network comes apart in front of you. Press **go** again to pause.</note>
+    <view x="10" wrappingAllowedX="false" y="85" frameRate="30.0" minPycor="-24" height="490" showTickCounter="false" patchSize="10.0" fontSize="10" wrappingAllowedY="false" width="490" maxPycor="24" updateMode="1" maxPxcor="24" minPxcor="-24"></view>
+    <note x="10" y="580" backgroundDark="0" fontSize="11" width="490" markdown="true" height="125" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**What to try.** Type a household's number in the **household** box (step 4, on the right) and press **redraw view**: the focus view shows only that household's flows, as arrows from giver to receiver. Then set **network-view** to ring to see the whole community on one circle. A circle is a household (bigger: more pounds given; fill: the group it gave most of); a line is a flow (colored by relation); red means removed. The top of the view says what share of the community's pounds the flows shown carry.</note>
+    <note x="10" y="710" backgroundDark="0" fontSize="11" width="490" markdown="true" height="40" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**How the view is drawn** (it changes no number). Press **redraw view** after changing a setting or the household. **view-layout**, **color-flows-by** and **flow-detail** apply to the current view only.</note>
+    <chooser x="10" y="750" height="60" variable="network-view" current="0" width="160" display="network-view">
+      <choice type="string" value="focus"></choice>
+      <choice type="string" value="ring"></choice>
+      <choice type="string" value="current"></choice>
+    </chooser>
+    <slider x="175" step="1" y="750" max="300" width="160" display="top-n-flows" height="50" min="5" direction="Horizontal" default="40.0" variable="top-n-flows"></slider>
+    <button x="340" y="755" height="45" disableUntilTicks="false" forever="false" kind="Observer" width="160" display="redraw view">draw-view</button>
+    <chooser x="10" y="810" height="60" variable="view-layout" current="0" width="160" display="view-layout">
+      <choice type="string" value="rings by giving"></choice>
+      <choice type="string" value="force (fixed seed)"></choice>
+    </chooser>
+    <chooser x="175" y="810" height="60" variable="show-relation" current="0" width="160" display="show-relation">
+      <choice type="string" value="all"></choice>
+      <choice type="string" value="sharing"></choice>
+      <choice type="string" value="cooperative"></choice>
+      <choice type="string" value="helper"></choice>
+      <choice type="string" value="household-share"></choice>
+      <choice type="string" value="trading"></choice>
+      <choice type="string" value="small-feast"></choice>
+      <choice type="string" value="contribution"></choice>
+      <choice type="string" value="equipment-lending"></choice>
+      <choice type="string" value="cash-sharing"></choice>
+    </chooser>
+    <chooser x="340" y="810" height="60" variable="show-species-group" current="0" width="160" display="show-species-group">
+      <choice type="string" value="all"></choice>
+      <choice type="string" value="marine"></choice>
+      <choice type="string" value="land"></choice>
+      <choice type="string" value="river"></choice>
+      <choice type="string" value="help (no species)"></choice>
+    </chooser>
+    <chooser x="10" y="875" height="60" variable="color-flows-by" current="0" width="160" display="color-flows-by">
+      <choice type="string" value="relation"></choice>
+      <choice type="string" value="species group"></choice>
+    </chooser>
+    <chooser x="175" y="875" height="60" variable="flow-detail" current="0" width="160" display="flow-detail">
+      <choice type="string" value="main flows"></choice>
+      <choice type="string" value="all flows"></choice>
+      <choice type="string" value="top N flows"></choice>
+    </chooser>
+    <note x="510" y="10" backgroundDark="0" fontSize="11" width="380" markdown="true" height="35" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**1 · Set up** a community. The **seed** repeats random orders exactly.</note>
+    <chooser x="510" y="45" height="60" variable="community" current="0" width="185" display="community">
+      <choice type="string" value="Wainwright"></choice>
+      <choice type="string" value="Kaktovik"></choice>
+      <choice type="string" value="Venetie"></choice>
+    </chooser>
+    <slider x="700" step="1" y="45" max="100000" width="190" display="seed" height="50" min="0" direction="Horizontal" default="42.0" variable="seed"></slider>
+    <input x="510" y="110" height="60" variable="data-folder" multiline="false" width="185" type="string">data/alaska/</input>
+    <button x="700" y="110" height="45" disableUntilTicks="false" forever="false" kind="Observer" width="190" display="setup">setup</button>
+    <note x="510" y="180" backgroundDark="0" fontSize="11" width="380" markdown="true" height="65" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**2 · Take it apart by hand.** Pick what goes and in what order. **remove next** takes one; **go** keeps taking them, redrawing each time. Watch the view and the **flow** plot.</note>
+    <chooser x="510" y="245" height="60" variable="what-to-remove" current="0" width="185" display="what-to-remove">
+      <choice type="string" value="households"></choice>
+      <choice type="string" value="relations"></choice>
+      <choice type="string" value="species"></choice>
+      <choice type="string" value="terrestrial species"></choice>
+      <choice type="string" value="marine species"></choice>
+      <choice type="string" value="riverine species"></choice>
+    </chooser>
+    <chooser x="700" y="245" height="60" variable="which-first" current="0" width="190" display="which-first">
+      <choice type="string" value="targeted"></choice>
+      <choice type="string" value="random"></choice>
+    </chooser>
+    <chooser x="510" y="310" height="60" variable="cascade-rule" current="0" width="185" display="cascade-rule">
+      <choice type="string" value="none"></choice>
+      <choice type="string" value="activity"></choice>
+      <choice type="string" value="flow"></choice>
+    </chooser>
+    <button x="700" y="315" height="45" disableUntilTicks="false" forever="true" kind="Observer" width="92" display="go">go</button>
+    <button x="797" y="315" height="45" disableUntilTicks="false" forever="false" kind="Observer" width="93" display="remove next">remove-next</button>
+    <monitor x="510" precision="0" y="375" height="60" fontSize="11" width="90" display="households left">households-left</monitor>
+    <monitor x="605" precision="3" y="375" height="60" fontSize="11" width="90" display="relative">relative-i</monitor>
+    <monitor x="700" precision="0" y="375" height="60" fontSize="11" width="95" display="lb moving">pounds-moving</monitor>
+    <monitor x="800" precision="0" y="375" height="60" fontSize="11" width="90" display="next removal">next-removal</monitor>
+    <note x="510" y="443" backgroundDark="0" fontSize="11" width="380" markdown="true" height="67" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**3 · Whole curves.** **run curve** draws the full curve for your choice in the top plot, beside the published one, without touching the view. Random curves average **curve-runs** runs.</note>
+    <button x="510" y="510" height="50" disableUntilTicks="false" forever="false" kind="Observer" width="90" display="run curve">run-curve</button>
+    <slider x="605" step="1" y="510" max="1000" width="140" display="curve-runs" height="50" min="1" direction="Horizontal" default="100.0" variable="curve-runs"></slider>
+    <slider x="750" step="1" y="510" max="100" width="140" display="curve-steps" height="50" min="2" direction="Horizontal" default="20.0" variable="curve-steps"></slider>
+    <monitor x="510" precision="0" y="565" height="60" fontSize="11" width="380" display="curve">curve-note</monitor>
+    <note x="510" y="640" backgroundDark="0" fontSize="11" width="380" markdown="true" height="45" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**4 · Look closer.** Type a household's number to read its numbers.</note>
+    <input x="510" y="685" height="60" variable="household" multiline="false" width="90" type="number">1</input>
+    <monitor x="605" precision="0" y="685" height="60" fontSize="11" width="90" display="its layers">household-layers</monitor>
+    <monitor x="700" precision="3" y="685" height="60" fontSize="11" width="95" display="participation">household-participation</monitor>
+    <monitor x="800" precision="0" y="685" height="60" fontSize="11" width="90" display="it gives (lb)">household-gives</monitor>
+    <note x="510" y="760" backgroundDark="0" fontSize="11" width="380" markdown="true" height="65" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">**5 · Households that decide** (an illustration, not a result): choose "rule", then press **households decide**. The Info tab explains it.</note>
+    <chooser x="510" y="825" height="60" variable="decision-backend" current="0" width="185" display="decision-backend">
+      <choice type="string" value="none"></choice>
+      <choice type="string" value="rule"></choice>
+    </chooser>
+    <button x="700" y="830" height="45" disableUntilTicks="false" forever="false" kind="Observer" width="190" display="households decide">decide-all</button>
+    <monitor x="510" precision="0" y="890" height="60" fontSize="11" width="380" display="last decisions">decision-counts</monitor>
+    <note x="900" y="10" backgroundDark="0" fontSize="11" width="430" markdown="true" height="75" textColorDark="-1" textColorLight="-16777216" backgroundLight="-2347">**Where to look.** The top plot answers the article's question: how much of the community's interconnection is left as parts go. Its legend names each line: this model's curves, your own removals, and the published curve of Baggio et al. 2016.</note>
+    <plot x="900" autoPlotX="false" yMax="1.0" autoPlotY="false" yAxis="relative interconnectedness" y="90" xMin="0.0" height="250" legend="true" xMax="1.0" yMin="0.0" width="430" xAxis="fraction removed" display="relative interconnectedness">
+      <setup></setup>
+      <update></update>
+      <pen interval="0.01" mode="0" display="this model: targeted" color="-2674135" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+      <pen interval="0.01" mode="0" display="this model: random (mean)" color="-13345367" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+      <pen interval="0.01" mode="2" display="your removals" color="-16777216" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+      <pen interval="0.01" mode="0" display="Baggio et al. 2016" color="-955883" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+    </plot>
+    <plot x="900" autoPlotX="false" yMax="0.1" autoPlotY="true" yAxis="this model minus Baggio" y="345" xMin="0.0" height="160" legend="true" xMax="1.0" yMin="-0.1" width="430" xAxis="fraction removed" display="gap from Baggio">
+      <setup></setup>
+      <update></update>
+      <pen interval="0.01" mode="0" display="zero (no gap)" color="-7500403" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+      <pen interval="0.01" mode="0" display="gap: this model minus Baggio" color="-13345367" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+    </plot>
+    <monitor x="900" precision="0" y="510" height="60" fontSize="11" width="430" display="reference">reference-note</monitor>
+    <monitor x="900" precision="4" y="575" height="60" fontSize="11" width="140" display="largest gap">largest-gap</monitor>
+    <monitor x="1045" precision="4" y="575" height="60" fontSize="11" width="140" display="gap at the end">final-gap</monitor>
+    <switch x="1190" y="585" height="40" on="true" variable="show-baggio?" width="140" display="show-baggio?"></switch>
+    <plot x="900" autoPlotX="true" yMax="1.0" autoPlotY="false" yAxis="share of the intact community" y="645" xMin="0.0" height="210" legend="true" xMax="0.1" yMin="0.0" width="430" xAxis="fraction removed" display="flow still moving">
+      <setup></setup>
+      <update></update>
+      <pen interval="0.01" mode="0" display="pounds still shared" color="-10899396" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+      <pen interval="0.01" mode="0" display="flows still there" color="-8630785" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+      <pen interval="0.01" mode="0" display="relative interconnectedness" color="-16777216" legend="true">
+        <setup></setup>
+        <update></update>
+      </pen>
+    </plot>
+    <note x="900" y="860" backgroundDark="0" fontSize="11" width="430" markdown="true" height="65" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">The **flow** plot follows your removals by hand: pounds of food still moving, the flows still there, and the interconnectedness, each as a share of the intact community.</note>
+  </widgets>
+  <info><![CDATA[## The communities behind these networks
+
+The households in this model belong to three communities in Alaska. [Wainwright](https://icas-nsn.gov/wainright/) and [Kaktovik](https://icas-nsn.gov/kaktovik/) are
+Iñupiat communities on the Arctic coast of the North Slope (Wainwright on the Chukchi Sea,
+Kaktovik on the Beaufort Sea). Venetie is a Gwich'in Athabascan community in the interior. The
+spellings are those of the sources the model rests on.
+
+The networks come from what the households themselves told a survey in 2009 and 2010, carried out
+by researchers of the University of Alaska Fairbanks (BurnSilver, Magdanz, Kofinas and colleagues)
+together with the communities. As the survey report describes it, each community's tribal council
+approved taking part, a local project advisory committee guided the work, and residents hired
+with the tribal organizations interviewed beside the university's graduate students. The
+article's authors thank the people of Wainwright, Kaktovik, and Venetie, and their households, for
+their time and expertise. Every flow in this model comes from households' answers.
+
+**This model is a replication of a published analysis, not a portrait of these communities.** It
+knows nothing of their histories, their law, their languages, or what sharing means to them. A
+household that is "removed" here is a thought experiment on a network, not a statement about any
+real household or community, and the households appear only as numbers (the article's authors anonymized
+them). Please read the article and the survey report, and the people's own accounts, for the
+communities themselves.
+
+---
+
+### Land acknowledgement
+
+**As an individual living and working out of Mesa, Arizona, I recognize the land of the [Akimel
+O'odham](https://www.gilariver.org/) and [Pipatsje](https://www.srpmic-nsn.gov/) people, as well as the ongoing colonization and displacement of Indigenous
+people around the world and the theft of their lands.**
+
+**I reject any state authority to claim ownership over these, or any, lands -- and argue that Indigenous sovereignty predates and supersedes any government jurisdiction.**
+
+**I commit myself to actively working toward dismantling the systems of oppression that perpetuate
+the colonization of Indigenous lands and the displacement of Indigenous peoples.**
+
+**To support Indigenous self-determination in all forms, I personally advocate, in the US, for the
+establishment of constitutionally defined federal autonomy for tribes, ending the government
+status of "wardship" by granting reservations representation in both the House and Senate, and
+abolishing the Bureau of Indian Affairs.**
+
+---
+
+<!--jump: What is it? | #What is it?-->
+<!--jump: How to use it | #How to use it-->
+<!--jump: Reading the view | #Reading the view-->
+<!--jump: Your curve beside the article's | #Your curve beside the article's-->
+<!--jump: What was found | #What was found-->
+<!--jump: Things to notice | #Things to notice-->
+<!--jump: Households that decide (an illustration) | #Households that decide (an illustration)-->
+<!--jump: What it does not do | #What it does not do-->
+<!--jump: Assumptions | #Assumptions-->
+<!--jump: How it follows the article, and where it does not | #How it follows the article, and where it does not-->
+<!--jump: CARE principles and the data | #CARE principles and the data-->
+<!--jump: How to cite | #How to cite-->
+<!--jump: Credits and references | #Credits and references-->
+
+## What is it?
+
+Three Alaska communities, Wainwright, Kaktovik, and Venetie, as the households of each and the
+flows of food and help between them that a survey recorded in 2009 and 2010.
+
+Every flow is of one **species** (beluga, bowhead, caribou, char, ducks, geese, grayling, moose,
+salmon, seal, sheep, smelt, berries) in one **relation** (sharing, cooperative harvest, helper
+share, household share, trading, small feast, contribution of fuel or items, equipment lending,
+cash sharing). Each species-and-relation pair is a **layer** of a **multiplex network**: the same
+households, one network of links for each layer. A link goes from the household that gave to the
+one that received, and weighs pounds a year (items, scaled by the article's authors, in the contribution
+layers).
+
+A 3D tab (which NetLogo does not have) can also draw the layers as a stack of floors: one floor for each
+layer (66 floors, grouped marine, land, river, then help), the households standing in the same
+place on every floor, and each floor in the color of its relation, as in the legend of the 2D view.
+Comment lines in the model's code set the floors up. NetLogo shows the 2D world and this Info;
+the floors view needs a 3D tab.
+
+![The 3D floors view of Wainwright's layers: a tall stack of translucent floors, one for each of the model's 66 layers, each floor colored by its relation, with the households as the same ring of nodes on every floor and the flows as arcs between them; some floors are empty because Wainwright has no flows in that layer.](file:info/floors-view.png)
+
+*Wainwright, intact: `setup` with `seed` 42 and the other settings as they come, then the 3D view tab, floors grouped marine, land, river, help (the app labels only the floors it has room for). Rendered by Logos modeling software.*
+
+![The same floors view turning once around the stack, so each floor and its flows are seen from every side.](file:info/floors-rotating.gif)
+
+*The same run, `seed` 42, intact: the camera turns once around the stack (52 frames). Rendered by Logos modeling software.*
+
+![A close-up of four floors of the view: Bowhead small feast (brown), household share (purple), cooperative harvest (blue) and contribution (pink), with the flows drawn as arcs between the households on each floor.](file:info/floors-closeup.png)
+
+*Four of the 66 floors, the bowhead ones with the most flows, set apart with the floor spacing raised to 16: `seed` 42, intact, Wainwright. Rendered by Logos modeling software.*
+
+### The question
+
+The model asks the question of the article it follows (Baggio et al. 2016): **what does the
+community lose if parts of it go?** A part is a household, a relation (every kind of sharing, say)
+or a species. The answer is read as the **relative interconnectedness**: how much of the intact
+community's interconnection is left, from 1 (all of it) to 0 (none).
+
+![Wainwright's households in the view, in three sectors (marine, land and river species) with the households that gave the most near the middle and those that only received on the outer ring, joined by flows colored by species group. Rendered by NetLogo 7.0.4.](file:info/view-intact.png)
+
+*Wainwright, intact: `setup` with `seed` 42, `network-view` "current", `view-layout` "rings by
+giving", `color-flows-by` "species group", `flow-detail` "main flows". Rendered by NetLogo 7.0.4.*
+
+## How to use it
+
+### 1. Set up
+
+Choose a `community` and press `setup`. The edge files must be in the folder named in
+`data-folder`; the model ships with them in `data/alaska/` (see Data under Credits and references below).
+
+### 2. Take it apart by hand
+
+Choose `what-to-remove` (households, relations, species, or one group of species) and
+`which-first`:
+
+- **targeted** takes the most productive households first, or the relations or species with
+  the most households taking part;
+
+- **random** takes them in any order, from the model's own random numbers, so `seed` repeats it.
+
+Press `remove next` to take one at a time, or `go` to keep taking them until nothing is left
+(press `go` again to pause). Each step of `go` is exactly a press of `remove next`: the same
+removal, the same numbers. If you change either chooser, the next step starts a new series from
+the community as it is.
+
+![The Wainwright network coming apart as households leave one at a time, the most productive first: removed households turn into red rings and the flows they took into faded red lines. Rendered by NetLogo 7.0.4.](file:info/coming-apart.gif)
+
+*Wainwright under `go`: `seed` 42, households, targeted, cascade "none", `network-view`
+"current" ("rings by giving", "species group", "main flows"). From the intact community to 40 households removed, one frame
+per removal. Rendered by NetLogo 7.0.4.*
+
+### 3. Whole curves
+
+Press `run curve` to draw the whole curve for your choice in the top plot, from the community as
+it is (press `setup` first for the intact one). It works on a private copy: the view and your
+removals by hand stay as they were.
+
+- Random curves average `curve-runs` runs, so `seed` repeats them.
+
+- `curve-steps` is the number of steps of a random household curve.
+
+### 4. Look closer
+
+Type a household's number in `household` to read the number of layers it is in, its
+participation coefficient (how evenly its links are spread across layers, 0 to 1) and what it
+gives. The same box chooses the household in the focus view: press `redraw view` to see its
+flows, then set `network-view` to ring for the whole community. Household 29 has no row in
+any file: it is in the community with no links, and counts in the totals.
+
+### 5. What a removal takes
+
+`cascade-rule` is what a removal does beyond taking what it names.
+
+- **"none"** is the article's rule: a removal takes only the removed parts.
+
+- **"activity"** counts a household as inactive in a layer where it has no links left.
+
+- **"flow"** is this model's own reading of the article's "iterative losses": a household that has
+  lost every source of a species stops passing that species on, down the chain. The article's
+  results never use "flow"; it is there to show what a different rule would do.
+
+## Reading the view
+
+The `network-view` chooser has three settings. Start with the first.
+
+### focus (the default)
+
+Only the flows of one household are drawn: the one in the `household` box. Setup picks a
+household with a manageable number of flows; type another number and press `redraw view`.
+
+- **The household is in the middle**, drawn large and labeled with its number.
+
+- **The households it gave to are on the right**, the ones it received from on the left, and
+  those that did both on a small ring around it. The five that exchanged the most pounds with it
+  are labeled with their numbers.
+
+- **An arrow runs from giver to receiver**, with its head at the receiver. The line is thicker
+  for more pounds. A flow one way and a flow the other way between the same two households
+  curve apart.
+
+- **Every other household is a small gray dot** on the outer ring. There are no other lines.
+
+### ring
+
+All households sit on one circle, in blocks by what they gave most: marine, then land, then
+river, then those that gave only help, then those that only received. In each block the biggest
+givers come first. A colored band outside the circle shows the blocks.
+
+- **The heaviest flows cross the middle as curved arrows**, as in a chord diagram. The
+  `top-n-flows` slider says how many (40 at first).
+
+- **A removed household leaves a gap in the band** and a red ring on the circle. The flows it
+  took stay as faded red arrows.
+
+### current
+
+The third setting: one circle for each household, placed by `view-layout`, and one line for
+each flow, with no arrowheads. `flow-detail` says which flows are drawn.
+
+- **"rings by giving"** gives each species group a sector, with the households that gave the
+  most of it near the middle (on a log scale of the pounds given) and those that gave only help
+  or only received on the outer ring.
+
+- **"force (fixed seed)"** pulls households that share with each other together.
+
+### The color key
+
+In every view a circle is a household and a line is a flow, so they never share a color
+meaning. A circle's size is the pounds the household gave in the survey year (a number only,
+never a name), and it has a dark outline. A line's color is its relation. The legend on the left
+of the view says the same.
+
+<table>
+<tr><th style="background-color:#d9d9d9;color:#000000">In the view</th><th style="background-color:#d9d9d9;color:#000000">It means</th></tr>
+<tr><td style="background-color:#cfe3f3;color:#000000">blue circle</td><td style="background-color:#f4f4f4;color:#000000">a household that gave most marine species (whales, seals, fish of the sea)</td></tr>
+<tr><td style="background-color:#ecd9c2;color:#000000">brown circle</td><td style="background-color:#f4f4f4;color:#000000">gave most land species (caribou, moose, birds and so on)</td></tr>
+<tr><td style="background-color:#cdebd9;color:#000000">green circle</td><td style="background-color:#f4f4f4;color:#000000">gave most river species (salmon, whitefish, char and so on)</td></tr>
+<tr><td style="background-color:#e3d3ec;color:#000000">purple circle</td><td style="background-color:#f4f4f4;color:#000000">gave only help: items, fuel, cash or equipment</td></tr>
+<tr><td style="background-color:#e4e4e4;color:#000000">gray circle</td><td style="background-color:#f4f4f4;color:#000000">only received (in the focus view, a small gray dot is any household that has no flow with the household in focus)</td></tr>
+<tr><td style="background-color:#fbdcb0;color:#000000">orange line</td><td style="background-color:#f4f4f4;color:#000000">sharing</td></tr>
+<tr><td style="background-color:#c9d7ea;color:#000000">dark blue line</td><td style="background-color:#f4f4f4;color:#000000">cooperative harvest</td></tr>
+<tr><td style="background-color:#c7e9de;color:#000000">teal line</td><td style="background-color:#f4f4f4;color:#000000">helper</td></tr>
+<tr><td style="background-color:#dccdea;color:#000000">violet line</td><td style="background-color:#f4f4f4;color:#000000">household share</td></tr>
+<tr><td style="background-color:#ebe5b0;color:#000000">olive line</td><td style="background-color:#f4f4f4;color:#000000">trading</td></tr>
+<tr><td style="background-color:#e0d0c2;color:#000000">brown line</td><td style="background-color:#f4f4f4;color:#000000">small feast</td></tr>
+<tr><td style="background-color:#f7d5e8;color:#000000">pink line</td><td style="background-color:#f4f4f4;color:#000000">contribution of fuel or items</td></tr>
+<tr><td style="background-color:#d6d6d6;color:#000000">dark gray line</td><td style="background-color:#f4f4f4;color:#000000">equipment lending</td></tr>
+<tr><td style="background-color:#c2eaf0;color:#000000">cyan line</td><td style="background-color:#f4f4f4;color:#000000">cash sharing</td></tr>
+<tr><td style="background-color:#f3c9c9;color:#000000">red ring or red line</td><td style="background-color:#f4f4f4;color:#000000">removed: a household a removal took, or a flow it took (faded red). Red is used for nothing else.</td></tr>
+</table>
+
+In "current", `color-flows-by` can color the lines by species group instead; the legend changes
+to say so.
+
+### What the top of the view says
+
+The top of the view says what is drawn and what share of the community's pounds the flows shown
+carry: for the focus, the household's own flows; for the ring, the `top-n-flows` heaviest; for
+"current", the flows that `flow-detail` lets through. Flows of items and help carry no pounds, so
+they add nothing to the share. The share is of the intact community, so it stays the same as
+households are removed.
+
+### Other view settings
+
+- `show-relation` and `show-species-group` show one kind of flow only, in every view.
+
+- `flow-detail` ("main flows", "all flows" or "top N flows") and `view-layout` apply to
+  "current" only. "main flows" draws the heaviest flows that together carry 80% of the pounds.
+
+- Press `redraw view` after changing any of them, or the household.
+
+### What a removal shows
+
+A red ring is a removed household, and the flows it took with it stay behind as faded red lines
+or arrows, so you see at once what broke.
+
+**Why the biggest circles are not always the first to go.** A circle's size is the pounds the
+household gave. The targeted order is the article's ranking, which also counts the layers a
+household is active in (the rows between layers in the edge file), so households active in many
+layers go first, even when they gave fewer pounds.
+
+The view is worked out once, from the intact community, and drawn with its own random numbers
+(`with-local-randomness`), so it changes no number of the model.
+
+## Your curve beside the article's
+
+The top plot names each line in its legend:
+
+- **this model: targeted** and **this model: random (mean)**, the last curves `run curve` drew;
+
+- **your removals**, the dots of `remove next` and `go`;
+
+- **Baggio et al. 2016**, the curve of the article's Fig. 3 for the `community`, `what-to-remove`
+  and `which-first` you chose (values read from the published figure, in `data/baggio-fig3.csv`;
+  `data/baggio-fig3-README.md` credits them).
+
+The plot below it, **gap from Baggio**, and the monitors `largest gap` and `gap at the end` show
+this model minus the article at each of the article's points, so you see exactly where and by how
+much the model departs from the figure. Press `run curve` for the setting to see the gap.
+
+![The model's plots after run curve for Wainwright's households, targeted: its own curve and the published curve of Baggio et al. 2016 nearly on top of each other, the gap plot below, and the flow plot.](file:info/plots.png)
+
+*Wainwright, households, targeted, cascade "none", `seed` 42: the plots after `run curve`, then
+30 households removed by `go`. Rendered by Logos modeling software.*
+
+- Where the model does not reproduce a curve (the three listed under "How it follows the article"
+  below), the published curve is drawn anyway and the `reference` monitor says so: the gap is the
+  point.
+
+- The article ran one rule for what a removal takes, the cascade "none", and published no random
+  curve for the groups of species. For those settings the monitor says "no published curve for
+  this setting" and the plot has the model's lines only.
+
+- For a random curve the published line is the **mean of 100 realizations**; the gap is taken
+  against your mean over `curve-runs` runs, so it also shows the noise of a few runs. No band
+  around the published mean was read from the figure.
+
+- The `show-baggio?` switch turns the reference off. It only reads and draws: no random number is
+  drawn, so everything else is the same with it on or off.
+
+### The flow still moving
+
+The **flow still moving** plot follows your removals by hand: the pounds of food still moving
+between households, the flows still there, and the relative interconnectedness, each as a share
+of the intact community. The `pounds moving` monitor gives the pounds a year. Watch how fast the
+pounds fall when the most productive households go, compared with random ones.
+
+## What was found
+
+The results are in two places: "Things to notice" gives what the model shows about the three communities, and "How it follows the article, and where it does not" gives how closely its curves match the published ones.
+
+<!--jump: Things to notice | #Things to notice-->
+<!--jump: How it follows the article, and where it does not | #How it follows the article, and where it does not-->
+
+## Things to notice
+
+- **Which community is the most interconnected, and which the least?** The intact networks are
+  0.127, 0.086 and 0.050.
+
+- **Who are the key households?** The model ranks households by what they give across all the
+  layers together (their out-strength over every row of the edge file, the rows between layers
+  included), so a household that gives in many layers ranks high.
+
+- **Targeted:** remove the same fraction of households, relations, and species, the most
+  productive households first. Which costs the most? In all three communities the article's
+  answer is that losing these key households and the social relations costs more than losing
+  species.
+
+- **Random:** now remove households in random order. Losing an average household costs little: in
+  the article's own random curves households cost less than species, and relations about the
+  same. That contrast is the point: the multiplex measures find the highly connected households
+  worth targeting.
+
+- **Nobody adapts.** The curves are one-shot. What would a household do if its main sharing
+  partner left?
+
+## Households that decide (an illustration)
+
+The `decision-backend` chooser is the hook where a model of adapting households plugs in.
+
+- With "none" (the default) nothing happens.
+
+- With "rule", press `households decide`: each household still in the community scores five
+  options (share, contribute, trade, harvest alone, exit) from what it has given and received and
+  how much of its network it has lost, and takes one, picked with the model's own random numbers
+  (one for each household, so `seed` repeats the step).
+
+Sharing, contributing, and trading make the household's largest flow of that relation 10% larger;
+exiting removes it, as a removal does. The scores are a readable illustration of the hook, not
+calibrated to anything and not a result. A language-model backend would give the same thing, a
+probability for each option, and the same code would read the network each season.
+
+## What it does not do
+
+The surveyed community is one year of flows, not a dynamic model: it has no stocks and no
+seasons, and its decisions are only the illustration above. A removal is a thought experiment,
+not a prediction about the real community. The households are real people's, which the authors of the article (Baggio et al. 2016)
+anonymized: the model gives them numbers only, and never a name or a place.
+
+## Assumptions
+
+The model follows the article's rules, and where the article leaves a rule open it takes the reading below.
+
+**The rules the article leaves open**
+
+The article does not state these rules. Each one is the reading that reproduces its published curves, chosen by comparing the readings with the figure; none of them has a number that was adjusted to make the curves fit:
+
+- a household counts in every layer where it has a link, in either direction;
+
+- a removal takes only the removed parts;
+
+- households go in order of what they give, counted over every row of the edge file, the rows
+  between layers included;
+
+- the fraction on the x axis counts all the households;
+
+- relations and species go in order of the number of households taking part (summed over the
+  group's layers).
+
+## How it follows the article, and where it does not
+
+![Nine small charts of relative interconnectedness against the fraction removed, targeted, for households, relations and species in Wainwright, Kaktovik, and Venetie: the published curve of Baggio et al. 2016, Fig. 3 (wide, red) and this model's curve (dashed, blue) lie on each other, with small gaps in the tails of two relation curves. Drawn with matplotlib from a headless run of the model's own run curve and the published curve (data/baggio-fig3.csv).](file:info/baggio-fig3-curves.png)
+
+*Baggio et al. (2016), Fig. 3, targeted curves, beside this model's own: the red curves are the
+values in `data/baggio-fig3.csv` (read from the published figure); the blue are what the model's
+`run-curve` draws for the same community and unit (`seed` 42, headless). Worst gap at the
+figure's own steps: 0.0037 (Kaktovik's relation curve), 0.0015 (Venetie's), 0.0001 or less
+elsewhere. Drawn with matplotlib.*
+
+### What fits
+
+Of the 18 targeted curves of the article's Fig. 3 (households, relations, species, and the three
+groups of species, in three communities), **13** come out to the four decimals the figure can be
+read to, over their whole length, by the same code that runs here.
+
+- **2** (the relation curves of Kaktovik and Venetie) agree to four decimals in their first steps
+  and are within 0.4% and 0.2% after.
+
+- **3** do not fit: Wainwright's marine and riverine curves and Kaktovik's riverine curve.
+
+- The random curves, means of many runs, agree with the figure within what such a mean allows.
+
+### What does not fit
+
+The comparison with the article finds these differences: the article's Fig. 1; its
+Table 1 for cooperative harvest and trading; the text's 66% for Wainwright's households (the
+figure's curve gives 55.7%); the three curves above; and the tails of two relation curves. None of
+this changes the article's conclusions. The layer key (which number is which species and
+relation) is not in the data: it was worked out from the article's supporting information and
+checked three ways.
+
+## CARE principles and the data
+
+The CARE Principles for Indigenous Data Governance (Carroll et al. 2020) ask that data work serve collective benefit, respect Indigenous authority to control data about their peoples and lands, show responsibility, and follow ethical practice. They guide how this model handles its data.
+
+- **What the data describe.** Flows of food and help among households in Wainwright and Kaktovik (Iñupiat communities) and Venetie (a Gwich'in Athabascan community), as households reported them to a survey in 2009 and 2010. The households appear only as numbers.
+
+- **Where they come from.** The edge files are those of Baggio et al. (2016), from github.com/manlius/Alaska, which come from the survey of Kofinas et al. (2016) carried out with the communities (see the first section above). The curves of the article's Fig. 3 were read from the published figure. I collected no new data from people or sites and added no new locations.
+
+- **What they are used for.** Replicating a published analysis and asking, as a thought experiment on a network, what the community loses if parts of it go. Not for any claim about a real household or community.
+
+- **Collective benefit and responsibility.** The model, its data files, and the results are open, and each file lists its source, so others can check, reuse, or correct them.
+
+- **Authority to control.** This model was not developed with or reviewed by the communities. If a community asks for something to change or be removed, it should be.
+
+- **Ethics.** The land acknowledgement above is my own statement. It is not an endorsement by any nation.
+
+Carroll, S. R. et al. (2020). The CARE Principles for Indigenous Data Governance. Data Science Journal, 19(1), 43. doi:10.5334/dsj-2020-043
+
+## How to cite
+
+Tuoti, T. (2026). *Alaska Mixed Economies* (version 1.0.0) [NetLogo model]. GitHub: https://github.com/well-noted/alaska-mixed-economies-abm
+
+## Credits and references
+
+### Sources for the model
+
+Baggio, J. A., BurnSilver, S. B., Arenas, A., Magdanz, J. S., Kofinas, G. P., and De Domenico, M.
+(2016). Multiplex social ecological network analysis reveals how social changes affect community
+robustness more than resource depletion. *Proceedings of the National Academy of Sciences*
+113(48): 13708-13713. doi:10.1073/pnas.1604401113
+
+Kofinas, G. P., BurnSilver, S. B., Magdanz, J. S., Stotts, R., and Okada, M. (2016). Subsistence
+Sharing and Cooperation Networks: Kaktovik, Wainwright, and Venetie, Alaska. OCS Study BOEM 2015-023,
+University of Alaska Fairbanks, Agricultural and Forestry Experiment Station Miscellaneous
+Publication 2015-02.
+
+### Data
+
+The edge files `Wainwright.edges`, `Kaktovi.edges` (so spelled in their repository) and
+`Venetie.edges`, by the authors of Baggio et al. (2016), from github.com/manlius/Alaska, commit
+`6f3803f855c8d7565076e224c33c69a6fd812067`. License: GNU General Public License v3. Dictionary: `data/alaska/NOTICE.md`.
+
+The curves of the article's Fig. 3, read from the published figure: `data/baggio-fig3.csv`.
+Dictionary: `data/baggio-fig3-README.md`. The values are the article's published results.
+
+### Software
+
+NetLogo 7.0.4. Wilensky, U. (1999). NetLogo. Center for Connected Learning and Computer-Based
+Modeling, Northwestern University. https://ccl.northwestern.edu/netlogo/
+
+- Logos modeling software, for the pictures marked as rendered by it: https://github.com/well-noted/Logos
+
+## Copyright and license
+
+Copyright 2026 Thomas Tuoti.
+
+The model's code and the layer keys: GNU General Public License, version 3 or (at your option) any
+later version. The authors' edge files keep their own license, the GNU General Public License v3
+(see Data).
+]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point><point x="40" y="250"></point><point x="150" y="205"></point><point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+      <circle x="0" y="0" marked="false" color="255" diameter="300" filled="false"></circle>
+    </shape>
+    <shape name="dot" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+    <shape name="ring" rotatable="false" editableColorIndex="0">
+      <circle x="15" y="15" marked="true" color="-1920102913" diameter="270" filled="false"></circle>
+      <circle x="30" y="30" marked="true" color="-1920102913" diameter="240" filled="false"></circle>
+      <circle x="45" y="45" marked="true" color="-1920102913" diameter="210" filled="false"></circle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+    <shape name="flow" curviness="0.0">
+      <lines>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0"></shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+</model>

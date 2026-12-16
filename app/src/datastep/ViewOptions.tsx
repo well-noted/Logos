@@ -1,6 +1,7 @@
 // The two choices with a picture and a sentence each: By era, By source. One component for the setup
-// wizard's block, the one-time chooser and the Settings row, so they read alike. Without `onPick` the
-// cards only show (the chooser's buttons do the choosing).
+// wizard's block, the one-time chooser and the Settings row, so they read alike. With `onPick` the
+// cards are a radio group: pressing a card, or an arrow key within the group, selects it. Without it
+// the cards only show.
 
 import eraLight from "./img/era-light.jpg";
 import eraDark from "./img/era-dark.jpg";
@@ -8,6 +9,7 @@ import sourceLight from "./img/source-light.jpg";
 import { theme } from "../state";
 import { S } from "./strings";
 import type { PlaceDataView } from "./placeviewlogic";
+import { arrowTarget } from "./viewoptionslogic";
 import "./datastep.css";
 
 export function ViewOptions({ value, tagDefault, onPick, label, name }: {
@@ -28,10 +30,10 @@ export function ViewOptions({ value, tagDefault, onPick, label, name }: {
   ];
   const move = (e: KeyboardEvent, at: number) => {
     if (!onPick) return;
-    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!step) return;
+    const to = arrowTarget(at, cards.length, e.key);
+    if (to === null) return;
     e.preventDefault();
-    const next = cards[(at + step + cards.length) % cards.length];
+    const next = cards[to];
     onPick(next.v);
     ((e.currentTarget as HTMLElement).parentElement?.querySelector(`[data-view="${next.v}"]`) as HTMLElement | null)?.focus();
   };
@@ -43,15 +45,16 @@ export function ViewOptions({ value, tagDefault, onPick, label, name }: {
           <>
             <span class="ds-rad" aria-hidden="true" />
             <span class="ds-opt-name">
-              <strong>{c.title}</strong>
+              <strong id={`${name}-${c.v}-title`}>{c.title}</strong>
               {c.v === "eras" && tagDefault && <span class="ds-tag">{S["view.default_tag"]}</span>}
             </span>
-            <span class="ds-opt-text">{c.text}</span>
+            <span class="ds-opt-text" id={`${name}-${c.v}-text`}>{c.text}</span>
             <span class={"ds-pic" + (c.source ? " source" : "")}><img src={c.pic} alt={c.alt} loading="lazy" /></span>
           </>
         );
         return onPick ? (
-          <button type="button" role="radio" id={`${name}-${c.v}`} data-view={c.v} aria-checked={on} tabIndex={on ? 0 : -1}
+          <button type="button" role="radio" id={`${name}-${c.v}`} data-view={c.v} aria-checked={on}
+            aria-labelledby={`${name}-${c.v}-title`} aria-describedby={`${name}-${c.v}-text`} tabIndex={on ? 0 : -1}
             class={"ds-opt" + (on ? " on" : "")} onClick={() => onPick(c.v)} onKeyDown={(e) => move(e, i)}>{body}</button>
         ) : (
           <div class={"ds-opt static" + (on ? " on" : "")} data-view={c.v}>{body}</div>

@@ -2864,3 +2864,7 @@ html[dir="rtl"] .status-path, html[dir="rtl"] .path, html[dir="rtl"] .name { uni
 .slider-editor .field-problem { display: block; color: var(--error, #c0392b); font-size: 12px; margin-top: 2px; }
 .slider-editor .field-warning { color: var(--text-muted); }
 .slider-editor .form-grid input[type="text"], .slider-editor .form-grid select { box-sizing: border-box; width: 100%; }
+.toolbar .seed-field { display: inline-flex; align-items: center; gap: 4px; }
+.toolbar .seed-field input { width: 92px; }
+.toolbar .seed-field input[aria-invalid="true"] { border-color: var(--error, #c0392b); }
+.toolbar .seed-problem { color: var(--error, #c0392b); font-size: 12px; max-width: 220px; }

@@ -5,7 +5,10 @@
     "targets": ["nsis"],
     "windows": {
       "nsis": {
-        "template": "installer/installer.nsi"
+        "template": "installer/installer.nsi",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp"
       }
     },
     "fileAssociations": [

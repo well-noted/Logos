@@ -14,7 +14,7 @@ warns when it is first run (README, "Limits").
 - NetLogo is not in it.
 - **The `logos` command-line program, as an optional component**. The wizard
   has a components page after the folder page with two boxes: "The logos command" (ticked) puts
-  `logos.exe` beside the app, and "Add logos to the PATH" (unticked) adds the install folder to the
+  `logos.exe` beside the app, and "Add Logos to the PATH" (unticked) adds the install folder to the
   current user's `PATH`, so a new terminal finds `logos`. The uninstaller removes `logos.exe` and
   takes the folder out of the `PATH` again, leaving a `PATH` it never changed alone. Ticked by
   default because the README and getting-started tell people to run `logos`, it costs only disk
@@ -44,6 +44,8 @@ template's own `WebView2` and `Install` sections renamed with a leading `-` so t
 list them. The command's file comes from the environment variable `LOGOS_CLI_EXE`, which the
 workflow sets after building `logos-cli`; a build outside the workflow needs it set too. When the
 Tauri command line is upgraded, take the new upstream template and redo the `LOGOS` edits.
+
+The wizard's pictures are the Logos mark on a dark background: `installer/header.bmp` (150x57, the strip at the top of each page) and `installer/sidebar.bmp` (164x314, the welcome and finish pages), set with `headerImage` and `sidebarImage` in `tauri.bundle.conf.json`, and `icons/icon.ico` as the icon of the installer. The uninstaller takes the same icon and header (two more `LOGOS` edits in the template, because Tauri has no setting for them). `installer/make-images.py` makes the two BMP files from `docs/media/logo` (Pillow and ImageMagick); run it again when the logo changes.
 
 
 `crates/logos-app/tauri.conf.json` has `bundle.active` false, so `cargo build` and `cargo run` are

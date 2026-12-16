@@ -696,7 +696,22 @@ impl Lower<'_> {
                                 | Prim::AskConcurrent
                         );
                         self.frame_blocks += u32::from(frame);
-                        let nodes = self.prim_args(p, &args, block)?;
+                        let first_local = self.levels.last().map_or(0, |l| l.size);
+                        let mut nodes = self.prim_args(p, &args, block)?;
+                        // The `let` variables written in the commands of `ask-concurrent` are
+                        // each agent's own: where they are (the frame, then the slots from
+                        // the first of them to the end), after the inputs.
+                        if p == Prim::AskConcurrent
+                            && let Some(l) = self.levels.last()
+                            && l.size > first_local
+                        {
+                            let mut more = nodes.into_vec();
+                            let level = (self.levels.len() - 1) as f64;
+                            more.push(Node::Const(Value::Number(level)));
+                            more.push(Node::Const(Value::Number(f64::from(first_local))));
+                            more.push(Node::Const(Value::Number(f64::from(l.size))));
+                            nodes = more.into();
+                        }
                         self.frame_blocks -= u32::from(frame);
                         self.ask_kinds = None;
                         let mut nodes = self.guard_target(p, &args, block, nodes);

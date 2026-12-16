@@ -1,0 +1,161 @@
+; The extended edge list importer in plain NetLogo: `multiplex:import-edgelist` and
+; `multiplex:import-report` written in NetLogo code only, as `mux-import-edgelist` and
+; `mux-import-report`, with the same inputs and the same answers, so a model runs in NetLogo, which
+; has no such extension, as it does in Logos. THIS FILE NEEDS NO EXTENSION. (It is used with
+; the shared plain file, src/multiplex-plain.nls.)
+;
+; THE FILE. One row per line, five numbers separated by spaces or tabs (the muxViz extended edge
+; list the Alaska data use): `node-from layer-from node-to layer-to weight`. A row whose two layers
+; differ joins a node to itself in two layers: it is counted and left out of the network. Every
+; other row is a link of its layer, from one node to the other, its weight in `weight`.
+; Differences from the extension's reader, in files these data are not: this one reads numbers
+; only (no `#` lines, no column names, no commas) and a row of four numbers is an error.
+;
+; WHAT THE MODEL GIVES. The model declares
+;     links-own [ weight ]
+;     one directed link breed per layer
+; and defines, as src/alaska-layers.nls does,
+;     mux-layer-link [ layer from-node to-node ]       the link, or nobody
+;     mux-make-layer-link [ layer from-node to-node ]  makes it
+; (a breed can't be named at run time). `layer-map` is [[number name] ...], the layer names being
+; the breeds' names. The world must be empty (`clear-all` first): the nodes are the turtles whose
+; who numbers are the file's node numbers, so turtle 0 and any number the file skips are made
+; too, with no link. They are made with one `create-turtles`, as the extension does, so the model's
+; random numbers go the same way in both (each turtle takes a color and a heading).
+;
+; WHAT IT DOES TO THE NUMBERS, in the order of the extension's reader. A link the file gives twice
+; (the same giver, receiver and layer) is made once and the second row's weight is ADDED to it, the
+; sum taken in file order. The interlayer weight is the one weight all the rows between layers
+; share, or their mean (their sum in file order over their number). A row from a node to itself
+; counts as a self-link and makes no link.
+; NAMES. The locals here start with `imp-`: NetLogo refuses a local named like a global or a turtle
+; variable of the including model.
+
+globals [
+  mux-import-values     ; the last import's report, as [[name value] ...]
+]
+
+; Reads the file and makes the turtles and links.
+to mux-import-edgelist [ imp-file imp-layer-map ]
+  if any? turtles or any? links [ error "mux-import-edgelist: the world must be empty (clear-all first)" ]
+  ; The layer numbers, as a list indexed by number: the layer's name, or false.
+  let imp-top -1
+  foreach imp-layer-map [ imp-entry ->
+    if not (is-list? imp-entry and length imp-entry = 2 and is-number? item 0 imp-entry and is-string? item 1 imp-entry) [
+      error "mux-import-edgelist: the layer map is a list of [number name]"
+    ]
+    if item 0 imp-entry != floor item 0 imp-entry or item 0 imp-entry < 0 [
+      error (word "mux-import-edgelist: a layer number is a whole number, not " item 0 imp-entry)
+    ]
+    set imp-top max (list imp-top item 0 imp-entry)
+  ]
+  let imp-names n-values (imp-top + 1) [ false ]
+  foreach imp-layer-map [ imp-entry ->
+    set imp-names replace-item (item 0 imp-entry) imp-names (item 1 imp-entry)
+  ]
+
+  ; First pass: everything is checked before anything is made. The rows are counted, and the
+  ; largest node number found.
+  let imp-rows 0
+  let imp-most -1
+  if not file-exists? imp-file [ error (word "mux-import-edgelist: " imp-file " can't be read") ]
+  file-open imp-file
+  while [ not file-at-end? ] [
+    let imp-a file-read
+    let imp-la file-read
+    let imp-b file-read
+    let imp-lb file-read
+    let imp-w file-read
+    if not (is-number? imp-a and is-number? imp-la and is-number? imp-b and is-number? imp-lb and is-number? imp-w) [
+      file-close
+      error (word "mux-import-edgelist: row " (imp-rows + 1) " of " imp-file " is not five numbers")
+    ]
+    if imp-a < 0 or imp-b < 0 or imp-a != floor imp-a or imp-b != floor imp-b [
+      file-close
+      error (word "mux-import-edgelist: the node number " (ifelse-value (imp-a < 0 or imp-a != floor imp-a) [ imp-a ] [ imp-b ]) " can't be a who number")
+    ]
+    ; A row between layers is only counted; one within a layer needs a layer of the map.
+    if imp-la = imp-lb and not imp-mapped? imp-la imp-names [
+      file-close
+      error (word "mux-import-edgelist: the file has a layer " imp-la " that the map gives no breed")
+    ]
+    set imp-rows imp-rows + 1
+    set imp-most max (list imp-most imp-a imp-b)
+  ]
+  file-close
+
+  ; Second pass: the turtles, then the rows in file order.
+  let imp-links 0
+  let imp-interlayer 0
+  let imp-interlayer-sum 0
+  let imp-interlayer-same 0
+  let imp-self 0
+  let imp-repeated 0
+  let imp-turtles imp-most + 1
+  create-turtles imp-turtles
+  file-open imp-file
+  while [ not file-at-end? ] [
+    let imp-a file-read
+    let imp-la file-read
+    let imp-b file-read
+    let imp-lb file-read
+    let imp-w file-read
+    ifelse imp-la != imp-lb [
+      set imp-interlayer imp-interlayer + 1
+      set imp-interlayer-sum imp-interlayer-sum + imp-w
+      ifelse imp-interlayer = 1 [
+        set imp-interlayer-same imp-w
+      ] [
+        if imp-interlayer-same != imp-w [ set imp-interlayer-same false ]
+      ]
+    ] [
+      ifelse imp-a = imp-b [
+        set imp-self imp-self + 1
+      ] [
+        let imp-layer item imp-la imp-names
+        let imp-from turtle imp-a
+        let imp-to turtle imp-b
+        let imp-link mux-layer-link imp-layer imp-from imp-to
+        ifelse imp-link = nobody [
+          mux-make-layer-link imp-layer imp-from imp-to
+          set imp-link mux-layer-link imp-layer imp-from imp-to
+          ask imp-link [ set weight imp-w ]
+          set imp-links imp-links + 1
+        ] [
+          ask imp-link [ set weight weight + imp-w ]
+          set imp-repeated imp-repeated + 1
+        ]
+      ]
+    ]
+  ]
+  file-close
+
+  let imp-weight 0
+  if imp-interlayer > 0 [
+    ifelse is-number? imp-interlayer-same [
+      set imp-weight imp-interlayer-same
+    ] [
+      set imp-weight imp-interlayer-sum / imp-interlayer
+    ]
+  ]
+  set mux-import-values (list
+    (list "rows" imp-rows)
+    (list "links" imp-links)
+    (list "turtles" imp-turtles)
+    (list "interlayer-rows" imp-interlayer)
+    (list "interlayer-weight" imp-weight)
+    (list "self-links" imp-self)
+    (list "repeated-rows" imp-repeated))
+end
+
+; Whether a layer number is one the map names (a whole number in range, not false in the list).
+to-report imp-mapped? [ imp-layer imp-names ]
+  if imp-layer < 0 or imp-layer >= length imp-names or imp-layer != floor imp-layer [ report false ]
+  report item imp-layer imp-names != false
+end
+
+; What the last import found: [[name value] ...], as multiplex:import-report gives it.
+to-report mux-import-report
+  if not is-list? mux-import-values [ error "mux-import-report: mux-import-edgelist has not been run" ]
+  report mux-import-values
+end

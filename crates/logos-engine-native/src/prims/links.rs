@@ -160,9 +160,20 @@ impl Machine<'_> {
         way: Way,
         env: Env,
     ) -> Result<Value> {
-        let me = self.turtle(prim, env)?;
-        let found: Vec<LinkKey> = self.followed(me, breed, way).map(|(k, _)| k).collect();
+        let found = self.my_link_keys(prim, breed, way, env)?;
         Ok(Value::AgentSet(AgentSet::LinkList(found.into())))
+    }
+
+    /// The links of [`Machine::my_links_of`]'s set, in its order, with its errors.
+    pub(crate) fn my_link_keys(
+        &mut self,
+        prim: Prim,
+        breed: BreedId,
+        way: Way,
+        env: Env,
+    ) -> Result<Vec<LinkKey>> {
+        let me = self.turtle(prim, env)?;
+        Ok(self.followed(me, breed, way).map(|(k, _)| k).collect())
     }
 
     pub(crate) fn eval_links(&mut self, prim: Prim, args: &[Node], env: Env) -> Result<Value> {
@@ -237,16 +248,7 @@ impl Machine<'_> {
                 }
                 Value::AgentSet(fixed_set(AgentKind::Links, found))
             }
-            LinkLength => {
-                let k = self.link(prim, env)?;
-                let ends = |w: Who| {
-                    self.world
-                        .turtle_xy(w)
-                        .ok_or_else(|| crate::eval::dead("turtle"))
-                };
-                let (from, to) = (ends(k.end1)?, ends(k.end2)?);
-                Value::Number(self.world.topology().distance(from, to))
-            }
+            LinkLength => Value::Number(self.link_length(prim, env)?),
             LinkHeading => Value::Number(self.link_heading(prim, env)?),
             IsDirectedLink | IsUndirectedLink => {
                 let v = self.arg(args, 0, env)?;
@@ -284,7 +286,18 @@ impl Machine<'_> {
             .map(move |k| (k, if k.end1 == me { k.end2 } else { k.end1 }))
     }
 
-    /// The link running the code, for link primitives.
+    /// `link-length`: the distance between the link's ends.
+    pub(crate) fn link_length(&self, prim: Prim, env: Env) -> Result<f64> {
+        let k = self.link(prim, env)?;
+        let ends = |w: Who| {
+            self.world
+                .turtle_xy(w)
+                .ok_or_else(|| crate::eval::dead("turtle"))
+        };
+        let (from, to) = (ends(k.end1)?, ends(k.end2)?);
+        Ok(self.world.topology().distance(from, to))
+    }
+
     /// `link-heading`: the heading from the link's first end to its second, or the error for
     /// ends in the same position.
     pub(crate) fn link_heading(&self, prim: Prim, env: Env) -> Result<f64> {
@@ -304,6 +317,7 @@ impl Machine<'_> {
         }
     }
 
+    /// The link running the code, for link primitives.
     fn link(&self, prim: Prim, env: Env) -> Result<LinkKey> {
         match env.agent {
             Agent::Link(k) => Ok(k),

@@ -161,13 +161,19 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !endif
 
 ; Uninstaller header image
+; LOGOS: falls back to the installer's header image
 !if "${UNINSTALLERHEADERIMAGE}" != ""
   !define MUI_HEADERIMAGE_UNBITMAP "${UNINSTALLERHEADERIMAGE}"
+!else if "${HEADERIMAGE}" != ""
+  !define MUI_HEADERIMAGE_UNBITMAP "${HEADERIMAGE}"
 !endif
 
 ; Uninstaller icon
+; LOGOS: falls back to the installer's icon
 !if "${UNINSTALLERICON}" != ""
   !define MUI_UNICON "${UNINSTALLERICON}"
+!else if "${INSTALLERICON}" != ""
+  !define MUI_UNICON "${INSTALLERICON}"
 !endif
 
 ; Define registry key to store installer language
@@ -806,7 +812,7 @@ Section "The logos command" SecCli
   File "/oname=logos.exe" "$%LOGOS_CLI_EXE%"
 SectionEnd
 
-Section /o "Add logos to the PATH" SecPath
+Section /o "Add Logos to the PATH" SecPath
   ; The PATH entry is for the command, so it needs the command
   SectionGetFlags ${SecCli} $R0
   IntOp $R0 $R0 & ${SF_SELECTED}

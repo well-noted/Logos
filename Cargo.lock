@@ -3554,7 +3554,7 @@ dependencies = [
 
 [[package]]
 name = "logos-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -3648,7 +3648,7 @@ dependencies = [
 
 [[package]]
 name = "logos-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "ctrlc",

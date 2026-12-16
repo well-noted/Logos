@@ -1264,3 +1264,65 @@ fn view_hints_are_no_change_to_apply() {
         "a\r\nb\r\n"
     );
 }
+
+/// The run strip's seed field gives the app's setup press the seed to send, in place of a drawn
+/// one: it sends `random-seed N` as an observer command and then presses setup. That is the run
+/// `random-seed N setup ...` typed in the model gives, on any model: the same world, the same
+/// ticks and the same next random number. A different seed gives a different run.
+#[test]
+fn a_seed_from_the_run_strip_gives_the_run_random_seed_typed_in_the_model_gives() {
+    let models = [
+        "Earth Science/Fire.nlogox",
+        "Biology/Wolf Sheep Predation.nlogox",
+        "Social Science/Segregation.nlogox",
+        "Biology/Flocking.nlogox",
+    ];
+    let reporters = [
+        "ticks",
+        "count turtles",
+        "sum [pcolor] of patches",
+        "sum [xcor + 3 * ycor] of turtles",
+        "random 1000000",
+    ];
+    let (sessions, _) = native_sessions();
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../corpus/conformance-models/Sample Models");
+    for name in models {
+        let file = root.join(name);
+        let mut runs = Vec::new();
+        // The seeds at both ends of NetLogo's range as well as an ordinary one, written as the app writes them.
+        for seed in [42_i64, -1_234_567, -2_147_483_648, 2_147_483_647] {
+            let from_field = sessions.open(&file).expect(name).id;
+            let setup = {
+                let view = sessions
+                    .get(from_field)
+                    .unwrap()
+                    .view(true, Vec::new(), None);
+                view.widgets
+                    .iter()
+                    .position(|w| matches!(&w.data, WidgetData::Button { forever: false, source, .. } if source.trim() == "setup"))
+                    .unwrap_or_else(|| panic!("{name} has no setup button"))
+            };
+            sessions
+                .command(from_field, &format!("random-seed {seed}"))
+                .unwrap();
+            sessions.press_button(from_field, setup).unwrap();
+            sessions.command(from_field, "repeat 30 [ go ]").unwrap();
+            let pressed = observed(&sessions, from_field, &reporters);
+
+            let typed = sessions.open(&file).expect(name).id;
+            sessions
+                .command(typed, &format!("random-seed {seed} setup repeat 30 [ go ]"))
+                .unwrap();
+            let by_hand = observed(&sessions, typed, &reporters);
+
+            assert_eq!(pressed, by_hand, "{name}, seed {seed}");
+            runs.push(pressed);
+            sessions.close(from_field).unwrap();
+            sessions.close(typed).unwrap();
+        }
+        runs.dedup();
+        assert!(runs.len() > 1, "{name}: four seeds all gave the same run");
+    }
+    sessions.shutdown();
+}

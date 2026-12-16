@@ -295,11 +295,10 @@ fn refusals_leave_nothing_behind() {
 
 #[test]
 fn a_name_with_cdata_end_parses_and_a_rollback_restores_logos_toml() {
-    let d = dir();
-    let path = d.path().join("A]]>B.nlogox");
-    write_new_place(&path, &PHOENIX, 500.0).unwrap();
-    let text = std::fs::read_to_string(&path).unwrap();
-    Nlogox::parse(text).expect("parses with ]]> in the name");
+    // `]]>` ends a CDATA section; a name holding it (not a legal file name on Windows, so the text is made
+    // from the name directly) must still give a model that parses.
+    let summary = summarize(&PHOENIX, 500.0).unwrap();
+    Nlogox::parse(model_text(&summary, "A]]>B")).expect("parses with ]]> in the name");
     // A failed start puts back the logos.toml that was there and removes the new files.
     let d = dir();
     let toml = d.path().join("logos.toml");

@@ -639,6 +639,25 @@ pub fn logos_entry(dir: &Path, file: &str, copies: Option<&Path>) -> AppResult<L
     })
 }
 
+/// What a description of one of Logos's models names as a picture or video (`src` as the Info
+/// tab reads it: `file:info/x.png`, bare `info/x.png`, or a bundled resource), read the way the
+/// Info tab reads it, from the model's folder. The library's description pane has no open model
+/// to ask, so it asks for the listed `file` instead.
+pub fn logos_media(
+    dir: &Path,
+    file: &str,
+    src: &str,
+) -> AppResult<crate::editors::infomedia::Shown> {
+    let (path, _) = listed_model(dir, file)?;
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| AppError::new(format!("{file} couldn't be read: {e}")))?;
+    let nlogox = logos_nlogox::Nlogox::parse(text)
+        .map_err(|e| AppError::new(format!("{file} isn't a model: {e}")))?;
+    let folder = path.parent().unwrap_or(dir);
+    let media = crate::editors::infomedia::read(&nlogox, folder, src).map_err(AppError::new)?;
+    Ok(crate::editors::infomedia::shown(&media))
+}
+
 fn data_url(ext: &str, bytes: &[u8]) -> String {
     let mime = match ext {
         "gif" => "image/gif",
@@ -653,15 +672,13 @@ fn data_url(ext: &str, bytes: &[u8]) -> String {
     )
 }
 
-/// The first picture in a model's Info tab that is a file in the model's folder:
-/// `![text](info/x.png)`, also written `file:info/x.png`, or `<img src="...">`.
-fn info_picture(model: &Path, info: &str) -> Option<PathBuf> {
-    let dir = model.parent()?;
+/// Every image the Info text names, in order, as written: `![text](src)` and `<img src>`.
+fn image_sources(info: &str) -> Vec<String> {
     let mut sources = Vec::new();
     let mut rest = info;
     while let Some(at) = rest.find("](") {
         rest = &rest[at + 2..];
-        let end = rest.find(')')?;
+        let Some(end) = rest.find(')') else { break };
         // Only an image's: the `[` before must follow a `!`.
         sources.push((info.len() - rest.len(), rest[..end].trim().to_owned()));
     }
@@ -689,7 +706,14 @@ fn info_picture(model: &Path, info: &str) -> Option<PathBuf> {
     }
     let mut all: Vec<(usize, String)> = images.into_iter().chain(tags).collect();
     all.sort_by_key(|(at, _)| *at);
-    all.into_iter().find_map(|(_, src)| {
+    all.into_iter().map(|(_, src)| src).collect()
+}
+
+/// The first picture in a model's Info tab that is a file in the model's folder:
+/// `![text](info/x.png)`, also written `file:info/x.png`, or `<img src="...">`.
+fn info_picture(model: &Path, info: &str) -> Option<PathBuf> {
+    let dir = model.parent()?;
+    image_sources(info).into_iter().find_map(|src| {
         let src = src.split_whitespace().next().unwrap_or_default();
         let src = src.strip_prefix("file:").unwrap_or(src);
         let ext = Path::new(src)
@@ -869,6 +893,36 @@ mod tests {
         // ...and is in a new version's.
         let other = index(t.path(), "7.0.5", cache.path()).unwrap();
         assert_eq!(other.models.len(), first.models.len() + 1);
+    }
+
+
+    #[test]
+    fn every_listed_models_pictures_resolve_as_the_app_reads_them() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let (_, listed) = manifest(&dir).unwrap();
+        assert!(!listed.is_empty(), "library.toml lists no models");
+        let mut bad = Vec::new();
+        let mut seen = 0;
+        for m in &listed {
+            let (path, _) = listed_model(&dir, &m.file).unwrap();
+            let info = logos_nlogox::Nlogox::parse(std::fs::read_to_string(&path).unwrap())
+                .unwrap()
+                .info()
+                .unwrap_or_default();
+            for src in image_sources(&info) {
+                let src = src.split_whitespace().next().unwrap_or_default().to_owned();
+                if src.starts_with("http") || src.starts_with("data:") {
+                    continue;
+                }
+                seen += 1;
+                match logos_media(&dir, &m.file, &src) {
+                    Ok(s) if s.address.is_some() || s.media_type.starts_with("video/") => {}
+                    other => bad.push(format!("{}: {src}: {other:?}", m.file)),
+                }
+            }
+        }
+        assert!(seen > 0, "no pictures were checked");
+        assert!(bad.is_empty(), "pictures that don't resolve:\n{}", bad.join("\n"));
     }
 
     #[test]

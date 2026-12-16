@@ -44,6 +44,13 @@ pub enum Error {
     /// `stop` in an anonymous procedure run by the agent that runs the procedure around it:
     /// NetLogo ends that whole procedure, through any `ask`, `foreach` or loop in between.
     StopProcedure,
+    /// `stop` in the commands `run` was given as text. NetLogo unwinds it past procedure calls,
+    /// `if`, `repeat`, `while`, `loop` and the text itself, to the nearest of: the commands of
+    /// an `ask` (one agent's, and those of `hatch`, `sprout` and `create-turtles`), an anonymous
+    /// command being run, the commands of `carefully` (not its handler), of
+    /// `with-local-randomness` and of `without-interruption`, a reporter procedure (which then
+    /// fails to report), or the whole command, which it ends without an error.
+    StopRun,
 }
 
 impl Error {
@@ -69,6 +76,7 @@ impl fmt::Display for Error {
             Error::Died => f.write_str("the agent died"),
             Error::Halted => f.write_str("The model was halted."),
             Error::StopProcedure => f.write_str("STOP ended the procedure."),
+            Error::StopRun => f.write_str("STOP ended the commands of RUN."),
         }
     }
 }
@@ -258,6 +266,9 @@ pub struct Io {
     /// How many `with-local-randomness` blocks the code is in, which LevelSpace's children
     /// follow.
     pub(crate) local_randomness: u32,
+    /// The model's generator as it was when the outermost `with-local-randomness` began: NetLogo
+    /// starts every block, nested ones too, from a copy of it.
+    pub(crate) local_main: Option<crate::rng::Generator>,
     /// The Python the `py` extension's `py:setup` started, while it runs.
     pub(crate) py: Option<Box<crate::prims::external::Process>>,
     /// The Pythons the host names for the `py` extension, and the notes about them
@@ -818,7 +829,7 @@ impl<'a> Machine<'a> {
             };
             match stopped {
                 Ok(false) => {}
-                Ok(true) | Err(Error::StopProcedure) => return Ok(true),
+                Ok(true) | Err(Error::StopProcedure | Error::StopRun) => return Ok(true),
                 Err(Error::Died) => {
                     return Err(Error::runtime("only turtles and links can die"));
                 }
@@ -1486,13 +1497,18 @@ impl<'a> Machine<'a> {
 
     /// Runs an anonymous command.
     pub(crate) fn run_closure(&mut self, closure: &Closure, args: &[Value], env: Env) -> Exec {
-        if closure.lambda.has_stop && self.lambda_runner.is_none() {
+        let ran = if closure.lambda.has_stop && self.lambda_runner.is_none() {
             self.lambda_runner = Some(env.agent);
             let ran = self.run_closure_in(closure, args, env);
             self.lambda_runner = None;
-            return ran;
+            ran
+        } else {
+            self.run_closure_in(closure, args, env)
+        };
+        match ran {
+            Err(Error::StopRun) => Ok(Flow::Next),
+            other => other,
         }
-        self.run_closure_in(closure, args, env)
     }
 
     fn run_closure_in(&mut self, closure: &Closure, args: &[Value], env: Env) -> Exec {
@@ -1691,9 +1707,8 @@ impl<'a> Machine<'a> {
         ran
     }
 
-    /// `run` with a string: the commands run as the agent running `run`. A `stop` in them
-    /// ends only them, as a procedure's ends the procedure. Not verified: whether NetLogo's ends
-    /// the procedure around `run` instead. `own` is as in [`Machine::text_input`].
+    /// `run` with a string: the commands run as the agent running `run`. A `stop` in them is
+    /// [`Error::StopRun`]. `own` is as in [`Machine::text_input`].
     pub(crate) fn run_text(
         &mut self,
         text: &str,
@@ -1704,7 +1719,8 @@ impl<'a> Machine<'a> {
         let procedure = self.compile_text(text, false, scope)?;
         match self.run_text_procedure(&procedure, scope, own, env)? {
             Flow::Report(_) => Err(report_outside()),
-            _ => Ok(Flow::Next),
+            Flow::Stop => Err(Error::StopRun),
+            Flow::Next => Ok(Flow::Next),
         }
     }
 
@@ -1748,7 +1764,7 @@ impl<'a> Machine<'a> {
         let ran = self.exclusively(|m| m.exec_block(block, env.with_agent(agent)));
         self.io.context = outer;
         match ran {
-            Ok(Flow::Next | Flow::Stop) | Err(Error::Died) => Ok(()),
+            Ok(Flow::Next | Flow::Stop) | Err(Error::Died | Error::StopRun) => Ok(()),
             Ok(Flow::Report(_)) => Err(report_outside()),
             Err(e) => Err(e),
         }
@@ -2195,7 +2211,7 @@ pub(crate) fn report_outside() -> Error {
 /// A reporter procedure whose agent died in it (`die`) reports nothing: NetLogo says so by name.
 pub(crate) fn failed_to_report(e: Error, name: &str) -> Error {
     match e {
-        Error::Died => Error::runtime(format!(
+        Error::Died | Error::StopRun => Error::runtime(format!(
             "the {} procedure failed to report a result",
             name.to_ascii_uppercase()
         )),

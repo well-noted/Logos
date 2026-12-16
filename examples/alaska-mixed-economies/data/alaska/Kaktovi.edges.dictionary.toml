@@ -1,0 +1,51 @@
+description = "The multiplex, directed, weighted network of the Kaktovik households' flows of subsistence-related goods and services, in extended edge-list format: 37 layers, 164 households as published (163 appear in an edge), 20,629 edges. Households appear as numbers only; the authors anonymized them. Kept byte for byte as the authors publish it; the layer numbers are explained by corpus/multiplex/alaska/Kaktovik.layers (the project's own key)."
+source = "Baggio, J. A., BurnSilver, S. B., Arenas, A., Magdanz, J. S., Kofinas, G. P., and De Domenico, M. (2016). Multiplex social ecological network analysis reveals how social changes affect community robustness more than resource depletion. Proceedings of the National Academy of Sciences 113(48): 13708-13713. doi:10.1073/pnas.1604401113. Data: github.com/manlius/Alaska, Networks/Kaktovi.edges, commit 6f3803f855c8d7565076e224c33c69a6fd812067. Survey: households' own answers to a survey of 2009 and 2010 by researchers of the University of Alaska Fairbanks together with the communities (examples/alaska-mixed-economies/src/communities.md)."
+url = "https://github.com/manlius/Alaska"
+format = "extended edge list: nodeFrom layerFrom nodeTo layerTo weight, space separated, no header"
+license = "GNU General Public License, version 3 (authors' LICENSE, shipped beside the file; NOTICE.md says the folder is an aggregate and asks that NOTICE.md, the authors' README and the LICENSE stay with the files). The authors ask that the article be cited."
+license_url = "https://www.gnu.org/licenses/gpl-3.0.html"
+sha256 = "46d3d39688ed02fe0238ee3cb8f8854a33593ebeb83dd7a58fb8da11475e840c"
+
+[era]
+from = 2009
+to = 2010
+basis = "observed"
+
+[[column]]
+name = "nodeFrom"
+type = "integer"
+description = "Household number the flow leaves (1 to 164)."
+
+[[column]]
+name = "layerFrom"
+type = "integer"
+description = "Layer number of the sending household, 1 to 37; one layer is one species and one social relation (key in corpus/multiplex/alaska/Kaktovik.layers)."
+
+[[column]]
+name = "nodeTo"
+type = "integer"
+description = "Household number the flow reaches."
+
+[[column]]
+name = "layerTo"
+type = "integer"
+description = "Layer number of the receiving household (equal to layerFrom in this data: every edge lies within a layer)."
+
+[[column]]
+name = "weight"
+type = "number"
+unit = "pounds (food layers) or items (contribution, cash and equipment layers, scaled to pounds by the authors)"
+description = "Size of the flow. Smallest 1.0; the contribution, cash and equipment layers are not whole numbers."
+
+[known_gaps_and_cautions]
+precision = "Published weights are as the authors give them; for how the weights were calculated the authors refer to the article. Nothing was changed here."
+indigenous = "Indigenous data: the three communities (Wainwright and Kaktovik, Inupiat; Venetie, Gwich'in Athabascan, as named in examples/alaska-mixed-economies/src/communities.md) are Indigenous. No consent, permission or authority for Logos's use is recorded in this tree; the model's land acknowledgement and CARE citation are needed (indigenous = true)."
+survey_consent = "communities.md says, from the survey report, that each community's tribal council approved taking part and that residents were hired with the tribal organizations; that is the survey's consent, not a recorded permission for this reuse. The authors thank the communities and households in their README."
+gap = "Whether the authors' release was cleared with the communities for reuse is not stated in the article or the README read here."
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one. Class set by the model's author on 2026-12-03: re-identification risk in communities of 160 to 220 households, and the communities' reuse permission not on record."

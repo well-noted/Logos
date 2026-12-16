@@ -55,6 +55,7 @@ not held back (`sampleWait`).
 **The seed.** Every setup, from any tab, is preceded by a `random-seed` that Logos draws, and the seed is remembered
 (`runSeed`). That is what lets a run be kept exactly. A seed drawn this way is as random as NetLogo's own, and a model
 whose setup sets its own seed still does, after this one.
+The run strip has a **Seed** box. Empty, setup draws a seed as above. With a whole number in it (-2147483648 to 2147483647), setup sends that number in the same `random-seed` command instead, so the run is the one `random-seed N` typed in the model gives, and `runSeed` records it the same way.
 
 ## Dust in the air
 

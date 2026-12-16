@@ -39,7 +39,7 @@ fn blank(code: &str) -> Model {
 
 /// The values row of GLOBALS from the first user global on, each field unquoted.
 fn user_globals(file: &str) -> Vec<String> {
-    let at = file.find("\"GLOBALS\"\n").expect("GLOBALS");
+    let at = file.find("\"GLOBALS\"").expect("GLOBALS");
     let row = file[at..].lines().nth(2).expect("the values");
     let mut fields = Vec::new();
     let mut field = String::new();
@@ -62,7 +62,7 @@ fn user_globals(file: &str) -> Vec<String> {
 
 /// The EXTENSIONS section as blocks: each block's name and its rows, as written.
 fn blocks(file: &str) -> Vec<(String, Vec<String>)> {
-    let at = file.find("\"EXTENSIONS\"\n").expect("EXTENSIONS");
+    let at = file.find("\"EXTENSIONS\"").expect("EXTENSIONS");
     let mut out: Vec<(String, Vec<String>)> = Vec::new();
     let mut open = false;
     for line in file[at..].lines().skip(1) {

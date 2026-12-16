@@ -1,0 +1,909 @@
+; The multiplex measures in plain NetLogo: the `multiplex` extension's primitives that the Hohokam and
+; Alaska models use, written in NetLogo code only, so that a model runs in NetLogo, which has no such
+; extension, as it does in Logos. THIS FILE NEEDS NO EXTENSION OF OURS: it uses NetLogo's own `array`
+; extension, which ships with NetLogo 7.0.4 and needs no installing.
+;
+; THE NAMES. Each primitive `multiplex:name` is `mux-name` here, with the same inputs and the
+; same answer, so that a model calls `mux-` and the file that is included decides how it runs:
+; this file (plain NetLogo), or src/multiplex-native.nls, whose `mux-` procedures call the
+; extension. Include ONE of the two. The names and what each does:
+;
+;   multiplex:set-context            mux-set-context nodes layer-names          (command)
+;   multiplex:set-layer-attributes   mux-set-layer-attributes layer pairs       (command)
+;   multiplex:set-cascade            mux-set-cascade mode                       (command)
+;   multiplex:set-weight             mux-set-weight variable                    (command)
+;   multiplex:layers                 mux-layers                                 (reporter)
+;   multiplex:layers-where           mux-layers-where attribute value           (reporter)
+;   multiplex:groups                 mux-groups attribute                       (reporter)
+;   multiplex:layer-count            mux-layer-count direction                  (node reporter)
+;   multiplex:degree                 mux-degree direction                       (node reporter)
+;   multiplex:strength               mux-strength layer direction               (node reporter)
+;   multiplex:strengths              mux-strengths direction                    (node reporter)
+;   multiplex:participation          mux-participation direction                (node reporter)
+;   multiplex:removed?               mux-removed?                               (node reporter)
+;   multiplex:interconnectedness     mux-interconnectedness                     (reporter)
+;   multiplex:relative-interconnectedness   mux-relative-interconnectedness     (reporter)
+;   multiplex:components             mux-components                             (reporter)
+;   multiplex:largest-component-share   mux-largest-component-share            (reporter)
+;   multiplex:remove-nodes           mux-remove-nodes nodes                     (command)
+;   multiplex:remove-layers          mux-remove-layers layer-names              (command)
+;   multiplex:remove-group           mux-remove-group attribute value           (command)
+;   multiplex:last-removed           mux-last-removed                           (reporter)
+;   multiplex:rank-nodes             mux-rank-nodes criterion                   (reporter)
+;   multiplex:rank-groups            mux-rank-groups attribute criterion        (reporter)
+;   multiplex:robustness-curve       mux-robustness-curve unit targeting steps runs   (reporter)
+;   multiplex:snapshot               mux-snapshot name                          (command; see below)
+; and, in a file of its own because it needs the model's link breeds (a breed can't be named at run
+; time): src/multiplex-import-plain.nls has mux-import-edgelist and mux-import-report.
+;
+; WHAT IS NOT HERE, and why. (A model that needs one of these runs in Logos only, as before.)
+;   - multiplex:restore. It would have to make links again, and NetLogo can make a link of a
+;     breed only by the breed's own `create-<breed>-with` or `-to`, which needs the breed's
+;     singular name, which a layer's name does not give. `mux-snapshot` here only makes the
+;     network as it is the reference for the relative measures.
+;   - multiplex:set-activity and set-correlation-method, and the correlations, the pair, layer
+;     and edge overlaps, weighted participation, aggregate degree, info and the edge lists. A node
+;     is active in a layer where it has any link, in either direction.
+;   - ranking by "interconnectedness-loss" and adaptive targeting in the robustness curve. A curve
+;     here removes nodes or the groups of a layer attribute, at random, in an order the model gives,
+;     or ranked once by a criterion.
+;
+; WEIGHTS. A link weighs 1 unless the model says `mux-set-weight "weight"` (the name of a link
+; variable): the extension reads a link variable called `weight` without being told, and this
+; file does not, so a model that has weights and is to run in both calls `mux-set-weight` in both
+; (the native file passes it on). A strength is a sum of weights in link order, in the order the
+; extension takes them, so the floating-point sums are the same.
+;
+; THE LAYERS are link breeds, named by their plural (`beluga-sharing`, `seal-trading`). The measures read the
+; links as they are each time they run, so no ties need to be told to this file, and nothing is
+; kept between calls that could go stale: a model may change its links as it likes. A REPORTER
+; HERE ONLY ASKS: it changes nothing in the model (the one thing it writes is `mux-pending`, a
+; scratch list private to the experiment it is running and empty when the call ends), and none
+; but `mux-robustness-curve` draws a random number (as NetLogo's `shuffle` does, from the model's generator, which is why a seeded run
+; is the same as the extension's). The commands change the model's own state, kept in the globals
+; below, and a removal kills links.
+;
+; HOW IT MATCHES the extension: the same definitions, the same
+; cascades ("none", "activity", "flow"), the same orders of sums, and the same shuffle, so the
+; answers are the same to the last bit. The tests in crates/logos-capabilities/tests,
+; alaska_model_native.rs, run two models, one with each file, from one seed and
+; compare, and alaska_netlogo.rs does it in
+; NetLogo.
+;
+; WHERE IT DIFFERS from the extension, in cases these models do not meet:
+;   - Layer names are matched as written (the extension matches them without regard to case, and
+;     refuses a breed named twice in different cases).
+;   - Looser argument checks: `mux-remove-nodes` takes a list of turtles as well as a turtle set,
+;     and an attribute value can be any value, not only a string.
+;   - Group values are sorted by NetLogo's `sort`, the extension's by byte order: the same for
+;     lower-case names.
+;   - Error messages are this file's own.
+;
+; SPEED. The state of a removal experiment, the part that changes at every removal, is kept in
+; arrays, so a removal costs what its links cost, not the size of the network. Measured in NetLogo
+; 7.0.4 on the largest Alaska community (218 households, 36 layers), including the model's setup of
+; 3 to 7 seconds: a random curve of 100 runs takes 5 to 17 seconds, and a targeted curve of 218
+; steps up to a minute under the cascade "flow". A node reporter reads the links afresh
+; (so a model may change them), which is a pass over all the links for each node it is asked of:
+; ask every household once, not every household at every step.
+;
+; NAMES. The locals of this file have common names (`total`, `names`, `order`, `values`), and
+; NetLogo refuses a local named like a global or a turtle variable of the including model ("There
+; is already a turtle variable called ..."). Rename the local in this file if that happens.
+
+extensions [ array ]
+
+globals [
+  mux-nodes           ; the context's nodes, in who order
+  mux-place           ; an array indexed by who: the node's place in mux-nodes, or -1
+  mux-layers-list     ; the layer names, in the order the model gave them
+  mux-attributes      ; for each layer, its [name value] pairs
+  mux-removed-nodes   ; an array: for each node, whether a removal took it out
+  mux-removed-layers  ; an array: for each layer, whether a removal took it out
+  mux-cascade         ; "none", "activity" or "flow"
+  mux-reference       ; an array: for each layer and node, whether it was active at the reference
+  mux-reference-sum   ; the sum of k (k - 1) at the reference
+  mux-removed-count   ; the links the last removal took
+  mux-weight-task     ; a reporter of a link's weight; anything else (it starts as 0) means every link weighs 1
+  mux-pending         ; (resource node) pairs that have just lost their last source (an experiment's)
+]
+
+; ---- The context --------------------------------------------------------------------------------
+
+to mux-set-context [ nodes layer-names ]
+  if not is-turtle-set? nodes [ error "mux-set-context: the nodes are a turtle set" ]
+  let sorted sort nodes
+  foreach range length layer-names [ i ->
+    let name item i layer-names
+    if position name layer-names != i [ error (word "mux-set-context: the layer \"" name "\" is named twice") ]
+    if member? name [ "links" "directed-links" "undirected-links" ] [
+      error (word "mux-set-context: \"" name "\" is not the name of a link breed")
+    ]
+    carefully [ if not is-link-set? runresult name [ error "" ] ] [
+      error (word "mux-set-context: \"" name "\" is not the name of a link breed")
+    ]
+  ]
+  ; Everything is checked: from here nothing fails, so a context is never half replaced.
+  set mux-nodes sorted
+  let most ifelse-value empty? sorted [ 0 ] [ 1 + max map [ node -> [ who ] of node ] sorted ]
+  set mux-place array:from-list n-values most [ -1 ]
+  foreach range length sorted [ i -> array:set mux-place ([ who ] of item i sorted) i ]
+  set mux-layers-list layer-names
+  set mux-attributes n-values length layer-names [ [] ]
+  set mux-removed-nodes array:from-list n-values length sorted [ false ]
+  set mux-removed-layers array:from-list n-values length layer-names [ false ]
+  set mux-cascade "activity"
+  set mux-removed-count 0
+  set mux-pending []
+  mux-take-reference
+end
+
+; Makes the network as it is the reference the relative measures compare with.
+to mux-take-reference
+  set mux-reference mux-flags mux-edges
+  set mux-reference-sum mux-interlayer-sum mux-reference
+end
+
+; The network as it is is the reference; the name is kept for the extension's sake. (The
+; extension's snapshot also records the links, to restore them; see the note at the top.)
+to mux-snapshot [ name ]
+  mux-take-reference
+end
+
+to mux-set-layer-attributes [ layer pairs ]
+  let l mux-layer-place layer
+  let attributes []
+  foreach pairs [ pair ->
+    let found false
+    foreach range length attributes [ i ->
+      if item 0 (item i attributes) = item 0 pair [
+        set attributes replace-item i attributes (list (item 0 pair) (item 1 pair))
+        set found true
+      ]
+    ]
+    if not found [ set attributes lput (list (item 0 pair) (item 1 pair)) attributes ]
+  ]
+  set mux-attributes replace-item l mux-attributes attributes
+end
+
+to mux-set-cascade [ mode ]
+  mux-need-context
+  if not member? mode [ "none" "activity" "flow" ] [
+    error (word "a cascade is \"none\", \"activity\" or \"flow\", not \"" mode "\"")
+  ]
+  set mux-cascade mode
+end
+
+; The link variable that holds the weights (an error when there is none of that name). Until this
+; is said every link weighs 1. It is kept when a new context is set.
+to mux-set-weight [ variable ]
+  if not is-string? variable [ error "mux-set-weight: the variable is a string" ]
+  set mux-weight-task runresult (word "[ lk -> [ " variable " ] of lk ]")
+end
+
+to-report mux-layers
+  mux-need-context
+  report mux-layers-list
+end
+
+; An error unless a context has been set.
+to mux-need-context
+  if not is-list? mux-nodes [ error "no context has been set: use mux-set-context first" ]
+end
+
+; The value of a layer's attribute, or false when it has none. (l is the layer's place.)
+to-report mux-attribute [ l name ]
+  let found filter [ pair -> item 0 pair = name ] (item l mux-attributes)
+  report ifelse-value empty? found [ false ] [ item 1 (first found) ]
+end
+
+; The distinct values of an attribute, sorted. An error when no layer has it.
+to-report mux-groups [ attribute ]
+  let values remove false (n-values length mux-layers-list [ l -> mux-attribute l attribute ])
+  if empty? values [ error (word "no layer has an attribute \"" attribute "\"") ]
+  report sort remove-duplicates values
+end
+
+to-report mux-layers-where [ attribute value ]
+  let ignore mux-groups attribute
+  report filter [ name -> mux-attribute (mux-layer-place name) attribute = value ] mux-layers-list
+end
+
+to-report mux-layer-place [ name ]
+  mux-need-context
+  let l position name mux-layers-list
+  if l = false [ error (word "\"" name "\" is not a layer of the context") ]
+  report l
+end
+
+; A node's place among the context's nodes, or -1.
+to-report mux-place-of [ node ]
+  let w [ who ] of node
+  report ifelse-value w < array:length mux-place [ array:item mux-place w ] [ -1 ]
+end
+
+to-report mux-node-place [ node ]
+  mux-need-context
+  let i mux-place-of node
+  if i < 0 [ error (word "" node " is not a node of the context") ]
+  report i
+end
+
+; ---- Reading the world ----------------------------------------------------------------------------
+
+; The links of a layer, in link order: those whose ends are both nodes of the context. (A link to a
+; turtle outside the context is not in the network.)
+to-report mux-layer-links [ name ]
+  report filter [ lk -> mux-place-of [ end1 ] of lk >= 0 and mux-place-of [ end2 ] of lk >= 0 ] sort (runresult name)
+end
+
+; Whether the links of a layer are directed (a layer with no links is taken as not).
+to-report mux-layer-directed? [ name ]
+  let ls mux-layer-links name
+  report ifelse-value empty? ls [ false ] [ is-directed-link? first ls ]
+end
+
+; Every layer's links, as [from to] places among the nodes, in link order.
+to-report mux-edges
+  mux-need-context
+  report map [ name -> mux-layer-edges name ] mux-layers-list
+end
+
+to-report mux-layer-edges [ name ]
+  report map [ lk -> (list (mux-place-of [ end1 ] of lk) (mux-place-of [ end2 ] of lk)) ] mux-layer-links name
+end
+
+; A link's weight: 1 until mux-set-weight is said, then the variable's, which must be a number.
+to-report mux-link-weight [ lk ]
+  if not is-anonymous-reporter? mux-weight-task [ report 1 ]
+  let w (runresult mux-weight-task lk)
+  if not is-number? w [ error (word "the weight of " lk " is " w ", which is not a number") ]
+  report w
+end
+
+; Every layer's weights, in the order of mux-edges.
+to-report mux-weights
+  mux-need-context
+  report map [ name -> map [ lk -> mux-link-weight lk ] mux-layer-links name ] mux-layers-list
+end
+
+to-report mux-directed-layers
+  report map [ name -> mux-layer-directed? name ] mux-layers-list
+end
+
+; The nodes a link counts for in a direction: its first end, and its second when that is another
+; node and the direction takes both ends.
+to-report mux-counted [ a b directed? direction ]
+  if (not directed?) or direction = "any" [ report ifelse-value a = b [ (list a) ] [ (list a b) ] ]
+  report ifelse-value direction = "out" [ (list a) ] [ (list b) ]
+end
+
+; The nodes for which a link is a source of its layer's resource: both ends in a producing layer;
+; otherwise the node it leads to, both ends when undirected, and nobody for a link to itself.
+to-report mux-fed [ a b directed? produce? ]
+  if produce? [ report ifelse-value a = b [ (list a) ] [ (list a b) ] ]
+  if a = b [ report [] ]
+  report ifelse-value directed? [ (list b) ] [ (list a b) ]
+end
+
+; An array of a copy of a list (arrays are changed in place, so an experiment works on its own).
+to-report mux-copy-array [ a ]
+  report array:from-list array:to-list a
+end
+
+; For each layer and node (the flag of node i in layer l is at l * N + i), whether the node has a
+; link there, from edges as they are given. An array.
+to-report mux-flags [ edges ]
+  let n length mux-nodes
+  let flags array:from-list n-values (length mux-layers-list * n) [ false ]
+  foreach range length edges [ l ->
+    foreach item l edges [ edge ->
+      array:set flags (l * n + item 0 edge) true
+      array:set flags (l * n + item 1 edge) true
+    ]
+  ]
+  report flags
+end
+
+; The sum over the nodes of k (k - 1), k the number of layers a node has a flag in.
+to-report mux-interlayer-sum [ flags ]
+  let n length mux-nodes
+  let nl length mux-layers-list
+  let total 0
+  foreach range n [ i ->
+    let k 0
+    foreach range nl [ l -> if array:item flags (l * n + i) [ set k k + 1 ] ]
+    set total total + k * (k - 1)
+  ]
+  report total
+end
+
+; The copies the interconnectedness counts, by the context's cascade: under "none" the reference's,
+; less the removed nodes and layers; otherwise a node has a copy where it has a link. An array.
+to-report mux-copies [ edges ]
+  if mux-cascade != "none" [ report mux-flags edges ]
+  let n length mux-nodes
+  report array:from-list n-values (length mux-layers-list * n) [ i ->
+    array:item mux-reference i and not array:item mux-removed-nodes (i mod n) and not array:item mux-removed-layers (floor (i / n))
+  ]
+end
+
+; ---- Whole-network measures ---------------------------------------------------------------------
+
+to-report mux-interlayer-links
+  report mux-interlayer-sum mux-copies mux-edges
+end
+
+to-report mux-interconnectedness
+  let n length mux-nodes
+  let nl length mux-layers-list
+  if n = 0 or nl < 2 [ report 0 ]
+  report mux-interlayer-links / (n * nl * (nl - 1))
+end
+
+to-report mux-relative-interconnectedness
+  if mux-reference-sum = 0 [
+    error "the network had no node in two layers when the context was set or the last snapshot was taken, so there is nothing to compare with; take a snapshot once the links are made"
+  ]
+  report mux-interlayer-links / mux-reference-sum
+end
+
+; The weak components of all the layers together, as lists of places: the largest first, and of
+; two the same size the one with the smallest first node. A node without links is a component of its
+; own; a removed node is in none.
+to-report mux-component-places
+  let n length mux-nodes
+  let labels n-values n [ i -> i ]
+  let changed true
+  let all-edges mux-edges
+  while [ changed ] [
+    set changed false
+    foreach all-edges [ layer-edges ->
+      foreach layer-edges [ edge ->
+        let a item 0 edge
+        let b item 1 edge
+        let low min (list (item a labels) (item b labels))
+        if item a labels != low [ set labels replace-item a labels low  set changed true ]
+        if item b labels != low [ set labels replace-item b labels low  set changed true ]
+      ]
+    ]
+  ]
+  let groups map [ tag -> filter [ i -> item i labels = tag and not array:item mux-removed-nodes i ] range n ] remove-duplicates labels
+  report sort-by [ [ a b ] -> length a > length b or (length a = length b and first a < first b) ] filter [ g -> not empty? g ] groups
+end
+
+to-report mux-components
+  report map [ g -> map [ i -> item i mux-nodes ] g ] mux-component-places
+end
+
+to-report mux-largest-component-share
+  let comps mux-component-places
+  report ifelse-value empty? comps [ 0 ] [ length first comps / length mux-nodes ]
+end
+
+; ---- One node across the layers ---------------------------------------------------------------------
+; (Node reporters: ask a household for them, as in `[ mux-layer-count "any" ] of v`.)
+
+; The number of links of the node (self) in one layer in a direction.
+to-report mux-layer-degree [ edges l directed? direction ]
+  let me mux-node-place self
+  report length filter [ edge -> member? me (mux-counted (item 0 edge) (item 1 edge) directed? direction) ] (item l edges)
+end
+
+; The sum of the weights of the node's (self) links in one layer in a direction, in link order.
+to-report mux-layer-strength [ edges weights l directed? direction ]
+  let me mux-node-place self
+  let total 0
+  foreach range length item l edges [ i ->
+    let edge item i (item l edges)
+    if member? me (mux-counted (item 0 edge) (item 1 edge) directed? direction) [
+      set total total + item i (item l weights)
+    ]
+  ]
+  report total
+end
+
+to-report mux-check-direction [ direction ]
+  if not member? direction [ "in" "out" "any" "total" ] [
+    error (word "a direction is \"in\", \"out\" or \"any\", not \"" direction "\"")
+  ]
+  ; "total" is another word for "any", as the extension takes it.
+  report ifelse-value direction = "total" [ "any" ] [ direction ]
+end
+
+to-report mux-layer-count [ direction ]
+  let d mux-check-direction direction
+  let edges mux-edges
+  let directed mux-directed-layers
+  report length filter [ l -> mux-layer-degree edges l (item l directed) d > 0 ] range length mux-layers-list
+end
+
+to-report mux-degree [ direction ]
+  let d mux-check-direction direction
+  let edges mux-edges
+  let directed mux-directed-layers
+  report sum map [ l -> mux-layer-degree edges l (item l directed) d ] range length mux-layers-list
+end
+
+; The sum of the weights of the node's links in one layer.
+to-report mux-strength [ layer direction ]
+  let d mux-check-direction direction
+  let l mux-layer-place layer
+  report mux-layer-strength mux-edges mux-weights l (item l mux-directed-layers) d
+end
+
+; The node's strength in each layer, in layer order.
+to-report mux-strengths [ direction ]
+  let d mux-check-direction direction
+  let edges mux-edges
+  let weights mux-weights
+  let directed mux-directed-layers
+  report map [ l -> mux-layer-strength edges weights l (item l directed) d ] range length mux-layers-list
+end
+
+; How evenly the node's links spread over the layers (Battiston, Nicosia and Latora 2014).
+to-report mux-participation [ direction ]
+  let d mux-check-direction direction
+  let edges mux-edges
+  let directed mux-directed-layers
+  report mux-evenness map [ l -> mux-layer-degree edges l (item l directed) d ] range length mux-layers-list
+end
+
+; L (o^2 - sum of x^2) / ((L - 1) o^2), o the sum of the values; 0 for one layer or no links.
+to-report mux-evenness [ values ]
+  let layers-count length values
+  let total 0
+  let squares 0
+  foreach values [ x ->
+    set total total + x
+    set squares squares + x * x
+  ]
+  if layers-count < 2 or total = 0 [ report 0 ]
+  report (layers-count * (total * total - squares)) / ((layers-count - 1) * (total * total))
+end
+
+to-report mux-removed?
+  report array:item mux-removed-nodes (mux-node-place self)
+end
+
+to-report mux-last-removed
+  report mux-removed-count
+end
+
+; ---- An experiment: a private copy on which removals are tried ------------------------------------------
+;
+; THE PLAN (fixed through an experiment) is a list:
+;   0 nodes  1 layers  2 cascade  3 edges  4 each node's links as [layer link]  5 each layer's
+;   resource number (-1 for none)  6 whether each layer produces its resource  7 an array: by
+;   resource and node, whether the node had a source at the start  8 whether each layer is directed
+;   9 the sum of k (k - 1) at the start  10 where each layer's links begin in the array of links
+;   11 each layer's weights
+; THE STATE is a list of arrays, CHANGED IN PLACE by the procedures below (a curve copies the state
+; at the start of each run, so every run starts from the same one):
+;   0 whether each link is still there (every layer's links one after the other)  1 for each layer
+;   and node, its links there  2 for each layer and node, whether it has a copy  3 each node's number
+;   of copies  4 by resource and node, its sources  5 whether each node is removed  6 whether each
+;   layer is removed  7 numbers: [the sum of k (k - 1), the links removed so far]
+; and the global mux-pending holds the (resource node) pairs that have just lost their last source.
+
+; Reports [plan state] for an experiment by a cascade on the edges given.
+to-report mux-experiment [ edges directed cascade ]
+  let n length mux-nodes
+  let nl length mux-layers-list
+  let weights mux-weights
+  let offsets []
+  let all-links 0
+  foreach range nl [ l ->
+    set offsets lput all-links offsets
+    set all-links all-links + length item l edges
+  ]
+  let alive array:from-list n-values all-links [ true ]
+  let node-links array:from-list n-values n [ [] ]
+  let links-in array:from-list n-values (nl * n) [ 0 ]
+  foreach range nl [ l ->
+    foreach range length item l edges [ ei ->
+      let edge item ei (item l edges)
+      let a item 0 edge
+      let b item 1 edge
+      array:set node-links a (lput (list l ei) array:item node-links a)
+      if b != a [ array:set node-links b (lput (list l ei) array:item node-links b) ]
+      foreach (mux-counted a b (item l directed) "any") [ node ->
+        array:set links-in (l * n + node) (array:item links-in (l * n + node) + 1)
+      ]
+    ]
+  ]
+  let copy ifelse-value (cascade = "none" and mux-cascade = "none") [
+    mux-copies edges
+  ] [
+    array:from-list n-values (nl * n) [ i -> array:item links-in i > 0 ]
+  ]
+  let k array:from-list n-values n [ 0 ]
+  foreach range (nl * n) [ i ->
+    if array:item copy i [ array:set k (i mod n) (array:item k (i mod n) + 1) ]
+  ]
+  let total 0
+  foreach range n [ i -> set total total + array:item k i * (array:item k i - 1) ]
+  ; The flow rule's resources and sources.
+  let names []
+  let resource n-values nl [ -1 ]
+  let produce n-values nl [ false ]
+  if cascade = "flow" [
+    foreach range nl [ l ->
+      let role mux-attribute l "role"
+      ; A role that is neither of the two takes the layer out of the rule.
+      if role = false or role = "produce" or role = "redistribute" [
+        let resource-name mux-attribute l "resource"
+        if resource-name != false [
+          let r position resource-name names
+          if r = false [
+            set names lput resource-name names
+            set r length names - 1
+          ]
+          set resource replace-item l resource r
+          set produce replace-item l produce (role = "produce")
+        ]
+      ]
+    ]
+  ]
+  let sources array:from-list n-values (length names * n) [ 0 ]
+  foreach range nl [ l ->
+    let r item l resource
+    if r >= 0 [
+      foreach item l edges [ edge ->
+        foreach (mux-fed (item 0 edge) (item 1 edge) (item l directed) (item l produce)) [ node ->
+          array:set sources (r * n + node) (array:item sources (r * n + node) + 1)
+        ]
+      ]
+    ]
+  ]
+  let had-source array:from-list n-values (length names * n) [ i -> array:item sources i > 0 ]
+  let xp (list n nl cascade edges (array:to-list node-links) resource produce had-source directed total offsets weights)
+  let xs (list
+    alive links-in copy k sources (mux-copy-array mux-removed-nodes) (mux-copy-array mux-removed-layers)
+    (array:from-list (list total 0)))
+  set mux-pending []
+  report (list xp xs)
+end
+
+; A copy of a state, to change without changing the original.
+to-report mux-x-copy [ xs ]
+  set mux-pending []
+  report map [ a -> mux-copy-array a ] xs
+end
+
+; Takes a copy away: the node's place in a layer.
+to mux-x-drop-copy [ xp xs l node ]
+  let place l * item 0 xp + node
+  let copy item 2 xs
+  if not array:item copy place [ stop ]
+  let k array:item (item 3 xs) node
+  array:set copy place false
+  array:set (item 7 xs) 0 (array:item (item 7 xs) 0 - 2 * (k - 1))
+  array:set (item 3 xs) node (k - 1)
+end
+
+; Takes one link out, and with it what the cascade says its ends lose.
+to mux-x-cut [ xp xs l ei ]
+  let alive item 0 xs
+  let flat item l (item 10 xp) + ei
+  if not array:item alive flat [ stop ]
+  let n item 0 xp
+  let edge item ei (item l (item 3 xp))
+  let a item 0 edge
+  let b item 1 edge
+  array:set alive flat false
+  array:set (item 7 xs) 1 (array:item (item 7 xs) 1 + 1)
+  foreach (mux-counted a b (item l (item 8 xp)) "any") [ node ->
+    let place l * n + node
+    let remaining array:item (item 1 xs) place - 1
+    array:set (item 1 xs) place remaining
+    if remaining = 0 and item 2 xp != "none" [ mux-x-drop-copy xp xs l node ]
+  ]
+  let r item l (item 5 xp)
+  if r >= 0 [
+    foreach (mux-fed a b (item l (item 8 xp)) (item l (item 6 xp))) [ node ->
+      let place r * n + node
+      array:set (item 4 xs) place (array:item (item 4 xs) place - 1)
+      if array:item (item 4 xs) place = 0 and not array:item (item 5 xs) node [
+        set mux-pending lput (list r node) mux-pending
+      ]
+    ]
+  ]
+end
+
+; The flow cascade: every node that has just lost its last source of a resource stops passing it on,
+; which may leave others without one.
+to mux-x-run-dry [ xp xs ]
+  let n item 0 xp
+  while [ not empty? mux-pending ] [
+    let top last mux-pending
+    set mux-pending but-last mux-pending
+    let r item 0 top
+    let node item 1 top
+    if array:item (item 7 xp) (r * n + node) [
+      foreach item node (item 4 xp) [ pair ->
+        let l item 0 pair
+        let ei item 1 pair
+        if item l (item 5 xp) = r and not item l (item 6 xp) [
+          let leads-out (not item l (item 8 xp)) or item 0 (item ei (item l (item 3 xp))) = node
+          if leads-out [ mux-x-cut xp xs l ei ]
+        ]
+      ]
+    ]
+  ]
+end
+
+; Removes a node: its links in every layer and its copies, then the cascade.
+to mux-x-remove-node [ xp xs node ]
+  array:set (item 5 xs) node true
+  foreach item node (item 4 xp) [ pair -> mux-x-cut xp xs (item 0 pair) (item 1 pair) ]
+  foreach range item 1 xp [ l -> mux-x-drop-copy xp xs l node ]
+  mux-x-run-dry xp xs
+end
+
+; Removes a layer: its links and every node's copy in it, then the cascade.
+to mux-x-remove-layer [ xp xs l ]
+  array:set (item 6 xs) l true
+  foreach range length item l (item 3 xp) [ ei -> mux-x-cut xp xs l ei ]
+  foreach range item 0 xp [ node -> mux-x-drop-copy xp xs l node ]
+  mux-x-run-dry xp xs
+end
+
+; Removes every layer whose attribute has the value.
+to mux-x-remove-group [ xp xs attribute value ]
+  foreach range item 1 xp [ l ->
+    if mux-attribute l attribute = value [ mux-x-remove-layer xp xs l ]
+  ]
+end
+
+; ---- Removing, for the model --------------------------------------------------------------------------
+
+; Writes an experiment's outcome back: the links it took die, the marks and the count are kept.
+to mux-keep [ xp xs ]
+  foreach range length mux-layers-list [ l ->
+    let ls mux-layer-links item l mux-layers-list
+    foreach range length ls [ ei ->
+      if not array:item (item 0 xs) (item l (item 10 xp) + ei) [ ask (item ei ls) [ die ] ]
+    ]
+  ]
+  set mux-removed-nodes mux-copy-array (item 5 xs)
+  set mux-removed-layers mux-copy-array (item 6 xs)
+  set mux-removed-count array:item (item 7 xs) 1
+end
+
+; Removes the nodes' links in every layer, marks the nodes removed, then runs the cascade.
+; `mux-last-removed` then reports how many links it took. No turtle dies.
+to mux-remove-nodes [ nodes ]
+  let px mux-experiment mux-edges mux-directed-layers mux-cascade
+  let xp item 0 px
+  let s item 1 px
+  foreach sort nodes [ node -> mux-x-remove-node xp s (mux-node-place node) ]
+  mux-keep xp s
+end
+
+to mux-remove-layers [ layer-names ]
+  let px mux-experiment mux-edges mux-directed-layers mux-cascade
+  let xp item 0 px
+  let s item 1 px
+  foreach layer-names [ name -> mux-x-remove-layer xp s (mux-layer-place name) ]
+  mux-keep xp s
+end
+
+to mux-remove-group [ attribute value ]
+  mux-remove-layers mux-layers-where attribute value
+end
+
+; ---- Ranking, and the robustness curve ------------------------------------------------------------------
+
+; The criteria that rank nodes and groups here.
+to-report mux-x-criterion [ criterion ]
+  if not member? criterion [ "out-strength" "in-strength" "total-strength" "layer-count" "degree" "participation" "node-count" ] [
+    error (word "the plain version ranks by \"out-strength\", \"in-strength\", \"total-strength\", \"layer-count\", \"degree\", \"participation\" or \"node-count\", not " criterion)
+  ]
+  report criterion
+end
+
+; Each node's sum over the links left in a layer in a direction: of their weights, or (weighted?
+; false) their number. An array, the links taken in link order.
+to-report mux-x-sums [ xp xs l direction weighted? ]
+  let sums array:from-list n-values item 0 xp [ 0 ]
+  foreach range length item l (item 3 xp) [ ei ->
+    if array:item (item 0 xs) (item l (item 10 xp) + ei) [
+      let edge item ei (item l (item 3 xp))
+      let w ifelse-value weighted? [ item ei (item l (item 11 xp)) ] [ 1 ]
+      foreach (mux-counted (item 0 edge) (item 1 edge) (item l (item 8 xp)) direction) [ node ->
+        array:set sums node (array:item sums node + w)
+      ]
+    ]
+  ]
+  report sums
+end
+
+; Each node's score by a criterion, on the experiment as it stands, as a list.
+to-report mux-x-scores [ xp xs criterion ]
+  let n item 0 xp
+  let nl item 1 xp
+  if criterion = "layer-count" [ report array:to-list item 3 xs ]
+  if criterion = "participation" [
+    let by-layer map [ l -> array:to-list mux-x-sums xp xs l "any" false ] range nl
+    report n-values n [ node -> mux-evenness map [ layer-counts -> item node layer-counts ] by-layer ]
+  ]
+  if criterion = "node-count" [ error "\"node-count\" ranks groups of layers, not nodes" ]
+  let direction ifelse-value criterion = "out-strength" [ "out" ] [ ifelse-value criterion = "in-strength" [ "in" ] [ "any" ] ]
+  let weighted? criterion != "degree"
+  let scores array:from-list n-values n [ 0 ]
+  foreach range nl [ l ->
+    let sums mux-x-sums xp xs l direction weighted?
+    foreach range n [ node -> array:set scores node (array:item scores node + array:item sums node) ]
+  ]
+  report array:to-list scores
+end
+
+; The candidates (places) in removal order, the best target first; equal scores keep the order
+; of the candidates (who order).
+to-report mux-x-rank [ xp xs criterion candidates ]
+  let scores mux-x-scores xp xs criterion
+  report sort-by [ [ a b ] -> item a scores > item b scores or (item a scores = item b scores and a < b) ] candidates
+end
+
+; One group's score: the criterion summed over its layers not removed, in layer order.
+to-report mux-x-group-score [ xp xs attribute value criterion ]
+  let n item 0 xp
+  let score 0
+  foreach range item 1 xp [ l ->
+    if not array:item (item 6 xs) l and mux-attribute l attribute = value [
+      let layer-score 0
+      ifelse criterion = "layer-count" [
+        set layer-score 1
+      ] [
+        ifelse criterion = "node-count" [
+          foreach range n [ node -> if array:item (item 2 xs) (l * n + node) [ set layer-score layer-score + 1 ] ]
+        ] [
+          if criterion = "participation" [ error "\"participation\" ranks nodes, not groups of layers" ]
+          let direction ifelse-value criterion = "out-strength" [ "out" ] [ ifelse-value criterion = "in-strength" [ "in" ] [ "any" ] ]
+          let sums mux-x-sums xp xs l direction (criterion != "degree")
+          foreach range n [ node -> set layer-score layer-score + array:item sums node ]
+        ]
+      ]
+      set score score + layer-score
+    ]
+  ]
+  report score
+end
+
+; The values of an attribute that still have a layer, sorted: the groups that can be removed.
+to-report mux-x-groups-left [ xs attribute ]
+  report filter [ value ->
+    length filter [ l -> not array:item (item 6 xs) l and mux-attribute l attribute = value ] range length mux-layers-list > 0
+  ] mux-groups attribute
+end
+
+; The groups (values) in removal order, the best target first; ties keep the sorted order.
+to-report mux-x-rank-groups [ xp xs attribute criterion candidates ]
+  let scores map [ value -> mux-x-group-score xp xs attribute value criterion ] candidates
+  report map [ i -> item i candidates ] sort-by [ [ a b ] -> item a scores > item b scores or (item a scores = item b scores and a < b) ] range length candidates
+end
+
+; The nodes not removed, in removal order, the best target first, ties by smallest who. Or, given
+; the model's own list of turtles, those of them not removed, each once, in the list's order.
+to-report mux-rank-nodes [ criterion ]
+  let px mux-experiment mux-edges mux-directed-layers mux-cascade
+  let left-places filter [ i -> not array:item mux-removed-nodes i ] range length mux-nodes
+  if is-list? criterion [
+    let listed remove-duplicates map [ node -> mux-node-place node ] criterion
+    report map [ i -> item i mux-nodes ] filter [ i -> member? i left-places ] listed
+  ]
+  report map [ i -> item i mux-nodes ] mux-x-rank (item 0 px) (item 1 px) (mux-x-criterion criterion) left-places
+end
+
+; The values of an attribute that still have a layer, in removal order, the best target first,
+; ties in sorted order. Or, given the model's own list of values, those that still have a layer,
+; each once, in the list's order.
+to-report mux-rank-groups [ attribute criterion ]
+  let px mux-experiment mux-edges mux-directed-layers mux-cascade
+  let left-groups mux-x-groups-left (item 1 px) attribute
+  if is-list? criterion [ report filter [ value -> member? value left-groups ] remove-duplicates criterion ]
+  report mux-x-rank-groups (item 0 px) (item 1 px) attribute (mux-x-criterion criterion) left-groups
+end
+
+; A removal experiment on a private copy, by the context's cascade, as the extension's
+; robustness curve is: the interconnectedness relative to the network as it is when the curve is
+; run, after each of the steps (fractions from 0 to 1 of the units; a step removes floor (f n + 0.5)
+; of the n units). Reports a list of [fraction mean sd], one for each step.
+;   unit       "nodes" (every node not removed), a turtle set (those nodes), or the name of a layer
+;              attribute (its groups: every value that still has a layer)
+;   targeting  "random" (a new shuffle of the units for each run, drawn as NetLogo's `shuffle`
+;              does), a criterion (ranked once; see mux-rank-nodes and mux-rank-groups), or the
+;              model's own list of turtles (or of group names), the first to go first
+;   runs       how many runs a random curve makes; a targeted one makes one
+to-report mux-robustness-curve [ unit targeting steps runs ]
+  let px mux-experiment mux-edges mux-directed-layers mux-cascade
+  let xp item 0 px
+  let start item 1 px
+  if array:item (item 7 start) 0 = 0 [ error "no node is in two layers, so there is no interconnectedness to follow" ]
+  ; The units: places of nodes, or the attribute's values still on a layer, sorted.
+  let nodes-unit? is-agentset? unit or unit = "nodes"
+  let units []
+  let attribute ""
+  ifelse is-agentset? unit [
+    set units sort remove-duplicates map [ node -> mux-node-place node ] sort unit
+    foreach units [ i ->
+      if array:item mux-removed-nodes i [ error (word "" (item i mux-nodes) " is already removed") ]
+    ]
+  ] [
+    ifelse unit = "nodes" [
+      set units filter [ i -> not array:item mux-removed-nodes i ] range length mux-nodes
+    ] [
+      set attribute unit
+      set units mux-x-groups-left start unit
+    ]
+  ]
+  let n length units
+  if n = 0 [ error "there is nothing to remove" ]
+  if empty? steps [ report [] ]
+  foreach steps [ f ->
+    if f < 0 or f > 1 [ error (word "a step is a fraction from 0 to 1, not " f) ]
+  ]
+  let counts map [ f -> min (list n floor (f * n + 0.5)) ] steps
+  ; The steps from the fewest removed to the most, so one pass of removals serves all.
+  let by-count sort-by [ [ a b ] -> item a counts < item b counts or (item a counts = item b counts and a < b) ] range length steps
+  let most max counts
+  let random? targeting = "random"
+  if random? and (runs < 1 or runs != floor runs or runs > 1000000) [
+    error "a random curve needs a whole number of runs from 1 to 1000000"
+  ]
+  let n-runs ifelse-value random? [ runs ] [ 1 ]
+  if not random? and not is-list? targeting and not is-string? targeting [
+    error "the plain version orders a curve at random, by the model's own list, or by a criterion"
+  ]
+  let values array:from-list n-values length steps [ [] ]
+  foreach range n-runs [ run-number ->
+    ; The order of this run, as places among the units.
+    let order []
+    ifelse random? [
+      set order shuffle range n
+    ] [
+      ifelse is-list? targeting [
+        foreach targeting [ entry ->
+          let place ifelse-value nodes-unit? [ position (mux-node-place entry) units ] [ position entry units ]
+          if place = false [ error (word "" entry " is in the order but is not one of the units to remove") ]
+          if member? place order [ error (word "" entry " is in the order twice") ]
+          set order lput place order
+        ]
+        if length order < most [ error (word "the order names " length order " units, but the largest step removes " most) ]
+      ] [
+        ifelse nodes-unit? [
+          set order map [ i -> position i units ] mux-x-rank xp start (mux-x-criterion targeting) units
+        ] [
+          set order map [ v -> position v units ] mux-x-rank-groups xp start attribute (mux-x-criterion targeting) units
+        ]
+      ]
+    ]
+    let s mux-x-copy start
+    let removed-so-far 0
+    foreach by-count [ step ->
+      while [ removed-so-far < item step counts ] [
+        let place item removed-so-far order
+        ifelse nodes-unit?
+          [ mux-x-remove-node xp s (item place units) ]
+          [ mux-x-remove-group xp s attribute (item place units) ]
+        set removed-so-far removed-so-far + 1
+      ]
+      array:set values step (lput (array:item (item 7 s) 0 / item 9 xp) (array:item values step))
+    ]
+  ]
+  report n-values length steps [ step -> mux-curve-point (array:item values step) (item step counts / n) ]
+end
+
+; One point of a curve: [fraction mean sd] of the relative interconnectedness over the runs: the
+; sum in order over the number of runs, and the square root of the sum of squared deviations over
+; one less.
+to-report mux-curve-point [ xs fraction ]
+  let total 0
+  foreach xs [ x -> set total total + x ]
+  let avg total / length xs
+  let squares 0
+  foreach xs [ x -> set squares squares + (x - avg) * (x - avg) ]
+  let sd ifelse-value length xs < 2 [ 0 ] [ sqrt (squares / (length xs - 1)) ]
+  report (list fraction avg sd)
+end

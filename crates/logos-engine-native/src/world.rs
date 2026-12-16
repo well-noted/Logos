@@ -978,6 +978,7 @@ impl Walk {
 struct Liveness<'w> {
     turtles: &'w Turtles,
     links: &'w Links,
+    found: &'w LinkFound,
 }
 
 impl Liveness<'_> {
@@ -985,7 +986,7 @@ impl Liveness<'_> {
         match agent {
             Agent::Observer | Agent::Patch(_) => true,
             Agent::Turtle(w) => self.turtles.slot(w).is_some(),
-            Agent::Link(k) => self.links.index.contains_key(&k),
+            Agent::Link(k) => self.links.holds(self.found, k),
         }
     }
 }
@@ -1197,6 +1198,7 @@ impl World {
         let live = Liveness {
             turtles: &self.turtles,
             links: &self.links,
+            found: &self.link_found,
         };
         ShuffledOrder::new(members, &mut self.rng, |a| live.alive(a))
     }
@@ -1206,6 +1208,7 @@ impl World {
         let live = Liveness {
             turtles: &self.turtles,
             links: &self.links,
+            found: &self.link_found,
         };
         order.next(&mut self.rng, |a| live.alive(a))
     }
@@ -1434,6 +1437,15 @@ pub(crate) mod raw {
     pub(crate) const YCOR: usize = offset_of!(World, turtles) + offset_of!(Turtles, ycor);
     pub(crate) const SIZE: usize = offset_of!(World, turtles) + offset_of!(Turtles, size);
     pub(crate) const PEN_SIZE: usize = offset_of!(World, turtles) + offset_of!(Turtles, pen_size);
+    /// From a `World` to the links' keys and whether each is alive, each a [`Shared`] vector,
+    /// and to their own variables, a `Vec<Vars>`; and a key's size and fields.
+    pub(crate) const LINK_KEY: usize = offset_of!(World, links) + offset_of!(Links, key);
+    pub(crate) const LINK_ALIVE: usize = offset_of!(World, links) + offset_of!(Links, alive);
+    pub(crate) const LINK_OWN: usize = offset_of!(World, links) + offset_of!(Links, own);
+    pub(crate) const KEY_SIZE: usize = size_of::<LinkKey>();
+    pub(crate) const KEY_END1: usize = offset_of!(LinkKey, end1);
+    pub(crate) const KEY_END2: usize = offset_of!(LinkKey, end2);
+    pub(crate) const KEY_BREED: usize = offset_of!(LinkKey, breed);
 
     /// A [`Vars`]: its size, its tag's place and values, and from its start to the `Arc` its
     /// column is behind and to the flag that says this copy is the column's only owner.
@@ -1457,6 +1469,8 @@ pub(crate) mod raw {
         assert!(offset_of!(Column<f64>, part) == offset_of!(Column<Who>, part));
         assert!(offset_of!(Column<f64>, part) == offset_of!(Column<bool>, part));
         assert!(offset_of!(Column<f64>, part) == offset_of!(Column<PatchId>, part));
+        assert!(offset_of!(Column<f64>, part) == offset_of!(Column<LinkKey>, part));
+        assert!(size_of::<BreedId>() == 2);
         assert!(size_of::<std::sync::atomic::AtomicBool>() == 1);
         assert!(size_of::<Who>() == 4 && size_of::<PatchId>() == 4 && size_of::<bool>() == 1);
     };
@@ -1545,6 +1559,33 @@ pub(crate) mod raw {
                     && edge(lay.min_pxcor) == self.topology.min_pxcor
                     && edge(lay.max_pxcor) == self.topology.max_pxcor
                     && edge(lay.max_pycor) == self.topology.max_pycor
+                    && self.links_laid_out_as(lay)
+            }
+        }
+
+        /// [`World::laid_out_as`] for the links' columns.
+        fn links_laid_out_as(&self, lay: &crate::closure::Lay) -> bool {
+            let w = std::ptr::from_ref(self) as usize;
+            let l = &self.links;
+            // SAFETY: as in `laid_out_as`.
+            unsafe {
+                let col = |col: crate::closure::Col, items: usize, len: usize| {
+                    let part = word(w, col.part);
+                    word(part, col.data) == items && word(part, col.len) == len
+                };
+                col(lay.link_key, l.key.as_ptr() as usize, l.key.len())
+                    && col(lay.link_alive, l.alive.as_ptr() as usize, l.alive.len())
+                    && word(w, lay.link_own) == l.own.as_ptr() as usize
+            }
+        }
+
+        /// The slot of a living link that still has this key (not one whose breed changed),
+        /// for machine code to read its variables from.
+        #[inline(always)]
+        pub(crate) fn link_slot_of(&self, key: LinkKey) -> Option<usize> {
+            match self.resolve_link(key) {
+                Some((k, slot)) if k == key => Some(slot),
+                _ => None,
             }
         }
 

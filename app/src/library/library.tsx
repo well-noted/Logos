@@ -98,6 +98,27 @@ export function LibraryDialog() {
     read?.then((e) => { if (!stale) setEntry(e); }).catch(() => {});
     return () => { stale = true; };
   }, [dir, model?.path, libraryOpen.value]);
+  // The description's pictures are written as the Info tab reads them (`file:info/x.png`, bare
+  // `info/x.png`), so each is asked of the host, which reads it from the model's folder.
+  const descRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = descRef.current;
+    if (!root || !entry || !model || model.source !== "logos") return;
+    let live = true;
+    for (const el of root.querySelectorAll<HTMLImageElement>("img[data-info-src]")) {
+      const src = el.dataset.infoSrc!;
+      invoke<{ address: string | null }>("logos_library_media", { file: model.file, src }).then((s) => {
+        if (live && s.address) el.src = s.address;
+      }, (e: unknown) => {
+        if (!live) return;
+        const note = document.createElement("span");
+        note.className = "info-missing";
+        note.textContent = `${el.getAttribute("alt") || src}: ${errorText(e)}`;
+        el.replaceWith(note);
+      });
+    }
+    return () => { live = false; };
+  }, [entry, model?.file]);
   const q = query.value.trim();
   const rows: LibraryRow[] = useMemo(() => q ? searchLibrary(models, q) : libraryRows(models, expanded.value),
     [models, q, expanded.value]);
@@ -225,7 +246,7 @@ export function LibraryDialog() {
                   </p>
                 )}
                 {entry
-                  ? <div class="library-description info-render" onClick={followLink} dangerouslySetInnerHTML={{ __html: render(entry.description || model.summary) }} />
+                  ? <div class="library-description info-render" ref={descRef} onClick={followLink} dangerouslySetInnerHTML={{ __html: render(entry.description || model.summary) }} />
                   : <p>{model.summary}</p>}
               </>}
             </div>

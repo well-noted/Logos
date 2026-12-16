@@ -1,0 +1,56 @@
+description = "The curves of Fig. 3 of Baggio et al. (2016) as one long table for the model's two-line plot: 592 rows of community, unit removed, targeting, fraction removed, relative interconnectedness left and a note. Written by tools/make_reference_csv.py from corpus/multiplex/alaska/fig3.txt (do not edit by hand). Not the authors' data: their networks are in alaska/."
+source = "Baggio, J. A., BurnSilver, S. B., Arenas, A., Magdanz, J. S., Kofinas, G. P., and De Domenico, M. (2016). Multiplex social ecological network analysis reveals how social changes affect community robustness more than resource depletion. Proceedings of the National Academy of Sciences 113(48): 13708-13713. doi:10.1073/pnas.1604401113. Fig. 3 (every value read from the figure's vector drawing)."
+format = "csv"
+license = "Numbers read from a copyrighted article and used as data with credit; the table is the project's reshaping of them (see baggio-fig3-README.md). No license text stated for the figure."
+sha256 = "36545099cd6d78305f5eb38160f67b485a6007f734e3461ecd70f5e5b19ad0fe"
+
+[derived]
+by = "examples/alaska-mixed-economies/tools/make_reference_csv.py"
+rows = 592
+
+[[derived.sources]]
+file = "corpus/multiplex/alaska/fig3.txt"
+sha256 = "d3ce1dd8f7780a75dcb56a345e7a2ffe01dfe7e289246805f1aa325a5ae7de3f"
+
+[[column]]
+name = "community"
+type = "string"
+description = "Wainwright, Kaktovik or Venetie."
+
+[[column]]
+name = "unit"
+type = "string"
+description = "What is removed: households, relations, resources, or a category of species (terrestrial, marine, riverine)."
+
+[[column]]
+name = "targeting"
+type = "string"
+description = "targeted (the article's ranking) or random (mean of 100 realizations)."
+
+[[column]]
+name = "fraction"
+type = "number"
+unit = "fraction of units removed"
+description = "0 to 1, the figure's x axis."
+
+[[column]]
+name = "value"
+type = "number"
+unit = "relative interconnectedness (0 to 1)"
+description = "The figure's y axis."
+
+[[column]]
+name = "note"
+type = "string"
+description = "Empty, or where the project's replication does not reproduce this curve."
+
+[known_gaps_and_cautions]
+precision = "Four decimals, exact vertices of the drawing."
+indigenous = "Results about the three communities' networks; no household rows. Indigenous data: the three communities (Wainwright and Kaktovik, Inupiat; Venetie, Gwich'in Athabascan, as named in examples/alaska-mixed-economies/src/communities.md) are Indigenous. No consent, permission or authority for Logos's use is recorded in this tree; the model's land acknowledgement and CARE citation are needed (indigenous = true)."
+
+[sensitivity]
+class = "public"
+indigenous = true
+authority = "unknown"
+permission = "none"
+permission_note = "Unknown: no permission or authority for this reuse is recorded in this tree, and no source read names one. Class set by the model's author on 2026-12-03."

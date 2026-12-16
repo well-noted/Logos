@@ -118,6 +118,7 @@
 .ds-opt { display: grid; grid-template-columns: 20px 1fr; gap: 3px 8px; align-items: start; text-align: start; padding: 8px 10px; cursor: pointer;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg-panel); color: var(--text); font: inherit; }
 .ds-opt.static { cursor: default; }
+.ds-opt:not(.static):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ds-opt:not(.static):hover { background: var(--bg-hover); }
 .ds-opt.on { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); background: var(--bg-selected); }
 .ds-rad { width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; border: 2px solid var(--control-border); box-sizing: border-box; }

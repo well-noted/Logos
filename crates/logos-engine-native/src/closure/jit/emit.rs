@@ -53,6 +53,99 @@ fn of_myself(node: &Node) -> Option<AgentVar> {
     }
 }
 
+/// A number link code reads through the engine with no closure ([`helpers::h_link_read`]):
+/// `[ v ] of end1`, `[ v ] of end2`, `link-heading` and `link-length`, run by a link.
+fn link_read(kind: Kind, node: &Node) -> Option<helpers::LinkRead> {
+    use crate::world::LinkVar;
+    if kind != Kind::Link {
+        return None;
+    }
+    match node {
+        Node::Prim(Prim::LinkHeading, none) if none.is_empty() => Some(helpers::LinkRead::Heading),
+        Node::Prim(Prim::LinkLength, none) if none.is_empty() => Some(helpers::LinkRead::Length),
+        Node::Prim(Prim::Of, args) => match &args[..] {
+            [
+                Node::Reporter(r),
+                Node::Var(AgentVar::Link(end @ (LinkVar::End1 | LinkVar::End2))),
+            ] => match **r {
+                Node::Var(var) => Some(helpers::LinkRead::End {
+                    first: *end == LinkVar::End1,
+                    var,
+                }),
+                _ => None,
+            },
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// `[ expr ] of t` with `t` a local in the slots, written as it is or inside the check that
+/// refuses agents the reporter isn't for ([`Prim::ForAgents`]): the local's slot, `expr`, and
+/// the kinds of agent the check lets through (all when there is none), as bits: turtles 4,
+/// links 1.
+fn of_local<'n>(cx: &Ctx, node: &'n Node) -> Option<(usize, &'n Node, u8)> {
+    let Node::Prim(Prim::Of, args) = node else {
+        return None;
+    };
+    let [Node::Reporter(expr), target] = &args[..] else {
+        return None;
+    };
+    let (slot, class) = match target {
+        Node::Local(slot) => (slot, u8::MAX),
+        Node::Prim(Prim::ForAgents(class), inner) => match &inner[..] {
+            [Node::Local(slot)] => (slot, *class),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    in_slots(cx, *slot).then_some((usize::from(slot.index), &**expr, class))
+}
+
+/// The kinds of agent, of turtles and links, `[ expr ] of t` ([`of_local`]) is worked out
+/// in place for: [turtles, links]. In a comparison (`bail`) `expr` must be pure for the kind
+/// ([`pure_num`]), as a miss anywhere goes to the comparison's closure. Anywhere else each
+/// read in it that misses is made again by itself, so any number does; but for a value given
+/// to `set`, `let`, `report` or a procedure (`value`), only one that is a number or an error,
+/// never another value: arithmetic and a link's own reads.
+fn of_kinds(cx: &Ctx, node: &Node, bail: bool, value: bool) -> [bool; 2] {
+    let Some((_, expr, class)) = of_local(cx, node) else {
+        return [false; 2];
+    };
+    [(Kind::Turtle, 4), (Kind::Link, 1)].map(|(kind, bit)| {
+        class & bit != 0
+            && if bail {
+                pure_num(cx, kind, expr)
+            } else {
+                number_consumer(expr).is_some()
+                    || link_read(kind, expr).is_some()
+                    || (!value
+                        && (matches!(
+                            expr,
+                            Node::Const(Value::Number(_)) | Node::Var(_) | Node::Call(..)
+                        ) || of_myself(expr).is_some()
+                            || of_local(cx, expr).is_some()))
+            }
+    })
+}
+
+/// `[ r inputs ] of t` ([`of_local`]) with `r` a reporter procedure, as a condition
+/// ([`Gen::of_agent_truth`]): the local's slot, the procedure, its inputs and the kinds of agent
+/// as bits.
+fn of_truth<'n>(cx: &Ctx, node: &'n Node) -> Option<(usize, usize, &'n [Node], u8)> {
+    match of_local(cx, node)? {
+        (slot, Node::Call(index, args), class) if class & 5 != 0 => {
+            Some((slot, *index, &args[..], class))
+        }
+        _ => None,
+    }
+}
+
+/// Whether [`of_kinds`] works `[ expr ] of t` out in place for some kind of agent.
+fn of_here(cx: &Ctx, node: &Node, bail: bool, value: bool) -> bool {
+    of_kinds(cx, node, bail, value) != [false; 2]
+}
+
 /// Whether an agent of this kind reads the variable as a number where it is kept.
 fn reads(kind: Kind, var: AgentVar) -> bool {
     match (kind, var) {
@@ -73,6 +166,7 @@ fn reads(kind: Kind, var: AgentVar) -> bool {
                 | TurtleVar::Size
                 | TurtleVar::PenSize
         ),
+        (Kind::Link, AgentVar::Link(crate::world::LinkVar::Own(_))) => true,
         _ => false,
     }
 }
@@ -86,6 +180,7 @@ fn own(kind: Kind, var: AgentVar) -> bool {
             Kind::Patch | Kind::Turtle,
             AgentVar::Patch(PatchVar::Own(_))
         ) | (Kind::Turtle, AgentVar::Turtle(TurtleVar::Own(_)))
+            | (Kind::Link, AgentVar::Link(crate::world::LinkVar::Own(_)))
     )
 }
 
@@ -142,7 +237,11 @@ fn pure_num(cx: &Ctx, kind: Kind, node: &Node) -> bool {
         Node::Prim(p, args) if jit_number(*p, args.len()) => {
             args.iter().all(|a| pure_num(cx, kind, a))
         }
-        _ => of_myself(node).is_some(),
+        _ => {
+            of_myself(node).is_some()
+                || link_read(kind, node).is_some()
+                || of_here(cx, node, true, false)
+        }
     }
 }
 
@@ -176,6 +275,7 @@ pub(super) fn native_cond(cx: &Ctx, kind: Kind, node: &Node) -> bool {
         Node::Var(var) => own(kind, *var),
         Node::Local(slot) => in_slots(cx, *slot),
         Node::Global(_) => true,
+        _ if of_truth(cx, node).is_some() => true,
         _ => false,
     }
 }
@@ -232,6 +332,7 @@ pub(super) fn cond_parts(cx: &Ctx, kind: Kind, node: &Node) -> (usize, usize) {
         Node::Var(var) if own(kind, *var) => (1, 0),
         Node::Local(slot) if in_slots(cx, *slot) => (1, 0),
         Node::Global(_) => (1, 0),
+        _ if of_truth(cx, node).is_some() => (1, 0),
         _ => (0, 1),
     }
 }
@@ -266,6 +367,8 @@ pub(super) fn native_value(cx: &Ctx, kind: Kind, node: &Node) -> bool {
         || matches!(node, Node::Const(Value::Number(_)) | Node::Call(..))
         || (truth(node).is_some() && native_cond(cx, kind, node))
         || plain(cx, kind, node).is_some()
+        || link_read(kind, node).is_some()
+        || of_here(cx, node, false, true)
 }
 
 /// `ifelse`'s conditions and blocks, when every block is one.
@@ -427,6 +530,16 @@ impl Scan<'_> {
         found.into_iter().for_each(|i| self.drop_local(i));
     }
 
+    /// The parts `[ expr ] of t` of a comparison worked out in place ([`of_local`]): the
+    /// comparison's closure reads their locals when it takes over, so they stay in the slots.
+    fn of_locals(&mut self, n: &Node) {
+        if of_local(self.cx, n).is_some() {
+            self.closure(n);
+        } else if let Node::Prim(_, args) = n {
+            args.iter().for_each(|a| self.of_locals(a));
+        }
+    }
+
     fn closure_stmt(&mut self, st: &Stmt) {
         let own = self.cx.own;
         let mut found = Vec::new();
@@ -551,7 +664,7 @@ impl Scan<'_> {
             }
             Node::Prim(Prim::Random, args) if args.len() == 1 => self.num(&args[0]),
             Node::Call(_, args) => args.iter().for_each(|a| self.input(a)),
-            _ if of_myself(node).is_some() => {}
+            _ if of_myself(node).is_some() || link_read(self.kind, node).is_some() => {}
             _ => self.closure(node),
         }
     }
@@ -573,7 +686,11 @@ impl Scan<'_> {
                 if comparison(*prim)
                     && args.len() == 2
                     && pure_num(self.cx, self.kind, &args[0])
-                    && pure_num(self.cx, self.kind, &args[1]) => {}
+                    && pure_num(self.cx, self.kind, &args[1]) =>
+            {
+                self.of_locals(&args[0]);
+                self.of_locals(&args[1]);
+            }
             Node::Var(var) if own(self.kind, *var) => {}
             // Read as true or false: not a number.
             Node::Local(slot) if in_slots(self.cx, *slot) => {
@@ -751,8 +868,9 @@ impl Gen<'_, '_> {
 
     /// A call of one of the engine's functions (`helpers`): its result.
     fn call(&mut self, f: usize, params: &[ir::Type], returns: ir::Type, args: &[V]) -> V {
-        // What is called may kill the turtle or pack the turtles' columns.
-        if self.kind == Kind::Turtle {
+        // What is called may kill the turtle or pack the turtles' columns (or the link, and
+        // the links' columns).
+        if matches!(self.kind, Kind::Turtle | Kind::Link) {
             let unknown = self.b.ins().iconst(I64, -1);
             self.b.def_var(self.checked, unknown);
         }
@@ -891,6 +1009,98 @@ impl Gen<'_, '_> {
         result
     }
 
+    /// The link's slot, from its input ([`helpers::LinkInput`]), when the slot still holds the
+    /// link, alive and with the same key; `miss` when it doesn't (no input, it died, its breed
+    /// changed, or the columns were packed), and the engine resolves the link again.
+    fn link_slot(&mut self, miss: Label) -> V {
+        let known = self.b.use_var(self.checked);
+        let (check, checked) = (self.b.create_block(), self.b.create_block());
+        let result = self.b.append_block_param(checked, I64);
+        let is_known = self
+            .b
+            .ins()
+            .icmp_imm_s(IntCC::SignedGreaterThanOrEqual, known, 0);
+        self.b
+            .ins()
+            .brif(is_known, checked, &[BlockArg::Value(known)], check, &[]);
+        self.b.switch_to_block(check);
+        let lay = self.lay;
+        let given = self.b.ins().icmp_imm_u(IntCC::NotEqual, self.agent, 0);
+        let input = self.b.create_block();
+        self.brif(given, input, miss);
+        self.b.switch_to_block(input);
+        // The input is the caller's, on its stack, and never changes during the call.
+        let plain = MemFlagsData::trusted();
+        let slot = self.b.ins().load(I32, plain, self.agent, lay.input_slot);
+        let slot = self.b.ins().uextend(I64, slot);
+        let (keys, len) = self.col(lay.link_key);
+        let inside = self.b.ins().icmp(IntCC::UnsignedLessThan, slot, len);
+        let there = self.b.create_block();
+        self.brif(inside, there, miss);
+        self.b.switch_to_block(there);
+        let flags = self.read();
+        let (alive, _) = self.col(lay.link_alive);
+        let at = self.b.ins().iadd(alive, slot);
+        let alive = self.b.ins().load(I8, flags, at, 0);
+        let offset = self.b.ins().imul_imm_s(slot, lay.key_size);
+        let key = self.b.ins().iadd(keys, offset);
+        let mut ok = self.b.ins().icmp_imm_u(IntCC::NotEqual, alive, 0);
+        for (field, ty) in [
+            (lay.key_end1, I32),
+            (lay.key_end2, I32),
+            (lay.key_breed, I16),
+        ] {
+            let found = self.b.ins().load(ty, flags, key, field);
+            let want = self
+                .b
+                .ins()
+                .load(ty, plain, self.agent, lay.input_key + field);
+            let same = self.b.ins().icmp(IntCC::Equal, found, want);
+            ok = self.b.ins().band(ok, same);
+        }
+        let on = self.b.create_block();
+        self.brif(ok, on, miss);
+        self.b.switch_to_block(on);
+        self.b.ins().jump(checked, &[BlockArg::Value(slot)]);
+        self.b.switch_to_block(checked);
+        self.b.def_var(self.checked, result);
+        result
+    }
+
+    /// The living turtle at the end of the link running, `first` (`end1`) or the other: its
+    /// agent input (`who << 32 | slot`), when it is at the slot its who number names, as
+    /// `Turtles::slot` finds it first; `miss` otherwise.
+    fn link_end(&mut self, first: bool, miss: Label) -> V {
+        let slot = self.link_slot(miss);
+        let lay = self.lay;
+        let (keys, _) = self.col(lay.link_key);
+        let flags = self.read();
+        let offset = self.b.ins().imul_imm_s(slot, lay.key_size);
+        let key = self.b.ins().iadd(keys, offset);
+        let field = if first { lay.key_end1 } else { lay.key_end2 };
+        let who = self.b.ins().load(I32, flags, key, field);
+        let at = self.b.ins().uextend(I64, who);
+        let (whos, len) = self.col(lay.who);
+        let inside = self.b.ins().icmp(IntCC::UnsignedLessThan, at, len);
+        let there = self.b.create_block();
+        self.brif(inside, there, miss);
+        self.b.switch_to_block(there);
+        let place = self.b.ins().ishl_imm_u(at, 2);
+        let place = self.b.ins().iadd(whos, place);
+        let found = self.b.ins().load(I32, flags, place, 0);
+        let same = self.b.ins().icmp(IntCC::Equal, found, who);
+        let (alive, _) = self.col(lay.alive);
+        let place = self.b.ins().iadd(alive, at);
+        let alive = self.b.ins().load(I8, flags, place, 0);
+        let alive = self.b.ins().icmp_imm_u(IntCC::NotEqual, alive, 0);
+        let ok = self.b.ins().band(same, alive);
+        let on = self.b.create_block();
+        self.brif(ok, on, miss);
+        self.b.switch_to_block(on);
+        let high = self.b.ins().ishl_imm_u(at, 32);
+        self.b.ins().bor(high, at)
+    }
+
     /// The number of the patch whose variables the agent reads: itself, or the patch a
     /// turtle is on.
     fn patch(&mut self, miss: Label) -> V {
@@ -934,6 +1144,12 @@ impl Gen<'_, '_> {
             ) => {
                 let index = self.turtle_slot(miss);
                 ((self.world(), lay.turtle_color), index)
+            }
+            (Kind::Link, AgentVar::Link(crate::world::LinkVar::Own(v))) => {
+                let index = self.link_slot(miss);
+                let world = self.world();
+                let own = self.b.ins().load(I64, flags, world, lay.link_own);
+                ((own, v as i32 * lay.vars_size), index)
             }
             _ => return None,
         })
@@ -1482,6 +1698,46 @@ impl Gen<'_, '_> {
                 let held = self.call_of(*index, args, true);
                 self.number_in(held, 0, consumer)
             }
+            Node::Prim(Prim::Of, _)
+                if of_here(self.cx, node, matches!(mode, Mode::Bail(_)), false) =>
+            {
+                self.native += 1;
+                self.read_or(
+                    mode,
+                    |g, miss| {
+                        let inner = match mode {
+                            Mode::Bail(_) => Mode::Bail(miss),
+                            exact => exact,
+                        };
+                        g.of_agent(node, inner, miss, false)
+                    },
+                    |g, consumer| {
+                        g.check_closure(node);
+                        let closure = g.parts.keep(num(g.cx, node, consumer));
+                        g.called(
+                            helpers::h_num as *const () as usize,
+                            closure,
+                            Mode::Exact(consumer),
+                        )
+                    },
+                )
+            }
+            _ if link_read(self.kind, node).is_some() => {
+                let read = link_read(self.kind, node).expect("checked just above");
+                self.native += 1;
+                self.read_or(
+                    mode,
+                    |g, miss| g.link_number(read, miss),
+                    |g, consumer| {
+                        let closure = g.parts.keep(num(g.cx, node, consumer));
+                        g.called(
+                            helpers::h_num as *const () as usize,
+                            closure,
+                            Mode::Exact(consumer),
+                        )
+                    },
+                )
+            }
             _ => match (of_myself(node), mode) {
                 (Some(var), _) => self.read_or(
                     mode,
@@ -1511,6 +1767,218 @@ impl Gen<'_, '_> {
                 (None, Mode::Bail(_)) => unreachable!("a number worked out in a comparison"),
             },
         }
+    }
+
+    /// A [`link_read`]: `[ v ] of end1` or `end2` of a variable a turtle reads in place, read
+    /// there while the link and the turtle are at their slots; otherwise, and for the rest,
+    /// by the engine's code ([`Gen::link_number_by_engine`]).
+    fn link_number(&mut self, read: helpers::LinkRead, miss: Label) -> V {
+        let helpers::LinkRead::End { first, var } = read else {
+            return self.link_number_by_engine(read, miss);
+        };
+        if !reads(Kind::Turtle, var) {
+            return self.link_number_by_engine(read, miss);
+        }
+        let engine = self.cold();
+        let join = self.b.create_block();
+        let result = self.b.append_block_param(join, F64);
+        let agent = self.link_end(first, engine);
+        // The turtle's variable, read as the turtle reads it, at the slot just checked.
+        let checked = self.b.declare_var(I64);
+        let slot = self.b.ins().band_imm_u(agent, 0xffff_ffff);
+        self.b.def_var(checked, slot);
+        let outer = (self.agent, self.kind, self.checked);
+        (self.agent, self.kind, self.checked) = (agent, Kind::Turtle, checked);
+        let x = self.var(var, engine);
+        (self.agent, self.kind, self.checked) = outer;
+        self.b.ins().jump(join, &[BlockArg::Value(x)]);
+        self.b.switch_to_block(engine);
+        let y = self.link_number_by_engine(read, miss);
+        self.b.ins().jump(join, &[BlockArg::Value(y)]);
+        self.b.switch_to_block(join);
+        result
+    }
+
+    /// A [`link_read`] by the engine's code: its number, or `miss`.
+    fn link_number_by_engine(&mut self, read: helpers::LinkRead, miss: Label) -> V {
+        let read = self.parts.keep(read);
+        self.called(
+            helpers::h_link_read as *const () as usize,
+            read,
+            Mode::Bail(miss),
+        )
+    }
+
+    /// `[ expr ] of t` in place ([`of_kinds`]): `expr` worked out in `mode` for the agent in
+    /// the local, with that agent's input and the environment the closure of `of` gives the
+    /// reporter (`Env::with_agent`), so every read, call and error in it is the agent's;
+    /// `miss` when the local holds no living turtle or link, or one of a kind `expr` isn't
+    /// worked out for here, before anything in `expr` has run.
+    fn of_agent(&mut self, node: &Node, mode: Mode, miss: Label, value: bool) -> V {
+        let (slot, expr, _) = of_local(self.cx, node).expect("an of of a local");
+        let kinds = of_kinds(self.cx, node, matches!(mode, Mode::Bail(_)), value);
+        if self.register(slot).is_some() {
+            // A local kept in a register holds a number, which `of` refuses.
+            self.jump(miss);
+            let unreached = self.b.create_block();
+            self.b.switch_to_block(unreached);
+            return self.b.ins().f64const(0.0);
+        }
+        const _: () = assert!(std::mem::align_of::<Env<'static>>() <= 8);
+        let room = self.b.create_sized_stack_slot(StackSlotData::new(
+            StackSlotKind::ExplicitSlot,
+            std::mem::size_of::<Env<'static>>() as u32,
+            3,
+        ));
+        let inner = self.b.ins().stack_addr(I64, room, 0);
+        let link_room = self.b.create_sized_stack_slot(StackSlotData::new(
+            StackSlotKind::ExplicitSlot,
+            std::mem::size_of::<helpers::LinkInput>() as u32,
+            3,
+        ));
+        let link_input = self.b.ins().stack_addr(I64, link_room, 0);
+        let place = self.slot_at(slot);
+        let f = helpers::h_of_agent as *const () as usize;
+        let args = [self.m, self.env, place, inner, link_input];
+        let input = self.call(f, &[I64; 5], I64, &args);
+        let (turtle, other, link) = (
+            self.b.create_block(),
+            self.b.create_block(),
+            self.b.create_block(),
+        );
+        let join = self.b.create_block();
+        let result = self.b.append_block_param(join, F64);
+        let is_turtle = self
+            .b
+            .ins()
+            .icmp_imm_s(IntCC::SignedGreaterThanOrEqual, input, 0);
+        self.brif(is_turtle, turtle, other);
+        self.b.switch_to_block(other);
+        let is_link = self
+            .b
+            .ins()
+            .icmp_imm_s(IntCC::Equal, input, helpers::OF_LINK);
+        self.brif(is_link, link, miss);
+        let outer_kind = self.kind;
+        for (block, kind, here) in [
+            (turtle, Kind::Turtle, kinds[0]),
+            (link, Kind::Link, kinds[1]),
+        ] {
+            self.b.switch_to_block(block);
+            if !here {
+                self.jump(miss);
+                continue;
+            }
+            let agent = match kind {
+                Kind::Turtle => input,
+                _ => link_input,
+            };
+            let checked = self.b.declare_var(I64);
+            let unknown = self.b.ins().iconst(I64, -1);
+            self.b.def_var(checked, unknown);
+            let outer = (self.agent, self.kind, self.env, self.checked);
+            (self.agent, self.kind, self.env, self.checked) = (agent, kind, inner, checked);
+            let x = self.num(expr, mode);
+            (self.agent, self.kind, self.env, self.checked) = outer;
+            self.b.ins().jump(join, &[BlockArg::Value(x)]);
+        }
+        self.b.switch_to_block(join);
+        if matches!(outer_kind, Kind::Turtle | Kind::Link) {
+            // What `expr` called may have killed the turtle running or packed the columns.
+            let unknown = self.b.ins().iconst(I64, -1);
+            self.b.def_var(self.checked, unknown);
+        }
+        result
+    }
+
+    /// `[ r inputs ] of t` as a condition ([`of_truth`]), to `t` or `f`: the call made for the
+    /// turtle or link in the local as [`Gen::of_agent`] works a number out (the inputs and the
+    /// call in the agent's environment, its errors the agent's), and its value read as true or
+    /// false as the closures read a condition's value, with the closure's error for anything
+    /// else. The condition's closure when the local holds no living turtle or link, or one of
+    /// a kind the procedure isn't for, before anything has run.
+    fn of_agent_truth(&mut self, node: &Node, consumer: Prim, t: Label, f: Label) {
+        let (slot, index, args, class) = of_truth(self.cx, node).expect("an of of a local");
+        let general = cond(self.cx, node, consumer);
+        let miss = self.cold();
+        if self.register(slot).is_some() {
+            // A local kept in a register holds a number, which `of` refuses.
+            self.jump(miss);
+        } else {
+            let room = self.b.create_sized_stack_slot(StackSlotData::new(
+                StackSlotKind::ExplicitSlot,
+                std::mem::size_of::<Env<'static>>() as u32,
+                3,
+            ));
+            let inner = self.b.ins().stack_addr(I64, room, 0);
+            let link_room = self.b.create_sized_stack_slot(StackSlotData::new(
+                StackSlotKind::ExplicitSlot,
+                std::mem::size_of::<helpers::LinkInput>() as u32,
+                3,
+            ));
+            let link_input = self.b.ins().stack_addr(I64, link_room, 0);
+            let place = self.slot_at(slot);
+            let h = helpers::h_of_agent as *const () as usize;
+            let input = self.call(
+                h,
+                &[I64; 5],
+                I64,
+                &[self.m, self.env, place, inner, link_input],
+            );
+            let (turtle, other, link) = (
+                self.b.create_block(),
+                self.b.create_block(),
+                self.b.create_block(),
+            );
+            let is_turtle = self
+                .b
+                .ins()
+                .icmp_imm_s(IntCC::SignedGreaterThanOrEqual, input, 0);
+            self.brif(is_turtle, turtle, other);
+            self.b.switch_to_block(other);
+            let is_link = self
+                .b
+                .ins()
+                .icmp_imm_s(IntCC::Equal, input, helpers::OF_LINK);
+            self.brif(is_link, link, miss);
+            for (block, kind, bit) in [(turtle, Kind::Turtle, 4), (link, Kind::Link, 1)] {
+                self.b.switch_to_block(block);
+                if class & bit == 0 {
+                    self.jump(miss);
+                    continue;
+                }
+                let agent = match kind {
+                    Kind::Turtle => input,
+                    _ => link_input,
+                };
+                let checked = self.b.declare_var(I64);
+                let unknown = self.b.ins().iconst(I64, -1);
+                self.b.def_var(checked, unknown);
+                let outer = (self.agent, self.kind, self.env, self.checked);
+                (self.agent, self.kind, self.env, self.checked) = (agent, kind, inner, checked);
+                let held = self.call_of(index, args, true);
+                (self.agent, self.kind, self.env, self.checked) = outer;
+                if matches!(self.kind, Kind::Turtle | Kind::Link) {
+                    // What the call ran may have killed the agent running or packed the columns.
+                    let unknown = self.b.ins().iconst(I64, -1);
+                    self.b.def_var(self.checked, unknown);
+                }
+                let value = self.b.ins().stack_addr(I64, held, 0);
+                let neither = self.cold();
+                self.truth_at(value, t, f, neither);
+                self.b.switch_to_block(neither);
+                let kept = self.parts.keep(consumer);
+                let h = helpers::h_not_truth as *const () as usize;
+                let found = self.call5(h, kept, value);
+                let ok = self.b.ins().icmp_imm_u(IntCC::NotEqual, found, 0);
+                self.check(ok);
+                let truth = self.b.ins().icmp_imm_u(IntCC::Equal, found, 2);
+                self.brif(truth, t, f);
+            }
+        }
+        self.b.switch_to_block(miss);
+        self.fell(Fell::Compared);
+        self.call_cond(general, t, f);
     }
 
     /// A value worked out by its closure into room for one.
@@ -1796,6 +2264,11 @@ impl Gen<'_, '_> {
                 self.call_cond(general, t, f);
                 self.native += 1;
             }
+            _ if of_truth(self.cx, node).is_some() => {
+                self.check_closure(node);
+                self.of_agent_truth(node, consumer, t, f);
+                self.native += 1;
+            }
             _ => {
                 self.check_closure(node);
                 let general = cond(self.cx, node, consumer);
@@ -1977,6 +2450,32 @@ impl Gen<'_, '_> {
             self.native += 1;
             return None;
         }
+        if of_here(self.cx, node, false, true) {
+            let (slow, after) = (self.cold(), self.b.create_block());
+            let x = self.of_agent(node, Mode::Exact(Prim::Of), slow, true);
+            self.write_number(held, at, x);
+            self.jump(after);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(node, held, at);
+            self.jump(after);
+            self.b.switch_to_block(after);
+            self.native += 1;
+            return None;
+        }
+        if let Some(read) = link_read(self.kind, node) {
+            let (slow, after) = (self.cold(), self.b.create_block());
+            let x = self.link_number(read, slow);
+            self.write_number(held, at, x);
+            self.jump(after);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(node, held, at);
+            self.jump(after);
+            self.b.switch_to_block(after);
+            self.native += 1;
+            return None;
+        }
         if let Node::Call(index, args) = node {
             let result = self.call_of(*index, args, true);
             // The value moves from the call's room to its place.
@@ -2096,7 +2595,7 @@ impl Gen<'_, '_> {
             });
         }
         // What is called may kill the turtle or pack the turtles' columns.
-        if self.kind == Kind::Turtle {
+        if matches!(self.kind, Kind::Turtle | Kind::Link) {
             let unknown = self.b.ins().iconst(I64, -1);
             self.b.def_var(self.checked, unknown);
         }
@@ -2222,6 +2721,37 @@ impl Gen<'_, '_> {
             self.native += 1;
             return;
         }
+        if of_here(self.cx, value, false, true) {
+            let (slow, after) = (self.cold(), self.b.create_block());
+            let x = self.of_agent(value, Mode::Exact(Prim::Of), slow, true);
+            self.store_number(dest, x);
+            self.jump(after);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            let held = self.room(1);
+            self.value_by_closure(value, held, 0);
+            self.store_held(dest, held);
+            self.jump(after);
+            self.b.switch_to_block(after);
+            self.native += 1;
+            return;
+        }
+        if let Some(read) = link_read(self.kind, value) {
+            // The number in place; otherwise the closure, whatever value it gives.
+            let (slow, after) = (self.cold(), self.b.create_block());
+            let x = self.link_number(read, slow);
+            self.store_number(dest, x);
+            self.jump(after);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            let held = self.room(1);
+            self.value_by_closure(value, held, 0);
+            self.store_held(dest, held);
+            self.jump(after);
+            self.b.switch_to_block(after);
+            self.native += 1;
+            return;
+        }
         let Node::Call(index, args) = value else {
             unreachable!("a value some of which compiles")
         };
@@ -2275,6 +2805,22 @@ impl Gen<'_, '_> {
             let place = self.b.ins().stack_addr(I64, held, 0);
             let made = self.call5(helpers::h_leaf_val as *const () as usize, site, place);
             self.check(made);
+            self.native += 1;
+        } else if of_here(self.cx, value, false, true) {
+            let slow = self.cold();
+            let x = self.of_agent(value, Mode::Exact(Prim::Of), slow, true);
+            number(self, x);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(value, held, 0);
+            self.native += 1;
+        } else if let Some(read) = link_read(self.kind, value) {
+            let slow = self.cold();
+            let x = self.link_number(read, slow);
+            number(self, x);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(value, held, 0);
             self.native += 1;
         } else {
             let Node::Call(index, args) = value else {

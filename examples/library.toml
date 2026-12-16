@@ -28,6 +28,11 @@ title = "Dust Bowl on a real place: Morton County, Kansas"
 categories = ["Showcase", "Environmental history"]
 
 [[model]]
+file = "alaska-mixed-economies/alaska-mixed-economies.nlogox"
+title = "Alaska mixed economies"
+categories = ["Showcase", "Social-ecological systems"]
+
+[[model]]
 file = "irrigation-game/irrigation-game.nlogox"
 title = "Irrigation Game"
 categories = ["Showcase", "Social-ecological systems"]

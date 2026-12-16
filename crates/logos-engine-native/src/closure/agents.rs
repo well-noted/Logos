@@ -419,49 +419,15 @@ pub(super) fn all_with(cx: &Ctx, args: &[Node]) -> Val {
     })
 }
 
-pub(super) fn of_reporter(cx: &Ctx, args: &[Node]) -> Val {
-    let Node::Reporter(what) = &args[0] else {
-        unreachable!("matched above")
-    };
-    // One turtle variable asks for a turtle, as `prims/agents.rs` says.
-    let of_expected = crate::eval::of_expected(what);
-    // `[ v ] of ...`, the commonest, reads each member's variable with no call.
-    let read = match **what {
-        Node::Var(var) => Some(var),
-        _ => None,
-    };
-    let of_myself = matches!(&args[1], Node::Prim(Prim::Myself, none) if none.is_empty());
-    // With the `jit` feature, a reporter that works something out becomes machine
-    // code once it has run a few times (`closure/jit.rs`).
-    #[cfg(feature = "jit")]
-    let unit = match read {
-        None => jit::reporter(cx, what),
-        Some(_) => None,
-    };
-    let (what, target) = (val(cx, what), val(cx, &args[1]));
-    if let (Some(var), true) = (read, of_myself) {
-        // `[ v ] of myself`, which a condition or a reporter often asks of each agent:
-        // the variable of the agent that asked, read where it is, while that agent is
-        // alive; otherwise `myself` and `of` as below, with their errors.
-        return Box::new(move |m, env| match env.myself {
-            Some(a) if a != crate::value::Agent::Observer && m.world.agent_alive(a) => {
-                var_value(m, var, a)
-            }
-            _ => {
-                let other = target(m, env)?;
-                if other.agent().is_none()
-                    && let Some(expected) = of_expected
-                {
-                    return Err(m.type_error(Prim::Of, expected, &other));
-                }
-                let a = m.single_agent(Prim::Of, &other)?;
-                what(m, &env.with_agent(a))
-            }
-        });
-    }
-    // What `of` does with its worked-out target; boxed, so the common case below stays
-    // a small function of its own.
-    let of_value: OfValue = Box::new(move |m, env, target| match target {
+/// What `of` does with its worked-out target, for the reporter `what` (`read` when it is one
+/// variable alone, `of_expected` the type the target must then be, `unit` its machine code).
+fn of_value_for(
+    read: Option<AgentVar>,
+    of_expected: Option<&'static str>,
+    what: std::sync::Arc<Val>,
+    #[cfg(feature = "jit")] unit: Option<std::sync::Arc<jit::Unit>>,
+) -> OfValue {
+    Box::new(move |m, env, target| match target {
         // A turtle variable of each turtle, read in its slot.
         Value::AgentSet(set)
             if set.kind() == crate::value::AgentKind::Turtles
@@ -535,7 +501,61 @@ pub(super) fn of_reporter(cx: &Ctx, args: &[Node]) -> Val {
             }
             what(m, &env.with_agent(a))
         }
-    });
+    })
+}
+
+pub(super) fn of_reporter(cx: &Ctx, args: &[Node]) -> Val {
+    let Node::Reporter(what) = &args[0] else {
+        unreachable!("matched above")
+    };
+    // One turtle variable asks for a turtle, as `prims/agents.rs` says.
+    let of_expected = crate::eval::of_expected(what);
+    // `[ v ] of ...`, the commonest, reads each member's variable with no call.
+    let read = match **what {
+        Node::Var(var) => Some(var),
+        _ => None,
+    };
+    let of_myself = matches!(&args[1], Node::Prim(Prim::Myself, none) if none.is_empty());
+    // With the `jit` feature, a reporter that works something out becomes machine
+    // code once it has run a few times (`closure/jit.rs`).
+    #[cfg(feature = "jit")]
+    let unit = match read {
+        None => jit::reporter(cx, what),
+        Some(_) => None,
+    };
+    let (what, target) = (std::sync::Arc::new(val(cx, what)), val(cx, &args[1]));
+    #[cfg(feature = "jit")]
+    let unit_one = unit.clone();
+    let what_one = std::sync::Arc::clone(&what);
+    if let (Some(var), true) = (read, of_myself) {
+        // `[ v ] of myself`, which a condition or a reporter often asks of each agent:
+        // the variable of the agent that asked, read where it is, while that agent is
+        // alive; otherwise `myself` and `of` as below, with their errors.
+        return Box::new(move |m, env| match env.myself {
+            Some(a) if a != crate::value::Agent::Observer && m.world.agent_alive(a) => {
+                var_value(m, var, a)
+            }
+            _ => {
+                let other = target(m, env)?;
+                if other.agent().is_none()
+                    && let Some(expected) = of_expected
+                {
+                    return Err(m.type_error(Prim::Of, expected, &other));
+                }
+                let a = m.single_agent(Prim::Of, &other)?;
+                what(m, &env.with_agent(a))
+            }
+        });
+    }
+    // What `of` does with its worked-out target; boxed, so the common case below stays
+    // a small function of its own.
+    let of_value = of_value_for(
+        read,
+        of_expected,
+        what,
+        #[cfg(feature = "jit")]
+        unit,
+    );
     // `[ v ] of` one patch, for a patch variable, or of one living turtle, for a turtle
     // variable: `single_agent` gives the agent itself, and the reporter, a variable
     // alone, reads it as `var_value` does. Anything else goes the way above.
@@ -550,8 +570,92 @@ pub(super) fn of_reporter(cx: &Ctx, args: &[Node]) -> Val {
             {
                 return var_value(m, var, crate::value::Agent::Turtle(*w));
             }
+            // A reporter that works something out, of one living turtle or link (as
+            // `[ tan heading ] of t` or `[ [ x ] of end1 ] of l`): what the last arm of
+            // `of_value` does once `single_agent` has given the agent back, without its
+            // matching first.
+            (None, Value::Turtle(_) | Value::Link(_)) => {
+                if let Some(a) = target.agent()
+                    && m.world.agent_alive(a)
+                {
+                    #[cfg(feature = "jit")]
+                    if let Some(unit) = &unit_one
+                        && !unit.idle()
+                    {
+                        return unit.of_one(m, a, &what_one, &env.with_agent(a));
+                    }
+                    return what_one(m, &env.with_agent(a));
+                }
+            }
             _ => {}
         }
         of_value(m, env, target)
+    })
+}
+
+/// Whether `n` is `[ expr ] of ...` for a reporter that works something out (not one
+/// variable alone): what [`sum_of_reporter`] adds up.
+pub(super) fn of_computed(n: &Node) -> bool {
+    matches!(n, Node::Prim(Prim::Of, args)
+        if matches!(&args[..], [Node::Reporter(r), _] if !matches!(**r, Node::Var(_))))
+}
+
+/// `sum [ expr ] of s` ([`of_computed`]) with no list made. Over an agentset, the members
+/// report in the order `of` asks them, with the same draws (`World::walk`), and each number
+/// is added as it comes, from 0, other values passed over: what `sum` does with the list `of`
+/// would make, in its order (`prims/math.rs`); the sum is checked as `sum` checks it. Any
+/// other target is `of`'s, and its value is given to `sum`.
+pub(super) fn sum_of_reporter(cx: &Ctx, args: &[Node]) -> Val {
+    let Node::Reporter(what) = &args[0] else {
+        unreachable!("matched above")
+    };
+    let of_expected = crate::eval::of_expected(what);
+    #[cfg(feature = "jit")]
+    let unit = jit::reporter(cx, what);
+    let (what, target) = (std::sync::Arc::new(val(cx, what)), val(cx, &args[1]));
+    let of_value = of_value_for(
+        None,
+        of_expected,
+        std::sync::Arc::clone(&what),
+        #[cfg(feature = "jit")]
+        unit.clone(),
+    );
+    // `my-in-links` and the like, a set made for the occasion: its members walked as the set
+    // would be, without making it.
+    let my_links = match &args[1] {
+        Node::Prim(prim @ Prim::MyLinks(breed, way), none) if none.is_empty() => {
+            Some((*prim, *breed, *way))
+        }
+        _ => None,
+    };
+    Box::new(move |m, env| {
+        let walk = match my_links {
+            Some((prim, breed, way)) => {
+                let keys = m.my_link_keys(prim, breed, way, *env)?;
+                m.world.walk_link_list(keys)
+            }
+            None => {
+                let target = target(m, env)?;
+                let Value::AgentSet(set) = &target else {
+                    let v = of_value(m, env, target)?;
+                    return sum_of(m, v, env);
+                };
+                m.world.walk(set)
+            }
+        };
+        #[cfg(feature = "jit")]
+        if let Some(unit) = &unit
+            && !unit.idle()
+        {
+            let sum = unit.sum(m, walk, &what, env)?;
+            return Ok(Value::Number(crate::prims::math::checked(sum)?));
+        }
+        let mut sum = 0.0;
+        crate::world::walk_each!(m.world, walk, |a| {
+            if let Value::Number(x) = what(m, &env.with_agent(a))? {
+                sum += x;
+            }
+        });
+        Ok(Value::Number(crate::prims::math::checked(sum)?))
     })
 }

@@ -27,6 +27,7 @@ import { CopyRegistry, copyPath, openRefusedMessage, readOnlyMessage, unsavedOpe
 import { createCodeSync } from "./editor/codesync";
 import { documentDir } from "@tauri-apps/api/path";
 import { $t } from "./i18n";
+import { drawSeed, parseSeed } from "./interface/seedlogic";
 
 // ---- engine and settings ------------------------------------------------------------------
 
@@ -90,6 +91,8 @@ export const ticks = signal<number | null>(null);
 export const runEnd = signal<{ reason: string | null; ticks: number | null } | null>(null);
 /** The seed Logos set before the last setup (`random-seed`), so a run can be made again exactly (Keep this run); null when not known. */
 export const runSeed = signal<number | null>(null);
+/** What is typed in the run strip's seed field: empty, so each setup draws a fresh seed, or the seed to use at every setup press (seedlogic.ts). Not saved. */
+export const seedField = signal("");
 /** The last setup press (and whether it finished), so the names on the map wait for the world it makes, also in a model with no `reset-ticks`. */
 export const setupMark = signal<SetupMark | null>(null);
 /** A tick count that goes back to empty is a cleared world (`clear-all`): the setup press no longer stands for a world. */
@@ -653,6 +656,7 @@ function loadView(view: ModelView) {
   setupMark.value = null;
   runEnd.value = null;
   runSeed.value = null;
+  seedField.value = "";
   problems.value = view.errors.map((e) => ({ text: withLocation(e.message, model.value?.code ?? "", e.detail ? undefined : e.span), source: e.detail || "code", span: e.detail ? undefined : e.span }));
   if (!view.compiled) {
     modelTab.value = "code";
@@ -923,7 +927,10 @@ export async function pressButton(index: number) {
     // A seed drawn here is as random as NetLogo's own; a model whose setup sets its own seed still does, after this one.
     let seed: number | null = null;
     if (w?.data.kind === "button" && firstWord(w.data.source) === "setup") {
-      seed = Math.floor(Math.random() * 4294967296) - 2147483648;
+      // The run strip's seed field, when it holds one, replaces the drawn seed; the command sent is the same.
+      const typed = parseSeed(seedField.value);
+      if (typed.kind === "invalid") { showToast(`${$t("seed.label")}: ${$t(typed.problem)}`); return; }
+      seed = typed.kind === "seed" ? typed.seed : drawSeed();
       await ipc.command(m.id, `random-seed ${seed}`, "observer");
       runSeed.value = seed;
       setupMark.value = { model: m.id, done: false };

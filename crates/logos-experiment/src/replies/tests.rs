@@ -173,7 +173,7 @@ fn exports_and_imports() {
     // The build id is the version and the short commit, as `logos --version` prints them.
     assert_eq!(p.manifest.logos_version, build_id());
     let (version, commit) = p.manifest.logos_version.split_once(" (").unwrap();
-    assert_eq!(version, "0.1.0");
+    assert_eq!(version, "0.1.1");
     let commit = commit.strip_suffix(')').unwrap();
     let id = commit.strip_suffix("-dirty").unwrap_or(commit);
     assert!(

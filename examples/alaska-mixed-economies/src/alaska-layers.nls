@@ -1,0 +1,439 @@
+; The layers of the Alaska communities: one directed link breed per layer, the union by name of
+; the three communities' keys, and the keys as reporters. WRITTEN BY
+; tools/make_alaska_layers.py FROM corpus/multiplex/alaska/*.layers. Don't edit it: change the
+; keys, then run the tool again. The edge files' numbers are not here: the model reads them.
+
+directed-link-breed [ beluga-contribution beluga-contribution-link ]
+directed-link-breed [ beluga-cooperative beluga-cooperative-link ]
+directed-link-breed [ beluga-helper-share beluga-helper-share-link ]
+directed-link-breed [ beluga-sharing beluga-sharing-link ]
+directed-link-breed [ berries-contribution berries-contribution-link ]
+directed-link-breed [ berries-cooperative berries-cooperative-link ]
+directed-link-breed [ berries-helper-share berries-helper-share-link ]
+directed-link-breed [ berries-sharing berries-sharing-link ]
+directed-link-breed [ berries-trading berries-trading-link ]
+directed-link-breed [ bowhead-contribution bowhead-contribution-link ]
+directed-link-breed [ bowhead-crew-share bowhead-crew-share-link ]
+directed-link-breed [ bowhead-helper-share bowhead-helper-share-link ]
+directed-link-breed [ bowhead-household-share bowhead-household-share-link ]
+directed-link-breed [ bowhead-sharing bowhead-sharing-link ]
+directed-link-breed [ bowhead-small-feast bowhead-small-feast-link ]
+directed-link-breed [ bowhead-trading bowhead-trading-link ]
+directed-link-breed [ caribou-contribution caribou-contribution-link ]
+directed-link-breed [ caribou-cooperative caribou-cooperative-link ]
+directed-link-breed [ caribou-helper-share caribou-helper-share-link ]
+directed-link-breed [ caribou-sharing caribou-sharing-link ]
+directed-link-breed [ caribou-trading caribou-trading-link ]
+directed-link-breed [ cash-sharing cash-sharing-link ]
+directed-link-breed [ char-contribution char-contribution-link ]
+directed-link-breed [ char-cooperative char-cooperative-link ]
+directed-link-breed [ char-helper-share char-helper-share-link ]
+directed-link-breed [ char-sharing char-sharing-link ]
+directed-link-breed [ char-trading char-trading-link ]
+directed-link-breed [ ducks-contribution ducks-contribution-link ]
+directed-link-breed [ ducks-cooperative ducks-cooperative-link ]
+directed-link-breed [ ducks-helper-share ducks-helper-share-link ]
+directed-link-breed [ ducks-sharing ducks-sharing-link ]
+directed-link-breed [ ducks-trading ducks-trading-link ]
+directed-link-breed [ equipment-lending equipment-lending-link ]
+directed-link-breed [ geese-contribution geese-contribution-link ]
+directed-link-breed [ geese-cooperative geese-cooperative-link ]
+directed-link-breed [ geese-helper-share geese-helper-share-link ]
+directed-link-breed [ geese-sharing geese-sharing-link ]
+directed-link-breed [ geese-trading geese-trading-link ]
+directed-link-breed [ grayling-contribution grayling-contribution-link ]
+directed-link-breed [ grayling-cooperative grayling-cooperative-link ]
+directed-link-breed [ grayling-helper-share grayling-helper-share-link ]
+directed-link-breed [ grayling-sharing grayling-sharing-link ]
+directed-link-breed [ moose-contribution moose-contribution-link ]
+directed-link-breed [ moose-cooperative moose-cooperative-link ]
+directed-link-breed [ moose-helper-share moose-helper-share-link ]
+directed-link-breed [ moose-sharing moose-sharing-link ]
+directed-link-breed [ moose-trading moose-trading-link ]
+directed-link-breed [ salmon-contribution salmon-contribution-link ]
+directed-link-breed [ salmon-cooperative salmon-cooperative-link ]
+directed-link-breed [ salmon-helper-share salmon-helper-share-link ]
+directed-link-breed [ salmon-sharing salmon-sharing-link ]
+directed-link-breed [ salmon-trading salmon-trading-link ]
+directed-link-breed [ seal-contribution seal-contribution-link ]
+directed-link-breed [ seal-cooperative seal-cooperative-link ]
+directed-link-breed [ seal-helper-share seal-helper-share-link ]
+directed-link-breed [ seal-sharing seal-sharing-link ]
+directed-link-breed [ seal-trading seal-trading-link ]
+directed-link-breed [ sheep-contribution sheep-contribution-link ]
+directed-link-breed [ sheep-cooperative sheep-cooperative-link ]
+directed-link-breed [ sheep-helper-share sheep-helper-share-link ]
+directed-link-breed [ sheep-sharing sheep-sharing-link ]
+directed-link-breed [ smelt-contribution smelt-contribution-link ]
+directed-link-breed [ smelt-cooperative smelt-cooperative-link ]
+directed-link-breed [ smelt-helper-share smelt-helper-share-link ]
+directed-link-breed [ smelt-sharing smelt-sharing-link ]
+directed-link-breed [ smelt-trading smelt-trading-link ]
+
+; The communities, in the order of the keys.
+to-report alaska-communities
+  report ["Wainwright" "Kaktovik" "Venetie"]
+end
+
+; A community's edge file, by its name in the data repository.
+to-report alaska-edge-file [ which ]
+  if which = "Wainwright" [ report "Wainwright.edges" ]
+  if which = "Kaktovik" [ report "Kaktovi.edges" ]
+  if which = "Venetie" [ report "Venetie.edges" ]
+  error (word "there is no community \"" which "\"")
+end
+
+; A community's layer numbers and names, [[number name] ...], in the key's order.
+to-report alaska-layer-map [ which ]
+  if which = "Wainwright" [ report (list [1 "beluga-contribution"] [2 "beluga-sharing"] [3 "bowhead-contribution"] [4 "bowhead-helper-share"] [5 "bowhead-household-share"] [6 "bowhead-crew-share"] [7 "bowhead-sharing"] [8 "bowhead-small-feast"] [9 "bowhead-trading"] [10 "caribou-contribution"] [11 "caribou-cooperative"] [12 "caribou-helper-share"] [13 "caribou-sharing"] [14 "caribou-trading"] [15 "cash-sharing"] [16 "ducks-contribution"] [17 "ducks-cooperative"] [18 "ducks-helper-share"] [19 "ducks-sharing"] [20 "ducks-trading"] [21 "equipment-lending"] [22 "geese-contribution"] [23 "geese-cooperative"] [24 "geese-helper-share"] [25 "geese-sharing"] [26 "geese-trading"] [27 "seal-contribution"] [28 "seal-cooperative"] [29 "seal-helper-share"] [30 "seal-sharing"] [31 "seal-trading"] [32 "smelt-contribution"] [33 "smelt-cooperative"] [34 "smelt-helper-share"] [35 "smelt-sharing"] [36 "smelt-trading"]) ]
+  if which = "Kaktovik" [ report (list [1 "beluga-contribution"] [2 "beluga-cooperative"] [3 "beluga-helper-share"] [4 "beluga-sharing"] [5 "bowhead-contribution"] [6 "bowhead-helper-share"] [7 "bowhead-household-share"] [8 "bowhead-crew-share"] [9 "bowhead-sharing"] [10 "bowhead-small-feast"] [11 "bowhead-trading"] [12 "caribou-contribution"] [13 "caribou-cooperative"] [14 "caribou-helper-share"] [15 "caribou-sharing"] [16 "caribou-trading"] [17 "cash-sharing"] [18 "char-contribution"] [19 "char-cooperative"] [20 "char-helper-share"] [21 "char-sharing"] [22 "char-trading"] [23 "equipment-lending"] [24 "geese-contribution"] [25 "geese-cooperative"] [26 "geese-helper-share"] [27 "geese-sharing"] [28 "geese-trading"] [29 "seal-contribution"] [30 "seal-cooperative"] [31 "seal-helper-share"] [32 "seal-sharing"] [33 "seal-trading"] [34 "sheep-contribution"] [35 "sheep-cooperative"] [36 "sheep-helper-share"] [37 "sheep-sharing"]) ]
+  if which = "Venetie" [ report (list [1 "beluga-contribution"] [2 "beluga-sharing"] [3 "berries-contribution"] [4 "berries-cooperative"] [5 "berries-helper-share"] [6 "berries-sharing"] [7 "berries-trading"] [8 "bowhead-contribution"] [9 "bowhead-sharing"] [10 "caribou-contribution"] [11 "caribou-cooperative"] [12 "caribou-helper-share"] [13 "caribou-sharing"] [14 "caribou-trading"] [15 "cash-sharing"] [16 "ducks-contribution"] [17 "ducks-cooperative"] [18 "ducks-helper-share"] [19 "ducks-sharing"] [20 "ducks-trading"] [21 "equipment-lending"] [22 "geese-contribution"] [23 "geese-cooperative"] [24 "geese-helper-share"] [25 "geese-sharing"] [26 "geese-trading"] [27 "grayling-contribution"] [28 "grayling-cooperative"] [29 "grayling-helper-share"] [30 "grayling-sharing"] [31 "moose-contribution"] [32 "moose-cooperative"] [33 "moose-helper-share"] [34 "moose-sharing"] [35 "moose-trading"] [36 "salmon-contribution"] [37 "salmon-cooperative"] [38 "salmon-helper-share"] [39 "salmon-sharing"] [40 "salmon-trading"] [41 "seal-contribution"] [42 "seal-helper-share"] [43 "seal-sharing"]) ]
+  error (word "there is no community \"" which "\"")
+end
+
+; A community's layer names, in the key's order.
+to-report alaska-layer-names [ which ]
+  report map [ entry -> item 1 entry ] alaska-layer-map which
+end
+
+; A community's layers' attributes, [[name [[attribute value] ...]] ...], in the key's order.
+to-report alaska-layer-attributes [ which ]
+  if which = "Wainwright" [ report (list
+    (list "beluga-contribution" (list ["label" "Beluga_Contribution"] ["resource" "beluga"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "beluga-sharing" (list ["label" "Beluga_Coop"] ["resource" "beluga"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-contribution" (list ["label" "Bowhead_Contribution"] ["resource" "bowhead"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "bowhead-helper-share" (list ["label" "Bowhead_Helper"] ["resource" "bowhead"] ["category" "marine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-household-share" (list ["label" "Bowhead_HHShare"] ["resource" "bowhead"] ["category" "marine"] ["relation" "household-share"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-crew-share" (list ["label" "Bowhead_Share"] ["resource" "bowhead"] ["category" "marine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "bowhead-sharing" (list ["label" "Bowhead_Sharing"] ["resource" "bowhead"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-small-feast" (list ["label" "Bowhead_Feasts"] ["resource" "bowhead"] ["category" "marine"] ["relation" "small-feast"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-trading" (list ["label" "Bowhead_Trading"] ["resource" "bowhead"] ["category" "marine"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-contribution" (list ["label" "Caribou_Contribution"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "caribou-cooperative" (list ["label" "Caribou_Coop"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "caribou-helper-share" (list ["label" "Caribou_Helper"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-sharing" (list ["label" "Caribou_Sharing"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-trading" (list ["label" "Caribou_Trading"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "cash-sharing" (list ["label" "Cash_Sharing"] ["relation" "cash-sharing"] ["unit" "items"] ["role" "support"]))
+    (list "ducks-contribution" (list ["label" "Ducks_Contribution"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "ducks-cooperative" (list ["label" "Ducks_Coop"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "ducks-helper-share" (list ["label" "Ducks_Helper"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "ducks-sharing" (list ["label" "Ducks_Sharing"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "ducks-trading" (list ["label" "Ducks_Trading"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "equipment-lending" (list ["label" "Equipment_Lending/Repair"] ["relation" "equipment-lending"] ["unit" "items"] ["role" "support"]))
+    (list "geese-contribution" (list ["label" "Geese_Contribution"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "geese-cooperative" (list ["label" "Geese_Coop"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "geese-helper-share" (list ["label" "Geese_Helper"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "geese-sharing" (list ["label" "Geese_Sharing"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "geese-trading" (list ["label" "Geese_Trading"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "seal-contribution" (list ["label" "Seal_Contribution"] ["resource" "seal"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "seal-cooperative" (list ["label" "Seal_Coop"] ["resource" "seal"] ["category" "marine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "seal-helper-share" (list ["label" "Seal_Helper"] ["resource" "seal"] ["category" "marine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "seal-sharing" (list ["label" "Seal_Sharing"] ["resource" "seal"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "seal-trading" (list ["label" "Seal_Trading"] ["resource" "seal"] ["category" "marine"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "smelt-contribution" (list ["label" "Smelt_Contribution"] ["resource" "smelt"] ["category" "riverine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "smelt-cooperative" (list ["label" "Smelt_Coop"] ["resource" "smelt"] ["category" "riverine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "smelt-helper-share" (list ["label" "Smelt_Helper"] ["resource" "smelt"] ["category" "riverine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "smelt-sharing" (list ["label" "Smelt_Sharing"] ["resource" "smelt"] ["category" "riverine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "smelt-trading" (list ["label" "Smelt_Trading"] ["resource" "smelt"] ["category" "riverine"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+  ) ]
+  if which = "Kaktovik" [ report (list
+    (list "beluga-contribution" (list ["label" "Beluga_Contribution"] ["resource" "beluga"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "beluga-cooperative" (list ["label" "Beluga_Coop"] ["resource" "beluga"] ["category" "marine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "beluga-helper-share" (list ["label" "Beluga_Helper"] ["resource" "beluga"] ["category" "marine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "beluga-sharing" (list ["label" "Beluga_Sharing"] ["resource" "beluga"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-contribution" (list ["label" "Bowhead_Contribution"] ["resource" "bowhead"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "bowhead-helper-share" (list ["label" "Bowhead_Helper"] ["resource" "bowhead"] ["category" "marine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-household-share" (list ["label" "Bowhead_HHShare"] ["resource" "bowhead"] ["category" "marine"] ["relation" "household-share"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-crew-share" (list ["label" "Bowhead_Share"] ["resource" "bowhead"] ["category" "marine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "bowhead-sharing" (list ["label" "Bowhead_Sharing"] ["resource" "bowhead"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-small-feast" (list ["label" "Bowhead_Feasts"] ["resource" "bowhead"] ["category" "marine"] ["relation" "small-feast"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-trading" (list ["label" "Bowhead_Trading"] ["resource" "bowhead"] ["category" "marine"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-contribution" (list ["label" "Caribou_Contribution"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "caribou-cooperative" (list ["label" "Caribou_Coop"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "caribou-helper-share" (list ["label" "Caribou_Helper"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-sharing" (list ["label" "Caribou_Sharing"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-trading" (list ["label" "Caribou_Trading"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "cash-sharing" (list ["label" "Cash_Sharing"] ["relation" "cash-sharing"] ["unit" "items"] ["role" "support"]))
+    (list "char-contribution" (list ["label" "Char_Contribution"] ["resource" "char"] ["category" "riverine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "char-cooperative" (list ["label" "Char_Coop"] ["resource" "char"] ["category" "riverine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "char-helper-share" (list ["label" "Char_Helper"] ["resource" "char"] ["category" "riverine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "char-sharing" (list ["label" "Char_Sharing"] ["resource" "char"] ["category" "riverine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "char-trading" (list ["label" "Char_Trading"] ["resource" "char"] ["category" "riverine"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "equipment-lending" (list ["label" "Equipment_Lending/Repair"] ["relation" "equipment-lending"] ["unit" "items"] ["role" "support"]))
+    (list "geese-contribution" (list ["label" "Geese_Contribution"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "geese-cooperative" (list ["label" "Geese_Coop"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "geese-helper-share" (list ["label" "Geese_Helper"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "geese-sharing" (list ["label" "Geese_Sharing"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "geese-trading" (list ["label" "Geese_Trading"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "seal-contribution" (list ["label" "Seal_Contribution"] ["resource" "seal"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "seal-cooperative" (list ["label" "Seal_Coop"] ["resource" "seal"] ["category" "marine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "seal-helper-share" (list ["label" "Seal_Helper"] ["resource" "seal"] ["category" "marine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "seal-sharing" (list ["label" "Seal_Sharing"] ["resource" "seal"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "seal-trading" (list ["label" "Seal_Trading"] ["resource" "seal"] ["category" "marine"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "sheep-contribution" (list ["label" "Sheep_Contribution"] ["resource" "sheep"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "sheep-cooperative" (list ["label" "Sheep_Coop"] ["resource" "sheep"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "sheep-helper-share" (list ["label" "Sheep_Helper"] ["resource" "sheep"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "sheep-sharing" (list ["label" "Sheep_Sharing"] ["resource" "sheep"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+  ) ]
+  if which = "Venetie" [ report (list
+    (list "beluga-contribution" (list ["label" "Beluga_Contribution"] ["resource" "beluga"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "beluga-sharing" (list ["label" "Beluga_Coop"] ["resource" "beluga"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "berries-contribution" (list ["label" "Berries_Contribution"] ["resource" "berries"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "berries-cooperative" (list ["label" "Berries_Coop"] ["resource" "berries"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "berries-helper-share" (list ["label" "Berries_Helper"] ["resource" "berries"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "berries-sharing" (list ["label" "Berries_Sharing"] ["resource" "berries"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "berries-trading" (list ["label" "Berries_Trading"] ["resource" "berries"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "bowhead-contribution" (list ["label" "Bowhead_Contribution"] ["resource" "bowhead"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "bowhead-sharing" (list ["label" "Bowhead_Sharing"] ["resource" "bowhead"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-contribution" (list ["label" "Caribou_Contribution"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "caribou-cooperative" (list ["label" "Caribou_Coop"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "caribou-helper-share" (list ["label" "Caribou_Helper"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-sharing" (list ["label" "Caribou_Sharing"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "caribou-trading" (list ["label" "Caribou_Trading"] ["resource" "caribou"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "cash-sharing" (list ["label" "Cash_Sharing"] ["relation" "cash-sharing"] ["unit" "items"] ["role" "support"]))
+    (list "ducks-contribution" (list ["label" "Ducks_Contribution"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "ducks-cooperative" (list ["label" "Ducks_Coop"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "ducks-helper-share" (list ["label" "Ducks_Helper"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "ducks-sharing" (list ["label" "Ducks_Sharing"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "ducks-trading" (list ["label" "Ducks_Trading"] ["resource" "ducks"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "equipment-lending" (list ["label" "Equipment_Lending/Repair"] ["relation" "equipment-lending"] ["unit" "items"] ["role" "support"]))
+    (list "geese-contribution" (list ["label" "Geese_Contribution"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "geese-cooperative" (list ["label" "Geese_Coop"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "geese-helper-share" (list ["label" "Geese_Helper"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "geese-sharing" (list ["label" "Geese_Sharing"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "geese-trading" (list ["label" "Geese_Trading"] ["resource" "geese"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "grayling-contribution" (list ["label" "Grayling_Contribution"] ["resource" "grayling"] ["category" "riverine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "grayling-cooperative" (list ["label" "Grayling_Coop"] ["resource" "grayling"] ["category" "riverine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "grayling-helper-share" (list ["label" "Grayling_Helper"] ["resource" "grayling"] ["category" "riverine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "grayling-sharing" (list ["label" "Grayling_Sharing"] ["resource" "grayling"] ["category" "riverine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "moose-contribution" (list ["label" "Moose_Contribution"] ["resource" "moose"] ["category" "terrestrial"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "moose-cooperative" (list ["label" "Moose_Coop"] ["resource" "moose"] ["category" "terrestrial"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "moose-helper-share" (list ["label" "Moose_Helper"] ["resource" "moose"] ["category" "terrestrial"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "moose-sharing" (list ["label" "Moose_Sharing"] ["resource" "moose"] ["category" "terrestrial"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "moose-trading" (list ["label" "Moose_Trading"] ["resource" "moose"] ["category" "terrestrial"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "salmon-contribution" (list ["label" "Salmon_Contribution"] ["resource" "salmon"] ["category" "riverine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "salmon-cooperative" (list ["label" "Salmon_Coop"] ["resource" "salmon"] ["category" "riverine"] ["relation" "cooperative"] ["unit" "pounds"] ["role" "produce"]))
+    (list "salmon-helper-share" (list ["label" "Salmon_Helper"] ["resource" "salmon"] ["category" "riverine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "salmon-sharing" (list ["label" "Salmon_Sharing"] ["resource" "salmon"] ["category" "riverine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "salmon-trading" (list ["label" "Salmon_Trading"] ["resource" "salmon"] ["category" "riverine"] ["relation" "trading"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "seal-contribution" (list ["label" "Seal_Contribution"] ["resource" "seal"] ["category" "marine"] ["relation" "contribution"] ["unit" "items"] ["role" "support"]))
+    (list "seal-helper-share" (list ["label" "Seal_Helper"] ["resource" "seal"] ["category" "marine"] ["relation" "helper"] ["unit" "pounds"] ["role" "redistribute"]))
+    (list "seal-sharing" (list ["label" "Seal_Sharing"] ["resource" "seal"] ["category" "marine"] ["relation" "sharing"] ["unit" "pounds"] ["role" "redistribute"]))
+  ) ]
+  error (word "there is no community \"" which "\"")
+end
+
+; The link of a layer from one household to another, or nobody. (The importer in
+; src/multiplex-import-plain.nls needs this and the next one from the model: a breed can't
+; be named at run time.)
+to-report mux-layer-link [ layer from-node to-node ]
+  if layer = "beluga-contribution" [ report [ out-beluga-contribution-link-to to-node ] of from-node ]
+  if layer = "beluga-cooperative" [ report [ out-beluga-cooperative-link-to to-node ] of from-node ]
+  if layer = "beluga-helper-share" [ report [ out-beluga-helper-share-link-to to-node ] of from-node ]
+  if layer = "beluga-sharing" [ report [ out-beluga-sharing-link-to to-node ] of from-node ]
+  if layer = "berries-contribution" [ report [ out-berries-contribution-link-to to-node ] of from-node ]
+  if layer = "berries-cooperative" [ report [ out-berries-cooperative-link-to to-node ] of from-node ]
+  if layer = "berries-helper-share" [ report [ out-berries-helper-share-link-to to-node ] of from-node ]
+  if layer = "berries-sharing" [ report [ out-berries-sharing-link-to to-node ] of from-node ]
+  if layer = "berries-trading" [ report [ out-berries-trading-link-to to-node ] of from-node ]
+  if layer = "bowhead-contribution" [ report [ out-bowhead-contribution-link-to to-node ] of from-node ]
+  if layer = "bowhead-crew-share" [ report [ out-bowhead-crew-share-link-to to-node ] of from-node ]
+  if layer = "bowhead-helper-share" [ report [ out-bowhead-helper-share-link-to to-node ] of from-node ]
+  if layer = "bowhead-household-share" [ report [ out-bowhead-household-share-link-to to-node ] of from-node ]
+  if layer = "bowhead-sharing" [ report [ out-bowhead-sharing-link-to to-node ] of from-node ]
+  if layer = "bowhead-small-feast" [ report [ out-bowhead-small-feast-link-to to-node ] of from-node ]
+  if layer = "bowhead-trading" [ report [ out-bowhead-trading-link-to to-node ] of from-node ]
+  if layer = "caribou-contribution" [ report [ out-caribou-contribution-link-to to-node ] of from-node ]
+  if layer = "caribou-cooperative" [ report [ out-caribou-cooperative-link-to to-node ] of from-node ]
+  if layer = "caribou-helper-share" [ report [ out-caribou-helper-share-link-to to-node ] of from-node ]
+  if layer = "caribou-sharing" [ report [ out-caribou-sharing-link-to to-node ] of from-node ]
+  if layer = "caribou-trading" [ report [ out-caribou-trading-link-to to-node ] of from-node ]
+  if layer = "cash-sharing" [ report [ out-cash-sharing-link-to to-node ] of from-node ]
+  if layer = "char-contribution" [ report [ out-char-contribution-link-to to-node ] of from-node ]
+  if layer = "char-cooperative" [ report [ out-char-cooperative-link-to to-node ] of from-node ]
+  if layer = "char-helper-share" [ report [ out-char-helper-share-link-to to-node ] of from-node ]
+  if layer = "char-sharing" [ report [ out-char-sharing-link-to to-node ] of from-node ]
+  if layer = "char-trading" [ report [ out-char-trading-link-to to-node ] of from-node ]
+  if layer = "ducks-contribution" [ report [ out-ducks-contribution-link-to to-node ] of from-node ]
+  if layer = "ducks-cooperative" [ report [ out-ducks-cooperative-link-to to-node ] of from-node ]
+  if layer = "ducks-helper-share" [ report [ out-ducks-helper-share-link-to to-node ] of from-node ]
+  if layer = "ducks-sharing" [ report [ out-ducks-sharing-link-to to-node ] of from-node ]
+  if layer = "ducks-trading" [ report [ out-ducks-trading-link-to to-node ] of from-node ]
+  if layer = "equipment-lending" [ report [ out-equipment-lending-link-to to-node ] of from-node ]
+  if layer = "geese-contribution" [ report [ out-geese-contribution-link-to to-node ] of from-node ]
+  if layer = "geese-cooperative" [ report [ out-geese-cooperative-link-to to-node ] of from-node ]
+  if layer = "geese-helper-share" [ report [ out-geese-helper-share-link-to to-node ] of from-node ]
+  if layer = "geese-sharing" [ report [ out-geese-sharing-link-to to-node ] of from-node ]
+  if layer = "geese-trading" [ report [ out-geese-trading-link-to to-node ] of from-node ]
+  if layer = "grayling-contribution" [ report [ out-grayling-contribution-link-to to-node ] of from-node ]
+  if layer = "grayling-cooperative" [ report [ out-grayling-cooperative-link-to to-node ] of from-node ]
+  if layer = "grayling-helper-share" [ report [ out-grayling-helper-share-link-to to-node ] of from-node ]
+  if layer = "grayling-sharing" [ report [ out-grayling-sharing-link-to to-node ] of from-node ]
+  if layer = "moose-contribution" [ report [ out-moose-contribution-link-to to-node ] of from-node ]
+  if layer = "moose-cooperative" [ report [ out-moose-cooperative-link-to to-node ] of from-node ]
+  if layer = "moose-helper-share" [ report [ out-moose-helper-share-link-to to-node ] of from-node ]
+  if layer = "moose-sharing" [ report [ out-moose-sharing-link-to to-node ] of from-node ]
+  if layer = "moose-trading" [ report [ out-moose-trading-link-to to-node ] of from-node ]
+  if layer = "salmon-contribution" [ report [ out-salmon-contribution-link-to to-node ] of from-node ]
+  if layer = "salmon-cooperative" [ report [ out-salmon-cooperative-link-to to-node ] of from-node ]
+  if layer = "salmon-helper-share" [ report [ out-salmon-helper-share-link-to to-node ] of from-node ]
+  if layer = "salmon-sharing" [ report [ out-salmon-sharing-link-to to-node ] of from-node ]
+  if layer = "salmon-trading" [ report [ out-salmon-trading-link-to to-node ] of from-node ]
+  if layer = "seal-contribution" [ report [ out-seal-contribution-link-to to-node ] of from-node ]
+  if layer = "seal-cooperative" [ report [ out-seal-cooperative-link-to to-node ] of from-node ]
+  if layer = "seal-helper-share" [ report [ out-seal-helper-share-link-to to-node ] of from-node ]
+  if layer = "seal-sharing" [ report [ out-seal-sharing-link-to to-node ] of from-node ]
+  if layer = "seal-trading" [ report [ out-seal-trading-link-to to-node ] of from-node ]
+  if layer = "sheep-contribution" [ report [ out-sheep-contribution-link-to to-node ] of from-node ]
+  if layer = "sheep-cooperative" [ report [ out-sheep-cooperative-link-to to-node ] of from-node ]
+  if layer = "sheep-helper-share" [ report [ out-sheep-helper-share-link-to to-node ] of from-node ]
+  if layer = "sheep-sharing" [ report [ out-sheep-sharing-link-to to-node ] of from-node ]
+  if layer = "smelt-contribution" [ report [ out-smelt-contribution-link-to to-node ] of from-node ]
+  if layer = "smelt-cooperative" [ report [ out-smelt-cooperative-link-to to-node ] of from-node ]
+  if layer = "smelt-helper-share" [ report [ out-smelt-helper-share-link-to to-node ] of from-node ]
+  if layer = "smelt-sharing" [ report [ out-smelt-sharing-link-to to-node ] of from-node ]
+  if layer = "smelt-trading" [ report [ out-smelt-trading-link-to to-node ] of from-node ]
+  error (word "there is no layer \"" layer "\"")
+end
+
+; All the links of a layer, as the agentset of its breed.
+to-report layer-links [ layer ]
+  if layer = "beluga-contribution" [ report beluga-contribution ]
+  if layer = "beluga-cooperative" [ report beluga-cooperative ]
+  if layer = "beluga-helper-share" [ report beluga-helper-share ]
+  if layer = "beluga-sharing" [ report beluga-sharing ]
+  if layer = "berries-contribution" [ report berries-contribution ]
+  if layer = "berries-cooperative" [ report berries-cooperative ]
+  if layer = "berries-helper-share" [ report berries-helper-share ]
+  if layer = "berries-sharing" [ report berries-sharing ]
+  if layer = "berries-trading" [ report berries-trading ]
+  if layer = "bowhead-contribution" [ report bowhead-contribution ]
+  if layer = "bowhead-crew-share" [ report bowhead-crew-share ]
+  if layer = "bowhead-helper-share" [ report bowhead-helper-share ]
+  if layer = "bowhead-household-share" [ report bowhead-household-share ]
+  if layer = "bowhead-sharing" [ report bowhead-sharing ]
+  if layer = "bowhead-small-feast" [ report bowhead-small-feast ]
+  if layer = "bowhead-trading" [ report bowhead-trading ]
+  if layer = "caribou-contribution" [ report caribou-contribution ]
+  if layer = "caribou-cooperative" [ report caribou-cooperative ]
+  if layer = "caribou-helper-share" [ report caribou-helper-share ]
+  if layer = "caribou-sharing" [ report caribou-sharing ]
+  if layer = "caribou-trading" [ report caribou-trading ]
+  if layer = "cash-sharing" [ report cash-sharing ]
+  if layer = "char-contribution" [ report char-contribution ]
+  if layer = "char-cooperative" [ report char-cooperative ]
+  if layer = "char-helper-share" [ report char-helper-share ]
+  if layer = "char-sharing" [ report char-sharing ]
+  if layer = "char-trading" [ report char-trading ]
+  if layer = "ducks-contribution" [ report ducks-contribution ]
+  if layer = "ducks-cooperative" [ report ducks-cooperative ]
+  if layer = "ducks-helper-share" [ report ducks-helper-share ]
+  if layer = "ducks-sharing" [ report ducks-sharing ]
+  if layer = "ducks-trading" [ report ducks-trading ]
+  if layer = "equipment-lending" [ report equipment-lending ]
+  if layer = "geese-contribution" [ report geese-contribution ]
+  if layer = "geese-cooperative" [ report geese-cooperative ]
+  if layer = "geese-helper-share" [ report geese-helper-share ]
+  if layer = "geese-sharing" [ report geese-sharing ]
+  if layer = "geese-trading" [ report geese-trading ]
+  if layer = "grayling-contribution" [ report grayling-contribution ]
+  if layer = "grayling-cooperative" [ report grayling-cooperative ]
+  if layer = "grayling-helper-share" [ report grayling-helper-share ]
+  if layer = "grayling-sharing" [ report grayling-sharing ]
+  if layer = "moose-contribution" [ report moose-contribution ]
+  if layer = "moose-cooperative" [ report moose-cooperative ]
+  if layer = "moose-helper-share" [ report moose-helper-share ]
+  if layer = "moose-sharing" [ report moose-sharing ]
+  if layer = "moose-trading" [ report moose-trading ]
+  if layer = "salmon-contribution" [ report salmon-contribution ]
+  if layer = "salmon-cooperative" [ report salmon-cooperative ]
+  if layer = "salmon-helper-share" [ report salmon-helper-share ]
+  if layer = "salmon-sharing" [ report salmon-sharing ]
+  if layer = "salmon-trading" [ report salmon-trading ]
+  if layer = "seal-contribution" [ report seal-contribution ]
+  if layer = "seal-cooperative" [ report seal-cooperative ]
+  if layer = "seal-helper-share" [ report seal-helper-share ]
+  if layer = "seal-sharing" [ report seal-sharing ]
+  if layer = "seal-trading" [ report seal-trading ]
+  if layer = "sheep-contribution" [ report sheep-contribution ]
+  if layer = "sheep-cooperative" [ report sheep-cooperative ]
+  if layer = "sheep-helper-share" [ report sheep-helper-share ]
+  if layer = "sheep-sharing" [ report sheep-sharing ]
+  if layer = "smelt-contribution" [ report smelt-contribution ]
+  if layer = "smelt-cooperative" [ report smelt-cooperative ]
+  if layer = "smelt-helper-share" [ report smelt-helper-share ]
+  if layer = "smelt-sharing" [ report smelt-sharing ]
+  if layer = "smelt-trading" [ report smelt-trading ]
+  error (word "there is no layer \"" layer "\"")
+end
+
+; Makes the link of a layer from one household to another. It makes no other.
+to mux-make-layer-link [ layer from-node to-node ]
+  if layer = "beluga-contribution" [ ask from-node [ create-beluga-contribution-link-to to-node ] stop ]
+  if layer = "beluga-cooperative" [ ask from-node [ create-beluga-cooperative-link-to to-node ] stop ]
+  if layer = "beluga-helper-share" [ ask from-node [ create-beluga-helper-share-link-to to-node ] stop ]
+  if layer = "beluga-sharing" [ ask from-node [ create-beluga-sharing-link-to to-node ] stop ]
+  if layer = "berries-contribution" [ ask from-node [ create-berries-contribution-link-to to-node ] stop ]
+  if layer = "berries-cooperative" [ ask from-node [ create-berries-cooperative-link-to to-node ] stop ]
+  if layer = "berries-helper-share" [ ask from-node [ create-berries-helper-share-link-to to-node ] stop ]
+  if layer = "berries-sharing" [ ask from-node [ create-berries-sharing-link-to to-node ] stop ]
+  if layer = "berries-trading" [ ask from-node [ create-berries-trading-link-to to-node ] stop ]
+  if layer = "bowhead-contribution" [ ask from-node [ create-bowhead-contribution-link-to to-node ] stop ]
+  if layer = "bowhead-crew-share" [ ask from-node [ create-bowhead-crew-share-link-to to-node ] stop ]
+  if layer = "bowhead-helper-share" [ ask from-node [ create-bowhead-helper-share-link-to to-node ] stop ]
+  if layer = "bowhead-household-share" [ ask from-node [ create-bowhead-household-share-link-to to-node ] stop ]
+  if layer = "bowhead-sharing" [ ask from-node [ create-bowhead-sharing-link-to to-node ] stop ]
+  if layer = "bowhead-small-feast" [ ask from-node [ create-bowhead-small-feast-link-to to-node ] stop ]
+  if layer = "bowhead-trading" [ ask from-node [ create-bowhead-trading-link-to to-node ] stop ]
+  if layer = "caribou-contribution" [ ask from-node [ create-caribou-contribution-link-to to-node ] stop ]
+  if layer = "caribou-cooperative" [ ask from-node [ create-caribou-cooperative-link-to to-node ] stop ]
+  if layer = "caribou-helper-share" [ ask from-node [ create-caribou-helper-share-link-to to-node ] stop ]
+  if layer = "caribou-sharing" [ ask from-node [ create-caribou-sharing-link-to to-node ] stop ]
+  if layer = "caribou-trading" [ ask from-node [ create-caribou-trading-link-to to-node ] stop ]
+  if layer = "cash-sharing" [ ask from-node [ create-cash-sharing-link-to to-node ] stop ]
+  if layer = "char-contribution" [ ask from-node [ create-char-contribution-link-to to-node ] stop ]
+  if layer = "char-cooperative" [ ask from-node [ create-char-cooperative-link-to to-node ] stop ]
+  if layer = "char-helper-share" [ ask from-node [ create-char-helper-share-link-to to-node ] stop ]
+  if layer = "char-sharing" [ ask from-node [ create-char-sharing-link-to to-node ] stop ]
+  if layer = "char-trading" [ ask from-node [ create-char-trading-link-to to-node ] stop ]
+  if layer = "ducks-contribution" [ ask from-node [ create-ducks-contribution-link-to to-node ] stop ]
+  if layer = "ducks-cooperative" [ ask from-node [ create-ducks-cooperative-link-to to-node ] stop ]
+  if layer = "ducks-helper-share" [ ask from-node [ create-ducks-helper-share-link-to to-node ] stop ]
+  if layer = "ducks-sharing" [ ask from-node [ create-ducks-sharing-link-to to-node ] stop ]
+  if layer = "ducks-trading" [ ask from-node [ create-ducks-trading-link-to to-node ] stop ]
+  if layer = "equipment-lending" [ ask from-node [ create-equipment-lending-link-to to-node ] stop ]
+  if layer = "geese-contribution" [ ask from-node [ create-geese-contribution-link-to to-node ] stop ]
+  if layer = "geese-cooperative" [ ask from-node [ create-geese-cooperative-link-to to-node ] stop ]
+  if layer = "geese-helper-share" [ ask from-node [ create-geese-helper-share-link-to to-node ] stop ]
+  if layer = "geese-sharing" [ ask from-node [ create-geese-sharing-link-to to-node ] stop ]
+  if layer = "geese-trading" [ ask from-node [ create-geese-trading-link-to to-node ] stop ]
+  if layer = "grayling-contribution" [ ask from-node [ create-grayling-contribution-link-to to-node ] stop ]
+  if layer = "grayling-cooperative" [ ask from-node [ create-grayling-cooperative-link-to to-node ] stop ]
+  if layer = "grayling-helper-share" [ ask from-node [ create-grayling-helper-share-link-to to-node ] stop ]
+  if layer = "grayling-sharing" [ ask from-node [ create-grayling-sharing-link-to to-node ] stop ]
+  if layer = "moose-contribution" [ ask from-node [ create-moose-contribution-link-to to-node ] stop ]
+  if layer = "moose-cooperative" [ ask from-node [ create-moose-cooperative-link-to to-node ] stop ]
+  if layer = "moose-helper-share" [ ask from-node [ create-moose-helper-share-link-to to-node ] stop ]
+  if layer = "moose-sharing" [ ask from-node [ create-moose-sharing-link-to to-node ] stop ]
+  if layer = "moose-trading" [ ask from-node [ create-moose-trading-link-to to-node ] stop ]
+  if layer = "salmon-contribution" [ ask from-node [ create-salmon-contribution-link-to to-node ] stop ]
+  if layer = "salmon-cooperative" [ ask from-node [ create-salmon-cooperative-link-to to-node ] stop ]
+  if layer = "salmon-helper-share" [ ask from-node [ create-salmon-helper-share-link-to to-node ] stop ]
+  if layer = "salmon-sharing" [ ask from-node [ create-salmon-sharing-link-to to-node ] stop ]
+  if layer = "salmon-trading" [ ask from-node [ create-salmon-trading-link-to to-node ] stop ]
+  if layer = "seal-contribution" [ ask from-node [ create-seal-contribution-link-to to-node ] stop ]
+  if layer = "seal-cooperative" [ ask from-node [ create-seal-cooperative-link-to to-node ] stop ]
+  if layer = "seal-helper-share" [ ask from-node [ create-seal-helper-share-link-to to-node ] stop ]
+  if layer = "seal-sharing" [ ask from-node [ create-seal-sharing-link-to to-node ] stop ]
+  if layer = "seal-trading" [ ask from-node [ create-seal-trading-link-to to-node ] stop ]
+  if layer = "sheep-contribution" [ ask from-node [ create-sheep-contribution-link-to to-node ] stop ]
+  if layer = "sheep-cooperative" [ ask from-node [ create-sheep-cooperative-link-to to-node ] stop ]
+  if layer = "sheep-helper-share" [ ask from-node [ create-sheep-helper-share-link-to to-node ] stop ]
+  if layer = "sheep-sharing" [ ask from-node [ create-sheep-sharing-link-to to-node ] stop ]
+  if layer = "smelt-contribution" [ ask from-node [ create-smelt-contribution-link-to to-node ] stop ]
+  if layer = "smelt-cooperative" [ ask from-node [ create-smelt-cooperative-link-to to-node ] stop ]
+  if layer = "smelt-helper-share" [ ask from-node [ create-smelt-helper-share-link-to to-node ] stop ]
+  if layer = "smelt-sharing" [ ask from-node [ create-smelt-sharing-link-to to-node ] stop ]
+  if layer = "smelt-trading" [ ask from-node [ create-smelt-trading-link-to to-node ] stop ]
+  error (word "there is no layer \"" layer "\"")
+end

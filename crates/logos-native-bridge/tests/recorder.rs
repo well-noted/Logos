@@ -672,6 +672,11 @@ fn pen_lines_are_in_a_recording_with_no_stream() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A path as the inside of a NetLogo string literal, where a backslash starts an escape.
+fn nl_string(path: &Path) -> String {
+    path.display().to_string().replace('\\', "\\\\")
+}
+
 /// What changes the drawing besides a pen moving (`clear-drawing`, `clear-all`,
 /// `import-drawing`) leaves the recorder's picture the same as `export-view`'s.
 #[test]
@@ -692,8 +697,8 @@ fn drawing_that_is_cleared_or_imported_is_as_export_view_has_it() {
         to m-all clear-all create-turtles 1 [ pd set size 0.1 setxy 3 3 set heading 270 ] end
         to m-import import-drawing \"{}\" end
         to shot export-view \"{}\" end",
-        image.display(),
-        view.display()
+        nl_string(&image),
+        nl_string(&view)
     );
     let bridge = logos_native_bridge::start().unwrap();
     for mutate in ["m-clear", "m-all", "m-import"] {

@@ -83,6 +83,11 @@ struct Turn<'p> {
     /// The context `every` keeps its timers by.
     context: u64,
     steps: Vec<Step<'p>>,
+    /// The frames of the code the commands are in, with the slots that are this agent's own and
+    /// what they hold between turns.
+    frames: Rc<[Frame]>,
+    own: Rc<[Own]>,
+    values: Vec<Value>,
     /// The errors `carefully` handles in this agent's commands, for `error-message`.
     caught: Vec<String>,
     state: State,
@@ -113,6 +118,69 @@ struct Start<'p> {
     commands: &'p [Stmt],
     frames: Rc<[Frame]>,
     asker: Agent,
+    /// The slots that are each agent's own, and what they hold to begin with.
+    own: Rc<[Own]>,
+    values: Vec<Value>,
+}
+
+/// The local variables the commands of an `ask-concurrent` define (`let`): slots `from` up to
+/// `to` of the frame at `level`. The code around shares its variables with the agents, but
+/// each agent has these to itself, though they take turns in one frame; a turn holds its
+/// agent's and writes them into the frame while it runs.
+#[derive(Clone, Copy)]
+pub(crate) struct Own {
+    level: usize,
+    from: usize,
+    to: usize,
+}
+
+impl Own {
+    /// What the compiler put after the inputs of an `ask-concurrent` that defines locals
+    /// (`compile.rs`).
+    pub(crate) fn of(args: &[Node]) -> Option<Own> {
+        let at = |i: usize| match args.get(i) {
+            Some(Node::Const(Value::Number(n))) => Some(*n as usize),
+            _ => None,
+        };
+        Some(Own {
+            level: at(2)?,
+            from: at(3)?,
+            to: at(4)?,
+        })
+    }
+}
+
+/// Writes `values` into the slots `own` names.
+fn write_own(frames: &[Frame], own: &[Own], values: &[Value]) {
+    let mut next = values.iter();
+    for o in own {
+        let mut frame = frames.get(o.level).map(crate::eval::lock);
+        for i in o.from..o.to {
+            let value = next.next();
+            if let (Some(frame), Some(value)) = (&mut frame, value)
+                && let Some(slot) = frame.get_mut(i)
+            {
+                *slot = value.clone();
+            }
+        }
+    }
+}
+
+/// What the slots `own` name hold now.
+fn read_own(frames: &[Frame], own: &[Own]) -> Vec<Value> {
+    let mut values = Vec::new();
+    for o in own {
+        let frame = frames.get(o.level).map(crate::eval::lock);
+        for i in o.from..o.to {
+            values.push(
+                frame
+                    .as_ref()
+                    .and_then(|f| f.get(i).cloned())
+                    .unwrap_or(Value::ZERO),
+            );
+        }
+    }
+    values
 }
 
 impl<'p> Job<'p> {
@@ -143,6 +211,7 @@ impl<'a> Machine<'a> {
         prim: Prim,
         target: Value,
         block: &'p [Stmt],
+        own: Option<Own>,
         env: Env,
     ) -> Result<()>
     where
@@ -152,11 +221,15 @@ impl<'a> Machine<'a> {
         if self.exclusive > 0 {
             return self.ask_set(&set, block, env);
         }
+        let own: Rc<[Own]> = own.into_iter().collect();
+        let values = vec![Value::ZERO; own.iter().map(|o| o.to - o.from).sum()];
         let start = Start {
             set,
             commands: block,
             frames: Rc::from(env.frames),
             asker: env.agent,
+            own,
+            values,
         };
         let mut jobs = vec![Job::new(start, None)];
         while !jobs[0].done {
@@ -238,6 +311,9 @@ impl<'a> Machine<'a> {
                 agent,
                 asker: start.asker,
                 context: self.io.new_context(),
+                frames: start.frames.clone(),
+                own: start.own.clone(),
+                values: start.values.clone(),
                 steps: vec![Step::Block {
                     commands: start.commands,
                     next: 0,
@@ -258,11 +334,13 @@ impl<'a> Machine<'a> {
     {
         let outer = std::mem::replace(&mut self.io.context, turn.context);
         std::mem::swap(&mut self.caught, &mut turn.caught);
+        write_own(&turn.frames, &turn.own, &turn.values);
         let ended = self.turn(turn);
+        turn.values = read_own(&turn.frames, &turn.own);
         std::mem::swap(&mut self.caught, &mut turn.caught);
         self.io.context = outer;
         match ended {
-            Err(Error::Died) => Ok(Ended::Done),
+            Err(Error::Died | Error::StopRun) => Ok(Ended::Done),
             other => other,
         }
     }
@@ -479,17 +557,27 @@ impl<'a> Machine<'a> {
                             kind: Block::Handler,
                         });
                     }
+                    Err(Error::StopRun) => {}
                     other => self.after(turn, other?)?,
                 }
             }
             Prim::AskConcurrent => {
                 let target = self.arg(args, 0, env)?;
                 let set = self.concurrent_set(prim, target, turn.agent)?;
+                // The agents asked see their asker's variables as they are now.
+                let mut values = read_own(&turn.frames, &turn.own);
+                let mut own = turn.own.to_vec();
+                if let Some(o) = Own::of(args) {
+                    values.resize(values.len() + o.to - o.from, Value::ZERO);
+                    own.push(o);
+                }
                 return Ok(Some(Ended::Asks(Start {
                     set,
                     commands: commands(args, 1)?,
                     frames: frames.clone(),
                     asker: turn.agent,
+                    own: own.into(),
+                    values,
                 })));
             }
             _ => {

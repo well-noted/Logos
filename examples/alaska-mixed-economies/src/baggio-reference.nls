@@ -1,0 +1,108 @@
+; The published curve drawn beside the model's own (the plot's second line, and the gap between them).
+;
+; For the community, what is removed, which first and the cascade now chosen, the curve of Fig. 3 of
+; Baggio et al. (2016) is read from data/baggio-fig3.csv (data/baggio-fig3-README.md credits and
+; explains it), and the model's last curve for the same setting is compared with it at the
+; published vertices: gap = ours minus theirs. Where the article has no curve for the setting (it
+; ran one rule, the cascade "none", and published no random curve for the categories of species) the
+; note says so, and nothing is drawn but the model's own line.
+;
+; EVERYTHING HERE ONLY READS AND DRAWS: it draws no random number and changes nothing in the network,
+; so a run is the same with the reference on or off (the switch show-baggio?; a test holds it).
+
+extensions [ csv ]
+
+globals [
+  baggio-table          ; every row of the file, [community unit targeting fraction value note], or []
+  baggio-points         ; the published curve for the setting, [[fraction value] ...], or []
+  baggio-note           ; what the reference line says about the setting
+  gap-points            ; [[fraction gap] ...]: ours minus published at each published vertex
+  targeted-for          ; [community what-to-remove cascade] the last targeted curve was run for
+  random-for            ; the same for the last random curve
+]
+
+; Reads the file (nothing is read, and no error, if it is not there: the plot has one line then).
+to load-baggio-reference
+  set baggio-table []
+  if file-exists? "data/baggio-fig3.csv" [
+    set baggio-table but-first csv:from-file "data/baggio-fig3.csv"
+  ]
+end
+
+; The figure's word for what is removed.
+to-report baggio-unit [ a-unit ]
+  if a-unit = "species" [ report "resources" ]
+  if unit-category a-unit != "" [ report unit-category a-unit ]
+  report a-unit
+end
+
+; What a curve is for, to know whether it is the one to compare: [community unit cascade].
+to-report setting-now
+  report (list community what-to-remove cascade-rule)
+end
+
+; Finds the published curve for the setting now chosen, and the gap from the model's last curve
+; for it. Called whenever the plot is drawn.
+to update-reference
+  set baggio-points []
+  set gap-points []
+  if not show-baggio? [
+    set baggio-note "reference off"
+    stop
+  ]
+  if empty? baggio-table [
+    set baggio-note "the published curves (data/baggio-fig3.csv) are not there"
+    stop
+  ]
+  if cascade-rule != "none" [
+    set baggio-note "no published curve for this setting: the article ran the rule \"none\" only"
+    stop
+  ]
+  let rows filter [ row -> item 0 row = community and item 1 row = baggio-unit what-to-remove and item 2 row = which-first ] baggio-table
+  if empty? rows [
+    set baggio-note "no published curve for this setting"
+    stop
+  ]
+  set baggio-points map [ row -> (list item 3 row item 4 row) ] rows
+  let note item 5 first rows
+  let ours ifelse-value (which-first = "targeted") [ targeted-points ] [ random-points ]
+  let ours-for ifelse-value (which-first = "targeted") [ targeted-for ] [ random-for ]
+  ifelse empty? ours or ours-for != setting-now [
+    set baggio-note "Baggio et al. 2016, Fig. 3: press run curve to compare"
+  ] [
+    let steady? which-first = "targeted"
+    set gap-points map [ p -> (list (item 0 p) ((ours-at (item 0 p) ours steady?) - (item 1 p))) ] baggio-points
+    set baggio-note "Baggio et al. 2016, Fig. 3"
+  ]
+  if is-string? note and note != "" [ set baggio-note (word baggio-note ": " note) ]
+end
+
+; The model's curve at a fraction removed: its value at the nearest step (a targeted curve has a step
+; at each published vertex), or between its two nearest steps (a random curve has the few steps the
+; steps slider gives). The points are [fraction value ...], from none removed to the last step.
+to-report ours-at [ x ours nearest? ]
+  let units length ours - 1
+  let place x * units
+  if nearest? [ report item 1 (item (min (list units floor (place + 0.5))) ours) ]
+  let low min (list units floor place)
+  let high min (list units (low + 1))
+  let share place - low
+  report (item 1 (item low ours)) + ((item 1 (item high ours)) - (item 1 (item low ours))) * share
+end
+
+; For the monitors: "" before anything has been set up.
+to-report reference-note
+  report ifelse-value is-string? baggio-note [ baggio-note ] [ "" ]
+end
+
+; The gap with the largest size (ours minus published), 0 when there is none.
+to-report largest-gap
+  if not is-list? gap-points or empty? gap-points [ report 0 ]
+  report item 1 first sort-by [ [ a b ] -> abs item 1 a > abs item 1 b ] gap-points
+end
+
+; The gap at the last published vertex, 0 when there is none.
+to-report final-gap
+  if not is-list? gap-points or empty? gap-points [ report 0 ]
+  report item 1 last gap-points
+end

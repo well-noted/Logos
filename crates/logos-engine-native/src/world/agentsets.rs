@@ -168,6 +168,7 @@ impl World {
         let live = Liveness {
             turtles: &self.turtles,
             links: &self.links,
+            found: &self.link_found,
         };
         // All turtles, all links or a breed pass a member killed before its turn over when
         // its turn comes; a set made for the occasion when it is fetched
@@ -201,6 +202,16 @@ impl World {
                 Walk::Turtles(order, packs)
             }
         }
+    }
+
+    /// [`World::walk`] of `AgentSet::LinkList(keys)`, made from the keys without the set: the
+    /// same members, draws and order.
+    pub(crate) fn walk_link_list(&mut self, mut keys: Vec<LinkKey>) -> Walk {
+        keys.retain(|k| self.link_alive(*k));
+        let (links, found) = (&self.links, &self.link_found);
+        Walk::Links(ShuffledOrder::new(keys, &mut self.rng, |k| {
+            links.holds(found, k)
+        }))
     }
 
     /// The shuffled order of a turtle set's members, each with its slot, for a walk that only
@@ -309,8 +320,8 @@ impl World {
     /// The next link of a [`Walk::Links`], as [`World::next_patch`].
     #[inline(always)]
     pub fn next_link(&mut self, order: &mut ShuffledOrder<LinkKey>) -> Option<LinkKey> {
-        let links = &self.links;
-        order.next(&mut self.rng, |k| links.index.contains_key(&k))
+        let (links, found) = (&self.links, &self.link_found);
+        order.next(&mut self.rng, |k| links.holds(found, k))
     }
 
     /// The next member of a [`World::walk`], after which the one after it is fetched.
@@ -319,6 +330,7 @@ impl World {
         let live = Liveness {
             turtles: &self.turtles,
             links: &self.links,
+            found: &self.link_found,
         };
         match walk {
             Walk::Patches(order) => order.next(&mut self.rng, |_| true).map(Agent::Patch),

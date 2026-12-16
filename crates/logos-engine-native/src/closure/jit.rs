@@ -436,11 +436,18 @@ impl Unit {
             Walk::Links(mut order) => {
                 while let Some(k) = m.world.next_link(&mut order) {
                     let agent = Agent::Link(k);
-                    if !m.world.agent_alive(agent) {
+                    // Its key and slot, by address, for its variables read in place; 0 for a
+                    // link whose breed changed, read through the engine.
+                    let at = m.world.link_slot_of(k).map(|slot| helpers::LinkInput {
+                        key: k,
+                        slot: slot as u32,
+                    });
+                    if at.is_none() && !m.world.agent_alive(agent) {
                         continue;
                     }
                     inner.agent = agent;
-                    self.turn(m, agent, 0, &inner, &mut out, body, env)?;
+                    let input = at.as_ref().map_or(0, |at| std::ptr::from_ref(at) as u64);
+                    self.turn(m, agent, input, &inner, &mut out, body, env)?;
                 }
             }
         }
@@ -531,6 +538,27 @@ impl Unit {
         Ok(Value::list(values))
     }
 
+    /// [`Unit::of`]'s walk for `sum`: the members' numbers added from 0 as each reports
+    /// it, in the walk's order, other values passed over.
+    pub(super) fn sum(
+        self: &Arc<Unit>,
+        m: &mut Machine<'_>,
+        walk: crate::world::Walk,
+        what: &Val,
+        env: &Env<'_>,
+    ) -> Result<f64> {
+        let mut sum = 0.0;
+        let mut inner = env.with_agent(env.agent);
+        let mut out = helpers::Ret::new();
+        crate::world::walk_each!(m.world, walk, |agent| {
+            inner.agent = agent;
+            if let Value::Number(x) = self.value(m, agent, &inner, &mut out, what)? {
+                sum += x;
+            }
+        });
+        Ok(sum)
+    }
+
     /// `of` one agent with the reporter's machine code: `inner` is the agent's own
     /// environment.
     pub(super) fn of_one(
@@ -558,7 +586,8 @@ impl Unit {
         let Some(code) = self.code(Kind::of(agent), m) else {
             return what(m, inner);
         };
-        let Some(input) = agent_input(m, agent) else {
+        let mut held = helpers::LinkInput::NONE;
+        let Some(input) = agent_input(m, agent, &mut held) else {
             return what(m, inner);
         };
         // SAFETY: as in `Unit::run`.
@@ -623,7 +652,8 @@ impl Unit {
         agent: &Agent,
     ) -> Option<Exec> {
         let code = self.code(Kind::of(*agent), m)?;
-        let agent = agent_input(m, *agent)?;
+        let mut held = helpers::LinkInput::NONE;
+        let agent = agent_input(m, *agent, &mut held)?;
         // In a debug build, every run checks that the world is still where the offsets say.
         debug_assert!(
             layout::lay().is_some_and(|lay| m.world.laid_out_as(lay)),
@@ -819,16 +849,28 @@ impl Unit {
 }
 
 /// What a compiled function is called with for this agent, or `None` for a turtle that has
-/// no slot (it died), which runs the closures.
+/// no slot (it died), which runs the closures. A link's is `held`'s address with its key and
+/// slot written there, which must outlive the call, or 0 when it has none of its own (it
+/// died, or its breed changed).
 #[inline(always)]
-fn agent_input(m: &Machine<'_>, agent: Agent) -> Option<u64> {
+fn agent_input(m: &Machine<'_>, agent: Agent, held: &mut helpers::LinkInput) -> Option<u64> {
     match agent {
         Agent::Patch(p) => Some(u64::from(p.0)),
         Agent::Turtle(w) => m
             .world
             .slot_of(w)
             .map(|slot| u64::from(w.0) << 32 | slot as u64),
-        _ => Some(0),
+        Agent::Link(k) => Some(match m.world.link_slot_of(k) {
+            Some(slot) => {
+                *held = helpers::LinkInput {
+                    key: k,
+                    slot: slot as u32,
+                };
+                std::ptr::from_ref(held) as u64
+            }
+            None => 0,
+        }),
+        Agent::Observer => Some(0),
     }
 }
 
@@ -920,9 +962,11 @@ pub(super) fn condition(cx: &Ctx, node: &Node) -> Option<Cond> {
     };
     let unit = Unit::new(cx, store, source, native);
     Some(Box::new(move |m, env| {
-        let (Some(code), Some(agent)) =
-            (unit.code(Kind::of(env.agent), m), agent_input(m, env.agent))
-        else {
+        let mut held = helpers::LinkInput::NONE;
+        let (Some(code), Some(agent)) = (
+            unit.code(Kind::of(env.agent), m),
+            agent_input(m, env.agent, &mut held),
+        ) else {
             let Source::Cond { closure, .. } = &unit.source else {
                 unreachable!("a condition's unit")
             };

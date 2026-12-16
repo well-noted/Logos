@@ -1,0 +1,4 @@
+# The authors' files are kept byte for byte (their SHA-256 sums are checked): no line-ending changes.
+* -text
+NOTICE.md text eol=lf
+.gitattributes text eol=lf

@@ -436,6 +436,32 @@ pub(super) unsafe extern "C" fn h_not_number(
     }
 }
 
+/// A condition's value that isn't true or false, as the closures' conditions read one
+/// (`Machine::bool_cond`): 1 or 2 for false or true, or 0 with the error in `out`; the value
+/// is dropped.
+pub(super) unsafe extern "C" fn h_not_truth(
+    m: *mut u8,
+    env: *const u8,
+    consumer: *const Prim,
+    value: *mut Value,
+    out: *mut Ret,
+) -> u32 {
+    // SAFETY: as `h_cmd`; `value` holds a value, taken here.
+    unsafe {
+        guarded(out, 0, || {
+            let (m, env) = given(m, env);
+            let v = value.read();
+            match m.bool_cond(*consumer, &v, env.agent) {
+                Ok(b) => 1 + u32::from(b),
+                Err(e) => {
+                    end(out, Err(e));
+                    0
+                }
+            }
+        })
+    }
+}
+
 /// The error of a result that isn't a finite number, as `checked` gives it, in `out`.
 pub(super) unsafe extern "C" fn h_checked(x: f64, out: *mut Ret) -> u32 {
     // SAFETY: `out` is the compiled function's.
@@ -745,6 +771,132 @@ pub(super) unsafe extern "C" fn h_myself(
                 None => 0,
             }
         })
+    }
+}
+
+/// A number link code reads through the engine with no closure ([`h_link_read`]).
+#[derive(Debug, Clone, Copy)]
+pub(super) enum LinkRead {
+    /// `[ v ] of end1` (`first`) or `[ v ] of end2`.
+    End { first: bool, var: AgentVar },
+    /// `link-heading`.
+    Heading,
+    /// `link-length`.
+    Length,
+}
+
+/// A [`LinkRead`] for the link running: 1 with the number in `x`, or 0 when the agent isn't
+/// a link, the link or the turtle at its end is dead, the variable holds no number, or
+/// the primitive fails. On 0 the closure works the read out again, and its error is
+/// NetLogo's.
+pub(super) unsafe extern "C" fn h_link_read(
+    m: *mut u8,
+    env: *const u8,
+    read: *const LinkRead,
+    x: *mut f64,
+    out: *mut Ret,
+) -> u32 {
+    // SAFETY: as `h_cmd`.
+    unsafe {
+        guarded(out, 0, || {
+            let (m, env) = given(m, env);
+            let Agent::Link(k) = env.agent else {
+                return 0;
+            };
+            let read = match *read {
+                // As the closure: the end of a living link (`var_value`), then the reporter
+                // run by that turtle while it lives.
+                LinkRead::End { first, var } => m
+                    .world
+                    .link_end(k, first)
+                    .filter(|w| m.world.turtle_alive(*w))
+                    .and_then(|w| m.number_var(var, Agent::Turtle(w))),
+                LinkRead::Heading => m.link_heading(Prim::LinkHeading, *env).ok(),
+                LinkRead::Length => m.link_length(Prim::LinkLength, *env).ok(),
+            };
+            match read {
+                Some(v) => {
+                    *x = v;
+                    1
+                }
+                None => 0,
+            }
+        })
+    }
+}
+
+/// What the code for links is called with in an `ask`'s turn, by address: the link's key and
+/// its slot when the turn began. The code reads the link's variables at the slot while the
+/// slot is alive and holds the key; 0 for the address, as anywhere else, reads them all
+/// through the engine.
+#[repr(C)]
+pub(crate) struct LinkInput {
+    pub key: crate::value::LinkKey,
+    pub slot: u32,
+}
+
+impl LinkInput {
+    /// Room for a link's input before one is written there.
+    pub(crate) const NONE: LinkInput = LinkInput {
+        key: crate::value::LinkKey {
+            end1: crate::value::Who(0),
+            end2: crate::value::Who(0),
+            breed: crate::value::BreedId(0),
+        },
+        slot: u32::MAX,
+    };
+}
+
+/// What `h_of_agent` returns for a living link, whose input it writes apart.
+pub(super) const OF_LINK: i64 = -2;
+
+/// The agent in the local at `place`, for `[ expr ] of t` worked out in place: for a living
+/// turtle with a slot its agent input (`who << 32 | slot`), for a living link [`OF_LINK`],
+/// and in both cases `env.with_agent(agent)` written at `inner`, as the closure of `of` runs
+/// the reporter with; -1 for anything else, which the closure of the whole `of` deals with.
+/// For a link, its input is written at `link` ([`LinkInput`]), with no slot (`u32::MAX`)
+/// for one whose breed changed.
+pub(super) unsafe extern "C" fn h_of_agent(
+    m: *mut u8,
+    env: *const u8,
+    place: *const u8,
+    inner: *mut u8,
+    link: *mut LinkInput,
+) -> i64 {
+    // SAFETY: `m` and `env` as `h_cmd`; `place` is a local's value, `inner` room for an
+    // `Env` and `link` room for a link's input, as the code passes them.
+    unsafe {
+        let (m, env) = given(m, env);
+        let agent = match &*place.cast::<Value>() {
+            Value::Turtle(w) => Agent::Turtle(*w),
+            Value::Link(k) => {
+                let slot = m.world.link_slot_of(*k);
+                if slot.is_none() && !m.world.link_alive(*k) {
+                    return -1;
+                }
+                link.write(LinkInput {
+                    key: *k,
+                    slot: slot.map_or(u32::MAX, |s| s as u32),
+                });
+                inner
+                    .cast::<Env<'_>>()
+                    .write(env.with_agent(Agent::Link(*k)));
+                return OF_LINK;
+            }
+            _ => return -1,
+        };
+        if !m.world.agent_alive(agent) {
+            return -1;
+        }
+        let input = match agent {
+            Agent::Turtle(w) => match m.world.slot_of(w) {
+                Some(slot) => (i64::from(w.0) << 32) | slot as i64,
+                None => return -1,
+            },
+            _ => OF_LINK,
+        };
+        inner.cast::<Env<'_>>().write(env.with_agent(agent));
+        input
     }
 }
 

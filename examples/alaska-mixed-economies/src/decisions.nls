@@ -1,0 +1,154 @@
+; The hook where households decide what the GABM
+; model "Shared Harvest" plugs into. The surveyed community
+; has no decisions, and with the backend "none" this file does nothing at all and draws no random
+; number. With the backend "rule" each household, once a step, scores five options and takes one:
+; a small, readable ILLUSTRATION of the hook (its scores are not calibrated to anything), meant to
+; show a student what the article's method cannot: a household that adapts.
+;
+; THE CONTRACT, the same for every backend, and the one the decision API of the language-model
+; support uses: a backend answers a household's situation
+; with a probability for each option, a list of [option probability] pairs that sum to 1. The model
+; then picks ONE option with its own generator, exactly one `random-float 1` per decision whatever
+; the probabilities are (as llm-bridge.nls' `llm--pick` does), so a seeded run draws the same random
+; numbers whether the probabilities came from a rule, a recorded reply or a language model.
+;
+; WHAT A BACKEND IS. A reporter `<name>-probabilities [ household ]` and a line in
+; `option-probabilities` below. A language-model backend (gabm-coord's to schedule, with its own
+; compute and budget) would ask `llm-probabilities` of the household and report that list. This
+; model makes no model calls.
+;
+; The options (from the Shared Harvest sketch): share, contribute, trade, harvest alone, exit. In this
+; illustration a household that shares, contributes or trades makes its largest existing flow of
+; that relation 10% larger; harvesting alone changes nothing; exiting removes the household, the
+; same call a removal makes. Reporters here only ask; the commands change the links.
+
+globals [
+  decision-log          ; [household-number option] for each decision of the last step
+]
+
+; The options a household chooses among, in the order the probabilities come.
+to-report household-options
+  report [ "share" "contribute" "trade" "harvest alone" "exit" ]
+end
+
+; The relation (a value of the layers' `relation` attribute) an option makes a flow in, or "".
+to-report option-relation [ option ]
+  if option = "share" [ report "sharing" ]
+  if option = "contribute" [ report "contribution" ]
+  if option = "trade" [ report "trading" ]
+  report ""
+end
+
+; ---- The probabilities ------------------------------------------------------------------------------------
+
+; The probability of each option for a household: [[option probability] ...], summing to 1, by the
+; backend chosen. A backend that gives anything else is refused here, not later.
+to-report option-probabilities [ h ]
+  let probs []
+  if decision-backend = "rule" [ set probs rule-probabilities h ]
+  if decision-backend = "none" [ error "option-probabilities: the backend \"none\" gives none" ]
+  check-probabilities probs
+  report probs
+end
+
+; Whether a list of [option probability] is one a backend may give.
+to check-probabilities [ probs ]
+  if map [ pair -> first pair ] probs != household-options [
+    error (word "a backend gives a probability for each of " household-options ", in that order")
+  ]
+  let total 0
+  foreach probs [ pair ->
+    if not is-number? last pair or last pair < 0 [ error (word "a probability is a number, not negative: " pair) ]
+    set total total + last pair
+  ]
+  if abs (total - 1) > 1e-9 [ error (word "the probabilities sum to " total ", not 1") ]
+end
+
+; The rule backend: five scores from what the household gave and got and how much of its network it
+; has lost, each score made positive, and each probability its share of their sum. Only sums,
+; products and one division of numbers, so the same numbers come out everywhere.
+to-report rule-probabilities [ h ]
+  let given [ sum mux-strengths "out" ] of h
+  let got [ sum mux-strengths "in" ] of h
+  let layers-now [ mux-layer-count "any" ] of h
+  let lost ifelse-value ([ layers-in ] of h > 0) [ 1 - layers-now / [ layers-in ] of h ] [ 0 ]
+  let owed got / (got + given + 1)        ; what it has been given and not returned
+  let scores (list
+    (0.05 + owed)                          ; share: the more it owes, the likelier
+    (0.05 + 0.5 * owed)                    ; contribute
+    0.3                                    ; trade: a steady baseline
+    (0.05 + (1 - owed))                    ; harvest alone: the more it gave, the likelier
+    (0.01 + 0.5 * lost))                   ; exit: the more of its network it has lost
+  let total sum scores
+  report (map [ [ option score ] -> (list option (score / total)) ] household-options scores)
+end
+
+; ---- Choosing and acting ------------------------------------------------------------------------------
+
+; One option, picked with the model's own generator: ONE random number for each decision, whatever the
+; probabilities, so a seeded run draws the same way for every backend.
+to-report pick-option [ probs ]
+  let r random-float 1
+  let total 0
+  let chosen first last probs
+  let found? false
+  foreach probs [ pair ->
+    set total total + last pair
+    if not found? and r < total [
+      set chosen first pair
+      set found? true
+    ]
+  ]
+  report chosen
+end
+
+; A household decides and does what it chose. With the backend "none" nothing happens and no random
+; number is drawn.
+to decide-household [ h ]
+  if decision-backend = "none" [ stop ]
+  if [ mux-removed? ] of h [ stop ]
+  if not is-list? decision-log [ set decision-log [] ]
+  let option pick-option option-probabilities h
+  set decision-log lput (list [ who ] of h option) decision-log
+  apply-option h option
+end
+
+; Every household that is still in the community decides, in who order.
+to decide-all
+  set decision-log []
+  foreach households [ h -> decide-household h ]
+  draw-view
+end
+
+; What an option does to the network. The weights it changes are the model's own links', so every
+; measure reads the change.
+to apply-option [ h option ]
+  ifelse option = "exit" [
+    mux-remove-nodes (turtle-set h)
+  ] [
+    let relation option-relation option
+    if relation != "" [ reinforce-largest-flow h relation ]
+  ]
+end
+
+; Makes the household's largest flow out of it, in the layers of a relation, 10% larger (nothing, if it
+; gives nothing in them). Ties go to the first layer and the first link.
+to reinforce-largest-flow [ h relation ]
+  let best nobody
+  let best-weight 0
+  foreach mux-layers-where "relation" relation [ layer ->
+    foreach sort layer-links layer [ lk ->
+      if [ end1 ] of lk = h and [ weight ] of lk > best-weight [
+        set best lk
+        set best-weight [ weight ] of lk
+      ]
+    ]
+  ]
+  if best != nobody [ ask best [ set weight weight * 1.1 ] ]
+end
+
+; How many of the last step's decisions chose each option, for a monitor: [[option count] ...].
+to-report decision-counts
+  if not is-list? decision-log [ report [] ]
+  report map [ option -> (list option length filter [ entry -> last entry = option ] decision-log) ] household-options
+end

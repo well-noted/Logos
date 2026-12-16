@@ -1,0 +1,141 @@
+; The robustness curves of Baggio et al. (2016), Fig. 3, as the model draws them. This is the
+; replication's code (corpus/multiplex/alaska/replication.nls, the same replication held to the
+; article's figure) with the `mux-` names, so the same lines run on the native extension and in
+; plain NetLogo. The Info tab says what fits and what doesn't.
+;
+; THE RULES the article leaves open, found by fit (the model tunes nothing):
+;   - a household counts in every layer where it has a link, in either direction;
+;   - a removal takes only the removed parts (cascade "none"): no other household loses a layer;
+;   - households go in order of what they give, counted over every row of the edge file, the rows
+;     between layers included (the file's interlayer weight, one number per file);
+;   - the fraction on the x axis counts all the households;
+;   - relations and species go in order of the number of households taking part.
+;
+; A visual or bookkeeping step in this file draws no random number and changes nothing in the
+; network; the one random thing is a random curve, which draws from the model's generator.
+
+turtles-own [
+  productivity      ; what a household gives: the ranking's key
+  layers-in         ; the number of layers it is in, when the community was set up
+]
+
+; The households, in who order. Turtle 0 is nobody's (the files number their nodes from 1).
+to-report households
+  report sort turtles with [ who >= 1 ]
+end
+
+; The households still in the community, in who order.
+to-report remaining-households
+  report filter [ h -> not [ mux-removed? ] of h ] households
+end
+
+; The fractions 0, 1/n, 2/n, ..., k/n.
+to-report fractions [ k n ]
+  report n-values (k + 1) [ i -> i / n ]
+end
+
+; The second number of each point [fraction mean sd] of a curve.
+to-report means [ curve ]
+  report map [ point -> item 1 point ] curve
+end
+
+; The import's report, one line by its name.
+to-report import-value [ name ]
+  report item 1 first filter [ entry -> first entry = name ] mux-import-report
+end
+
+; What each household gives: the out-strength over every row of the edge file, the rows between
+; layers included: what it gives, plus the file's interlayer weight for each ordered pair of the
+; layers it is in. (A household asked one at a time, so no random number is drawn.)
+to rank-households
+  let between import-value "interlayer-weight"
+  foreach households [ h ->
+    ask h [
+      let k mux-layer-count "any"
+      set layers-in k
+      set productivity (sum mux-strengths "out") + between * k * (k - 1)
+    ]
+  ]
+end
+
+; The households from the one that gives most down; ties go to the smaller who number.
+to-report most-productive
+  report sort-by [ [ a b ] -> [ productivity ] of a > [ productivity ] of b ] households
+end
+
+; ---- What is removed, in what order -------------------------------------------------------------
+
+; The attribute the unit names, or "" for households.
+to-report unit-attribute [ a-unit ]
+  if a-unit = "households" [ report "" ]
+  if a-unit = "relations" [ report "relation" ]
+  report "resource"
+end
+
+; The category a unit names ("marine species"), or "" for none.
+to-report unit-category [ a-unit ]
+  if a-unit = "terrestrial species" [ report "terrestrial" ]
+  if a-unit = "marine species" [ report "marine" ]
+  if a-unit = "riverine species" [ report "riverine" ]
+  report ""
+end
+
+; The species of a category, from the one with the most households down. A species' category is
+; that of its first layer.
+to-report species-of [ category ]
+  let in-category mux-layers-where "category" category
+  report filter [ species -> member? (first mux-layers-where "resource" species) in-category ]
+    mux-rank-groups "resource" "node-count"
+end
+
+; The things the unit removes, in the order the targeting gives: households, relations, species
+; (all or one category's), those still in the community. "targeted" is Baggio's: the most households
+; (or the most productive households) first. "random" shuffles with the model's generator, so
+; this reporter draws random numbers in that case (a seeded run repeats).
+to-report removal-order [ a-unit a-targeting ]
+  let attribute unit-attribute a-unit
+  let category unit-category a-unit
+  let parts []
+  ifelse attribute = "" [
+    set parts ifelse-value (a-targeting = "targeted") [ filter [ h -> not [ mux-removed? ] of h ] most-productive ] [ remaining-households ]
+  ] [
+    set parts ifelse-value (category = "") [
+      mux-rank-groups attribute "node-count"
+    ] [
+      species-of category
+    ]
+  ]
+  if a-targeting = "random" [ set parts shuffle parts ]
+  report parts
+end
+
+; How many things the fraction on the x axis counts: every household still in the community, or
+; every group of the attribute that still has a layer (all the species, not only a category's).
+; In the intact community that is all of them: the article's axis.
+to-report whole-of [ a-unit ]
+  let attribute unit-attribute a-unit
+  report ifelse-value (attribute = "") [ length remaining-households ] [ length mux-rank-groups attribute "node-count" ]
+end
+
+; ---- Fig. 3 ---------------------------------------------------------------------------------------
+
+; The targeted curve of a unit: [[fraction relative-interconnectedness] ...], one more thing removed
+; at each step, from none to all of them. A category's curve stops when its species are gone, and its
+; fraction is of that category's species (the figure's axis for the categories), not of all the species.
+to-report targeted-curve [ a-unit ]
+  let attribute unit-attribute a-unit
+  let n whole-of a-unit
+  let order removal-order a-unit "targeted"
+  let unit-name ifelse-value (attribute = "") ["nodes"] [attribute]
+  let curve mux-robustness-curve unit-name order (fractions (length order) n) 1
+  let scale ifelse-value (unit-category a-unit != "") [ n / length order ] [ 1 ]
+  report map [ point -> (list ((item 0 point) * scale) (item 1 point)) ] curve
+end
+
+; The same with the things in a random order: [[fraction mean sd] ...], the mean and the
+; deviation over `runs` runs, in `parts` equal steps.
+to-report random-curve [ a-unit parts runs ]
+  let attribute unit-attribute a-unit
+  let unit-name ifelse-value (attribute = "") ["nodes"] [attribute]
+  report mux-robustness-curve unit-name "random" (fractions parts parts) runs
+end

@@ -79,6 +79,20 @@ pub(crate) async fn logos_library_entry(
     .await
 }
 
+/// A picture a description of one of Logos's own models names, as the Info tab gets it.
+#[tauri::command]
+pub(crate) async fn logos_library_media(
+    file: String,
+    src: String,
+) -> AppResult<crate::editors::infomedia::Shown> {
+    blocking(move || {
+        let dir = workspace::library::logos_models_dir()
+            .ok_or_else(|| AppError::new("This build of Logos has no models of its own."))?;
+        workspace::library::logos_media(&dir, &file, &src)
+    })
+    .await
+}
+
 /// The user's copy of one of Logos's own models, made now if they have none or `fresh`: the
 /// model to open, so the shipped model is never edited in place.
 #[tauri::command]

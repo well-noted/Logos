@@ -91,9 +91,9 @@ fn version_prints_the_version_and_the_commit() {
 }
 
 #[test]
-fn the_release_version_is_0_1_0() {
+fn the_release_version_is_0_1_1() {
     // The installer's file name carries the same number (docs/installer.md).
-    assert_eq!(env!("CARGO_PKG_VERSION"), "0.1.0");
+    assert_eq!(env!("CARGO_PKG_VERSION"), "0.1.1");
 }
 
 #[test]

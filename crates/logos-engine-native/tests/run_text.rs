@@ -105,17 +105,10 @@ end
 
 /// Items where the engine differs from NetLogo, with the engine's value, as the exported world
 /// writes it.
-const KNOWN: [(usize, &str); 4] = [
+const KNOWN: [(usize, &str); 1] = [
     // NetLogo: `+ expected input to be a number but got the anonymous reporter ...`: in a
     // procedure that makes an anonymous reporter, NetLogo's text reads another local for `x`.
     (2, "4"),
-    // NetLogo: `none`: `stop` in `run` text also ends the procedure around it, and here the
-    // `carefully` block that called that procedure.
-    (18, "\"none after 1\""),
-    // NetLogo: `none after ask`: `stop` in `run` text ends the agent's `ask` block.
-    (20, "\"none in ask after ask\""),
-    // NetLogo: `the STOP-IN-REPORTER procedure failed to report a result`.
-    (22, "1"),
 ];
 
 /// The items of a list as NetLogo writes it, at its top level.

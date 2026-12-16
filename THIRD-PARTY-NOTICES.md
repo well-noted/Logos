@@ -145,6 +145,7 @@ model's entry. A model whose folder states none is marked "license not stated" u
 author decides.
 
 - **Dust Bowl on a real place: Morton County, Kansas** (`Dust-Bowl-real-place-native.nlogox`): GNU General Public License v3.0 or later (GPL-3.0-or-later); its data keep their own terms
+- **Alaska mixed economies** (`alaska-mixed-economies.nlogox`): GNU General Public License v3.0 or later (GPL-3.0-or-later); the three edge files in `data/alaska/` are the authors' (Baggio et al. 2016), GNU General Public License v3, kept byte for byte with their LICENSE and a NOTICE.md
 - **Irrigation Game** (`irrigation-game.nlogox`): MIT OR Apache-2.0
 - **Corded Ware households, graves and patrilines** (`corded-ware.nlogox`): GNU General Public License v3.0 or later (GPL-3.0-or-later); its data are figures and tables from published papers, each with its source and terms in its dictionary
 - **Heatwave fires, 1941 and 2021** (`heatwave-fires.nlogox`): GNU General Public License v3.0 or later (GPL-3.0-or-later); its data keep their own terms, stated in each data file's dictionary

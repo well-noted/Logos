@@ -16,7 +16,7 @@
   <tr>
     <td align="center"><b>Windows</b></td>
     <td align="center"><b>NetLogo 7.0.4 compatible</b></td>
-    <td align="center"><b>Preview v0.1.0</b></td>
+    <td align="center"><b>Preview v0.1.1</b></td>
     <td align="center"><a href="#equality-measured"><b>24 of 24 conformance models match</b></a></td>
   </tr>
 </table>
@@ -35,16 +35,16 @@
 </p>
 
 > [!IMPORTANT]
-> **Logos is a preview: v0.1.0, released 2026-12-11.** Windows is supported. Linux has a prebuilt download for Ubuntu 26.04 and newer, checked by the same equality sweep. macOS has an experimental disk image. Expect bugs and changes between versions, and back up your models before you open them in Logos. What isn't done yet is listed under [Known limits](#known-limits).
+> **Logos is a preview: v0.1.1, released 2026-12-16.** Windows is supported. Linux has a prebuilt download for Ubuntu 26.04 and newer, checked by the same equality sweep. macOS has an experimental disk image. Expect bugs and changes between versions, and back up your models before you open them in Logos. What isn't done yet is listed under [Known limits](#known-limits).
 
 <p align="center">
-  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.0/Logos_0.1.0_x64-setup.exe"><img src="docs/media/icons/windows.svg" alt="" width="20" height="20">&nbsp;<b>Windows</b></a>
+  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.1/Logos_0.1.1_x64-setup.exe"><img src="docs/media/icons/windows.svg" alt="" width="20" height="20">&nbsp;<b>Windows</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.0/logos-0.1.0-linux-x86_64.tar.gz"><img src="docs/media/icons/linux.svg" alt="" width="20" height="20">&nbsp;<b>Linux</b></a>
+  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.1/logos-0.1.1-linux-x86_64.tar.gz"><img src="docs/media/icons/linux.svg" alt="" width="20" height="20">&nbsp;<b>Linux</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://github.com/well-noted/Logos/releases/download/v0.1.0/Logos_0.1.0_aarch64.dmg"><img src="docs/media/icons/apple.svg" alt="" width="20" height="20">&nbsp;<b>macOS</b></a>
   <br>
-  <sub>Windows installer <code>Logos_0.1.0_x64-setup.exe</code>, SHA-256 <code>aa28d7b3d9d75f5dacb4575c3156d663d5851ad96b168d7a958778518aedfa34</code>. Linux: Ubuntu 26.04 and newer. macOS: Apple silicon, experimental. More under <a href="#platforms">Platforms</a>.</sub>
+  <sub>Windows installer <code>Logos_0.1.1_x64-setup.exe</code>, SHA-256 <code>ab64c6fa7f8587f77f41aee7cb84be07d54d71db90c2c405ef205eac66f240ff</code>. Linux: Ubuntu 26.04 and newer. macOS: Apple silicon, experimental. More under <a href="#platforms">Platforms</a>.</sub>
   <br>
   <sub>Platform icons: Apple and Linux from <a href="https://simpleicons.org">Simple Icons</a> (CC0 1.0); Windows from <a href="https://fontawesome.com">Font Awesome</a> Free 6.7.2 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</sub>
 </p>
@@ -134,7 +134,7 @@ Logos opens a NetLogo 7.0.4 model and runs it one of two ways: on NetLogo itself
 
 #### 1. Install
 
-Run `Logos_0.1.0_x64-setup.exe` from the [releases page](https://github.com/well-noted/Logos/releases). The installer is not signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
+Run `Logos_0.1.1_x64-setup.exe` from the [releases page](https://github.com/well-noted/Logos/releases). The installer is not signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
 
 #### 2. Open a model
 
@@ -201,6 +201,7 @@ The models that come with Logos, always there. Opening one opens your own copy o
 
 | Model | What it is | Folder |
 | :--- | :--- | :--- |
+| 🟦 Alaska mixed economies | Three Alaska communities as households joined by layers of food and help, and what is lost when parts of them go (after Baggio et al. 2016) | [examples/alaska-mixed-economies](examples/alaska-mixed-economies/) |
 | 🟫 Corded Ware households, graves and patrilines | Three ways a patriline can narrow, run against the same grave record | [examples/corded-ware](examples/corded-ware/) |
 | 🟧 Dust Bowl on a real place: Morton County, Kansas | Farm families, drought and wind erosion on twelve miles of real Kansas land, with the county's soils, elevation, weather and census | [examples/dustbowl-real-place](examples/dustbowl-real-place/) |
 | 🟧 Heatwave fires, 1941 and 2021 | Fire spread on real ground under two summers' weather | [examples/heatwave-fires](examples/heatwave-fires/) |
@@ -296,14 +297,11 @@ The conformance row compares the native engine with snapshots recorded from NetL
 Logos sets a new seed each time a `setup` button is pressed, so any run can be replicated: the seed is shown on **Keep this run** and in the run library as the start number. To fix one yourself:
 
 - put `random-seed 42` (any number) in `setup`; it runs after Logos's own seed, so it wins;
+- or type a whole number from -2147483648 to 2147483647 in the **Seed** box on the run strip, before pressing `setup`. Logos then uses that seed instead of a new one, and the run is the one `random-seed 42 setup` gives. Leave the box empty for a new seed each time;
 - or type `random-seed 42 setup` in the Command Center;
 - or, on the command line, add `--seed 42`, as in `logos record MODEL OUT.gif --seed 42`.
 
 Classroom sweeps already give each run its own seed (1, 2, 3, …), and experiment designs and calibrations have a **Random seed** field.
-
-![Planned](https://img.shields.io/badge/seed_control-planned-lightgrey)
-
-A planned control in the run strip will let you set a seed for each model before `setup`.
 
 ---
 
@@ -324,45 +322,45 @@ A planned control in the run strip will let you set a seed for each model before
 
 ## Your Experiments, Faster
 
-**457 library models timed on both engines: Logos finished sooner on 409 and within 5% of the time on 28.** Machine code was on for these runs ([machine code](#machine-code-and-parallel-runs)).
+**457 library models timed on both engines: Logos finished sooner on 421 and within 5% of the time on 21.** Machine code was on for these runs ([machine code](#machine-code-and-parallel-runs)).
 
-The ratio is Logos run time divided by NetLogo 7.0.4 run time, for the same steps of the same model on the same node. **Below 1.00 means Logos finished sooner.** The median ratio is 0.57.
+The ratio is Logos run time divided by NetLogo 7.0.4 run time, for the same steps of the same model on the same node. **Below 1.00 means Logos finished sooner.** The median ratio is 0.56.
 
-The 20 are evenly spaced through the ranking by ratio, fastest and slowest included, among the 285 models whose numbers matched NetLogo's in the [equality sweep](#equality-measured), that ran at least 0.1 seconds on NetLogo, and whose two run times differ by at least 0.1 seconds. Models whose times differ by less are left out: a difference that small isn't something anyone would feel, so it doesn't say how fast Logos is.
+The 20 are evenly spaced through the ranking by ratio, fastest and slowest included, among the 287 models whose numbers matched NetLogo's in the [equality sweep](#equality-measured), that ran at least 0.1 seconds on NetLogo, and whose two run times differ by at least 0.1 seconds. Models whose times differ by less are left out: a difference that small isn't something anyone would feel, so it doesn't say how fast Logos is.
 
 <details>
 <summary><b>20 representative models, and how they were measured</b></summary>
 
 <br>
 
-**The target is a ratio of 1.25 or less for every model.** In this run, 7 of the 457 were over it. In 4 of them, the whole timed run -- up to 10,000 steps -- ends within 0.1 second of NetLogo's, and in under 0.16 seconds on either engine: too small to notice, since 0.1 second is about the limit below which a response feels instant ([Nielsen 1993](https://www.nngroup.com/articles/response-times-3-important-limits/)). The other 3 take 0.21 to 0.49 seconds longer on Logos.
+**The target is a ratio of 1.25 or less for every model.** In this run, 2 of the 457 were over it. In both, the whole timed run -- up to 10,000 steps -- ends within 0.1 second of NetLogo's, and in under 0.16 seconds on either engine: too small to notice, since 0.1 second is about the limit below which a response feels instant ([Nielsen 1993](https://www.nngroup.com/articles/response-times-3-important-limits/)).
 
 🟩 ratio 1.25 or less, our goal · 🟥 over 1.25
 
 | Model | NetLogo (s) | Logos (s) | Ratio | Logos - NetLogo (s) | Run |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| Geometron Top-Down | 51.23 | 1.59 | 🟩 0.03 | -49.64 | long |
-| Pendulum | 0.13 | 0.02 | 🟩 0.13 | -0.12 | short |
-| DLA Alternate Linear | 0.27 | 0.06 | 🟩 0.23 | -0.20 | short |
-| Reactor Top Down | 6.40 | 2.01 | 🟩 0.31 | -4.39 | long |
-| Model Interactions Example | 5.48 | 2.01 | 🟩 0.37 | -3.47 | long |
-| Habitat Preference Behavior | 0.95 | 0.39 | 🟩 0.41 | -0.56 | medium |
-| Bug Hunt Environmental Changes | 1.29 | 0.58 | 🟩 0.45 | -0.71 | medium |
-| DLA Simple Extension 3 | 0.33 | 0.16 | 🟩 0.48 | -0.17 | short |
-| Urban Suite - Positive Feedback | 1.66 | 0.86 | 🟩 0.51 | -0.81 | medium |
-| Volume Temperature | 1.37 | 0.72 | 🟩 0.53 | -0.65 | medium |
-| Urban Suite - Tijuana Bordertowns | 3.57 | 2.00 | 🟩 0.56 | -1.58 | long |
-| Random Basic | 0.45 | 0.26 | 🟩 0.58 | -0.19 | short |
-| Red Queen | 2.28 | 1.40 | 🟩 0.61 | -0.88 | long |
-| El Farol Extension 1 | 3.13 | 2.02 | 🟩 0.64 | -1.11 | long |
-| Molecular Dynamics Lennard-Jones | 2.98 | 2.00 | 🟩 0.67 | -0.98 | long |
-| State Machine Example | 1.19 | 0.83 | 🟩 0.69 | -0.36 | medium |
-| Ants Simple | 2.72 | 2.00 | 🟩 0.74 | -0.72 | long |
-| Slime Mold Network | 2.54 | 2.00 | 🟩 0.79 | -0.53 | long |
-| Connected Chemistry Reversible Reaction | 2.26 | 2.00 | 🟩 0.88 | -0.27 | long |
-| Intersecting Lines Example | 0.30 | 0.51 | 🟥 1.71 | +0.21 | short |
+| Geometron Top-Down | 51.89 | 1.58 | 🟩 0.03 | -50.31 | long |
+| Pendulum | 0.14 | 0.02 | 🟩 0.12 | -0.13 | short |
+| Logotimes Example | 0.22 | 0.05 | 🟩 0.23 | -0.17 | short |
+| GenEvo 4 Competition | 6.30 | 2.02 | 🟩 0.32 | -4.28 | long |
+| Wolf Sheep Predation (Docked Hybrid) | 5.61 | 2.11 | 🟩 0.38 | -3.50 | long |
+| Voting Sensitivity Analysis | 0.18 | 0.07 | 🟩 0.41 | -0.10 | short |
+| Ants | 4.47 | 1.99 | 🟩 0.44 | -2.48 | long |
+| Current in a Wire | 4.11 | 2.01 | 🟩 0.49 | -2.10 | long |
+| GasLab Two Gas | 3.92 | 2.00 | 🟩 0.51 | -1.92 | long |
+| Fireflies | 3.76 | 2.00 | 🟩 0.53 | -1.76 | long |
+| State Machine Example | 1.53 | 0.85 | 🟩 0.56 | -0.68 | medium |
+| Urban Suite - Recycling | 2.44 | 1.39 | 🟩 0.57 | -1.04 | long |
+| Diprotic Acid | 0.71 | 0.42 | 🟩 0.59 | -0.29 | medium |
+| GasLab Adiabatic Piston | 1.64 | 1.04 | 🟩 0.63 | -0.61 | medium |
+| Connected Chemistry 4 Number and Pressure | 0.71 | 0.47 | 🟩 0.66 | -0.24 | medium |
+| GasLab Gas in a Box | 1.05 | 0.73 | 🟩 0.69 | -0.33 | medium |
+| Team Assembly | 2.74 | 2.00 | 🟩 0.73 | -0.74 | long |
+| Flocking (Perspective Demo) | 2.58 | 1.99 | 🟩 0.77 | -0.59 | long |
+| Robby the Robot | 2.62 | 2.18 | 🟩 0.83 | -0.44 | long |
+| Sunflower Biomorphs | 1.69 | 2.00 | 🟩 1.19 | +0.31 | medium |
 
-<sub>Measured 2026-12-09 and 2026-12-10, with machine code on, on exclusive research-cluster nodes (AMD EPYC 7713), one model at a time on each engine. Each model's go button was pressed as many times as Logos managed in 2 seconds (at most 10,000), the same number on both engines; each time is the median of 3 timed runs after an untimed one. Run length by NetLogo time: short under 0.5 s, medium under 2 s, long from 2 s. The library's other 118 models are not compared: 22 HubNet activities that wait for clients, 40 with no go button, 15 that stopped on an error or the time limit, and 41 that NetLogo did not time.</sub>
+<sub>Measured 2026-12-15 on Linux, with machine code on, on exclusive research-cluster nodes (AMD EPYC 7713), one model at a time on each engine. Logos was a profile-guided build of the 0.1.1 engine, with default engine settings. Each model's go button was pressed as many times as Logos managed in 2 seconds (at most 10,000), the same number on both engines; each time is the median of 3 timed runs after an untimed one. Run length by NetLogo time: short under 0.5 s, medium under 2 s, long from 2 s. The library's other 118 models are not compared: 22 HubNet activities that wait for clients, 40 with no go button, 15 that stopped on an error or the time limit, and 41 that NetLogo did not time.</sub>
 
 </details>
 
@@ -553,7 +551,7 @@ logos landscape export MODEL OUT_DIR --steps 100 --vars a,b,c --seed 42
 - <kbd>File</kbd> &gt; <kbd>Export series as web page…</kbd> puts several models in one page.
 - Runs in Safari 16.4, Chrome 80, Firefox 113 or later.
 
-[Try an exported model in your browser](https://well-noted.github.io/Logos/preview/): Wolf Sheep Predation as one exported page, running live.
+[Try an exported model in your browser](https://well-noted.github.io/Logos/preview/): Wolf Sheep Predation as one exported page, running live. [CONFIRM: the Pages URL is expected from the repository name and is checked after the first deploy.]
 
 ```
 logos export-page "Wolf Sheep Predation.nlogox" --out wolf-sheep.html --title "Wolf Sheep Predation"
@@ -900,7 +898,7 @@ Example models open from the Models Library's **Logos models** folder, as your o
 | Platform | Status | How to get it |
 | :--- | :--- | :--- |
 | Windows (x86-64) | **Supported** | The installer from the [releases page](https://github.com/well-noted/Logos/releases); built and tested by `ci.yml` on `windows-latest` on every push and pull request |
-| Linux (x86-64) | Prebuilt download | `logos-0.1.0-linux-x86_64.tar.gz` from the [releases page](https://github.com/well-noted/Logos/releases), for **Ubuntu 26.04 and newer** (it is built against that system's C library). It needs `libwebkit2gtk-4.1-0` and `libgtk-3-0`. Unpack it and run `./install.sh` (no administrator rights; `./install.sh --uninstall` removes it). Checked on Ubuntu 26.04: install, the `logos` command, a model run, launch under a virtual display, uninstall. The library equality sweep runs on Linux. **Other distributions: build from source** ([CONTRIBUTING.md](CONTRIBUTING.md)) |
+| Linux (x86-64) | Prebuilt download | `logos-0.1.1-linux-x86_64.tar.gz` from the [releases page](https://github.com/well-noted/Logos/releases), for **Ubuntu 26.04 and newer** (it is built against that system's C library). It needs `libwebkit2gtk-4.1-0` and `libgtk-3-0`. Unpack it and run `./install.sh` (no administrator rights; `./install.sh --uninstall` removes it). Checked on Ubuntu 26.04: install, the `logos` command, a model run, launch under a virtual display, uninstall. The library equality sweep runs on Linux. **Other distributions: build from source** ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 | macOS (Apple silicon) | Experimental | `Logos_0.1.0_aarch64.dmg` from the [releases page](https://github.com/well-noted/Logos/releases). It is **unsigned and not notarized**, so macOS blocks it the first time: open System Settings, Privacy & Security, and click "Open Anyway" (or run `xattr -dr com.apple.quarantine /Applications/Logos.app`). Built and checked by an automated Apple-silicon runner only; nobody has tried it on a Mac yet. Intel Macs: [build it yourself](CONTRIBUTING.md#macos) |
 | Browser | Exported web pages | Safari 16.4, Chrome 80, Firefox 113 or later |
 
@@ -933,7 +931,7 @@ Example models open from the Models Library's **Logos models** folder, as your o
 - **Platforms:** Windows is the supported release. Linux has a download for Ubuntu 26.04 and newer and otherwise builds from source; the Mac disk image is experimental and unsigned ([Platforms](#platforms)).
 - **NetLogo 7.0.4** is needed for the NetLogo engine and for any model the native engine can't run. Logos finds it, or downloads its installer on a click.
 - **The installers are not signed**, so SmartScreen warns on first run on Windows, and macOS blocks the disk image until you click "Open Anyway" ([Platforms](#platforms)).
-- **Speed:** 20 of the 457 library models timed took more than 5% longer than on NetLogo ([speed](#your-experiments-faster)). 
+- **Speed:** 15 of the 457 library models timed took more than 5% longer than on NetLogo ([speed](#your-experiments-faster)). 
 - **Library coverage:** 14 models error (11 of them only because the test cluster had no R or numpy), 5 hit the time limit, and none is unsupported on the native engine ([coverage](#native-engine-coverage-and-fallback)). 
 - **`py` and `sr` need Python 3.12 and R installed.** They run your own Python and R; Logos bundles neither. The notebook kernel also uses your Python and needs `jupyter_client` and `ipykernel` (without them a notebook still runs, in a simpler loop).
 - **Equality:** in the library run, 485 of 575 models are identical in every number and every drawing pixel, 15 more have identical numbers and a known drawing quirk of only a few pixels, 72 cannot be compared, 2 differ in plot rows (two hardware-extension models), and 1 is not repeatable on NetLogo itself ([Equality](#equality-measured)). 
@@ -942,7 +940,6 @@ Example models open from the Models Library's **Logos models** folder, as your o
 - **Web pages** can't run HubNet, BehaviorSpace, file primitives, `user-*` or several extensions ([the list](#export-to-netlogo-and-to-one-web-page)).
 - **Language-model recordings** replay the recorded answers, on the native engine, on the build that made them ([details](#language-model-calls-recorded-and-replayed)).
 - **Keyboard:** <kbd>Tab</kbd> walks every region in page order (menu bar, sidebar, tabs, toolbar, Interface widgets, bottom panel). There are no keys yet to jump from region to region.
-- **No seed control on the run strip** yet; fix a seed with `random-seed` ([how](#equality-measured)).
 
 </details>
 
@@ -1043,7 +1040,7 @@ No difference was found. In the 2026-12-01 sweep, 575 of 575 library models matc
 
 <br>
 
-Usually. In the 2026-12-10 run, Logos finished sooner on 409 of 457 library models, within 5% of the time on 28, and later on 20; the median ratio was 0.57. See the [speed section](#your-experiments-faster). 
+Usually. In the 2026-12-15 run, Logos finished sooner on 421 of 457 library models, within 5% of the time on 21, and later on 15; the median ratio was 0.56. See the [speed section](#your-experiments-faster). 
 
 </details>
 

@@ -130,6 +130,26 @@ impl Links {
         self.index = index.into();
     }
 
+    /// Whether `key` is a living link's key now, as `index` says: the place `found` noted for
+    /// it is tried first, as [`World::resolve_link`] does. A living slot holding `key` is
+    /// `key`'s place in `index`, since `index` changes only with the columns.
+    #[inline]
+    pub(super) fn holds(&self, found: &LinkFound, key: LinkKey) -> bool {
+        use std::sync::atomic::Ordering::Relaxed;
+        let cell = &found.0[LinkFound::at(key)];
+        let tried = cell.load(Relaxed) as usize;
+        if self.alive.get(tried) == Some(&true) && self.key[tried] == key {
+            return true;
+        }
+        match self.index.get(&key) {
+            Some(&slot) => {
+                cell.store(slot as u32, Relaxed);
+                true
+            }
+            None => false,
+        }
+    }
+
     pub(super) fn clear(&mut self) {
         let (own, breed_own) = (self.own.len(), self.breed_own.len());
         *self = Links {
@@ -460,6 +480,7 @@ impl World {
         self.renamed_links.clear();
     }
 
+    #[inline]
     pub fn link_alive(&self, key: LinkKey) -> bool {
         self.resolve_link(key).is_some()
     }

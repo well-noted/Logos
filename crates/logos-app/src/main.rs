@@ -140,6 +140,8 @@ fn setup(app: &mut App) {
         companion::addresses,
     ));
     app.manage(core.clone());
+    #[cfg(feature = "pgo-train")]
+    pgo_train(app.handle());
     // Logos IDE extensions' templates join the analysis catalog.
     logosext::load(&core);
     let watcher = core.clone();
@@ -173,4 +175,31 @@ fn shut_down(core: &Core) {
     if let Some(s) = core.sessions.lock().unwrap().take() {
         s.shutdown();
     }
+}
+
+/// Training build only (`pgo-train`): runs the script named by `LOGOS_PGO_DRIVER` in the main
+/// window once its page has had time to load. The script calls the app's own host commands.
+#[cfg(feature = "pgo-train")]
+fn pgo_train(handle: &AppHandle) {
+    let Some(path) = std::env::var_os("LOGOS_PGO_DRIVER") else {
+        return;
+    };
+    let script = match std::fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("logos: cannot read {}: {e}", PathBuf::from(path).display());
+            return;
+        }
+    };
+    let h = handle.clone();
+    std::thread::spawn(move || {
+        for _ in 0..600 {
+            if let Some(w) = h.get_webview_window("main") {
+                std::thread::sleep(Duration::from_secs(8));
+                let _ = w.eval(&script);
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    });
 }

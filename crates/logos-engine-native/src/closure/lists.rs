@@ -169,7 +169,7 @@ pub(super) fn statistic_of_part(cx: &Ctx, prim: &Prim, args: &[Node]) -> Val {
 /// `prims/lists.rs` and `prims/math.rs` work them out; anything else (a string, an empty
 /// list, an input of another type) is left to them with the input already worked out.
 pub(super) fn list_reporter(cx: &Ctx, prim: &Prim, args: &[Node]) -> Val {
-    let (prim, list) = (*prim, val(cx, &args[0]));
+    let (prim, list, constant) = (*prim, val(cx, &args[0]), crate::fold::is_constant(&args[0]));
     Box::new(move |m, env| {
         let v = list(m, env)?;
         if let Value::List(items) = &v {
@@ -185,7 +185,7 @@ pub(super) fn list_reporter(cx: &Ctx, prim: &Prim, args: &[Node]) -> Val {
                 _ => return Ok(Value::List(items.part(0, len - 1))),
             }
         }
-        tree_with(m, prim, vec![v], env)
+        tree_with_input(m, prim, v, constant, env)
     })
 }
 
