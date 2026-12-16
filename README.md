@@ -24,7 +24,7 @@
 <p align="center">
   <a href="#get-started-in-5-minutes"><b>Get started</b></a> &nbsp;·&nbsp;
   <a href="#equality-measured"><b>Equality</b></a> &nbsp;·&nbsp;
-  <a href="#your-experiments-faster"><b>Faster</b></a> &nbsp;·&nbsp;
+  <a href="#your-experiments-faster"><b>Speed</b></a> &nbsp;·&nbsp;
   <a href="#the-command-line"><b>Command line</b></a>
 </p>
 

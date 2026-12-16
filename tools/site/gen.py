@@ -11,12 +11,13 @@ MEDIA = ROOT / "docs" / "media"
 GH = "https://github.com/well-noted/Logos"
 ISSUES = GH + "/issues"
 RELEASES = GH + "/releases"
-V = "0.1.0"
+V = "0.1.1"
+V_MAC = "0.1.0"
 DL_WIN = f"{GH}/releases/download/v{V}/Logos_{V}_x64-setup.exe"
 DL_LIN = f"{GH}/releases/download/v{V}/logos-{V}-linux-x86_64.tar.gz"
-DL_MAC = f"{GH}/releases/download/v{V}/Logos_{V}_aarch64.dmg"
-SHA = "aa28d7b3d9d75f5dacb4575c3156d663d5851ad96b168d7a958778518aedfa34"
-RELEASED = "2026-12-11"
+DL_MAC = f"{GH}/releases/download/v{V_MAC}/Logos_{V_MAC}_aarch64.dmg"
+SHA = "ab64c6fa7f8587f77f41aee7cb84be07d54d71db90c2c405ef205eac66f240ff"
+RELEASED = "2026-12-16"
 
 def S(text):
     """A visible stand-in for a fact that is not settled. None are left in this version."""
@@ -162,7 +163,7 @@ home = f"""
   <li>Preview v{V}, released {RELEASED}</li>
   <li>NetLogo 7.0.4 compatible</li>
   <li><a href="equality.html">24 of 24 conformance models match</a></li>
-  <li><a href="speed.html">Faster on 409 of 457 timed models</a></li>
+  <li><a href="speed.html">Faster on 421 of 457 timed models</a></li>
 </ul>
 
 <section class="downloads" aria-labelledby="dl-h">
@@ -192,7 +193,7 @@ home = f"""
 <p><strong>Keep your NetLogo model. Add 3D views, recording, notebooks, teaching tools and export around it.</strong></p>
 <ul>
   <li><strong>One rule for results.</strong> Same seed, same numbers as NetLogo 7.0.4, bit for bit. <a href="equality.html">The checks are published</a>, exceptions included.</li>
-  <li><strong>Faster experiments.</strong> Of 457 library models timed on both engines, Logos finished sooner on 409 and within 5% of the time on 28. <a href="speed.html">The numbers</a>.</li>
+  <li><strong>Faster experiments.</strong> Of 457 library models timed on both engines, Logos finished sooner on 421 and within 5% of the time on 21. <a href="speed.html">The numbers</a>.</li>
   <li><strong>Machine code and threads.</strong> Procedures that run often compile to machine code; BehaviorSpace runs can spread across threads.</li>
   <li><strong>3D from a 2D model.</strong> Network floors, conversation points, hover cards, and a player that keeps and compares runs.</li>
   <li><strong>Record and share.</strong> A run to GIF or MP4, a model to one web page that runs offline, citations in and out.</li>
@@ -535,26 +536,26 @@ page("equality.html", "Equality", equality,
 
 # ---------------------------------------------------------------- Speed
 SPEED = [
-    ("Geometron Top-Down", "51.23", "1.59", "0.03", "-49.64", "long"),
-    ("Pendulum", "0.13", "0.02", "0.13", "-0.12", "short"),
-    ("DLA Alternate Linear", "0.27", "0.06", "0.23", "-0.20", "short"),
-    ("Reactor Top Down", "6.40", "2.01", "0.31", "-4.39", "long"),
-    ("Model Interactions Example", "5.48", "2.01", "0.37", "-3.47", "long"),
-    ("Habitat Preference Behavior", "0.95", "0.39", "0.41", "-0.56", "medium"),
-    ("Bug Hunt Environmental Changes", "1.29", "0.58", "0.45", "-0.71", "medium"),
-    ("DLA Simple Extension 3", "0.33", "0.16", "0.48", "-0.17", "short"),
-    ("Urban Suite - Positive Feedback", "1.66", "0.86", "0.51", "-0.81", "medium"),
-    ("Volume Temperature", "1.37", "0.72", "0.53", "-0.65", "medium"),
-    ("Urban Suite - Tijuana Bordertowns", "3.57", "2.00", "0.56", "-1.58", "long"),
-    ("Random Basic", "0.45", "0.26", "0.58", "-0.19", "short"),
-    ("Red Queen", "2.28", "1.40", "0.61", "-0.88", "long"),
-    ("El Farol Extension 1", "3.13", "2.02", "0.64", "-1.11", "long"),
-    ("Molecular Dynamics Lennard-Jones", "2.98", "2.00", "0.67", "-0.98", "long"),
-    ("State Machine Example", "1.19", "0.83", "0.69", "-0.36", "medium"),
-    ("Ants Simple", "2.72", "2.00", "0.74", "-0.72", "long"),
-    ("Slime Mold Network", "2.54", "2.00", "0.79", "-0.53", "long"),
-    ("Connected Chemistry Reversible Reaction", "2.26", "2.00", "0.88", "-0.27", "long"),
-    ("Intersecting Lines Example", "0.30", "0.51", "1.71", "+0.21", "short"),
+    ("Geometron Top-Down", "51.89", "1.58", "0.03", "-50.31", "long"),
+    ("Pendulum", "0.14", "0.02", "0.12", "-0.13", "short"),
+    ("Logotimes Example", "0.22", "0.05", "0.23", "-0.17", "short"),
+    ("GenEvo 4 Competition", "6.30", "2.02", "0.32", "-4.28", "long"),
+    ("Wolf Sheep Predation (Docked Hybrid)", "5.61", "2.11", "0.38", "-3.50", "long"),
+    ("Voting Sensitivity Analysis", "0.18", "0.07", "0.41", "-0.10", "short"),
+    ("Ants", "4.47", "1.99", "0.44", "-2.48", "long"),
+    ("Current in a Wire", "4.11", "2.01", "0.49", "-2.10", "long"),
+    ("GasLab Two Gas", "3.92", "2.00", "0.51", "-1.92", "long"),
+    ("Fireflies", "3.76", "2.00", "0.53", "-1.76", "long"),
+    ("State Machine Example", "1.53", "0.85", "0.56", "-0.68", "medium"),
+    ("Urban Suite - Recycling", "2.44", "1.39", "0.57", "-1.04", "long"),
+    ("Diprotic Acid", "0.71", "0.42", "0.59", "-0.29", "medium"),
+    ("GasLab Adiabatic Piston", "1.64", "1.04", "0.63", "-0.61", "medium"),
+    ("Connected Chemistry 4 Number and Pressure", "0.71", "0.47", "0.66", "-0.24", "medium"),
+    ("GasLab Gas in a Box", "1.05", "0.73", "0.69", "-0.33", "medium"),
+    ("Team Assembly", "2.74", "2.00", "0.73", "-0.74", "long"),
+    ("Flocking (Perspective Demo)", "2.58", "1.99", "0.77", "-0.59", "long"),
+    ("Robby the Robot", "2.62", "2.18", "0.83", "-0.44", "long"),
+    ("Sunflower Biomorphs", "1.69", "2.00", "1.19", "+0.31", "medium"),
 ]
 def speed_row(r):
     name, nl, lg, ratio, diff, run = r
@@ -564,24 +565,24 @@ def speed_row(r):
 
 speed = f"""
 <h1>Your Experiments, Faster</h1>
-<p class="lede">457 library models timed on both engines: Logos finished sooner on 409 and within 5% of the time on 28. Machine code was on for these runs.</p>
+<p class="lede">457 library models timed on both engines: Logos finished sooner on 421 and within 5% of the time on 21. Machine code was on for these runs.</p>
 
 <ul class="facts" aria-label="Speed at a glance">
-  <li>409 faster</li>
-  <li>28 within 5%</li>
-  <li>20 slower</li>
-  <li>Median ratio 0.57</li>
+  <li>421 faster</li>
+  <li>21 within 5%</li>
+  <li>15 slower</li>
+  <li>Median ratio 0.56</li>
 </ul>
 
-<p>The ratio is Logos run time divided by NetLogo 7.0.4 run time, for the same steps of the same model on the same node. <strong>Below 1.00 means Logos finished sooner.</strong> The median ratio is 0.57.</p>
-<p>The 20 models below are evenly spaced through the ranking by ratio, fastest and slowest included, among the 285 models whose numbers matched NetLogo's in the <a href="equality.html#library">equality sweep</a>, that ran at least 0.1 seconds on NetLogo, and whose two run times differ by at least 0.1 seconds. Models whose times differ by less are left out: a difference that small isn't something anyone would feel, so it doesn't say how fast Logos is.</p>
+<p>The ratio is Logos run time divided by NetLogo 7.0.4 run time, for the same steps of the same model on the same node. <strong>Below 1.00 means Logos finished sooner.</strong> The median ratio is 0.56.</p>
+<p>The 20 models below are evenly spaced through the ranking by ratio, fastest and slowest included, among the 287 models whose numbers matched NetLogo's in the <a href="equality.html#library">equality sweep</a>, that ran at least 0.1 seconds on NetLogo, and whose two run times differ by at least 0.1 seconds. Models whose times differ by less are left out: a difference that small isn't something anyone would feel, so it doesn't say how fast Logos is.</p>
 
 <h2 id="models">20 representative models</h2>
 {table(["Model", "NetLogo (s)", "Logos (s)", "Ratio", "Logos - NetLogo (s)", "Run"], [speed_row(r) for r in SPEED], num=(1, 2, 3, 4), cls=' class="speed"')}
-<p class="small">Measured 2026-12-09 and 2026-12-10, with machine code on, on exclusive research-cluster nodes (AMD EPYC 7713), one model at a time on each engine. Each model's go button was pressed as many times as Logos managed in 2 seconds (at most 10,000), the same number on both engines; each time is the median of 3 timed runs after an untimed one. Run length by NetLogo time: short under 0.5 s, medium under 2 s, long from 2 s. The library's other 118 models are not compared: 22 HubNet activities that wait for clients, 40 with no go button, 15 that stopped on an error or the time limit, and 41 that NetLogo did not time.</p>
+<p class="small">Measured 2026-12-15 on Linux, with machine code on, on exclusive research-cluster nodes (AMD EPYC 7713), one model at a time on each engine. Logos was a profile-guided build of the 0.1.1 engine, with default engine settings. Each model's go button was pressed as many times as Logos managed in 2 seconds (at most 10,000), the same number on both engines; each time is the median of 3 timed runs after an untimed one. Run length by NetLogo time: short under 0.5 s, medium under 2 s, long from 2 s. The library's other 118 models are not compared: 22 HubNet activities that wait for clients, 40 with no go button, 15 that stopped on an error or the time limit, and 41 that NetLogo did not time.</p>
 
 <h2 id="target">The target</h2>
-<p><strong>The target is a ratio of 1.25 or less for every model.</strong> In this run, 7 of the 457 were over it. In 4 of them, the whole timed run -- up to 10,000 steps -- ends within 0.1 second of NetLogo's, and in under 0.16 seconds on either engine: too small to notice, since 0.1 second is about the limit below which a response feels instant (<a href="https://www.nngroup.com/articles/response-times-3-important-limits/">Nielsen 1993</a>). The other 3 take 0.21 to 0.49 seconds longer on Logos.</p>
+<p><strong>The target is a ratio of 1.25 or less for every model.</strong> In this run, 2 of the 457 were over it. In both, the whole timed run -- up to 10,000 steps -- ends within 0.1 second of NetLogo's, and in under 0.16 seconds on either engine: too small to notice, since 0.1 second is about the limit below which a response feels instant (<a href="https://www.nngroup.com/articles/response-times-3-important-limits/">Nielsen 1993</a>).</p>
 
 <h2 id="notes">What affects speed</h2>
 <ul>
@@ -593,7 +594,7 @@ speed = f"""
 {pager(("equality.html", "Equality"), ("get-started.html", "Get started"))}
 """
 page("speed.html", "Speed", speed,
-     "Logos against NetLogo 7.0.4 on 457 library models: faster on 409, within 5% on 28, slower on 20; median ratio 0.57.")
+     "Logos against NetLogo 7.0.4 on 457 library models: faster on 421, within 5% on 21, slower on 15; median ratio 0.56.")
 
 # ---------------------------------------------------------------- Get started
 TOURS = [
@@ -689,7 +690,7 @@ plat = f"""
 {table(["Platform", "Status", "How to get it"], [
   ["Windows (x86-64)", "<strong>Supported</strong>", f"The installer from the <a href=\"{RELEASES}\">releases page</a>; built and tested by <code>ci.yml</code> on <code>windows-latest</code> on every push and pull request."],
   ["Linux (x86-64)", "Prebuilt download", f"<code>logos-{V}-linux-x86_64.tar.gz</code> from the <a href=\"{RELEASES}\">releases page</a>, for <strong>Ubuntu 26.04 and newer</strong> (it is built against that system's C library). It needs <code>libwebkit2gtk-4.1-0</code> and <code>libgtk-3-0</code>. Unpack it and run <code>./install.sh</code> (no administrator rights; <code>./install.sh --uninstall</code> removes it). Checked on Ubuntu 26.04: install, the <code>logos</code> command, a model run, launch under a virtual display, uninstall. The library equality sweep runs on Linux. <strong>Other distributions: build from source</strong> ({doc('CONTRIBUTING.md')})."],
-  ["macOS (Apple silicon)", "Experimental", f"<code>Logos_{V}_aarch64.dmg</code> from the <a href=\"{RELEASES}\">releases page</a>. It is <strong>unsigned and not notarized</strong>, so macOS blocks it the first time: open System Settings, Privacy &amp; Security, and click \"Open Anyway\" (or run <code>xattr -dr com.apple.quarantine /Applications/Logos.app</code>). Built and checked by an automated Apple-silicon runner only; nobody has tried it on a Mac yet. Intel Macs: {doc('CONTRIBUTING.md#macos', 'build it yourself')}."],
+  ["macOS (Apple silicon)", "Experimental", f"<code>Logos_{V_MAC}_aarch64.dmg</code> from the <a href=\"{RELEASES}\">releases page</a>. It is <strong>unsigned and not notarized</strong>, so macOS blocks it the first time: open System Settings, Privacy &amp; Security, and click \"Open Anyway\" (or run <code>xattr -dr com.apple.quarantine /Applications/Logos.app</code>). Built and checked by an automated Apple-silicon runner only; nobody has tried it on a Mac yet. Intel Macs: {doc('CONTRIBUTING.md#macos', 'build it yourself')}."],
   ["Browser", "Exported web pages", "Safari 16.4, Chrome 80, Firefox 113 or later"],
 ])}
 {details("What has and has not been checked on macOS", '''<ul>
@@ -727,7 +728,7 @@ plat = f"""
   <li><strong>Platforms:</strong> Windows is the supported release. Linux has a download for Ubuntu 26.04 and newer and otherwise builds from source; the Mac disk image is experimental and unsigned.</li>
   <li><strong>NetLogo 7.0.4</strong> is needed for the NetLogo engine and for any model the native engine can't run. Logos finds it, or downloads its installer on a click.</li>
   <li><strong>The installers are not signed</strong>, so SmartScreen warns on first run on Windows, and macOS blocks the disk image until you click "Open Anyway".</li>
-  <li><strong>Speed:</strong> 20 of the 457 library models timed took more than 5% longer than on NetLogo (<a href="speed.html">speed</a>).</li>
+  <li><strong>Speed:</strong> 15 of the 457 library models timed took more than 5% longer than on NetLogo (<a href="speed.html">speed</a>).</li>
   <li><strong>Library coverage:</strong> 14 models error (11 of them only because the test cluster had no R or numpy), 5 hit the time limit, and none is unsupported on the native engine.</li>
   <li><strong><code>py</code> and <code>sr</code> need Python 3.12 and R installed.</strong> They run your own Python and R; Logos bundles neither. The notebook kernel also uses your Python and needs <code>jupyter_client</code> and <code>ipykernel</code> (without them a notebook still runs, in a simpler loop).</li>
   <li><strong>Equality:</strong> in the library run, 485 of 575 models are identical in every number and every drawing pixel, 15 more have identical numbers and a known drawing quirk of only a few pixels, 72 cannot be compared, 2 differ in plot rows (two hardware-extension models), and 1 is not repeatable on NetLogo itself (<a href="equality.html">Equality</a>).</li>
@@ -740,7 +741,7 @@ plat = f"""
 </ul>
 {pager(("get-started.html", "Get started"), ("faq.html", "FAQ"))}
 """
-page("platforms.html", "Platforms and limits", plat, "Supported platforms, native-engine coverage and known limits of Logos Preview v0.1.0.")
+page("platforms.html", "Platforms and limits", plat, f"Supported platforms, native-engine coverage and known limits of Logos Preview v{V}.")
 
 # ---------------------------------------------------------------- FAQ
 def qa(q, a, id_):
@@ -751,7 +752,7 @@ faq = f"""
 {qa("Do I need NetLogo or Java?", "Not for models the native engine runs. For the rest, Logos runs NetLogo 7.0.4 through its bridge, and the Get NetLogo 7.0.4 button fetches its installer on a click.", "java")}
 {qa("How do I know whether the native engine runs my model?", "Look at the engine label in the status bar, on the Project page or from <code>logos check</code>: Verified, Supported or NetLogo only. Before you publish results, run Compare engines in the app or <code>logos compare-engines</code>.", "label")}
 {qa("Does machine code or recording change my results?", "No difference was found. In the 2026-12-01 sweep, 575 of 575 library models matched Logos's tree-walking engine in every tested mode, and 522 of 522 models that take a step matched with recording on. See <a href=\"equality.html#library\">Equality</a>.", "results")}
-{qa("Is Logos faster than NetLogo?", "Usually. In the 2026-12-10 run, Logos finished sooner on 409 of 457 library models, within 5% of the time on 28, and later on 20; the median ratio was 0.57. See <a href=\"speed.html\">Speed</a>.", "faster")}
+{qa("Is Logos faster than NetLogo?", "Usually. In the 2026-12-15 run, Logos finished sooner on 421 of 457 library models, within 5% of the time on 21, and later on 15; the median ratio was 0.56. See <a href=\"speed.html\">Speed</a>.", "faster")}
 {qa("Can I set the random seed?", "Yes. Put <code>random-seed 42</code> in <code>setup</code>, type <code>random-seed 42 setup</code> in the Command Center, or add <code>--seed 42</code> on the command line. A control in the run strip is planned. See <a href=\"equality.html#seeds\">Random seeds</a>.", "seed")}
 {qa("Why does Windows warn when I run the installer?", "The installer is not signed, so SmartScreen warns the first time you run it. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.", "smartscreen")}
 {qa("Does it run on Linux or macOS?", "Linux has a prebuilt download for Ubuntu 26.04 and newer; other distributions build from source. macOS has an experimental, unsigned disk image for Apple silicon that nobody has tried on a Mac yet. Windows is the supported platform. See <a href=\"platforms.html\">Platforms and limits</a>.", "platforms")}
