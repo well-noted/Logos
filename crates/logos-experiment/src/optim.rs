@@ -222,7 +222,11 @@ impl Cma {
     pub fn tell(&mut self, values: &[f64]) {
         let n = self.n;
         let mut order: Vec<usize> = (0..self.asked.len()).collect();
-        order.sort_by(|&a, &b| clean(values[a]).total_cmp(&clean(values[b])).then(a.cmp(&b)));
+        order.sort_by(|&a, &b| {
+            clean(values[a])
+                .total_cmp(&clean(values[b]))
+                .then(a.cmp(&b))
+        });
         self.history.push(clean(values[order[0]]));
         let keep = 10 + (30.0 * n as f64 / self.lambda as f64).ceil() as usize;
         if self.history.len() > keep {
@@ -315,10 +319,9 @@ impl Cma {
         if self.sigma * widest < 1e-8 {
             return Some("the step size has shrunk to nothing");
         }
-        let (lo, hi) = self
-            .d
-            .iter()
-            .fold((f64::INFINITY, 0.0f64), |(lo, hi), &v| (lo.min(v), hi.max(v)));
+        let (lo, hi) = self.d.iter().fold((f64::INFINITY, 0.0f64), |(lo, hi), &v| {
+            (lo.min(v), hi.max(v))
+        });
         if hi / lo > 1e7 {
             return Some("the search distribution is too stretched");
         }
@@ -1002,7 +1005,13 @@ mod tests {
             assert!(pts.iter().flatten().all(|v| (0.0..=1.0).contains(v)));
             let vals: Vec<f64> = pts
                 .iter()
-                .map(|p| if first && p[0] > 0.97 { f64::NAN } else { sphere(p) })
+                .map(|p| {
+                    if first && p[0] > 0.97 {
+                        f64::NAN
+                    } else {
+                        sphere(p)
+                    }
+                })
                 .collect();
             first = false;
             nm.tell(&vals);
@@ -1072,7 +1081,10 @@ mod tests {
         let (sw, _, _) = run_hybrid(LocalSearch::SolisWets, 11);
         let (both, _, _) = run_hybrid(LocalSearch::Both, 11);
         for v in [nm, sw, both] {
-            assert!(v <= plain, "polishing never makes the best worse: {v} against {plain}");
+            assert!(
+                v <= plain,
+                "polishing never makes the best worse: {v} against {plain}"
+            );
         }
         // Rosenbrock's valley is slow to the end: the polish gets well past the strategy.
         assert!(nm < 0.05 && both < 0.5, "{nm} {both}");

@@ -3,7 +3,7 @@
 //! Sessions may do what `--allow` grants without asking; there is no one to approve anything
 //! else. The AI switches don't apply: this is a terminal command.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -15,10 +15,11 @@ use logos_api::server::Config;
 use logos_bridge_client::protocol::{RunEnd, RunOptions, RunStreams, WorkspaceId};
 use logos_bridge_client::{Bridge, BridgeConfig, find_netlogo_home};
 use logos_capabilities::engine::{
-    ApplyResult, CommandResult, ExperimentProgress, Observed, RunRequest, RunResult,
+    Access, ApplyResult, CommandResult, ExperimentProgress, Observed, RunRequest, RunResult,
 };
 use logos_capabilities::host::{ModelEdit, edit_file};
 use logos_capabilities::native_engine::ExperimentRunner;
+use logos_capabilities::reading::{self, ModelNames};
 use logos_capabilities::{
     ActivityEntry, CallError, Category, Engine, ErrorKind, Host, Layer, Permissions,
 };
@@ -37,7 +38,8 @@ pub const USAGE: &str = "  logos serve [FOLDER] [--allow CATEGORIES] [--no-netlo
                  until Ctrl-C, for scripts, the Python client and the MCP server. Writes
                  its port and a new token to Logos's configuration folder (api/)
     --allow C      what sessions may do besides reading, without asking, as a comma list
-                   of edit, run, experiment, spend, network (default: nothing; reads only)
+                   of edit, run, experiment, spend, network (default: nothing; reads only,
+                   and runs none of the model's code)
     --no-netlogo   don't start NetLogo: models can be read and edited but not run, and code
                    is parsed with Logos's own primitive table, so names in procedures aren't
                    resolved in code that uses extensions";
@@ -300,6 +302,8 @@ struct BridgeEngine {
     bridge: Bridge,
     one_at_a_time: Mutex<()>,
     workspaces: Mutex<HashMap<PathBuf, WorkspaceId>>,
+    /// The workspaces whose `startup` has run ([`BridgeEngine::running`]).
+    started: Mutex<HashSet<WorkspaceId>>,
     tables: Mutex<HashMap<Vec<String>, Arc<Language>>>,
     procs: Procs,
     next_id: AtomicU64,
@@ -330,6 +334,7 @@ impl BridgeEngine {
             bridge,
             one_at_a_time: Mutex::new(()),
             workspaces: Mutex::new(HashMap::new()),
+            started: Mutex::new(HashSet::new()),
             tables: Mutex::new(HashMap::new()),
             procs: Procs::new(folder, false),
             next_id: AtomicU64::new(1),
@@ -345,12 +350,15 @@ impl BridgeEngine {
             bridge,
             one_at_a_time: Mutex::new(()),
             workspaces: Mutex::new(HashMap::new()),
+            started: Mutex::new(HashSet::new()),
             tables: Mutex::new(HashMap::new()),
             procs: Procs::new(folder, true),
             next_id: AtomicU64::new(1),
         })
     }
 
+    /// The model's workspace, opened on first use, for checking its code: opening it runs none
+    /// of the model.
     fn workspace(&self, model: &Path) -> Result<WorkspaceId, CallError> {
         let key = logos_lsp::program::normalize(model);
         if let Some(w) = self.workspaces.lock().unwrap().get(&key) {
@@ -364,6 +372,28 @@ impl BridgeEngine {
         Ok(opened.workspace)
     }
 
+    /// The model's workspace, for a call that uses the running model: its `startup` has run,
+    /// as in NetLogo's window once a model is open. It runs here, before the first such call,
+    /// and not for a check of the code, which sessions may ask for without being allowed to
+    /// run the model.
+    fn running(&self, model: &Path) -> Result<WorkspaceId, CallError> {
+        let w = self.workspace(model)?;
+        if !self.started.lock().unwrap().insert(w) {
+            return Ok(w);
+        }
+        // A model that doesn't compile has no program to ask for; the call itself says why.
+        let has_startup = self.bridge.program(w).is_ok_and(|p| {
+            p.procedures
+                .iter()
+                .any(|p| p.name.eq_ignore_ascii_case("startup"))
+        });
+        if has_startup && let Err(e) = self.bridge.command_with_timeout(w, "startup", LONG) {
+            // The model is open all the same, as in NetLogo's window.
+            eprintln!("{}: startup stopped with an error: {e}", model.display());
+        }
+        Ok(w)
+    }
+
     /// What the model printed since the last call, for this workspace.
     fn drain_output(&self, workspace: WorkspaceId) -> String {
         let mut out = String::new();
@@ -375,6 +405,28 @@ impl BridgeEngine {
             }
         }
         out
+    }
+
+    /// The reporters' values in a workspace.
+    fn ask(&self, w: WorkspaceId, reporters: &[String]) -> Result<Vec<Observed>, CallError> {
+        let names: Vec<&str> = reporters.iter().map(String::as_str).collect();
+        let r = self.bridge.observe(w, &names).map_err(engine_error)?;
+        Ok(reporters
+            .iter()
+            .zip(r.values)
+            .map(|(reporter, v)| match v {
+                Ok(v) => Observed {
+                    reporter: reporter.clone(),
+                    value: Some(logos_protocol::display::display(&v, None)),
+                    error: None,
+                },
+                Err(e) => Observed {
+                    reporter: reporter.clone(),
+                    value: None,
+                    error: Some(e.message),
+                },
+            })
+            .collect())
     }
 
     fn ticks(&self, workspace: WorkspaceId) -> Option<f64> {
@@ -422,7 +474,7 @@ impl Engine for BridgeEngine {
         _actor: &str,
     ) -> Result<CommandResult, CallError> {
         let _one = self.one_at_a_time.lock().unwrap();
-        let w = self.workspace(model)?;
+        let w = self.running(model)?;
         self.drain_output(w);
         let done = self.bridge.command_with_timeout(w, command, LONG);
         let output = self.drain_output(w);
@@ -435,7 +487,7 @@ impl Engine for BridgeEngine {
 
     fn run(&self, model: &Path, r: &RunRequest, _actor: &str) -> Result<RunResult, CallError> {
         let _one = self.one_at_a_time.lock().unwrap();
-        let w = self.workspace(model)?;
+        let w = self.running(model)?;
         self.drain_output(w);
         let options = RunOptions {
             stop_when: r.until.clone(),
@@ -470,33 +522,35 @@ impl Engine for BridgeEngine {
         })
     }
 
-    fn observe(&self, model: &Path, reporters: &[String]) -> Result<Vec<Observed>, CallError> {
+    fn observe(
+        &self,
+        model: &Path,
+        reporters: &[String],
+        access: Access,
+    ) -> Result<Vec<Observed>, CallError> {
         let _one = self.one_at_a_time.lock().unwrap();
-        let w = self.workspace(model)?;
-        let names: Vec<&str> = reporters.iter().map(String::as_str).collect();
-        let r = self.bridge.observe(w, &names).map_err(engine_error)?;
-        Ok(reporters
-            .iter()
-            .zip(r.values)
-            .map(|(reporter, v)| match v {
-                Ok(v) => Observed {
-                    reporter: reporter.clone(),
-                    value: Some(logos_protocol::display::display(&v, None)),
-                    error: None,
-                },
-                Err(e) => Observed {
-                    reporter: reporter.clone(),
-                    value: None,
-                    error: Some(e.message),
-                },
-            })
-            .collect())
+        match access {
+            Access::Run => self.ask(self.running(model)?, reporters),
+            Access::Read => {
+                let w = self.workspace(model)?;
+                // A model that doesn't compile has no program, and no names to read.
+                let names = self
+                    .bridge
+                    .program(w)
+                    .map(|p| ModelNames::of_program(&p))
+                    .unwrap_or_default();
+                reading::observe(reporters, &names, |r| self.ask(w, r))
+            }
+        }
     }
 
-    fn snapshot(&self, model: &Path) -> Result<Vec<u8>, CallError> {
+    fn snapshot(&self, model: &Path, access: Access) -> Result<Vec<u8>, CallError> {
         // NetLogo's own PNG of its own drawing. `export-view` draws no random numbers.
         let _one = self.one_at_a_time.lock().unwrap();
-        let w = self.workspace(model)?;
+        let w = match access {
+            Access::Run => self.running(model)?,
+            Access::Read => self.workspace(model)?,
+        };
         let file = std::env::temp_dir().join(format!(
             "logos-serve-{}-{}.png",
             std::process::id(),
@@ -517,7 +571,7 @@ impl Engine for BridgeEngine {
 
     fn apply(&self, model: &Path, dry_run: bool, _actor: &str) -> Result<ApplyResult, CallError> {
         let _one = self.one_at_a_time.lock().unwrap();
-        let w = self.workspace(model)?;
+        let w = self.running(model)?;
         let (code, globals) = Self::model_code(model)?;
         let errors = self.bridge.check(w, &code).map_err(engine_error)?.errors;
         if !errors.is_empty() {

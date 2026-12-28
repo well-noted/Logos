@@ -6,12 +6,12 @@ error = "None added: counts restated from the paper's text, as printed."
 
 [[column]]
 name = "group"
-type = "text"
+type = "string"
 description = "early or late: the authors' Bohemia_CW_Early and Bohemia_CW_Late, Corded Ware individuals with steppe ancestry."
 
 [[column]]
 name = "date_rule"
-type = "text"
+type = "string"
 description = "How the groups are split: mean date before 2600 BCE (27 individuals) or the rest (21)."
 
 [[column]]

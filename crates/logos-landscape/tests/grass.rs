@@ -1165,9 +1165,7 @@ fn a_year_of_erosion_matches_r_landscape_evol() {
 fn five_recorded_years_match_year_by_year() {
     let folder = corpus().join("stage1");
     if !folder.is_dir() {
-        println!(
-            "skipped: corpus/landscape/stage1/ (the recording's grids) is not in this tree"
-        );
+        println!("skipped: corpus/landscape/stage1/ (the recording's grids) is not in this tree");
         return;
     }
     let read = |name: String| -> Vec<f64> {

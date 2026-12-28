@@ -109,7 +109,10 @@ fn write_descriptor_keeps_what_an_added_layer_recorded() {
     let d = Descriptor::read(&dir).unwrap();
     write_descriptor(&d, None).unwrap();
     let after = Descriptor::read(&dir).unwrap();
-    assert_eq!(after.layers, d.layers, "every field of every layer survives");
+    assert_eq!(
+        after.layers, d.layers,
+        "every field of every layer survives"
+    );
     let text = std::fs::read_to_string(dir.join("logos.toml")).unwrap();
     assert!(text.contains("[project]"), "other tables stay");
     assert!(text.contains("[[files]]"));
@@ -150,5 +153,8 @@ fn switching_the_era_set_edits_two_keys_and_nothing_else() {
     assert_eq!(changed, 2, "only era_set and mixed_eras changed");
     // A set the file does not name is refused and writes nothing.
     assert!(write_era_set(&dir, "nope").is_err());
-    assert_eq!(std::fs::read_to_string(dir.join("logos.toml")).unwrap(), text);
+    assert_eq!(
+        std::fs::read_to_string(dir.join("logos.toml")).unwrap(),
+        text
+    );
 }

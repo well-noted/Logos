@@ -123,6 +123,13 @@ pub struct Procedure {
     /// How many slots a call of [`Procedure::slotted`] takes: its frame's, then those of the
     /// anonymous procedures written in place that run in its slots ([`crate::closure`]).
     pub slotted_size: usize,
+    /// The inputs, among the first 64, that the body never sets (bit `k` for input `k`): a
+    /// call of [`Procedure::slotted`] may lend such an input the caller's local, which it
+    /// gets back unchanged ([`crate::closure`], `Machine::call_slotted`).
+    pub kept_inputs: u64,
+    /// What a call does about values kept while a reporter that only reads runs
+    /// (`closure/steady.rs`).
+    pub steady: crate::closure::Steady,
 }
 
 #[derive(Debug)]
@@ -200,6 +207,23 @@ impl Lambda {
             slotted: None,
             level: 0,
             inline: Some(first),
+            has_stop: lambda.has_stop,
+        }
+    }
+
+    /// `lambda` with `body`, a copy of its own with calls written out (`closure/calls.rs`), its
+    /// locals where they were. It is only compiled rewritten to its procedure's slots, so it
+    /// has no code of its own.
+    pub(crate) fn with_body(lambda: &Lambda, body: LambdaBody) -> Lambda {
+        Lambda {
+            params: lambda.params,
+            frame_size: lambda.frame_size,
+            body,
+            text: lambda.text.clone(),
+            compiled: None,
+            slotted: None,
+            level: lambda.level,
+            inline: lambda.inline,
             has_stop: lambda.has_stop,
         }
     }
@@ -379,10 +403,12 @@ pub(crate) fn empty_string_name(value: &Node, statement: &str) -> String {
     for i in (0..path.len().saturating_sub(1)).rev() {
         match path[i] {
             Some(parent) if naming.contains(&parent) => {
-                return path[i + 1].map_or_else(|| statement.to_owned(), |c| c.name().to_ascii_lowercase());
+                return path[i + 1]
+                    .map_or_else(|| statement.to_owned(), |c| c.name().to_ascii_lowercase());
             }
             None => {
-                return path[i + 1].map_or_else(|| statement.to_owned(), |c| c.name().to_ascii_lowercase());
+                return path[i + 1]
+                    .map_or_else(|| statement.to_owned(), |c| c.name().to_ascii_lowercase());
             }
             _ => {}
         }

@@ -23,7 +23,8 @@ use std::sync::{Arc, OnceLock};
 
 use super::super::Kept;
 use super::HaltFlag;
-use crate::eval::Machine;
+use crate::eval::{Io, Machine};
+use crate::mouse::MouseFeed;
 use crate::topology::Topology;
 use crate::value::{AgentSet, PatchId, Value, Who};
 use crate::world::raw;
@@ -61,6 +62,17 @@ pub(super) const TAG: usize = 0;
 pub(super) const NUMBER: u16 = 8;
 pub(super) const BOOLEAN: u16 = 9;
 pub(super) const STRING: u16 = 10;
+/// The tags of `nobody`, of a turtle and of a patch, and where a turtle's who number is.
+pub(super) const NOBODY_TAG: u16 = tag(&NOBODY);
+pub(super) const TURTLE_TAG: u16 = tag(&TURTLE);
+pub(super) const PATCH_TAG: u16 = tag(&PATCH);
+pub(super) const WHO: usize = {
+    let turtle = &TURTLE;
+    match value(turtle) {
+        Value::Turtle(who) => inside(turtle, who),
+        _ => panic!(),
+    }
+};
 pub(super) const NUM: usize = 8;
 pub(super) const BOOL: usize = 2;
 const STR: usize = 8;
@@ -229,17 +241,33 @@ pub(crate) struct Lay {
     pub m_halt: i32,
     pub m_exclusive: i32,
     pub m_direct: i32,
+    /// In a `Machine`, the pointer to its `Io`, and there in the mouse's feed whether every read
+    /// gives a model with no view's values, and the count of reads.
+    pub m_io: i32,
+    pub mouse_still: i32,
+    pub mouse_reads: i32,
     /// From a `World`: its topology's edges, the pointer of its globals, its patches'
     /// `pcolor` and the pointer of their own variables, its turtles' `color` and the pointer
     /// of their own variables (each variable a `Vars`, `vars_size` bytes).
     pub min_pxcor: i32,
     pub max_pxcor: i32,
+    pub min_pycor: i32,
     pub max_pycor: i32,
     pub globals: i32,
     pub pcolor: i32,
     pub patch_own: i32,
     pub turtle_color: i32,
     pub turtle_own: i32,
+    /// From a `World`: the pointers of its turtles' and links' breeds' own variables, and which
+    /// of them an agent of a breed has, by breed: where the `Arc` of that table is, from what it
+    /// holds to the pointer of the table's items (`u32`), and how many a breed has.
+    pub turtle_breed_own: i32,
+    pub link_breed_own: i32,
+    pub turtle_columns: i32,
+    pub link_columns: i32,
+    pub columns_at: i32,
+    pub columns_items: i32,
+    pub columns_width: i32,
     pub vars_size: i32,
     /// In a `Vars`: its tag, what the tag is for numbers, the `Arc` its column is behind,
     /// and the flag that says this copy of the world is the column's only owner.
@@ -253,6 +281,7 @@ pub(crate) struct Lay {
     /// The turtles' columns that are always of one type.
     pub who: Col,
     pub alive: Col,
+    pub breed: Col,
     pub turtle_patch: Col,
     pub heading: Col,
     pub xcor: Col,
@@ -260,7 +289,7 @@ pub(crate) struct Lay {
     pub size: Col,
     pub pen_size: Col,
     /// The links' keys and whether each is alive, and from a `World` to the pointer of their
-    /// own variables; a key's size and where its ends and breed are in it; and in a link's
+    /// own variables; a key's size and where its fields are in it; and in a link's
     /// input ([`helpers::LinkInput`]), where its key and its slot are.
     pub link_key: Col,
     pub link_alive: Col,
@@ -322,6 +351,7 @@ pub(super) fn holds(m: &Machine<'_>) -> bool {
             && word(lay.m_halt) == m.halt.at() as usize
             && half(lay.m_exclusive) == m.exclusive
             && word(lay.m_direct) as u64 == m.direct
+            && word(lay.m_io) == std::ptr::from_ref::<Io>(m.io) as usize
             && m.world.laid_out_as(lay);
         if !holds {
             eprintln!(
@@ -361,6 +391,7 @@ fn measure() -> Option<Lay> {
             end1: Who(1),
             end2: Who(2),
             breed: crate::value::BreedId::LINKS,
+            again: 0,
         }),
         Value::AgentSet(AgentSet::TurtleBreed(crate::value::BreedId(3))),
         Value::AgentSet(AgentSet::LinkBreed(crate::value::BreedId(3))),
@@ -387,6 +418,7 @@ fn measure() -> Option<Lay> {
     }
     let numbers: Arc<Vec<f64>> = Arc::new(Vec::new());
     let values: Arc<Vec<Value>> = Arc::new(Vec::new());
+    let columns: Arc<Vec<u32>> = Arc::new(Vec::new());
     let topology = |field: usize| (raw::TOPOLOGY + field) as i32;
     Some(Lay {
         m_world: offset_of!(Machine<'static>, world) as i32,
@@ -396,14 +428,25 @@ fn measure() -> Option<Lay> {
         m_halt: (offset_of!(Machine<'static>, halt) + offset_of!(HaltFlag, at)) as i32,
         m_exclusive: offset_of!(Machine<'static>, exclusive) as i32,
         m_direct: offset_of!(Machine<'static>, direct) as i32,
+        m_io: offset_of!(Machine<'static>, io) as i32,
+        mouse_still: (offset_of!(Io, mouse) + offset_of!(MouseFeed, still)) as i32,
+        mouse_reads: (offset_of!(Io, mouse) + offset_of!(MouseFeed, reads)) as i32,
         min_pxcor: topology(offset_of!(Topology, min_pxcor)),
         max_pxcor: topology(offset_of!(Topology, max_pxcor)),
+        min_pycor: topology(offset_of!(Topology, min_pycor)),
         max_pycor: topology(offset_of!(Topology, max_pycor)),
         globals: raw::GLOBALS as i32 + vec_words::<Value>()?.0,
         pcolor: raw::PCOLOR as i32,
         patch_own: raw::PATCH_OWN as i32 + raw::vec_of_vars()?.0,
         turtle_color: raw::TURTLE_COLOR as i32,
         turtle_own: raw::TURTLE_OWN as i32 + raw::vec_of_vars()?.0,
+        turtle_breed_own: raw::TURTLE_BREED_OWN as i32 + raw::vec_of_vars()?.0,
+        link_breed_own: raw::LINK_BREED_OWN as i32 + raw::vec_of_vars()?.0,
+        turtle_columns: raw::TURTLE_COLUMNS as i32,
+        link_columns: raw::LINK_COLUMNS as i32,
+        columns_at: raw::COLUMNS_AT as i32,
+        columns_items: arc_data(&columns)? + vec_words::<u32>()?.0,
+        columns_width: raw::COLUMNS_WIDTH as i32,
         vars_size: raw::VARS_SIZE as i32,
         vars_tag: raw::VARS_TAG as i32,
         vars_numbers: raw::VARS_NUMBERS,
@@ -413,6 +456,7 @@ fn measure() -> Option<Lay> {
         values: arc_data(&values)? + vec_words::<Value>()?.0,
         who: col::<Who>(raw::WHO)?,
         alive: col::<bool>(raw::ALIVE)?,
+        breed: col::<crate::value::BreedId>(raw::BREED)?,
         turtle_patch: col::<PatchId>(raw::TURTLE_PATCH)?,
         heading: col::<f64>(raw::HEADING)?,
         xcor: col::<f64>(raw::XCOR)?,

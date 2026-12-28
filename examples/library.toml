@@ -26,11 +26,13 @@ categories = [
 file = "dustbowl-real-place/Dust-Bowl-real-place-native.nlogox"
 title = "Dust Bowl on a real place: Morton County, Kansas"
 categories = ["Showcase", "Environmental history"]
+picture = "info/families-leave.png"
 
 [[model]]
 file = "alaska-mixed-economies/alaska-mixed-economies.nlogox"
 title = "Alaska mixed economies"
 categories = ["Showcase", "Social-ecological systems"]
+picture = "info/floors-view.png"
 
 [[model]]
 file = "irrigation-game/irrigation-game.nlogox"
@@ -41,23 +43,28 @@ categories = ["Showcase", "Social-ecological systems"]
 file = "corded-ware/corded-ware.nlogox"
 title = "Corded Ware households, graves and patrilines"
 categories = ["Archaeology"]
+picture = "info/burials-schematic.png"
 
 [[model]]
 file = "heatwave-fires/heatwave-fires.nlogox"
 title = "Heatwave fires, 1941 and 2021"
 categories = ["Environmental history"]
+picture = "info/near-miss-day6.png"
 
 [[model]]
 file = "cap-theorem/cap-theorem.nlogox"
 title = "The CAP theorem"
 categories = ["Distributed systems"]
+picture = "info/partition-ap.gif"
 
 [[model]]
 file = "paxos/paxos.nlogox"
 title = "Paxos"
 categories = ["Distributed systems"]
+picture = "info/round.gif"
 
 [[model]]
 file = "raft/raft.nlogox"
 title = "Raft"
 categories = ["Distributed systems"]
+picture = "info/election.gif"

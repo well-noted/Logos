@@ -2,7 +2,7 @@
 // the Info tab.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type ExportFacts, exportHtml, infoWithOdd, isDrafted, isStale, llmPart, markChecked, methodsMarkdown } from "../src/notebook/export";
+import { type ExportFacts, exportHtml, infoWithOdd, isChanged, isDrafted, isStale, llmPart, methodsMarkdown, tablesAsLists } from "../src/notebook/export";
 
 const facts = (over: Partial<ExportFacts> = {}): ExportFacts => ({
   notebook: "tournament.ipynb", model: "Dust-Bowl.nlogox", logosVersion: "0.9.0",
@@ -78,11 +78,10 @@ test("the page puts each cell's code and an analysis's settings in expandable se
   assert.match(html, /<li>tournament-results\.json<\/li>/);
 });
 
-test("an ODD element is checked by removing its drafted line, and checked ones go to the Info tab", () => {
+test("an ODD element is checked once it has no drafted line, and checked ones go to the Info tab", () => {
   const drafted = "#### 1. Purpose and patterns\n\n> **Drafted by Logos from the model.** Check it and edit it, then mark it checked.\n\nA model of farms.";
   assert.ok(isDrafted(drafted));
-  const checked = markChecked(drafted);
-  assert.equal(checked, "#### 1. Purpose and patterns\n\nA model of farms.");
+  const checked = "#### 1. Purpose and patterns\n\nA model of farms.";
   assert.ok(!isDrafted(checked));
   const cells = [
     { source: "# A heading", odd: null },
@@ -104,7 +103,22 @@ test("a stale ODD element (the ODD kept as data) needs checking again and keeps 
   assert.ok(isStale(stale));
   assert.ok(isDrafted(stale), "it is left out of the Info tab until checked again");
   assert.equal(infoWithOdd("", [{ source: stale, odd: "entities" }]), null);
-  const checked = markChecked(stale);
-  assert.equal(checked, "#### 2. Entities\n\nPatches are forest.");
-  assert.ok(!isStale(checked) && !isDrafted(checked));
+});
+
+test("an element changed since it was drafted is left out, and one checked before keeps its Info tab copy", () => {
+  const changed = "#### 2. Entities\n\n> **Drafted by Logos from the model.** x\n\n> **The model changed since this was drafted.** Logos drafted it again.\n\nTurtles.";
+  assert.ok(isChanged(changed) && isDrafted(changed));
+  const info = "## ODD protocol\n\n### 1. Purpose and patterns\n\nOld purpose.\n\n### 2. Entities\n\nMy checked entities.\n\n## CREDITS\n\nMe.\n";
+  const r = infoWithOdd(info, [
+    { source: "#### 1. Purpose and patterns\n\nNew purpose.", odd: "purpose" },
+    { source: changed, odd: "entities" },
+  ])!;
+  assert.equal(r.copied, 1);
+  assert.equal(r.drafted, 1);
+  assert.equal(r.info, "## ODD protocol\n\n### 1. Purpose and patterns\n\nNew purpose.\n\n### 2. Entities\n\nMy checked entities.\n\n## CREDITS\n\nMe.\n");
+});
+
+test("a table in a checked element goes to the Info tab as a list, which NetLogo can draw", () => {
+  const source = "#### 2. Entities\n\nText.\n\n| Variable | Of | Unit |\n|---|---|---|\n| `x` | turtles | m |\n| `y` | observer |  |\n\nAfter.";
+  assert.equal(tablesAsLists(source), "#### 2. Entities\n\nText.\n\n- `x`: Of: turtles; Unit: m\n- `y`: Of: observer; Unit: (to write)\n\nAfter.");
 });

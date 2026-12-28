@@ -450,7 +450,10 @@ pub(super) fn report(view: &View, state: &State, op: LandscapeOp, args: &[Arg]) 
             if op == SeriesYears {
                 let (first, last) =
                     logos_geo::place::yearvalue::years(&header, &rows).map_err(in_layer)?;
-                Value::list(vec![Value::Number(first as f64), Value::Number(last as f64)])
+                Value::list(vec![
+                    Value::Number(first as f64),
+                    Value::Number(last as f64),
+                ])
             } else {
                 let year = number(view, args, 1)?;
                 if year.fract() != 0.0 || !(1.0..=9999.0).contains(&year) {

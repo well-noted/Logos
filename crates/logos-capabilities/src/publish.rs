@@ -133,10 +133,12 @@ impl Capability for MakePackage {
         let plan = match (&p.push, &p.github) {
             (None, _) if p.release => return Err(failed("release needs push")),
             (None, _) => None,
-            (Some(_), None) => return Err(failed("push needs github (the folder for the repository)")),
-            (Some(full), Some(_)) => Some(
-                logos_publish::push::PushPlan::parse(full, p.release).map_err(failed)?,
-            ),
+            (Some(_), None) => {
+                return Err(failed("push needs github (the folder for the repository)"));
+            }
+            (Some(full), Some(_)) => {
+                Some(logos_publish::push::PushPlan::parse(full, p.release).map_err(failed)?)
+            }
         };
         let out = match &p.out {
             Some(o) => cx.resolve(o)?,

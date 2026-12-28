@@ -33,7 +33,7 @@ impl World {
         self.clear_turtles();
         self.topology = t;
         self.neighbor_table = OnceLock::new();
-        self.patch_turtles = vec![Vec::new(); t.patch_count()].into();
+        self.patch_turtles = vec![Here::new(); t.patch_count()].into();
         self.clear_patches();
         self.clear_ticks();
         self.draw(DrawEvent::Clear);

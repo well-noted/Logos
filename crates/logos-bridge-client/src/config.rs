@@ -341,9 +341,20 @@ pub fn bridge_jar_near(exe: &Path) -> Option<PathBuf> {
     search_bridge_jar(None, Some(exe), &[], &[]).ok()
 }
 
-/// Finds an install of `version`: `LOGOS_NETLOGO_HOME` first, then the default folders.
+/// Whether `version` is written as NetLogo's versions are (`7.0.4`, `7.0.0-beta1`), so that a
+/// folder named with it is that folder and not one a path in it leads to.
+fn is_version(version: &str) -> bool {
+    !version.is_empty()
+        && !version.contains("..")
+        && version
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ' '))
+}
+
+/// Finds an install of `version`: `LOGOS_NETLOGO_HOME` first, then the default folders. The
+/// version may come from a project's `logos.toml`, and Java is started from the folder found.
 pub fn find_netlogo_home(version: &str) -> Option<PathBuf> {
-    if netlogo_hidden() {
+    if netlogo_hidden() || !is_version(version) {
         return None;
     }
     let is_install = |p: &Path| netlogo_jar(p, version).is_file();
@@ -391,6 +402,16 @@ mod tests {
         let c = config();
         let java = c.java_executable();
         assert!(java.starts_with("/Program Files/NetLogo 7.0.4/runtime/bin"));
+    }
+
+    #[test]
+    fn a_version_is_not_a_path() {
+        for v in ["7.0.4", "6.4.0", "7.0.0-beta1", "7.0.0-internal1_2"] {
+            assert!(is_version(v), "{v}");
+        }
+        for v in ["", "..", "7/../../x", r"7\..\x", "C:7", "7.0.4..", "7\0"] {
+            assert!(!is_version(v), "{v}");
+        }
     }
 
     #[test]

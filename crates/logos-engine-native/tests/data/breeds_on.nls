@@ -1,0 +1,37 @@
+extensions [ nw table ]
+globals [ out log-out g gx gt ]
+breed [ ants ant ]
+breed [ bees bee ]
+undirected-link-breed [ bonds bond ]
+directed-link-breed [ arcs arc ]
+turtles-own [ v ]
+patches-own [ pv ]
+to setup
+  clear-all
+  resize-world -3 3 -3 3
+  reset-ticks
+  set out 0
+  set log-out [ ]
+  create-ants 3 [ setxy 0 0 ]
+  create-bees 3 [ setxy 0 0 ]
+  create-ants 2 [ setxy 1 0 ]
+  create-bees 3 [ setxy 1 0 ]
+  create-ants 2 [ setxy 2 2 ]
+  create-bees 1 [ setxy -2 1 ]
+  create-ants 1 [ setxy 2 2 ]
+  crt 2 [ setxy 0 0 ]
+  ask turtle 2 [ setxy 1 0 ]
+  ask turtle 9 [ setxy 0 0 ]
+  ask turtle 0 [ setxy 3 3 setxy 0 0 ]
+  ask turtle 0 [ create-bonds-with (turtle-set turtle 3 turtle 4 turtle 1) create-arcs-to (turtle-set turtle 4 turtle 5) create-arcs-from (turtle-set turtle 6 turtle 9) ]
+  ask turtles [ set v bees ]
+  ask patches [ set pv bees ]
+  set g bees
+  set gx (turtle-set bees)
+  set gt table:make
+  table:put gt "b" bees
+end
+to-report rep-bees report bees end
+to-report rep-same [ x ] report x end
+to-report ants-on-of [ x ] report ants-on x end
+to do-ask [ x ] ask x [ set log-out lput who log-out ] end

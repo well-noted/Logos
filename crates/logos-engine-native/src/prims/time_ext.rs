@@ -11,7 +11,6 @@ use std::sync::Arc;
 
 use crate::code::Node;
 use crate::eval::{Env, Error, Exec, Flow, Machine, Result};
-use crate::random;
 use crate::value::{Agent, AgentKind, AgentSet, Closure, Value};
 
 use super::Prim;
@@ -621,11 +620,10 @@ impl Machine<'_> {
                 self.run_closure(&event.task, &[], observer)?;
             }
             Runner::Agents(set) => {
-                let members = self.world.members(set);
                 let members = if event.shuffled {
-                    random::shuffled(self.world.rng(), members)
+                    self.world.shuffled_members(set)
                 } else {
-                    members
+                    self.world.members(set)
                 };
                 for a in members {
                     if !self.world.agent_alive(a) {

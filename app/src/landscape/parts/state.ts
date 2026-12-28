@@ -6,6 +6,7 @@ import {
   type BackgroundKind, GridHistory, type TurtleStyle, detailOf, patchVariables, type ColorScale, type Georef, type Markers,
 } from "../logic";
 import { type LandscapeScene } from "../scene";
+import { FrameWatch } from "../liveframes";
 import { standModeOf } from "../shapes";
 import { type GisFiles, type GisLayer } from "../gislayerslogic";
 import { parsePublicMeta, type WorldInfo } from "../publicview";
@@ -355,6 +356,14 @@ export function useLandscapeState() {
 
   const firstFor = useRef<number | null>(null);
 
+  /** The height and color the view chose by itself (null where the model or the user chose), and the variables it passes over. */
+  const chosen = useRef<{ height: string | null; color: string | null; unfit: Set<string> }>({ height: null, color: null, unfit: new Set() });
+
+  /** How many patches without a value each chosen variable had when it was last looked into. */
+  const noDataSeen = useRef(new Map<string, number>());
+
+  const frameWatch = useRef(new FrameWatch());
+
   const cardFrame = useRef(0);
 
   const cardLast = useRef<{ e: PointerEvent; x: number; y: number } | null>(null);
@@ -367,5 +376,5 @@ export function useLandscapeState() {
 
   /** The recording the reference line names, and whether it matches the saved model; read again when the panel opens, the hint changes or a recording is made. */
   const [refStatus, setRefStatus] = useState<{ found: boolean; stale: boolean; unsaved: boolean } | null>(null);
-  return { m, size, names, own, hintNames, heightVar, setHeightVar, colorVar, setColorVar, scale, setScale, follow, setFollow, index, setIndex, setCount, status, setStatus, cells, setCells, legend, setLegend, georef, setGeoref, hover, north, bar, georefNow, bgKind, setBgKind, bgOpacity, setBgOpacity, bgPath, setBgPath, bgPrj, setBgPrj, gisFiles, setGisFiles, gisLayers, setGisLayers, gisError, setGisError, gisExtra, setGisExtra, gisHidden, setGisHidden, layersOpen, setLayersOpen, meta, setLook, natural, smooth, setSmooth, animate, setAnimate, tilted, setTilted, aboutOpen, setAboutOpen, showArrows, setShowArrows, hoverOn, hoverProblem, hcard, hcardRef, hcardEl, hcardSticky, cardCtl, canalTip, setCanalTip, canalsNow, more, setMore, shown, setShown, countLines, setCountLines, shownSnaps, lastRead, readTimer, flowSeen, info, setInfo, canalNames, setCanalNames, naturalLegend, setNaturalLegend, keyAll, setKeyAll, preview, setPreview, litPlace, setLitPlace, panelOpen, setPanelOpen, placing, setPlacing, picking, setPicking, panelFocus, setPanelFocus, labels, setLabels, nameFile, nameFileNow, namesReady, namesReadyNow, namesOn, namesShown, nameHover, setNameHover, nameHoverRef, nameShapes, nameLine, nameLineHalo, nameCard, setNameCard, labelEls, scaleTouched, waterSnaps, waterNow, airSnaps, airNow, drawHeights, worldPrj, bgNote, setBgNote, bgSeq, showTurtles, setShowTurtles, turtleStyle, setTurtleStyle, stand, counts, mapOn, setMapOn, mapInstalled, setMapInstalled, turtleCount, setTurtleCount, turtleCountRef, redraw, detail, host, scene, heights, colorScale, history, busy, again, step, lastTick, turtleSnaps, terrainSeq, showRef, setShowRef, refInfo, setRefInfo, refGrids, refNote, setRefNote, kept, setKept, keepBusy, setKeepBusy, lastKept, setLastKept, keepSaid, setKeepSaid, libraryOpen, setLibraryOpen, libraryFrom, setLibraryFrom, keptCount, setKeptCount, libraryRefresh, setLibraryRefresh, solo, setSolo, soloTick, setSoloTick, playerNote, setPlayerNote, other, setOther, otherNow, comparing, setComparing, gray, setGray, mapAsked, host2, scene2, shapeNames, shownTickNow, labelEls2, live, soloTickNow, firstFor, cardFrame, cardLast, down, cardStep, refStatus, setRefStatus };
+  return { m, size, names, own, hintNames, heightVar, setHeightVar, colorVar, setColorVar, scale, setScale, follow, setFollow, index, setIndex, setCount, status, setStatus, cells, setCells, legend, setLegend, georef, setGeoref, hover, north, bar, georefNow, bgKind, setBgKind, bgOpacity, setBgOpacity, bgPath, setBgPath, bgPrj, setBgPrj, gisFiles, setGisFiles, gisLayers, setGisLayers, gisError, setGisError, gisExtra, setGisExtra, gisHidden, setGisHidden, layersOpen, setLayersOpen, meta, setLook, natural, smooth, setSmooth, animate, setAnimate, tilted, setTilted, aboutOpen, setAboutOpen, showArrows, setShowArrows, hoverOn, hoverProblem, hcard, hcardRef, hcardEl, hcardSticky, cardCtl, canalTip, setCanalTip, canalsNow, more, setMore, shown, setShown, countLines, setCountLines, shownSnaps, lastRead, readTimer, flowSeen, info, setInfo, canalNames, setCanalNames, naturalLegend, setNaturalLegend, keyAll, setKeyAll, preview, setPreview, litPlace, setLitPlace, panelOpen, setPanelOpen, placing, setPlacing, picking, setPicking, panelFocus, setPanelFocus, labels, setLabels, nameFile, nameFileNow, namesReady, namesReadyNow, namesOn, namesShown, nameHover, setNameHover, nameHoverRef, nameShapes, nameLine, nameLineHalo, nameCard, setNameCard, labelEls, scaleTouched, waterSnaps, waterNow, airSnaps, airNow, drawHeights, worldPrj, bgNote, setBgNote, bgSeq, showTurtles, setShowTurtles, turtleStyle, setTurtleStyle, stand, counts, mapOn, setMapOn, mapInstalled, setMapInstalled, turtleCount, setTurtleCount, turtleCountRef, redraw, detail, host, scene, heights, colorScale, history, busy, again, step, lastTick, turtleSnaps, terrainSeq, showRef, setShowRef, refInfo, setRefInfo, refGrids, refNote, setRefNote, kept, setKept, keepBusy, setKeepBusy, lastKept, setLastKept, keepSaid, setKeepSaid, libraryOpen, setLibraryOpen, libraryFrom, setLibraryFrom, keptCount, setKeptCount, libraryRefresh, setLibraryRefresh, solo, setSolo, soloTick, setSoloTick, playerNote, setPlayerNote, other, setOther, otherNow, comparing, setComparing, gray, setGray, mapAsked, host2, scene2, shapeNames, shownTickNow, labelEls2, live, soloTickNow, firstFor, chosen, noDataSeen, frameWatch, cardFrame, cardLast, down, cardStep, refStatus, setRefStatus };
 }

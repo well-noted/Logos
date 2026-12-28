@@ -610,7 +610,14 @@ impl Method {
                 polish_waves,
                 local_search,
                 ..
-            } => generations + if *local_search == LocalSearch::None { 0 } else { *polish_waves },
+            } => {
+                generations
+                    + if *local_search == LocalSearch::None {
+                        0
+                    } else {
+                        *polish_waves
+                    }
+            }
             Method::MorrisFit { then, .. } => 1 + then.waves(),
             Method::Sample { .. } | Method::Profile { .. } => 1,
         }
@@ -837,7 +844,10 @@ impl Spec {
     /// is the same for every setting and wave, so replicate 1 of two settings is the same
     /// random stream.
     pub fn replicate_seed(&self, wave: usize, setting: usize, replicate: usize) -> u64 {
-        let common = self.replication.as_ref().is_none_or(|r| r.common_random_numbers);
+        let common = self
+            .replication
+            .as_ref()
+            .is_none_or(|r| r.common_random_numbers);
         let mut z = mix64(self.seed ^ 0x5eed_c0de);
         if !common {
             z = mix64(z ^ wave as u64);
@@ -859,9 +869,7 @@ impl Spec {
         });
         design.table = asks
             .iter()
-            .flat_map(|a| {
-                (a.first..a.first + a.count).map(move |r| (a.setting, r))
-            })
+            .flat_map(|a| (a.first..a.first + a.count).map(move |r| (a.setting, r)))
             .map(|(setting, r)| {
                 let mut row = self.expand(&batch[setting]);
                 row.push(self.replicate_seed(wave, setting + 1, r + 1) as f64);
@@ -1728,11 +1736,16 @@ impl Calibration {
                 trajectories,
                 levels,
                 ..
-            } => morris_unit(trajectories, self.dims(), levels, self.spec.seed ^ 0x0A_0A15)
-                .unwrap_or_default()
-                .iter()
-                .map(|u| self.unit_to_point(u))
-                .collect(),
+            } => morris_unit(
+                trajectories,
+                self.dims(),
+                levels,
+                self.spec.seed ^ 0x0A_0A15,
+            )
+            .unwrap_or_default()
+            .iter()
+            .map(|u| self.unit_to_point(u))
+            .collect(),
             Method::Sample { settings } => self.space_filling(settings),
             Method::Profile { center, steps } => profile_points(&self.spec.space(), &center, steps),
         };

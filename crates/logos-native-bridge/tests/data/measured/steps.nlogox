@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out lo hi ]
+to-report next-to [ a k ]
+  report a + k * 2 ^ (ifelse-value a >= 256 [ -44 ] a >= 128 [ -45 ] a >= 64 [ -46 ] a >= 32 [ -47 ] a > 0 [ -48 ] [ -46 ])
+end
+to look [ hh ]
+  setxy 0 0
+  set heading hh
+  let r (list heading dx dy sin heading cos heading)
+  fd 1 set r (sentence r xcor ycor)
+  setxy 0 0 set heading hh jump 1 set r (sentence r xcor ycor)
+  setxy 0 0 set heading hh bk 1 set r (sentence r xcor ycor)
+  setxy 0 0 set heading hh fd 0.3 set r (sentence r xcor ycor)
+  setxy 0 0 hatch 1 [ rt 0 set r (sentence r dx dy) die ]
+  foreach [ 0.5 -0.5 ] [ b -> foreach (list 0 (2 ^ -54) (0 - 2 ^ -54)) [ s ->
+    setxy (b + s) (b + s) set heading hh
+    let p1 patch-ahead 1
+    let p2 patch-left-and-ahead 0 1
+    let p3 patch-at-heading-and-distance hh 1
+    set r (sentence r [ pxcor ] of p1 [ pycor ] of p1 [ pxcor ] of p2 [ pycor ] of p2 [ pxcor ] of p3 [ pycor ] of p3)
+  ] ]
+  set out lput r out
+end
+to setup
+  clear-all
+  set out []
+  crt 1 [
+    foreach [ 0 30 45 60 90 120 135 180 210 225 270 300 315 360 ] [ a -> foreach (range -9 10) [ k -> look next-to a k ] ]
+    foreach range 20 [ k -> look (1e-13 + k * 1e-14) ]
+
+    repeat 20 [ look random-float 360 ]
+    ;; The last heading over 0 where dx is 0, and the first where it isn't.
+    set lo 1e-14 set hi 1e-12
+    repeat 90 [ let m (lo + hi) / 2 if m != lo and m != hi [ set heading m ifelse dx = 0 [ set lo m ] [ set hi m ] ] ]
+    look lo look hi
+  ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="false" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

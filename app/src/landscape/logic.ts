@@ -2,6 +2,8 @@
 // grids, choosing the heights and colors, how much detail to draw, and the history of grids the
 // slider scrubs. Nothing here touches WebGL, so it runs under node's test runner.
 
+import type { LinkInput, LinkMarks } from "./links";
+
 /** One reply of the host's `model_patch_grid`: a column of values per requested reporter. */
 export interface PatchGrid {
   ticks: number | null;
@@ -30,6 +32,34 @@ export function decodeGrid(buf: ArrayBuffer): PatchGrid {
 export const isNoData = (v: number) => !(v > -9998.5);
 
 // ---- which variables to offer ----------------------------------------------------------------
+
+/** The height that is the same everywhere, as the expression the host reads for it. */
+export const FLAT = "0";
+
+/**
+ * The height and color the view chooses by itself from the model's own patch variables. `unfit` names variables found to
+ * hold something other than numbers (see `unfitReporter`): they are passed over. With none left the ground is flat and
+ * shows the patches' own colors.
+ */
+export function automaticChoice(own: readonly string[], unfit: ReadonlySet<string>): { height: string; color: string } {
+  const fit = own.filter((n) => !unfit.has(n));
+  const height = defaultHeightVariable(fit) ?? fit[0] ?? FLAT;
+  return { height, color: defaultColorVariable(fit, defaultHeightVariable(fit)) };
+}
+
+/**
+ * Asks whether a patch variable can't be drawn as a number: some patch holds a list (an RGB color, say), or no patch
+ * holds a number. A variable with numbers in some patches and nothing in others is fine; those patches have no data.
+ */
+export const unfitReporter = (name: string): string =>
+  `(any? patches with [ is-list? ${name} ]) or (not any? patches with [ is-number? ${name} ])`;
+
+/** How many patches have no value to draw. */
+export function countNoData(values: Float32Array): number {
+  let n = 0;
+  for (let i = 0; i < values.length; i++) if (isNoData(values[i])) n++;
+  return n;
+}
 
 /** The patch variable to start with as the height: a name that usually means elevation. */
 export function defaultHeightVariable(names: readonly string[]): string | null {
@@ -381,8 +411,8 @@ export interface Agents {
   who: Float64Array;
   xcor: Float64Array;
   ycor: Float64Array;
-  heading: Float32Array;
-  size: Float32Array;
+  heading: ArrayLike<number>;
+  size: ArrayLike<number>;
   /** R, G, B, A a turtle. */
   color: Uint8Array;
   /** Index into the model's shapes (`model_turtle_shapes`). */
@@ -392,12 +422,12 @@ export interface Agents {
 }
 
 /** Reads the bytes `landscape::encode_agents` (crates/logos-app/src/landscape.rs) writes. */
-export function decodeAgents(buf: ArrayBuffer): Agents {
+export function decodeAgents(buf: ArrayBuffer): Agents & { links: LinkInput } {
   const v = new DataView(buf);
   const descLen = v.getUint32(0, true), n = v.getUint32(4, true);
   const desc = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, descLen))) as { ticks: number | null; sequence: number };
   let at = 8 + descLen;
-  if (buf.byteLength < at + n * 41) throw new Error("The agent state came back short.");
+  if (buf.byteLength < at + n * 41 + 4) throw new Error("The agent state came back short.");
   const take = <T extends Float64Array | Float32Array | Uint8Array | Uint16Array>(ctor: { new (b: ArrayBuffer): T }, bytes: number): T => {
     const out = new ctor(buf.slice(at, at + n * bytes));
     at += n * bytes;
@@ -406,7 +436,20 @@ export function decodeAgents(buf: ArrayBuffer): Agents {
   const who = take(Float64Array, 8), xcor = take(Float64Array, 8), ycor = take(Float64Array, 8);
   const heading = take(Float32Array, 4), size = take(Float32Array, 4);
   const color = take(Uint8Array, 4), shape = take(Uint16Array, 2), breed = take(Uint16Array, 2), hidden = take(Uint8Array, 1);
-  return { ticks: desc.ticks, sequence: desc.sequence, n, who, xcor, ycor, heading, size, color, shape, breed, hidden };
+  const links = v.getUint32(at, true);
+  at += 4;
+  if (buf.byteLength < at + links * 26) throw new Error("The agent state came back short.");
+  const column = <T>(ctor: { new (b: ArrayBuffer): T }, bytes: number): T => {
+    const out = new ctor(buf.slice(at, at + links * bytes));
+    at += links * bytes;
+    return out;
+  };
+  const end1 = column(Float64Array, 8), end2 = column(Float64Array, 8), thickness = column(Float32Array, 4);
+  const linkColor = column(Uint8Array, 4), linkHidden = column(Uint8Array, 1), directed = column(Uint8Array, 1);
+  return {
+    ticks: desc.ticks, sequence: desc.sequence, n, who, xcor, ycor, heading, size, color, shape, breed, hidden,
+    links: { n: links, end1, end2, thickness, color: linkColor, hidden: linkHidden, directed },
+  };
 }
 
 /** The turtles to draw: where each stands in patch units from the terrain's top-left corner, its look and size. */
@@ -422,6 +465,8 @@ export interface Markers {
   heading: Float32Array;
   /** Index into the model's shapes. */
   shape: Uint16Array;
+  /** The links between them; none for a recording, which keeps only turtles. */
+  links?: LinkMarks | null;
 }
 
 /** The world's corner: the patch coordinates at the left and the top of the terrain. */

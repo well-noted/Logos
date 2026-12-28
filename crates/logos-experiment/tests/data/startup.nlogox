@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ trace ]
+to note [ w ]
+  set trace (word trace w " ")
+end
+to log-it [ w ]
+  file-open "log.txt" file-print w file-close
+end
+to startup
+  note "startup"
+  set n 9
+  random-seed 7
+  create-turtles 3
+  reset-ticks
+  log-it "startup"
+end
+to setup
+  clear-all
+  set trace ""
+  reset-ticks
+end
+]]></code>
+  <widgets>
+    <view x="10" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-2" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="2" updateMode="1" maxPxcor="2" minPxcor="-2"></view>
+    <slider x="250" step="1" y="10" max="50" width="150" display="n" height="40" min="0" direction="Horizontal" default="5.0" variable="n"></slider>
+    <plot x="250" y="60" height="120" width="200" xAxis="" yAxis="" display="A" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="false">
+      <setup>note "As"</setup>
+      <update>note "Au"</update>
+    </plot>
+  </widgets>
+  <info></info>
+  <turtleShapes></turtleShapes>
+  <linkShapes></linkShapes>
+  <experiments>
+    <experiment name="cleared" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="2">
+      <setup>setup</setup>
+      <go>tick</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>n</metric>
+        <metric>count turtles</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="kept" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="2">
+      <setup>note "setup"</setup>
+      <go>note "go"</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>n</metric>
+        <metric>count turtles</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="own-value" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="2">
+      <setup>setup</setup>
+      <go>tick</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>n</metric>
+        <metric>count turtles</metric>
+      </metrics>
+      <constants><enumeratedValueSet variable="n"><value value="4"></value></enumeratedValueSet></constants>
+    </experiment>
+    <experiment name="around" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="2">
+      <preExperiment>set trace "" reset-ticks log-it "pre" tick update-plots log-it trace</preExperiment>
+      <setup>setup</setup>
+      <go>tick</go>
+      <postExperiment>set trace "" reset-ticks log-it "post" tick update-plots log-it trace</postExperiment>
+      <metrics>
+        <metric>trace</metric>
+        <metric>n</metric>
+        <metric>count turtles</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+  </experiments>
+</model>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out a b ]
+breed [ foxes fox ]
+to setup
+  clear-all
+  set out []
+  random-seed 2
+  crt 5 create-foxes 4
+  ask turtles [ create-links-to other turtles ]
+  set a sort turtles set b sort links
+  ask turtles with [ who = 1 or who = 3 or who = 7 ] [ die ]
+  ask link 0 2 [ die ] ask link 5 6 [ die ] ask link 6 0 [ die ]
+  let ls (sentence sublist b 0 6 sublist b 34 40 (item 20 b) (item 48 b))
+  foreach (list a ls) [ s ->
+    foreach s [ x -> foreach s [ y ->
+      carefully [ set out lput (list (x < y) (x <= y) (x > y) (x >= y)) out ] [ set out lput error-message out ]
+    ] ]
+  ]
+  repeat 6 [
+    let s shuffle a
+    set out lput map [ t -> position t a ] s out
+    set out lput map [ t -> position t a ] sort s out
+    set out lput map [ t -> position t a ] sort (sentence s patch 0 0 nobody) out
+    set out lput (list sort-on [ position self a ] turtles) out
+    let l shuffle b
+    carefully [ set out lput map [ t -> position t b ] sort l out ] [ set out lput error-message out ]
+    carefully [ set out lput map [ t -> position t a ] sort-by < s out ] [ set out lput error-message out ]
+    carefully [ set out lput map [ t -> position t a ] sort-by [ [ x y ] -> x > y ] s out ] [ set out lput error-message out ]
+    carefully [ ask turtles [ set label item (random 9) a ] set out lput sort-on [ label ] turtles out ] [ set out lput error-message out ]
+  ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

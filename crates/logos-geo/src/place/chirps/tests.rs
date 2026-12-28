@@ -813,9 +813,8 @@ fn the_series_and_its_dictionary_are_written_into_the_models_data_folder() {
 // ---- the one real file ----------------------------------------------------------------------
 
 fn real_file() -> Option<Vec<u8>> {
-    let path = std::env::var("LOGOS_CHIRPS_FIXTURE").unwrap_or_else(|_| {
-        "C:/Users/someone/chirps-check/chirps-v3.0.2020.01.tif".into()
-    });
+    let path = std::env::var("LOGOS_CHIRPS_FIXTURE")
+        .unwrap_or_else(|_| "C:/Users/someone/chirps-check/chirps-v3.0.2020.01.tif".into());
     std::fs::read(path).ok()
 }
 

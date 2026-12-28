@@ -63,6 +63,27 @@ pub(crate) fn heading_off_axes(dx: f64, dy: f64) -> f64 {
     })
 }
 
+/// [`crate::prims::turtles::step`] for a heading that isn't whole: turtles that keep their
+/// heading take the same step again and again.
+#[inline]
+pub(crate) fn step(heading: f64) -> (f64, f64) {
+    thread_local! {
+        static STEPS: [Cell<(u64, f64, f64, bool)>; 512] =
+            const { [const { Cell::new((0, 0.0, 0.0, false)) }; 512] };
+    }
+    let key = heading.to_bits();
+    let i = (key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 55) as usize;
+    STEPS.with(|t| {
+        let (k, sin, cos, full) = t[i].get();
+        if full && k == key {
+            return (sin, cos);
+        }
+        let (sin, cos) = crate::prims::turtles::step_exact(heading);
+        t[i].set((key, sin, cos, true));
+        (sin, cos)
+    })
+}
+
 /// `sin` of degrees.
 #[inline]
 pub(crate) fn sin_degrees(x: f64) -> f64 {
@@ -127,6 +148,8 @@ mod tests {
                 assert!(same(sin_degrees(a), crate::strict::sin(rad)), "sin {a}");
                 assert!(same(cos_degrees(a), crate::strict::cos(rad)), "cos {a}");
                 assert!(same(tan_degrees(a), crate::strict::tan(rad)), "tan {a}");
+                let (got, want) = (step(a), crate::prims::turtles::step_exact(a));
+                assert!(same(got.0, want.0) && same(got.1, want.1), "step {a}");
                 for &b in inputs.iter().take(40) {
                     let want = (270.0
                         + crate::strict::to_degrees(

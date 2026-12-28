@@ -11,6 +11,7 @@ import { hostLacks, notInThisBuild } from "./ipc";
 import { tOr } from "./i18n";
 import { openLibrary } from "./library/library";
 import { recordState, recording, toggleRecording } from "./experiments/recordbutton";
+import { replayRun, replayingRun } from "./view2d/replayrun";
 import { recentEntries } from "./project/recent";
 import { isModern, switchMode, toggleInterfaceStyle } from "./shell/floating";
 import { assistantFloats, cycleAssistantModel, toggleAsk } from "./assistant/floating";
@@ -319,6 +320,10 @@ export const COMMANDS: Command[] = [
   { id: "run.record", get title() { return recording.value ? "Stop recording" : "Record the run…"; }, menu: "Run", key: "F7",
     enabled: () => recordState().enabled, get tip() { return recordState().tip; }, run: () => toggleRecording() },
   { id: "run.pause", title: "Pause", menu: "Run", key: "F6", enabled: () => !!running.value, run: () => stopModel() },
+  { id: "run.replay", title: "Replay the run", menu: "Run", enabled: () => hasModel() && !running.value && !replayingRun.value,
+    run: () => void replayRun(false) },
+  { id: "run.replayFile", title: "Replay a recorded run\u2026", menu: "Run", enabled: () => hasModel() && !running.value && !replayingRun.value,
+    run: () => void replayRun(true) },
   { id: "tools.extensions", title: "Extensions…", menu: "Tools", run: () => { extensionsOpen.value = true; } },
   { id: "help.guide", title: "User guide", menu: "Help", key: "F1", run: () => { helpPage.value = "guide"; } },
   { id: "library.open", title: "Module Library", menu: "Help", run: () => openModuleLibrary() },

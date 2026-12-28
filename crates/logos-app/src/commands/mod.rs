@@ -39,8 +39,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         crate::place::newplace::model_new_from_place,
         app::build_features,
         #[cfg(feature = "llm-and-publishing")]
-        publish::odd_check,
-        #[cfg(feature = "llm-and-publishing")]
         publish::publish_describe,
         #[cfg(feature = "llm-and-publishing")]
         publish::publish_package,
@@ -81,6 +79,9 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         runs::model_hubnet_kick,
         runs::model_record_start,
         runs::model_record_stop,
+        runs::model_mouse,
+        runs::model_journal_start,
+        runs::model_replay,
         runs::model_set_value,
         runs::model_speed,
         runs::model_view_updates,
@@ -373,6 +374,8 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         catalogs::analysis_context,
         catalogs::analysis_preview,
         notebooks::notebook_insert_analysis,
+        notebooks::notebook_odd_refresh,
+        notebooks::notebook_odd_check,
         notebooks::notebook_update_analysis,
         notebooks::notebook_r_status,
         notebooks::notebook_export_prepare,

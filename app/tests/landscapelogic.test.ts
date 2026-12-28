@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  AUTO_CELL_BUDGET, GridHistory, Lattice, autoAdjust, autoStart, buildMesh, cellsAt, cellsText, colorTexels, colorOf, decodeGrid, textureCoords,
+  AUTO_CELL_BUDGET, FLAT, automaticChoice, countNoData, GridHistory, Lattice, autoAdjust, autoStart, buildMesh, cellsAt, cellsText, colorTexels, colorOf, decodeGrid, textureCoords,
   declaredView3d, defaultColorVariable, defaultHeightVariable, detailOf, fixedStep, isNoData, legendEntries, looksCategorical, rampColor, scaleFor, widenScale,
   sideAt, tickLabel, valueRange, readAgents, decodeAgents, drawAsShape, heightAt,
   coordAt, extentText, formatCoord, formatLength, georefFor, metersPerDegreeLon, patchGroundMeters, niceLength, parseEnvelope,
@@ -50,6 +50,17 @@ test("the height variable is the one that usually means elevation", () => {
   assert.equal(defaultColorVariable(["elevation", "landcover", "fertility"], "elevation"), "landcover");
   assert.equal(defaultColorVariable(["elevation", "fertility"], "elevation"), "fertility");
   assert.equal(defaultColorVariable([], null), "pcolor");
+});
+
+test("the view passes over variables found to hold no numbers when it chooses for itself", () => {
+  const own = ["tint", "moisture", "elevation"];
+  assert.deepEqual(automaticChoice(own, new Set()), { height: "elevation", color: "tint" });
+  assert.deepEqual(automaticChoice(own, new Set(["tint"])), { height: "elevation", color: "moisture" });
+  assert.deepEqual(automaticChoice(["tint", "wet"], new Set(["tint"])), { height: "wet", color: "wet" });
+  // A model whose only variable holds RGB lists: flat ground in the patches' own colors, not a slope or an empty picture.
+  assert.deepEqual(automaticChoice(["tint"], new Set(["tint"])), { height: FLAT, color: "pcolor" });
+  assert.deepEqual(automaticChoice([], new Set()), { height: FLAT, color: "pcolor" });
+  assert.equal(countNoData(Float32Array.from([1, -9999, NaN, 0])), 2);
 });
 
 test("a model's code may name the first height and color", () => {
@@ -211,12 +222,13 @@ test("the slider says the year when the model counts years", () => {
   assert.equal(tickLabel(12, 1990), "Year 2002");
 });
 
-/** What `landscape::encode_agents` writes, for the turtles given as [who, x, y, heading, size, [r, g, b, a], shape, breed, hidden]. */
-function encodeAgents(ticks: number | null, rows: [number, number, number, number, number, number[], number, number, number][]): ArrayBuffer {
+/** What `landscape::encode_agents` writes, for the turtles given as [who, x, y, heading, size, [r, g, b, a], shape, breed, hidden] and the links as [end1, end2, thickness, [r, g, b, a], hidden, directed]. */
+function encodeAgents(ticks: number | null, rows: [number, number, number, number, number, number[], number, number, number][],
+  links: [number, number, number, number[], number, number][] = []): ArrayBuffer {
   let desc = JSON.stringify({ ticks, sequence: 5 });
   while (desc.length % 8) desc += " ";
   const n = rows.length;
-  const buf = new ArrayBuffer(8 + desc.length + n * 41);
+  const buf = new ArrayBuffer(8 + desc.length + n * 41 + 4 + links.length * 26);
   const v = new DataView(buf);
   v.setUint32(0, desc.length, true); v.setUint32(4, n, true);
   new Uint8Array(buf, 8, desc.length).set(new TextEncoder().encode(desc));
@@ -225,7 +237,13 @@ function encodeAgents(ticks: number | null, rows: [number, number, number, numbe
   for (const col of [3, 4]) { rows.forEach((r, i) => v.setFloat32(at + i * 4, Number(r[col]), true)); at += n * 4; }
   rows.forEach((r, i) => new Uint8Array(buf, at + i * 4, 4).set(r[5] as number[])); at += n * 4;
   for (const col of [6, 7]) { rows.forEach((r, i) => v.setUint16(at + i * 2, r[col] as number, true)); at += n * 2; }
-  rows.forEach((r, i) => v.setUint8(at + i, r[8] as number));
+  rows.forEach((r, i) => v.setUint8(at + i, r[8] as number)); at += n;
+  const m = links.length;
+  v.setUint32(at, m, true); at += 4;
+  for (const col of [0, 1]) { links.forEach((l, i) => v.setFloat64(at + i * 8, l[col] as number, true)); at += m * 8; }
+  links.forEach((l, i) => v.setFloat32(at + i * 4, l[2], true)); at += m * 4;
+  links.forEach((l, i) => new Uint8Array(buf, at + i * 4, 4).set(l[3])); at += m * 4;
+  for (const col of [4, 5]) { links.forEach((l, i) => v.setUint8(at + i, l[col] as number)); at += m; }
   return buf;
 }
 
@@ -237,7 +255,16 @@ test("agent state decodes to its columns, keeping a who beyond f32's range exact
   assert.equal(a.who[0], 17_000_001);
   assert.deepEqual([a.heading[0], a.size[0], a.shape[0], a.breed[0], a.hidden[1]], [90, 2.5, 2, 1, 1]);
   assert.deepEqual(Array.from(a.color.slice(4, 8)), [4, 5, 6, 255]);
+  assert.equal(a.links.n, 0);
   assert.throws(() => decodeAgents(encodeAgents(null, [[0, 0, 0, 0, 1, [0, 0, 0, 255], 0, 0, 0]]).slice(0, 40)));
+});
+
+test("agent state brings the links after the turtles", () => {
+  const { links } = decodeAgents(encodeAgents(4, [[17_000_001, -3, 2, 90, 2.5, [1, 2, 3, 255], 2, 1, 0]], [[2, 17_000_001, 0.5, [9, 8, 7, 255], 0, 1], [1, 2, 0, [0, 0, 0, 255], 1, 0]]));
+  assert.equal(links.n, 2);
+  assert.deepEqual([links.end1[0], links.end2[0], links.thickness[0]], [2, 17_000_001, 0.5]);
+  assert.deepEqual(Array.from(links.color as Uint8Array).slice(0, 3), [9, 8, 7]);
+  assert.deepEqual([links.hidden[0], links.hidden[1], links.directed[0], links.directed[1]], [0, 1, 1, 0]);
 });
 
 test("turtles become markers placed from the terrain's top-left corner, leaving out hidden ones", () => {

@@ -6,12 +6,12 @@ error = "None added: values are stated in the paper's text and Table 3, as print
 
 [[column]]
 name = "region"
-type = "text"
+type = "string"
 description = "Bohemia or Moravia."
 
 [[column]]
 name = "phase"
-type = "text"
+type = "string"
 description = "early, middle or late."
 
 [[column]]

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[extensions [ nw ]
+directed-link-breed [ arcs arc ]
+undirected-link-breed [ bonds bond ]
+directed-link-breed [ ways way ]
+globals [ out made ]
+to setup
+  clear-all
+  set out []
+  random-seed 1
+  repeat 40 [
+    clear-turtles
+    crt 12
+    set made []
+    repeat 24 [ ask one-of turtles [
+      let q random 4
+      if q = 0 [ create-bond-with one-of other turtles [ set made lput (list "u" [ who ] of end1 [ who ] of end2) made ] ]
+      if q = 1 [ create-arc-to one-of other turtles [ set made lput (list "a" [ who ] of end1 [ who ] of end2) made ] ]
+      if q = 2 [ create-arc-from one-of other turtles [ set made lput (list "a" [ who ] of end1 [ who ] of end2) made ] ]
+      if q = 3 [ create-way-to one-of other turtles [ set made lput (list "w" [ who ] of end1 [ who ] of end2) made ] ]
+    ] ]
+    set out lput (list min [ who ] of turtles made) out
+    nw:set-context turtles links
+    set out lput (map [ t -> [ nw:page-rank ] of t ] sort turtles) out
+    nw:set-context turtles (link-set arcs bonds)
+    set out lput (map [ t -> [ nw:page-rank ] of t ] sort turtles) out
+  ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

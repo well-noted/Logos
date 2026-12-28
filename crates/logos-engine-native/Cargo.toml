@@ -62,6 +62,8 @@ pollster = { version = "1", optional = true }
 rayon = "1"
 # JSON for the llm extension's requests and replies (MIT OR Apache-2.0).
 serde_json = { version = "1", optional = true, features = ["float_roundtrip"] }
+# The turtles on each patch, the first few in place (MIT OR Apache-2.0).
+smallvec = { version = "1", features = ["union"] }
 # The protected-data gate for `llm:` calls (`src/prims/llm_egress.rs`).
 logos-protected-data = { path = "../logos-protected-data", optional = true }
 thiserror = "2"

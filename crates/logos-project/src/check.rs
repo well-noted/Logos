@@ -59,8 +59,12 @@ pub fn requirement_names(text: &str) -> Vec<String> {
 }
 
 /// The Python program that reports which of the given distributions are missing, one per line.
+/// Python given a program with `-c` looks for modules in the working folder first, which may be
+/// the project's, so that folder comes off the path before anything is imported.
 const MISSING_PACKAGES: &str = "\
-import sys, importlib.metadata as m
+import sys
+sys.path[:] = [p for p in sys.path if p not in ('', '.')]
+import importlib.metadata as m
 for n in sys.argv[1:]:
     try:
         m.version(n)
@@ -707,6 +711,43 @@ to-report top report 4 end",
         let f = check(&p, &env);
         assert_eq!(find(&f, "python").severity, Severity::Error);
         assert!(find(&f, "python").message.contains("python3, python"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A module in the project's folder with a standard module's name isn't run by the package
+    /// check, which may be started in that folder.
+    #[test]
+    fn the_package_check_runs_nothing_in_the_working_folder() {
+        let Some(python) = PYTHON_CANDIDATES.iter().find(|p| {
+            std::process::Command::new(p)
+                .args(["-c", "import sys"])
+                .output()
+                .is_ok_and(|o| o.status.success())
+        }) else {
+            eprintln!("skipped: no Python");
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("logos check path {}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for module in ["csv", "email", "json", "zipfile", "pathlib"] {
+            std::fs::write(
+                dir.join(format!("{module}.py")),
+                "open('ran', 'a').write('x')\n",
+            )
+            .unwrap();
+        }
+        let out = std::process::Command::new(python)
+            .args(["-c", MISSING_PACKAGES, "logos-no-such-package"])
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        assert!(!dir.join("ran").exists());
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).trim(),
+            "logos-no-such-package",
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

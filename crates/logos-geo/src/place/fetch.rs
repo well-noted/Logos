@@ -61,11 +61,7 @@ pub trait Transport {
     /// can't says so, and a reader that needs it (`place::chirps`) reports that plainly. A
     /// server that ignores `Range` and sends the whole file must be answered as an error, not
     /// as a range.
-    fn get_range(
-        &self,
-        url: &str,
-        range: ByteRange,
-    ) -> std::result::Result<RangeBody, FetchError> {
+    fn get_range(&self, url: &str, range: ByteRange) -> std::result::Result<RangeBody, FetchError> {
         let _ = (url, range);
         Err(FetchError::Other(
             "this transport cannot read a byte range".to_string(),

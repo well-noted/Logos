@@ -11,7 +11,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -41,6 +41,40 @@ const STOP_TIMEOUT: Duration = Duration::from_secs(30);
 const MONITOR_INTERVAL: Duration = Duration::from_millis(50);
 /// View overlays are sampled at most this often (docs/view-overlays.md).
 const OVERLAY_INTERVAL: Duration = Duration::from_millis(100);
+
+/// When the view is drawn during a run, as the Interface tab's view-updates choice says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ViewUpdates {
+    /// After each iteration of a forever button.
+    Iteration = 0,
+    /// After an iteration that changed the tick counter (NetLogo's "on ticks").
+    Ticks = 1,
+    /// After each iteration and while it runs (NetLogo's "continuous"); on the native
+    /// engine only, and per iteration on NetLogo.
+    Continuous = 2,
+}
+
+impl ViewUpdates {
+    fn of(n: u8) -> ViewUpdates {
+        match n {
+            1 => ViewUpdates::Ticks,
+            2 => ViewUpdates::Continuous,
+            _ => ViewUpdates::Iteration,
+        }
+    }
+
+    /// The choice the front end names (`"iteration"`, `"ticks"`, `"continuous"`); without a
+    /// name, the older on-ticks switch.
+    pub fn named(name: Option<&str>, on_ticks: bool) -> ViewUpdates {
+        match name {
+            Some("continuous") => ViewUpdates::Continuous,
+            Some("ticks") => ViewUpdates::Ticks,
+            Some(_) => ViewUpdates::Iteration,
+            None if on_ticks => ViewUpdates::Ticks,
+            None => ViewUpdates::Iteration,
+        }
+    }
+}
 
 /// An error shown to the user. Compile errors carry the span NetLogo reported.
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -228,15 +262,15 @@ pub struct Session {
     /// The model can't be saved where it is ([`read_only_place`], checked when it opened).
     read_only: bool,
     frames: Mutex<Option<FrameSink>>,
-    /// The turtles of the latest agent frame, for the 3D view (`agent_state`).
+    /// The turtles and links of the latest agent frame, for the 3D view (`agent_state`).
     last_agents: Mutex<Option<crate::view3d::landscape::AgentsLite>>,
     run: Mutex<RunControl>,
     /// Serializes commands, snapshots and run starts for this model.
     ops: Mutex<()>,
     /// The speed slider, 0..=100; 100 is full speed, 50 NetLogo's normal speed.
     speed: AtomicU64,
-    /// Whether the view's frames are sent per iteration or only when ticks change.
-    on_ticks: AtomicBool,
+    /// When the view's frames are sent ([`ViewUpdates`], as a number).
+    view_updates: AtomicU8,
     /// The 3D tab's player follows a run's ticks (`model_watch_ticks`): a run of a model with nothing else to observe observes `ticks`,
     /// and a model with no monitors gets `model-ticks` as the run goes. It only changes what is read.
     watch_ticks: AtomicBool,
@@ -262,6 +296,8 @@ pub struct Session {
     /// The recording under way on NetLogo ([`NetLogoRecording`]); the native engine keeps its
     /// own.
     netlogo_recording: Mutex<Option<NetLogoRecording>>,
+    /// A run's journal is being replayed in the view (`mouse::Sessions::replay`).
+    replaying: AtomicBool,
 }
 
 /// A recording of a model that runs on NetLogo: the Java bridge writes NetLogo's own
@@ -465,6 +501,21 @@ pub fn current_value(data: &WidgetData) -> Option<WidgetValue> {
 impl Session {
     pub fn workspace(&self) -> WorkspaceId {
         *self.workspace.lock().unwrap()
+    }
+
+    /// The names of the program the workspace runs, for a session that may only read. A
+    /// workspace in a run can't be asked for them, so then they are read from the code it was
+    /// given.
+    pub fn names(&self) -> logos_capabilities::reading::ModelNames {
+        use logos_capabilities::reading::ModelNames;
+        if let Ok(p) = self.bridge.program(self.workspace()) {
+            return ModelNames::of_program(&p);
+        }
+        let doc = self.doc.lock().unwrap();
+        let native = self.engine == EngineKind::Native;
+        let view = native.then(|| logos_syntax::native::view(&doc.applied_code));
+        let code = view.as_ref().map_or(doc.applied_code.as_str(), |v| &v.code);
+        ModelNames::of_code(&logos_syntax::structure_of([code]), &doc.applied_globals)
     }
 
     /// The model's code as edited (the Code tab).
@@ -787,10 +838,8 @@ impl Sessions {
                 *s.last_ticks.lock().unwrap() = v.ticks;
             }
             s.send_frame(bytes);
-            match &frame {
+            match frame {
                 DataFrame::Agents(a) => {
-                    *s.last_agents.lock().unwrap() =
-                        Some(crate::view3d::landscape::AgentsLite::of(a));
                     let bounds = overlay::Bounds {
                         min_pxcor: a.min_pxcor,
                         max_pxcor: a.max_pxcor,
@@ -799,6 +848,8 @@ impl Sessions {
                     };
                     *s.overlay_bounds.lock().unwrap() = Some(bounds);
                     Self::sample_overlays(&s, bounds, a.sequence);
+                    *s.last_agents.lock().unwrap() =
+                        Some(crate::view3d::landscape::AgentsLite::of(*a));
                 }
                 // A run's view frames come more often than its agent frames, and at each
                 // `display` inside an iteration: sampling at them too lets an overlay's `show`
@@ -975,6 +1026,15 @@ impl Sessions {
                     (self.emit)(
                         "model-plots",
                         json!({ "model": s.id, "full": false, "plots": p.get("plots") }),
+                    );
+                }
+            }
+            // Where the clicks of a replayed run were, for the view to show them.
+            "workspace.mouseReplayed" => {
+                if let Some(s) = session {
+                    (self.emit)(
+                        "model-mouse-replayed",
+                        json!({ "model": s.id, "entries": p.get("entries") }),
                     );
                 }
             }
@@ -1203,7 +1263,7 @@ impl Sessions {
             run: Mutex::new(RunControl::default()),
             ops: Mutex::new(()),
             speed: AtomicU64::new(DEFAULT_SPEED),
-            on_ticks: AtomicBool::new(false),
+            view_updates: AtomicU8::new(ViewUpdates::Iteration as u8),
             watch_ticks: AtomicBool::new(false),
             pause_when: Mutex::new(None),
             last_monitors: Mutex::new(Instant::now() - MONITOR_INTERVAL),
@@ -1216,6 +1276,7 @@ impl Sessions {
             overlay_sampling: AtomicBool::new(false),
             overlay_next: Mutex::new(Instant::now()),
             netlogo_recording: Mutex::new(None),
+            replaying: AtomicBool::new(false),
         });
         self.models.lock().unwrap().insert(id, session.clone());
         Ok(session.view(opened.compiled, errors, opened.model_version))
@@ -1234,25 +1295,34 @@ impl Sessions {
                     "The model runs on NetLogo, which can't start: {why}"
                 ))
             })?;
-            let opened = bridge.open(path)?;
+            let opened = bridge.open_in_interface(path)?;
             return Ok((bridge, EngineKind::NetLogo, opened, None));
         }
+        // `startup` waits until it is known that the model stays on this engine.
         let opened = self.native.open(path)?;
-        self.configure_native(&self.native, opened.workspace);
+        let stay = || {
+            if opened.compiled {
+                self.native.run_startup(opened.workspace)?;
+            }
+            self.configure_native(&self.native, opened.workspace);
+            AppResult::Ok(())
+        };
         if opened.unsupported.is_empty() {
+            stay()?;
             return Ok((self.native.clone(), EngineKind::Native, opened, None));
         }
         let missing = opened.unsupported.join(", ");
         match self.netlogo_bridge() {
             Ok(bridge) => {
                 let _ = self.native.dispose(opened.workspace);
-                let netlogo = bridge.open(path)?;
+                let netlogo = bridge.open_in_interface(path)?;
                 let note = format!(
                     "This model runs on NetLogo: the native engine doesn't have {missing} yet."
                 );
                 Ok((bridge, EngineKind::NetLogo, netlogo, Some(note)))
             }
             Err(why) => {
+                stay()?;
                 let note = format!(
                     "This model uses {missing}, which the native engine doesn't have yet: they \
                      fail when they run. NetLogo can't run the model instead: {why}"
@@ -1364,18 +1434,25 @@ impl Sessions {
     // ------------------------------------------------------------------------ commands
 
     /// Runs commands now, or between two iterations when a forever button is running;
-    /// the bridge queues them. When nothing runs, the bridge sends a snapshot after them.
+    /// the bridge queues them. When nothing runs, the bridge sends a snapshot after them, and
+    /// in the continuous view mode frames while they run.
     pub fn command(&self, id: u64, source: &str) -> AppResult<()> {
         let s = self.get(id)?;
         self.owns_calls(&s);
         let running = s.run.lock().unwrap().active.is_some();
-        let result = s.bridge.command_and_snapshot(
+        // A long command (a once button) draws the view as it goes in the continuous mode.
+        let continuous = (!running
+            && s.engine == EngineKind::Native
+            && ViewUpdates::of(s.view_updates.load(Ordering::SeqCst)) == ViewUpdates::Continuous)
+            .then_some(30.0);
+        let result = s.bridge.command_with_frames(
             s.workspace(),
             source,
             SnapshotSpec {
                 view: true,
                 agents: true,
             },
+            continuous,
             Duration::from_secs(3600),
         );
         if !running {
@@ -1475,12 +1552,15 @@ impl Sessions {
     }
 
     fn view_rate(s: &Session) -> StreamRate {
+        let update = match ViewUpdates::of(s.view_updates.load(Ordering::SeqCst)) {
+            ViewUpdates::Iteration => StreamUpdate::Iteration,
+            ViewUpdates::Ticks => StreamUpdate::Ticks,
+            // The Java bridge's views are drawn between iterations only.
+            ViewUpdates::Continuous if s.engine != EngineKind::Native => StreamUpdate::Iteration,
+            ViewUpdates::Continuous => StreamUpdate::Continuous,
+        };
         StreamRate {
-            update: if s.on_ticks.load(Ordering::SeqCst) {
-                StreamUpdate::Ticks
-            } else {
-                StreamUpdate::Iteration
-            },
+            update,
             ..StreamRate::new(30.0)
         }
     }
@@ -1636,10 +1716,10 @@ impl Sessions {
         Ok(())
     }
 
-    /// View updates per iteration or on ticks, in place during a run.
-    pub fn set_view_updates(&self, id: u64, on_ticks: bool) -> AppResult<()> {
+    /// When the view is drawn ([`ViewUpdates`]), in place during a run.
+    pub fn set_view_updates(&self, id: u64, updates: ViewUpdates) -> AppResult<()> {
         let s = self.get(id)?;
-        s.on_ticks.store(on_ticks, Ordering::SeqCst);
+        s.view_updates.store(updates as u8, Ordering::SeqCst);
         if s.run.lock().unwrap().active.is_some() {
             s.bridge.run_settings(
                 s.workspace(),
@@ -1711,12 +1791,16 @@ impl Sessions {
     /// recorder only reads the world and draws no random number, so the run is the same with
     /// it. `every_ticks` takes a frame at the end of each that many ticks; without it frames
     /// come at each `display`. The limits are the native recorder's (600 frames, 64 MiB).
-    /// Returns the summary of a recording this one ended, if one was under way.
+    /// `pulses` draws a ring that grows and fades where each click in the view was into the
+    /// frames (the "Clicks in recordings" setting); only the native engine's view takes clicks,
+    /// and on NetLogo the frames are NetLogo's own. Returns the summary of a recording this one
+    /// ended, if one was under way.
     pub fn record_start(
         &self,
         id: u64,
         path: &Path,
         every_ticks: Option<u64>,
+        pulses: bool,
     ) -> AppResult<Option<Json>> {
         let s = self.get(id)?;
         let ext = path
@@ -1737,6 +1821,9 @@ impl Sessions {
         let mut params = json!({ "workspace": s.workspace(), "path": path.to_string_lossy() });
         if let Some(n) = every_ticks {
             params["everyTicks"] = json!(n);
+        }
+        if pulses {
+            params["clicks"] = json!("pulse");
         }
         let r = s
             .bridge
@@ -1814,11 +1901,16 @@ impl Sessions {
                 .unwrap_or_default();
             return Ok(Self::encode_netlogo(rec, &report));
         }
-        Ok(s.bridge.call(
+        let summary = s.bridge.call(
             "workspace.recordStop",
             json!({ "workspace": s.workspace() }),
             Duration::from_secs(120),
-        )?)
+        )?;
+        // The run's journal goes beside the recording, so the run can be replayed exactly.
+        if let Some(path) = summary["path"].as_str() {
+            self.keep_journal_beside(id, Path::new(path));
+        }
+        Ok(summary)
     }
 
     /// Encodes a NetLogo recording's spool into its file and removes the spool.
@@ -2046,7 +2138,7 @@ impl Sessions {
         Ok((obs.ticks, out))
     }
 
-    /// The turtles as the engine holds them now, for the 3D view: asks for a fresh agent frame
+    /// The turtles and links as the engine holds them now, for the 3D view: asks for a fresh agent frame
     /// (between two iterations when a run is going) and returns it as `landscape::encode_agents`'
     /// bytes. Both engines send the same frame, so this is one code path.
     pub fn agent_state(&self, id: u64) -> AppResult<Vec<u8>> {
@@ -3426,6 +3518,8 @@ mod tests {
 /// The app's sessions on the native engine with no NetLogo: a model opens on the
 /// native bridge, and its buttons, a forever run, monitors, the Command Center, the view's
 /// frames and Apply work through the same calls the front end makes.
+pub mod mouse;
+
 #[cfg(test)]
 mod native_tests;
 

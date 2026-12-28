@@ -8,7 +8,7 @@ format = "csv, no header, 21 rows by 21 columns, minutes (floating point)"
 
 [[column]]
 name = "column 1 to 21"
-type = "float"
+type = "number"
 description = "Minutes until fire reaches the patch; empty if it never does within the run."
 
 [sensitivity]

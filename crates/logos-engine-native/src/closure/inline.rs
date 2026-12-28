@@ -40,7 +40,7 @@ pub(crate) fn enabled() -> bool {
 
 /// Where a primitive with `n` inputs takes the anonymous procedure it calls in place, and
 /// whether it is commands.
-fn lambda_input(prim: Prim, n: usize) -> Option<(usize, bool)> {
+pub(super) fn lambda_input(prim: Prim, n: usize) -> Option<(usize, bool)> {
     match prim {
         Prim::Foreach if n >= 2 => Some((n - 1, true)),
         Prim::Map if n >= 2 => Some((0, false)),

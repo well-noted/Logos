@@ -108,7 +108,9 @@ end
 "####,
         r####"random-seed 7 set lg [] crt 1 t set lg lput "END" lg"####,
         r####"[51 57] | 1938136779"####,
-        Some(r####"bridge returned an error: this code can't be run by a turtle, only by the observer (code 1002)"####),
+        Some(
+            r####"bridge returned an error: this code can't be run by a turtle, only by the observer (code 1002)"####,
+        ),
     ),
     (
         r####"while-nested-1"####,
@@ -228,7 +230,9 @@ end
 "####,
         r####"random-seed 7 set lg [] crt 2 t set lg lput "END" lg"####,
         r####"[99 86 7 92] | 527288848"####,
-        Some(r####"bridge returned an error: this code can't be run by a turtle, only by the observer (code 1002)"####),
+        Some(
+            r####"bridge returned an error: this code can't be run by a turtle, only by the observer (code 1002)"####,
+        ),
     ),
     (
         r####"while-nested-2"####,
@@ -348,7 +352,9 @@ end
 "####,
         r####"random-seed 7 set lg [] crt 3 t set lg lput "END" lg"####,
         r####"[4 99 92 41 4 43] | 488040222"####,
-        Some(r####"bridge returned an error: this code can't be run by a turtle, only by the observer (code 1002)"####),
+        Some(
+            r####"bridge returned an error: this code can't be run by a turtle, only by the observer (code 1002)"####,
+        ),
     ),
     (
         r####"while-nested-3"####,
@@ -468,7 +474,9 @@ end
 "####,
         r####"random-seed 7 set lg [] crt 5 t set lg lput "END" lg"####,
         r####"[41 4 43 28 35 68 27 79 18 99] | 1790520546"####,
-        Some(r####"bridge returned an error: this code can't be run by a turtle, only by the observer (code 1002)"####),
+        Some(
+            r####"bridge returned an error: this code can't be run by a turtle, only by the observer (code 1002)"####,
+        ),
     ),
     (
         r####"while-nested-5"####,
@@ -645,4 +653,96 @@ fn locals_of_ask_concurrent_are_each_agents_own() {
         CASES.len(),
         failures.join("\n")
     );
+}
+
+/// A `while` around one step of a constant takes the turns it takes when the distance is
+/// worked out, or when the condition isn't one variable against a number.
+#[test]
+fn a_step_in_a_while_is_one_turn() {
+    let arrivals = |condition: &str, step: &str| {
+        let mut m = blank(&format!(
+            "globals [ lg one ]
+turtles-own [ left-to-go ]
+to setup
+  clear-all
+  set lg []
+  set one 1
+  ask patches with [ pycor = 0 ] [ ask patch-at 0 (random world-height) [ set pcolor red ] ]
+  ask patches with [ pycor = 0 ] [ sprout 1 [ set heading 0 set left-to-go 9 ] ]
+end
+to check
+  ask-concurrent turtles [
+    while [ {condition} ] [ {step} ]
+    set lg lput (list who ycor random 1000) lg
+    set pcolor black
+    set left-to-go left-to-go - 1
+    if who = 3 [ ask one-of other turtles [ die ] ]
+    while [ left-to-go > 5 ] [ bk 1 set left-to-go left-to-go - 1 ]
+  ]
+  set lg lput random 1000 lg
+end"
+        ));
+        m.run("random-seed 5 setup").unwrap();
+        let ran = m.run("check").map_err(|e| e.to_string());
+        format!("{ran:?} {:?}", m.report("lg").unwrap())
+    };
+    for condition in ["pcolor != red", "0 = pcolor", "ycor < 1.25"] {
+        for (constant, worked_out) in [("fd 1", "fd one"), ("bk 0.5", "bk one / 2")] {
+            let expected = arrivals(&format!("({condition}) and true"), worked_out);
+            assert_eq!(arrivals(condition, constant), expected);
+            assert_eq!(arrivals(condition, worked_out), expected);
+        }
+    }
+}
+
+/// `fd` and `bk` of more than one take a turn for each step, however the steps are written: the
+/// turtles arrive in the same order, in a world with edges too, where `fd` ends with the turn
+/// in which it can't go on.
+#[test]
+fn each_step_of_fd_is_a_turn() {
+    let arrivals = |walk: &str, wraps: bool| {
+        let code = format!(
+            "globals [ lg ]
+to setup
+  clear-all
+  set lg []
+  create-turtles 30 [ setxy random-xcor random-ycor set heading random 8 * 45 ]
+end
+to check
+  ask-concurrent turtles [
+    let far 2 + who mod 5
+    {walk}
+    set lg lput (list who xcor ycor random 1000) lg
+    if who mod 7 = 3 [ ask one-of other turtles [ die ] ]
+    rt random 90
+    fd 1.5
+    set lg lput who lg
+    ask-concurrent turtles-here [ fd 3 set lg lput (- who) lg ]
+  ]
+  set lg lput random 1000 lg
+end"
+        );
+        let interface = logos_engine_native::Interface {
+            globals: Vec::new(),
+            plots: Vec::new(),
+        };
+        let world = logos_engine_native::Topology::new((-6, 8), (-5, 5), wraps, wraps).unwrap();
+        let mut m =
+            logos_engine_native::Model::new(common::language(), &[&code], &interface, world, 0)
+                .unwrap();
+        m.run("random-seed 5 setup").unwrap();
+        let ran = m.run("check").map_err(|e| e.to_string());
+        format!("{ran:?} {:?}", m.report("lg").unwrap())
+    };
+    for (whole, by_steps) in [
+        ("fd far", "repeat far [ fd 1 ]"),
+        ("bk far", "repeat far [ bk 1 ]"),
+        ("fd far + 0.25", "repeat far [ fd 1 ] fd 0.25"),
+        ("fd 0 - far", "repeat far [ bk 1 ]"),
+    ] {
+        assert_eq!(arrivals(whole, true), arrivals(by_steps, true), "{whole}");
+    }
+    // As many steps as there is room for, and the turn that finds there is no more.
+    let to_the_edge = "while [ can-move? 1 ] [ fd 1 ] fd 0";
+    assert_eq!(arrivals("fd 40", false), arrivals(to_the_edge, false));
 }

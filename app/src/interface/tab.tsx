@@ -10,11 +10,14 @@ import { bindCanvas, frames } from "../view2d/frames";
 import { bindOverlayCanvas } from "../map/overlays";
 import { FeatureLabels } from "../map/featurelabelsview";
 import { ViewCards, cardOpen } from "../view2d/cards";
+import type { ViewWorld } from "../view2d/viewmouse";
+import type { ViewUpdates } from "../state";
+import { bindViewMouse } from "../view2d/viewmousebind";
 import { Icon } from "../icons";
 import { RecordButton, RecordNote } from "../experiments/recordbutton";
 import {
   observePart, replaying,   applyCode, inspect, interfaceLock, model, monitors, notApplied, outline, output, pressButton, running, setSpeed, setWidgetValue, speed, stepModel,
-  seedField, settings, stopModel, theme, ticks, viewOnTicks, viewPopped,
+  seedField, settings, stopModel, theme, ticks, viewUpdates, viewPopped,
 } from "../state";
 import { parseSeed } from "./seedlogic";
 import { errorText, ipc } from "../ipc";
@@ -25,7 +28,7 @@ import type { UnboundItem } from "../ipc";
 import { hit } from "./snap";
 import { drawPens, penColor, plotData, plotWaitingText } from "./plots";
 import { chartChanged } from "../flow/concept";
-import { backgroundStyle } from "./background";
+import { backgroundStyle, noteBackground } from "./background";
 import { labelMismatches, mismatchText, repairText } from "./widgetlabels";
 import { monitorLines, wrapProblems, wrapsOf } from "./widgetwrap";
 import { COLORED, colorCss } from "./widgetcolors";
@@ -194,16 +197,16 @@ function Toolbar() {
       <span class="sep" />
       <div class="group">
         <label for="vu" class="sr-only">{$t("interface.view_updates")}</label>
-        <select id="vu" value={viewOnTicks.value ? "ticks" : "iteration"}
-          title="View updates. NetLogo's continuous updates redraw inside a procedure; Logos draws between iterations"
+        <select id="vu" value={viewUpdates.value} title={$t("interface.view_updates")}
           onChange={(e) => {
-            const v = (e.target as HTMLSelectElement).value === "ticks";
-            viewOnTicks.value = v;
+            const v = (e.target as HTMLSelectElement).value as ViewUpdates;
+            viewUpdates.value = v;
             const m = model.value;
             if (m) ipc.viewUpdates(m.id, v);
           }}>
           <option value="ticks">{$t("interface.on_ticks")}</option>
           <option value="iteration">{$t("interface.every_iteration")}</option>
+          <option value="continuous">{$t("interface.continuous")}</option>
         </select>
       </div>
       <button class="icon-btn" title={$t("interface.pop_out_view")} aria-label={$t("interface.pop_out_view")} aria-pressed={viewPopped.value}
@@ -297,12 +300,15 @@ function WidgetView({ w: own }: { w: Widget }) {
           <pre style={{ fontSize: `${d.fontSize}px` }}>{output.value}</pre>
         </div>
       );
-    case "note":
+    case "note": {
+      const fill = noteBackground(d, theme.value.dark);
+      const noteStyle = { ...style, fontSize: `${d.fontSize}px`, ...(fill ? { background: fill } : {}) };
       return d.markdown
-        ? <div class={`${cls} w-note w-note-md`} style={{ ...style, fontSize: `${d.fontSize}px` }}
+        ? <div class={`${cls} w-note w-note-md`} style={noteStyle}
             dangerouslySetInnerHTML={{ __html: renderMarkdown(d.text) }} />
         // A note keeps a color for each of NetLogo's themes; a dark theme takes the dark one.
-        : <div class={`${cls} w-note`} style={{ ...style, fontSize: `${d.fontSize}px`, color: noteColor(theme.value.dark ? d.textColorDark : d.textColorLight) }}>{d.text}</div>;
+        : <div class={`${cls} w-note`} style={{ ...noteStyle, color: noteColor(theme.value.dark ? d.textColorDark : d.textColorLight) }}>{d.text}</div>;
+    }
     default:
       return <div class={`${cls} w-unknown`} style={style} title={`<${w.element}> isn't a widget NetLogo 7.0.4 reads; Logos keeps it unchanged`}>{w.element}</div>;
   }
@@ -714,12 +720,17 @@ function ViewWidget({ w, style, cls }: WProps) {
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
   /** A patch chosen with the arrow keys, for inspecting without a mouse. */
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  // The pointer goes to the model's mouse primitives; the right button opens the view's menu (view2d/viewmousebind.tsx).
+  const live = useRef({ d, cursor, index: w.index });
+  live.current = { d, cursor, index: w.index };
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
     const unbind = bindCanvas(c);
     const off = frames.subscribe(() => setHasFrame(true));
-    return () => { unbind(); off(); };
+    const view = () => live.current.d as ViewWorld;
+    const unmouse = bindViewMouse(c, () => ({ ...view(), index: live.current.index }), () => live.current.cursor);
+    return () => { unbind(); off(); unmouse(); };
   }, []);
   if (d.kind !== "view") return null;
   const toPatch = (e: MouseEvent) => {
@@ -739,13 +750,6 @@ function ViewWidget({ w, style, cls }: WProps) {
       ? `turtle ${a.who[i]}  breed ${a.breed[i]}  (${a.xcor[i].toFixed(2)}, ${a.ycor[i].toFixed(2)})`
       : `patch ${px} ${py}`;
     setTip({ x: e.clientX + 12, y: e.clientY + 12, text });
-  };
-  const onClick = (e: MouseEvent) => {
-    const { x, y } = toPatch(e);
-    const i = frames.turtleAt(x, y, 1);
-    const a = frames.agents;
-    if (i !== null && a) inspect({ kind: "turtle", who: a.who[i] });
-    else inspect({ kind: "patch", x: Math.round(x), y: Math.round(y) });
   };
   const onKey = (e: KeyboardEvent) => {
     const moves: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
@@ -781,9 +785,9 @@ function ViewWidget({ w, style, cls }: WProps) {
       )}
       <div class="view-area">
         <canvas ref={ref} role="img" tabIndex={0}
-          aria-label={`Live view, ${d.maxPxcor - d.minPxcor + 1} by ${d.maxPycor - d.minPycor + 1} patches. ${counts || "No agent data yet."} Click an agent to inspect it, or use the arrow keys to choose a patch and Enter to inspect it. D describes the view.`}
+          aria-label={`Live view, ${d.maxPxcor - d.minPxcor + 1} by ${d.maxPycor - d.minPycor + 1} patches. ${counts || "No agent data yet."} Clicks go to the model. Right-click, or press and hold, for the view's menu, where agents are inspected. The arrow keys choose a patch: Space clicks it, Enter inspects it, Shift+F10 opens the menu. D describes the view.`}
           aria-describedby="view-description"
-          onMouseMove={onMove} onMouseLeave={() => setTip(null)} onClick={onClick} onKeyDown={onKey} onBlur={() => setCursor(null)} />
+          onMouseMove={onMove} onMouseLeave={() => setTip(null)} onKeyDown={onKey} onBlur={() => setCursor(null)} />
         <ViewOverlays />
         <ViewCards canvas={ref} d={d} />
         <FeatureLabels shape={{ w: d.maxPxcor - d.minPxcor + 1, h: d.maxPycor - d.minPycor + 1, minPxcor: d.minPxcor, maxPycor: d.maxPycor }} />

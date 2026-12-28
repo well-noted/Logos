@@ -143,12 +143,15 @@ mod tests {
         let b = fake_install(dir.path(), "7.1.0");
         assert_eq!(install_version(&a).as_deref(), Some("7.0.4"));
         assert_eq!(install_version(dir.path()), None);
-        let installs = find_installs(Some(&b));
-        assert_eq!(installs[0].path, b);
-        assert_eq!(installs[0].source, "settings");
-        assert!(choose(&installs[..1]).is_none());
+        // The machine's own installs are listed too, one `LOGOS_NETLOGO_HOME` names first.
+        let saved = find_installs(Some(&b))
+            .into_iter()
+            .find(|i| i.path == b)
+            .expect("the install the settings name");
+        assert_eq!(saved.source, "settings");
+        assert!(choose(std::slice::from_ref(&saved)).is_none());
         let both = vec![
-            installs[0].clone(),
+            saved,
             Install {
                 path: a.clone(),
                 version: "7.0.4".into(),

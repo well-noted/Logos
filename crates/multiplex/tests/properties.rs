@@ -18,9 +18,7 @@
 //! sequences and shrinks a failing one to a small one. The seeded cases draw theirs from the
 //! crate's own generator, so they are the same on every run and a failure names its seed.
 
-use multiplex::{
-    Cascade, Direction, Draws, Edge, Experiment, Layer, MersenneTwister, Multiplex,
-};
+use multiplex::{Cascade, Direction, Draws, Edge, Experiment, Layer, MersenneTwister, Multiplex};
 use proptest::prelude::*;
 
 const CASCADES: [Cascade; 3] = [Cascade::None, Cascade::Activity, Cascade::Flow];

@@ -454,7 +454,7 @@ impl Notebooks {
                 new_cells.push(new_cell_with(
                     "markdown",
                     &crate::share::odd::cell_markdown(i, e),
-                    json!({ "odd": e.id }),
+                    crate::share::odd::cell_metadata(e),
                 ));
             }
         } else {

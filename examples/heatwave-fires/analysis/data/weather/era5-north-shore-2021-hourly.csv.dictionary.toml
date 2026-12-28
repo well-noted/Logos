@@ -119,7 +119,7 @@ sha256 = "8f5503543987e1d333e828d4f205622387be5910de3a8e676ee6c3ac073d487a"
 
 [[column]]
 name = "time_utc"
-type = "datetime"
+type = "date"
 description = "Hour, UTC (local standard time is UTC - 8)."
 
 [[column]]

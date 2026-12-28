@@ -64,14 +64,34 @@ pub const TEMPLATE_FILES: [&str; 5] = [
     "label-font.ttf",
 ];
 
+/// The folder a release package keeps the template in, among the program's other resources.
+pub const TEMPLATE_FOLDER: &str = "web";
+
+/// Whether `bytes` can be the template's file `name`. A program's embedded files may answer a name
+/// they don't have with their start page (Tauri's do, for single-page apps), which must read
+/// as a missing file and not as a script.
+fn is_template_file(name: &str, bytes: &[u8]) -> bool {
+    match Path::new(name).extension().and_then(|e| e.to_str()) {
+        Some("gz") => bytes.starts_with(&[0x1f, 0x8b]),
+        Some("ttf") => bytes.starts_with(&[0, 1, 0, 0]) || bytes.starts_with(b"true"),
+        _ => {
+            let start = bytes.trim_ascii_start();
+            let start = start[..start.len().min(9)].to_ascii_lowercase();
+            !start.starts_with(b"<!doctype") && !start.starts_with(b"<html")
+        }
+    }
+}
+
 impl Template {
     /// A template from the files `get` gives by name ([`TEMPLATE_FILES`]): from a folder, or
-    /// from the app's own files.
+    /// from the app's own files. A file that is something else counts as missing.
     pub fn from_files(get: impl Fn(&str) -> Option<Vec<u8>>) -> Result<Template, String> {
         let file = |name: &str| {
-            get(name).ok_or_else(|| {
-                format!("this build of Logos has no web page template ({name} is missing)")
-            })
+            get(name)
+                .filter(|bytes| is_template_file(name, bytes))
+                .ok_or_else(|| {
+                    format!("this build of Logos has no web page template ({name} is missing)")
+                })
         };
         let text = |name: &str| {
             String::from_utf8(file(name)?).map_err(|_| format!("{name} isn't UTF-8 text"))
@@ -88,6 +108,41 @@ impl Template {
     /// A template from a folder that holds [`TEMPLATE_FILES`].
     pub fn from_dir(dir: &Path) -> Result<Template, String> {
         Template::from_files(|name| std::fs::read(dir.join(name)).ok())
+    }
+
+    /// The template of a program that wasn't told where it is: the folder LOGOS_WEB_TEMPLATE
+    /// names, else [`TEMPLATE_FOLDER`] in one of the program's resource folders (`resources`),
+    /// else the source tree's `app/dist/web` (a build from source).
+    pub fn installed(resources: &[PathBuf]) -> Result<Template, String> {
+        if let Some(dir) = std::env::var_os("LOGOS_WEB_TEMPLATE").map(PathBuf::from) {
+            return Template::from_dir(&dir).map_err(|e| {
+                format!("{e} (looked in {}, from LOGOS_WEB_TEMPLATE)", dir.display())
+            });
+        }
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/dist/web");
+        let found = resources
+            .iter()
+            .map(|d| d.join(TEMPLATE_FOLDER))
+            .chain([source])
+            .find(|d| d.join(TEMPLATE_FILES[0]).is_file());
+        match found {
+            Some(dir) => {
+                Template::from_dir(&dir).map_err(|e| format!("{e} (looked in {})", dir.display()))
+            }
+            None => Err(
+                "this copy of Logos came without the web page template, so it can't export web \
+                 pages; LOGOS_WEB_TEMPLATE can name a folder that holds one (app/dist/web of a \
+                 source tree whose front end and web engine are built)"
+                    .into(),
+            ),
+        }
+    }
+
+    /// Refuses a template whose scripts or styles would break a page they are put in.
+    pub fn check(&self) -> Result<(), String> {
+        inert("script", &self.page_js, "script")?;
+        inert("worker", &self.worker_js, "script")?;
+        inert("styles", &self.page_css, "style")
     }
 }
 
@@ -756,9 +811,7 @@ pub fn page(
     if models.is_empty() {
         return Err("a page needs a model".into());
     }
-    inert("script", &template.page_js, "script")?;
-    inert("worker", &template.worker_js, "script")?;
-    inert("styles", &template.page_css, "style")?;
+    template.check()?;
     let series = series || models.len() > 1;
     let data = PageData {
         title,
@@ -1046,6 +1099,66 @@ mod tests {
         // Two models make a series, under the series' title.
         let two = page(&template(), &[m.clone(), m], "Series", false, "d", "g").unwrap();
         assert!(two.contains("<title>Series</title>"));
+    }
+
+    /// A template's files as a build writes them, the binary ones only by their first bytes.
+    fn template_file(name: &str) -> Vec<u8> {
+        match name {
+            "logos_web.wasm.gz" => vec![0x1f, 0x8b, 8, 0],
+            "label-font.ttf" => vec![0, 1, 0, 0, 0, 1],
+            "page.css" => b"body{}".to_vec(),
+            _ => b"\"use strict\";(()=>{})();".to_vec(),
+        }
+    }
+
+    #[test]
+    fn a_start_page_in_place_of_a_file_is_a_missing_template() {
+        assert!(Template::from_files(|name| Some(template_file(name))).is_ok());
+        // An app built without the template answers every name with its own index.html.
+        let index =
+            b"\n<!DOCTYPE html>\n<html><body><script src=\"main.js\"></script></body></html>";
+        let e = Template::from_files(|_| Some(index.to_vec())).unwrap_err();
+        assert!(e.contains("no web page template"), "{e}");
+        for missing in TEMPLATE_FILES {
+            let e = Template::from_files(|name| {
+                Some(if name == missing {
+                    index.to_vec()
+                } else {
+                    template_file(name)
+                })
+            })
+            .unwrap_err();
+            assert!(e.contains(missing), "{e}");
+        }
+    }
+
+    #[test]
+    fn an_installed_template_is_found_among_the_programs_resources() {
+        let (without, with) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let web = with.path().join(TEMPLATE_FOLDER);
+        std::fs::create_dir(&web).unwrap();
+        for name in TEMPLATE_FILES {
+            std::fs::write(web.join(name), template_file(name)).unwrap();
+        }
+        std::fs::write(web.join("page.css"), "body{color:red}").unwrap();
+        let dirs = [without.path().to_path_buf(), with.path().to_path_buf()];
+        assert_eq!(
+            Template::installed(&dirs).unwrap().page_css,
+            "body{color:red}"
+        );
+    }
+
+    /// The template the front end's build made, when there is one: CI builds it before the tests.
+    #[test]
+    fn the_built_template_makes_a_page() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/dist/web");
+        if !dir.is_dir() {
+            eprintln!("no {}: the built template isn't tested", dir.display());
+            return;
+        }
+        let t = Template::from_dir(&dir).unwrap();
+        let html = page(&t, &[model()], "t", false, "d", "g").unwrap();
+        assert_eq!(html.matches("</script>").count(), 5);
     }
 
     #[test]

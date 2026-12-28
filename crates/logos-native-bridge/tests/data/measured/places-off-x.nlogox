@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out r ]
+to note
+  set out lput (list r xcor ycor heading map [ t -> [ (list xcor ycor heading) ] of t ] sort other turtles) out
+end
+to try [ k ]
+  foreach [ [2.9 3.2 -3 3] [-3.1 0.3 3 -1] [0.1 0.2 0.3 0.7] [-10.3 9.9 1 1] ] [ p ->
+    foreach (list [ -> setxy item 0 p item 1 p ] [ -> set xcor item 0 p ] [ -> set ycor item 1 p ] [ -> set xcor item 0 p set ycor item 1 p ]
+                  [ -> move-to turtle 3 ] [ -> move-to patch-here ] [ -> move-to patch 3 -3 ] [ -> uphill pxcor ] [ -> downhill pxcor ] [ -> uphill4 pycor ] [ -> downhill4 pycor ]
+                  [ -> setxy xcor ycor ] [ -> face turtle 3 fd 2.7 ] [ -> jump 5.3 ] [ -> set heading 200 setxy item 0 p item 1 p ] [ -> home ] [ -> setxy xcor + 7 ycor - 14 ]) [ act ->
+      make k
+      ask turtle 3 [ setxy item 0 p mod 3 item 1 p mod 3 ]
+      ask turtle 0 [ setxy 0 0 setxy item 2 p item 3 p set heading 33 ]
+      ask turtle 1 [ setxy 1.2 -0.7 set heading 80 ]
+      ask turtle 2 [ setxy -2.3 1.9 set heading 260 ]
+      random-seed 3
+      set r "ok"
+      ask turtle 0 [ carefully [ run act ] [ set r error-message ] note ]
+    ]
+  ]
+end
+to make [ k ]
+  clear-turtles
+  clear-drawing
+  crt 4
+  ask turtle 0 [
+    if k = 1 [ pen-down ]
+    if k = 2 [ create-link-to turtle 1 [ tie ] ]
+    if k = 3 [ create-link-to turtle 1 ]
+    if k = 4 [ create-link-from turtle 1 [ tie ] ]
+    if k = 5 [ create-link-with turtle 1 [ tie ] ask turtle 1 [ create-link-with turtle 2 [ tie ] ] ]
+    if k = 6 [ create-link-with turtle 1 [ set tie-mode "free" ] pen-erase ]
+    if k = 7 [ create-link-with turtle 1 [ tie ] create-link-with turtle 2 [ tie ] ask turtle 1 [ create-link-with turtle 2 [ tie ] ] ]
+    if k = 8 [ create-link-with turtle 1 [ tie untie ] ]
+    if k = 9 [ create-link-with turtle 1 [ tie ] pen-down ]
+    if k = 10 [ create-link-with turtle 1 [ tie ] pen-erase ]
+    if k = 11 [ create-link-with turtle 1 [ tie ] ask turtle 1 [ pen-down ] ]
+  ]
+end
+to setup
+  clear-all
+  set out []
+  foreach range 12 [ k -> try k ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-4" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="false" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="4" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

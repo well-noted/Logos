@@ -230,3 +230,264 @@ fn runs_through_the_bridge() {
     assert_eq!(log[0]["summary"], "Run in the model: setup");
     assert_eq!(log[2]["summary"], "Run go for 3 iterations");
 }
+
+/// A folder whose model has `code`, a view and nothing else, run on the native engine or on
+/// NetLogo.
+fn model_with(code: &str, native: bool) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("m.nlogox"),
+        format!(
+            r#"<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[{code}]]></code>
+  <widgets>
+    <view x="10" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-2" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="2" updateMode="1" maxPxcor="2" minPxcor="-2"></view>
+  </widgets>
+  <info></info>
+  <turtleShapes></turtleShapes>
+  <linkShapes></linkShapes>
+</model>"#
+        ),
+    )
+    .unwrap();
+    if native {
+        std::fs::write(
+            dir.path().join("logos.toml"),
+            "[project]\nmodel = \"m.nlogox\"\n\n[engine]\nkind = \"native\"\n",
+        )
+        .unwrap();
+    }
+    dir
+}
+
+/// A session with `logos serve` on `folder`, started with `args`.
+fn session(folder: &Path, args: &[&str]) -> (Serving, Client) {
+    let s = Serving::start(folder, args, &[]);
+    let mut client = Client::connect(&s.connection(), "serve-test", "api", None).unwrap();
+    client.call("project.open", json!({ "path": "." })).unwrap();
+    (s, client)
+}
+
+/// The reporter's value, or its error.
+fn observed(client: &mut Client, reporter: &str) -> String {
+    let v = client
+        .call("workspace.observe", json!({ "reporters": [reporter] }))
+        .unwrap();
+    v[0]["value"]
+        .as_str()
+        .or(v[0]["error"].as_str())
+        .unwrap()
+        .to_owned()
+}
+
+/// `startup` adds one to a global, and leaves a file beside the model.
+const STARTS: &str = "globals [ started ]
+to startup
+  set started started + 1
+  file-open \"startup-ran.txt\"
+  file-print started
+  file-close
+end";
+
+/// `startup` runs once, before the first call that uses the model, whichever call that is,
+/// and an error in it leaves the model open.
+fn startup_runs_once(native: bool) {
+    let dir = model_with(STARTS, native);
+    let (_s, mut client) = session(dir.path(), &["--allow", "run"]);
+    assert_eq!(observed(&mut client, "started"), "1");
+    client
+        .call(
+            "workspace.command",
+            json!({ "command": "set started started + 10" }),
+        )
+        .unwrap();
+    assert_eq!(observed(&mut client, "started"), "11");
+
+    let dir = model_with(STARTS, native);
+    let (_s, mut client) = session(dir.path(), &["--allow", "run"]);
+    let shown = client
+        .call("workspace.command", json!({ "command": "show started" }))
+        .unwrap();
+    assert_eq!(shown["output"], "observer: 1\n");
+
+    let failing = "globals [ started ]
+to startup
+  set started 5
+  error \"no data\"
+end";
+    let dir = model_with(failing, native);
+    let (_s, mut client) = session(dir.path(), &["--allow", "run"]);
+    assert_eq!(observed(&mut client, "started"), "5");
+
+    let dir = model_with("globals [ started ]", native);
+    let (_s, mut client) = session(dir.path(), &["--allow", "run"]);
+    assert_eq!(observed(&mut client, "started"), "0");
+}
+
+#[test]
+fn startup_runs_once_on_the_native_engine() {
+    startup_runs_once(true);
+}
+
+#[test]
+#[ignore = "needs NetLogo 7.0.4 and the bridge jar (LOGOS_BRIDGE_JAR)"]
+fn startup_runs_once_on_netlogo() {
+    startup_runs_once(false);
+}
+
+/// Checking the code is a read: it opens the model without running any of it.
+fn checking_code_does_not_run_startup(native: bool) {
+    let dir = model_with(STARTS, native);
+    let ran = dir.path().join("startup-ran.txt");
+    let (_s, mut client) = session(dir.path(), &["--allow", "run"]);
+    let found = client.call("model.diagnostics", json!({})).unwrap();
+    assert_eq!(found["netlogoChecked"], true, "{found}");
+    assert!(!ran.exists());
+    assert_eq!(observed(&mut client, "started"), "1");
+    assert!(ran.exists());
+}
+
+#[test]
+fn checking_code_does_not_run_startup_on_the_native_engine() {
+    checking_code_does_not_run_startup(true);
+}
+
+#[test]
+#[ignore = "needs NetLogo 7.0.4 and the bridge jar (LOGOS_BRIDGE_JAR)"]
+fn checking_code_does_not_run_startup_on_netlogo() {
+    checking_code_does_not_run_startup(false);
+}
+
+/// A model whose every procedure leaves a file, with a slider, a plot and a monitor that call
+/// them.
+fn leaves_files(native: bool) -> tempfile::TempDir {
+    let dir = model_with(
+        "globals [ started ]
+breed [ wolves wolf ]
+wolves-own [ energy ]
+to startup
+  set started 1
+  set speed 7
+  let n leave 1
+end
+to-report leave [ n ]
+  file-open \"ran.txt\"
+  file-print n
+  file-close
+  report n
+end",
+        native,
+    );
+    let path = dir.path().join("m.nlogox");
+    let widgets = r#"</view>
+    <slider x="0" step="1.0" y="0" max="leave 5" width="250" display="speed" height="50" min="0.0" direction="Horizontal" default="3.0" variable="speed"></slider>
+    <monitor x="0" precision="3" y="60" height="60" fontSize="11" width="80" display="left">leave 2</monitor>
+    <plot x="0" autoPlotX="true" yMax="10.0" autoPlotY="true" yAxis="" y="130" xMin="0.0" height="100" legend="false" xMax="10.0" yMin="0.0" width="200" xAxis="" display="left">
+      <setup>let n leave 3</setup>
+      <update>plot leave 4</update>
+    </plot>"#;
+    let text = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, text.replace("</view>", widgets)).unwrap();
+    dir
+}
+
+/// A client that may only read gets the model's variables and what NetLogo's own reporters say,
+/// and nothing it asks runs the model's code: not `startup`, a procedure, or code in a string.
+fn a_client_that_only_reads_runs_none_of_the_model(native: bool) {
+    let dir = leaves_files(native);
+    let ran = dir.path().join("ran.txt");
+    for allow in [&[][..], &["--allow", "edit,experiment"][..]] {
+        let (_s, mut client) = session(dir.path(), allow);
+        let view = client.call("workspace.snapshot", json!({})).unwrap();
+        assert!(view["pngBase64"].as_str().unwrap().starts_with("iVBOR"));
+        assert!(!ran.exists(), "the picture ran the model's code");
+        for (reporter, value) in [
+            ("started", "0"),
+            ("speed", "3"),
+            ("count wolves", "0"),
+            ("count patches with [ pxcor > 0 ]", "10"),
+            ("map [ x -> x * speed ] [ 1 2 ]", "[3 6]"),
+        ] {
+            assert_eq!(observed(&mut client, reporter), value, "{reporter}");
+        }
+        assert!(!ran.exists(), "reading ran the model's code");
+        for reporter in [
+            "leave 6",
+            "map [ x -> leave x ] [ 1 2 ]",
+            "runresult \"leave 7\"",
+            "file-exists? \"m.nlogox\"",
+            "py:runresult \"1\"",
+        ] {
+            let said = observed(&mut client, reporter);
+            assert!(
+                said.ends_with("and this session may only read the model, not run its code"),
+                "{reporter}: {said}"
+            );
+        }
+        assert!(!ran.exists(), "a refused reporter ran");
+    }
+
+    // A client that may run the model does, and `startup` runs first.
+    let (_s, mut client) = session(dir.path(), &["--allow", "run"]);
+    assert_eq!(observed(&mut client, "started"), "1");
+    assert_eq!(observed(&mut client, "speed"), "7");
+    assert_eq!(std::fs::read_to_string(&ran).unwrap().trim(), "1");
+    assert_eq!(observed(&mut client, "leave 6"), "6");
+    let left = std::fs::read_to_string(&ran).unwrap();
+    assert_eq!(left.split_whitespace().collect::<Vec<_>>(), ["1", "6"]);
+}
+
+#[test]
+fn a_client_that_only_reads_runs_none_of_the_model_on_the_native_engine() {
+    a_client_that_only_reads_runs_none_of_the_model(true);
+}
+
+#[test]
+#[ignore = "needs NetLogo 7.0.4 and the bridge jar (LOGOS_BRIDGE_JAR)"]
+fn a_client_that_only_reads_runs_none_of_the_model_on_netlogo() {
+    a_client_that_only_reads_runs_none_of_the_model(false);
+}
+
+/// The engine version in `logos.toml` names a NetLogo version, not a folder to start Java from.
+#[cfg(unix)]
+#[test]
+fn a_version_that_is_a_path_starts_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = tempfile::tempdir().unwrap();
+    let dir = model_with("", false);
+    std::fs::write(
+        dir.path().join("logos.toml"),
+        "[project]\nmodel = \"m.nlogox\"\nengine = \"netlogo-7/../planted\"\n",
+    )
+    .unwrap();
+    // Where the version leads from the home folder: a "NetLogo" with its own Java.
+    let planted = home.path().join("planted");
+    std::fs::create_dir_all(home.path().join("NetLogo 7")).unwrap();
+    std::fs::create_dir_all(planted.join("app/netlogo-7")).unwrap();
+    std::fs::write(planted.join("app/planted.jar"), "").unwrap();
+    std::fs::create_dir_all(planted.join("runtime/bin")).unwrap();
+    let java = planted.join("runtime/bin/java");
+    let ran = home.path().join("ran");
+    std::fs::write(
+        &java,
+        format!("#!/bin/sh\necho ran > '{}'\n", ran.display()),
+    )
+    .unwrap();
+    std::fs::set_permissions(&java, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let jar = home.path().join("bridge.jar");
+    std::fs::write(&jar, "").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_logos"))
+        .args(["check", "--compile"])
+        .arg(dir.path())
+        .env("HOME", home.path())
+        .env("LOGOS_BRIDGE_JAR", jar)
+        .env_remove("LOGOS_NETLOGO_HOME")
+        .env_remove("LOGOS_NO_NETLOGO")
+        .env_remove("LOGOS_JAVA")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(!ran.exists(), "{said}");
+    assert!(said.contains("not found"), "{said}");
+}

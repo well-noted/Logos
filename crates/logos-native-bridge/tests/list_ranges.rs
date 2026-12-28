@@ -284,11 +284,20 @@ fn answers(bridge: &Bridge) -> Vec<Json> {
             .iter()
             .map(|e| {
                 let at = e.span.start as usize;
-                format!("{} in: {}", e.message, &text[at.saturating_sub(120)..(at + 60).min(text.len())])
+                format!(
+                    "{} in: {}",
+                    e.message,
+                    &text[at.saturating_sub(120)..(at + 60).min(text.len())]
+                )
             })
             .collect();
-        panic!("the model does not compile: {}", bad.join("
-"));
+        panic!(
+            "the model does not compile: {}",
+            bad.join(
+                "
+"
+            )
+        );
     }
     let ws = opened.workspace;
     bridge

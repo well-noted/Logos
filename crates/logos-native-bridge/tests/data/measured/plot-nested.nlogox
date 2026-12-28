@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out k ]
+to setup
+  clear-all set out [] set k 0
+  foreach [ 1 2 3 4 5 6 7 ] [ c ->
+    random-seed 78
+    set out lput (list "main" n-values 8 [ random 100000 ]) out
+    random-seed 78
+    let x n-values 3 [ random 100000 ]
+    set k c setup-plots set k 0
+    set out lput (list "then" random 100000) out
+    setup-plots
+  ]
+  reset-ticks
+end
+to say [ s ]
+  set out lput (word s " " random 100000) out
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+    <plot x="450" y="10" height="120" width="200" xAxis="" yAxis="" display="A" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="false">
+      <setup>let c k set k 0 say (word &quot;in&quot; c) if c = 1 [ setup-plots say 1 ] if c = 2 [ setup-plots setup-plots say 1 ] if c = 3 [ update-plots say 1 ] if c = 4 [ with-local-randomness [ say 0 setup-plots say 1 ] say 2 ] if c = 5 [ random-seed 5 setup-plots say 1 ] if c = 6 [ setup-plots random-seed 5 setup-plots say 1 ] if c = 7 [ with-local-randomness [ random-seed 9 say 0 setup-plots say 1 ] say 2 setup-plots say 3 ] </setup>
+      <update>say &quot;update&quot;</update>
+    </plot>
+  </widgets>
+  <info></info>
+</model>

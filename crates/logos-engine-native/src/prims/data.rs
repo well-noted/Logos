@@ -86,6 +86,15 @@ pub(super) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// The value under `k` in `t`, a table ([`Machine::table_of`]), as `table:get` and
+/// `table:get-or-default` find it: a key no table can hold finds nothing.
+pub(crate) fn table_find(t: &ExtValue, k: &Value) -> Option<Value> {
+    let ExtValue::Table(t) = t else {
+        unreachable!("a table")
+    };
+    lock(t).get(k).cloned()
+}
+
 impl ExtValue {
     /// The extension's name for the kind of value.
     pub fn kind(&self) -> &'static str {
@@ -316,7 +325,13 @@ fn failed(message: impl Into<String>) -> Error {
 
 impl Machine<'_> {
     fn ext_arg(&mut self, prim: Prim, args: &[Node], i: usize, env: Env) -> Result<Arc<ExtValue>> {
-        match self.arg(args, i, env)? {
+        let v = self.arg(args, i, env)?;
+        self.ext_of(prim, v)
+    }
+
+    /// The extension value `v` is, or the error for an input that isn't one.
+    fn ext_of(&self, prim: Prim, v: Value) -> Result<Arc<ExtValue>> {
+        match v {
             Value::Ext(e) => Ok(e),
             other => Err(failed(format!(
                 "not {}: {}",
@@ -337,11 +352,27 @@ impl Machine<'_> {
         i: usize,
         env: Env,
     ) -> Result<Arc<ExtValue>> {
-        let v = self.ext_arg(prim, args, i, env)?;
+        let v = self.arg(args, i, env)?;
+        self.table_of(prim, v)
+    }
+
+    /// The table `v` is, or the error for an input that isn't one.
+    pub(crate) fn table_of(&self, prim: Prim, v: Value) -> Result<Arc<ExtValue>> {
+        let v = self.ext_of(prim, v)?;
         match &*v {
             ExtValue::Table(_) => Ok(v),
             _ => Err(failed("not a table")),
         }
+    }
+
+    /// `table:put` once its inputs are worked out, `t` a table ([`Machine::table_of`]): the
+    /// key checked, then the value put under it.
+    pub(crate) fn table_put(&self, t: &ExtValue, k: Value, v: Value) -> Result<()> {
+        let key = self.key_of(&k)?;
+        if let ExtValue::Table(t) = t {
+            lock(t).put(k, v, key);
+        }
+        Ok(())
     }
 
     /// A key for `table:put` and the grouping reporters, which take a number, a string, true or
@@ -398,10 +429,7 @@ impl Machine<'_> {
                 let t = self.table_arg(prim, args, 0, env)?;
                 let k = self.arg(args, 1, env)?;
                 let v = self.arg(args, 2, env)?;
-                let key = self.key_of(&k)?;
-                if let ExtValue::Table(t) = &*t {
-                    lock(t).put(k, v, key);
-                }
+                self.table_put(&t, k, v)?;
             }
             DataOp::TableRemove => {
                 let t = self.table_arg(prim, args, 0, env)?;
@@ -659,6 +687,10 @@ impl Machine<'_> {
                 let items = self.list_arg(prim, args, 0, env)?;
                 let mut t = Table::default();
                 for item in items.iter() {
+                    let item = &match item {
+                        Value::Link(k) => Value::Link(self.world.current_link(*k)),
+                        other => other.clone(),
+                    };
                     let key = Key::of(item).expect("every value is a key");
                     let n = match t.get(item) {
                         Some(Value::Number(n)) => n + 1.0,
@@ -695,10 +727,10 @@ impl Machine<'_> {
                 let key_node = reporter(args, 1)?;
                 // In the shuffled order `ask` uses, so the keys come in that order (research
                 // into the extension's source).
-                let mut order = self.world.shuffle_start(self.world.members(&set));
+                let mut walk = self.world.walk(&set);
                 let mut groups: Vec<(Value, Vec<Agent>)> = Vec::new();
                 let mut index: HashMap<Key, usize> = HashMap::new();
-                while let Some(agent) = self.world.shuffle_next(&mut order) {
+                while let Some(agent) = self.world.walk_next(&mut walk) {
                     let k = self.eval_as(agent, key_node, env)?;
                     let key = self.key_of(&k)?;
                     match index.get(&key) {
@@ -719,10 +751,7 @@ impl Machine<'_> {
             DataOp::TableGet | DataOp::TableGetOrDefault | DataOp::TableHasKey => {
                 let t = self.table_arg(prim, args, 0, env)?;
                 let k = self.arg(args, 1, env)?;
-                let ExtValue::Table(t) = &*t else {
-                    unreachable!("a table")
-                };
-                let found = lock(t).get(&k).cloned();
+                let found = table_find(&t, &k);
                 match op {
                     DataOp::TableHasKey => Value::Boolean(found.is_some()),
                     DataOp::TableGetOrDefault => match found {
@@ -808,7 +837,7 @@ impl Machine<'_> {
                     let path = self.path(&name);
                     // Read as Java reads a file: text that is not UTF-8 gets replacement
                     // characters.
-                    match std::fs::read(&path) {
+                    match logos_platform_fs::read(&path) {
                         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
                         Err(_) => return Err(failed(format!("Couldn't find file: {name}"))),
                     }

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out ]
+breed [ ants ant ]
+to look [ r ]
+  random-seed 3
+  let seen []
+  ask turtles in-radius r [ set seen lput who seen ]
+  set out lput seen out
+  set out lput ([ who ] of other turtles in-radius r) out
+  set out lput ([ who ] of ants in-radius r) out
+  set out lput ([ who ] of (turtles with [ who mod 3 = 0 ]) in-radius r) out
+  set out lput ([ (list pxcor pycor) ] of patches in-radius r) out
+  set out lput ([ who ] of turtles in-cone r 360) out
+  set out lput ([ who ] of turtles in-cone r 200) out
+  set out lput ([ (list pxcor pycor) ] of patches in-cone r 300) out
+  set out lput ([ who ] of max-n-of (min (list 3 count turtles in-radius r)) (turtles in-radius r) [ who mod 4 ]) out
+end
+to setup
+  clear-all
+  set out []
+  ask patches [
+    foreach [ [0.45 0.45] [0.45 -0.45] [-0.45 -0.45] [-0.45 0.45] ] [ o ->
+      let x pxcor + item 0 o
+      let y pycor + item 1 o
+      ifelse (pxcor + pycor) mod 2 = 0
+      [ sprout 1 [ setxy x y ] ] [ sprout-ants 1 [ setxy x y ] ]
+    ]
+  ]
+  let radii [ 0.5 1 1.05 1.2 1.42 1.5 1.8 2 2.01 2.5 3 ]
+  foreach filter [ t -> [ who ] of t mod 13 = 0 ] sort turtles [ t -> ask t [ foreach radii [ r -> look r ] ] ]
+  foreach filter [ p -> ([ pxcor + 3 * pycor ] of p) mod 13 = 0 ] sort patches [ p -> ask p [ foreach radii [ r ->
+    random-seed 9 set out lput ([ who ] of turtles in-radius r) out ] ] ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="0" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="5" updateMode="1" maxPxcor="5" minPxcor="0"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

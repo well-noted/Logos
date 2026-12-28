@@ -10,6 +10,8 @@ description = "Build and repository automation for Logos (cargo xtask ...)"
 [dependencies]
 anyhow = "1"
 logos-bridge-client = { path = "../logos-bridge-client" }
+# The web page template a release package carries.
+logos-export = { path = "../logos-export" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.10"

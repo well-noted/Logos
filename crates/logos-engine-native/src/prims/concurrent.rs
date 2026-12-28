@@ -28,9 +28,10 @@ use std::time::Duration;
 
 use crate::platform::Instant;
 
-use crate::code::{Node, Place, Stmt, StmtKind};
+use crate::code::{AgentVar, Node, Place, Stmt, StmtKind};
+use crate::columns::Op;
 use crate::eval::{Env, Error, Flow, Frame, Machine, Result, commands, report_outside, reporter};
-use crate::value::{Agent, AgentSet, Value};
+use crate::value::{Agent, AgentSet, Value, Who};
 
 use super::Prim;
 
@@ -53,6 +54,10 @@ enum Step<'p> {
     },
     While {
         condition: &'p Node,
+        /// The condition, when it compares a variable of the agent's with a number.
+        test: Option<Test>,
+        /// The commands, when they are one step ([`single_step`]).
+        step: Option<f64>,
         commands: &'p [Stmt],
         frames: Rc<[Frame]>,
     },
@@ -64,6 +69,70 @@ enum Step<'p> {
     Forward { left: f64 },
     /// `wait`: until when, or for ever.
     Wait { until: Option<Instant> },
+}
+
+/// A variable of an agent's against a number, read without evaluating the comparison.
+#[derive(Clone, Copy)]
+struct Test {
+    var: AgentVar,
+    op: Op,
+    k: f64,
+}
+
+impl Test {
+    fn of(condition: &Node) -> Option<Test> {
+        let Node::Prim(prim, args) = condition else {
+            return None;
+        };
+        let (var, k, var_first) = crate::closure::var_against_number(args)?;
+        let op = Op::of(*prim, var_first)?;
+        Some(Test { var, op, k })
+    }
+
+    /// The answer, when the variable holds a number.
+    fn holds(self, m: &Machine<'_>, agent: Agent) -> Option<bool> {
+        Some(self.op.holds(m.number_var(self.var, agent)?, self.k))
+    }
+}
+
+impl Stepping {
+    /// What the turtle's next turns step by, when it is in the middle of such commands.
+    fn of(turn: &Turn<'_>) -> Option<Stepping> {
+        let Agent::Turtle(who) = turn.agent else {
+            return None;
+        };
+        let goal = match *turn.steps.last()? {
+            Step::While {
+                test: Some(test),
+                step: Some(distance),
+                ..
+            } => Goal::While(test, distance),
+            Step::Forward { left } => Goal::Forward(left),
+            _ => return None,
+        };
+        Some(Stepping {
+            who,
+            slot: 0,
+            goal,
+            heading: f64::NAN,
+            along: (0.0, 0.0),
+        })
+    }
+}
+
+/// A block that is one `fd` or `bk` of a constant that takes one step: the step.
+fn single_step(commands: &[Stmt]) -> Option<f64> {
+    let [stmt] = commands else {
+        return None;
+    };
+    let StmtKind::Prim(prim @ (Prim::Forward | Prim::Back), args) = &stmt.tree().kind else {
+        return None;
+    };
+    let Some(Node::Const(Value::Number(d))) = args.first() else {
+        return None;
+    };
+    let one = d.abs() > INFINITESIMAL && d.abs() <= 1.0;
+    one.then_some(if *prim == Prim::Back { -d } else { *d })
 }
 
 /// What a block of commands is: `stop` ends a procedure's, and the end of `carefully`'s
@@ -93,6 +162,27 @@ struct Turn<'p> {
     state: State,
 }
 
+impl Turn<'_> {
+    /// Drops the step the agent is in, where it is kept.
+    fn end_step(&mut self) {
+        self.steps.truncate(self.steps.len().saturating_sub(1));
+    }
+
+    /// Whether the agent has no command left to run, and none of its blocks has more to do at
+    /// its end.
+    fn at_end(&self) -> bool {
+        self.steps.iter().all(|step| match step {
+            Step::Block {
+                commands,
+                next,
+                kind,
+                ..
+            } => *next >= commands.len() && *kind != Block::Handler,
+            _ => false,
+        })
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum State {
     Ready,
@@ -108,9 +198,41 @@ struct Job<'p> {
     /// What to start the turns with, until the first round shuffles the agents.
     start: Option<Start<'p>>,
     turns: Vec<Turn<'p>>,
+    /// The agents not done, in order.
+    left: Vec<Left>,
     /// The job and turn waiting for this one.
     waiting: Option<(usize, usize)>,
     done: bool,
+}
+
+/// An agent that isn't done: its place in the job's turns, and what it is stepping by.
+struct Left {
+    turn: usize,
+    stepping: Option<Stepping>,
+}
+
+/// A turtle in the middle of `fd` or `bk`, or of a `while` whose condition compares a variable
+/// of its own with a number and whose commands are one step: all that its turns need until it
+/// has gone the distance or the condition fails, none of which has to do with its locals, its
+/// context or its errors.
+struct Stepping {
+    who: Who,
+    /// The slot it was in last, tried first.
+    slot: usize,
+    goal: Goal,
+    /// The heading it had last, and the step of one along it.
+    heading: f64,
+    along: (f64, f64),
+}
+
+#[derive(Clone, Copy)]
+enum Goal {
+    /// Steps of this distance while the condition holds.
+    While(Test, f64),
+    /// `fd` or `bk`: the distance left, which [`Step::Forward`] is given when the turtle stops.
+    Forward(f64),
+    /// The turn before took the last of its [`Step::Forward`].
+    Gone,
 }
 
 struct Start<'p> {
@@ -169,6 +291,13 @@ fn write_own(frames: &[Frame], own: &[Own], values: &[Value]) {
 /// What the slots `own` name hold now.
 fn read_own(frames: &[Frame], own: &[Own]) -> Vec<Value> {
     let mut values = Vec::new();
+    read_own_into(frames, own, &mut values);
+    values
+}
+
+/// [`read_own`] into `values`, in place of what it held.
+fn read_own_into(frames: &[Frame], own: &[Own], values: &mut Vec<Value>) {
+    values.clear();
     for o in own {
         let frame = frames.get(o.level).map(crate::eval::lock);
         for i in o.from..o.to {
@@ -180,7 +309,6 @@ fn read_own(frames: &[Frame], own: &[Own]) -> Vec<Value> {
             );
         }
     }
-    values
 }
 
 impl<'p> Job<'p> {
@@ -188,6 +316,7 @@ impl<'p> Job<'p> {
         Job {
             start: Some(start),
             turns: Vec::new(),
+            left: Vec::new(),
             waiting,
             done: false,
         }
@@ -268,9 +397,43 @@ impl<'a> Machine<'a> {
     {
         if let Some(start) = jobs[i].start.take() {
             jobs[i].turns = self.start_turns(start);
+            jobs[i].left = (0..jobs[i].turns.len())
+                .map(|turn| Left {
+                    turn,
+                    stepping: None,
+                })
+                .collect();
         }
         let mut waited = true;
-        for t in 0..jobs[i].turns.len() {
+        let mut finished = false;
+        let mut next = 0;
+        while next < jobs[i].left.len() {
+            // Turtles in the middle of their steps, one after another.
+            let rest = &mut jobs[i].left[next..];
+            let all = rest.len();
+            let stepped = rest
+                .iter_mut()
+                .position(|l| !l.stepping.as_mut().is_some_and(|s| self.step_turn(s)))
+                .unwrap_or(all);
+            if stepped > 0 {
+                waited = false;
+                next += stepped;
+                continue;
+            }
+            let at = next;
+            next += 1;
+            let Job { left, turns, .. } = &mut jobs[i];
+            let left = &mut left[at];
+            let t = left.turn;
+            if let Some(stepping) = &mut left.stepping {
+                let steps = &mut turns[t].steps;
+                match (stepping.goal, steps.last_mut()) {
+                    (Goal::Forward(to_go), Some(Step::Forward { left })) => *left = to_go,
+                    (Goal::Gone, Some(Step::Forward { .. })) => drop(steps.pop()),
+                    _ => {}
+                }
+                left.stepping = None;
+            }
             match jobs[i].turns[t].state {
                 State::Ready => {}
                 State::Resuming => {
@@ -280,10 +443,18 @@ impl<'a> Machine<'a> {
                 }
                 State::Waiting | State::Done => continue,
             }
+            if jobs[i].turns[t].at_end() && !self.io.halted() {
+                jobs[i].turns[t].state = State::Done;
+                (finished, waited) = (true, false);
+                continue;
+            }
             match self.take_turn(&mut jobs[i].turns[t])? {
                 Ended::Waited => continue,
-                Ended::Turn => {}
-                Ended::Done => jobs[i].turns[t].state = State::Done,
+                Ended::Turn => jobs[i].left[at].stepping = Stepping::of(&jobs[i].turns[t]),
+                Ended::Done => {
+                    jobs[i].turns[t].state = State::Done;
+                    finished = true;
+                }
                 Ended::Asks(start) => {
                     jobs[i].turns[t].state = State::Waiting;
                     jobs.push(Job::new(start, Some((i, t))));
@@ -291,7 +462,11 @@ impl<'a> Machine<'a> {
             }
             waited = false;
         }
-        if jobs[i].turns.iter().all(|t| t.state == State::Done) {
+        if finished {
+            let Job { left, turns, .. } = &mut jobs[i];
+            left.retain(|l| turns[l.turn].state != State::Done);
+        }
+        if jobs[i].left.is_empty() {
             jobs[i].done = true;
             if let Some((j, t)) = jobs[i].waiting {
                 jobs[j].turns[t].state = State::Resuming;
@@ -303,10 +478,17 @@ impl<'a> Machine<'a> {
 
     /// The turns of a job's agents, in a shuffled order drawn all at once.
     fn start_turns<'p>(&mut self, start: Start<'p>) -> Vec<Turn<'p>> {
-        let members = self.world.members(&start.set);
-        let mut order = self.world.shuffle_start(members);
-        let mut turns = Vec::new();
-        while let Some(agent) = self.world.shuffle_next(&mut order) {
+        let agents = self.world.shuffled_members(&start.set);
+        let mut turns = Vec::with_capacity(agents.len());
+        for agent in agents {
+            // Room for the blocks of a loop and its commands.
+            let mut steps = Vec::with_capacity(4);
+            steps.push(Step::Block {
+                commands: start.commands,
+                next: 0,
+                frames: start.frames.clone(),
+                kind: Block::Plain,
+            });
             turns.push(Turn {
                 agent,
                 asker: start.asker,
@@ -314,17 +496,64 @@ impl<'a> Machine<'a> {
                 frames: start.frames.clone(),
                 own: start.own.clone(),
                 values: start.values.clone(),
-                steps: vec![Step::Block {
-                    commands: start.commands,
-                    next: 0,
-                    frames: start.frames.clone(),
-                    kind: Block::Plain,
-                }],
+                steps,
                 caught: Vec::new(),
                 state: State::Ready,
             });
         }
         turns
+    }
+
+    /// The turn of a turtle in the middle of its steps. False, with nothing done, when its
+    /// condition doesn't hold, it can't move, or the turn has more to do.
+    #[inline(always)]
+    fn step_turn(&mut self, stepping: &mut Stepping) -> bool {
+        let who = stepping.who;
+        if self.io.halted() {
+            return false;
+        }
+        let Some(slot) = self.world.slot_near(who, stepping.slot) else {
+            return false;
+        };
+        // As NetLogo steps: the rest, or one ([`Machine::turn`]). `rest` is the
+        // goal once the step is taken, when it changes.
+        let (d, rest) = match stepping.goal {
+            Goal::While(Test { var, op, k }, d) => {
+                let value = match var {
+                    AgentVar::Patch(v) => {
+                        self.world.patch_number(self.world.patch_in_slot(slot), v)
+                    }
+                    AgentVar::Turtle(v) | AgentVar::TurtleOrLink(v, _) => {
+                        self.world.turtle_number_in(who, slot, v)
+                    }
+                    AgentVar::Link(_) => None,
+                };
+                if !value.is_some_and(|x| op.holds(x, k)) {
+                    return false;
+                }
+                (d, None)
+            }
+            Goal::Forward(left) if left.abs() > 1.0 => {
+                (left.signum(), Some(Goal::Forward(left - left.signum())))
+            }
+            Goal::Forward(left) if left.abs() > INFINITESIMAL => (left, Some(Goal::Gone)),
+            Goal::Forward(_) | Goal::Gone => return false,
+        };
+        stepping.slot = slot;
+        let heading = self.world.heading_in_slot(slot);
+        if heading.to_bits() != stepping.heading.to_bits() {
+            stepping.heading = heading;
+            stepping.along = super::turtles::step(heading);
+        }
+        let (dx, dy) = stepping.along;
+        let moved = self.world.step_in_slot(who, slot, d * dx, d * dy);
+        if let Some(rest) = rest {
+            if !moved && matches!(rest, Goal::Forward(_)) {
+                return false;
+            }
+            stepping.goal = rest;
+        }
+        true
     }
 
     /// One turn of one agent, with its own context and errors.
@@ -336,7 +565,7 @@ impl<'a> Machine<'a> {
         std::mem::swap(&mut self.caught, &mut turn.caught);
         write_own(&turn.frames, &turn.own, &turn.values);
         let ended = self.turn(turn);
-        turn.values = read_own(&turn.frames, &turn.own);
+        read_own_into(&turn.frames, &turn.own, &mut turn.values);
         std::mem::swap(&mut self.caught, &mut turn.caught);
         self.io.context = outer;
         match ended {
@@ -371,7 +600,7 @@ impl<'a> Machine<'a> {
                         if *kind == Block::Handler {
                             self.caught.pop();
                         }
-                        turn.steps.pop();
+                        turn.end_step();
                         continue;
                     };
                     *next += 1;
@@ -390,22 +619,36 @@ impl<'a> Machine<'a> {
                         let block = plain(commands, frames);
                         turn.steps.push(block);
                     } else {
-                        turn.steps.pop();
+                        turn.end_step();
                     }
                 }
                 Step::While {
                     condition,
+                    test,
+                    step,
                     commands,
                     frames,
                 } => {
+                    let known = test.and_then(|t| t.holds(self, turn.agent));
+                    // One step ends the turn, and the condition comes next again.
+                    if let (Some(true), Some(d), Agent::Turtle(who)) = (known, *step, turn.agent) {
+                        self.jump(who, d)?;
+                        return Ok(Ended::Turn);
+                    }
+                    if known == Some(false) {
+                        turn.end_step();
+                        continue;
+                    }
                     let (condition, block) = (*condition, plain(commands, frames));
-                    let frames = frames.clone();
-                    let env = turn_env(turn, &frames);
-                    let c = self.eval(condition, env)?;
-                    if self.bool_of(Prim::While, &c)? {
+                    let holds = known.is_some() || {
+                        let frames = frames.clone();
+                        let c = self.eval(condition, turn_env(turn, &frames))?;
+                        self.bool_of(Prim::While, &c)?
+                    };
+                    if holds {
                         turn.steps.push(block);
                     } else {
-                        turn.steps.pop();
+                        turn.end_step();
                     }
                 }
                 Step::Loop { commands, frames } => {
@@ -419,20 +662,20 @@ impl<'a> Machine<'a> {
                     // As NetLogo steps: nothing left, the rest, or one.
                     let d = *left;
                     if d.abs() <= INFINITESIMAL {
-                        turn.steps.pop();
+                        turn.end_step();
                     } else if d.abs() <= 1.0 {
-                        turn.steps.pop();
+                        turn.end_step();
                         self.jump(who, d)?;
                     } else if self.jump(who, d.signum())? {
                         *left -= d.signum();
                     } else {
-                        turn.steps.pop();
+                        turn.end_step();
                     }
                     return Ok(Ended::Turn);
                 }
                 Step::Wait { until } => {
                     if until.is_some_and(|until| self.io.now_polled() >= until) {
-                        turn.steps.pop();
+                        turn.end_step();
                         return Ok(Ended::Turn);
                     }
                     return Ok(Ended::Waited);
@@ -512,6 +755,8 @@ impl<'a> Machine<'a> {
             }
             Prim::While => turn.steps.push(Step::While {
                 condition: reporter(args, 0)?,
+                test: Test::of(reporter(args, 0)?),
+                step: single_step(commands(args, 1)?),
                 commands: commands(args, 1)?,
                 frames: frames.clone(),
             }),

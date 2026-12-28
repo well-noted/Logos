@@ -6,7 +6,7 @@ error = "None: made-up test values, not measurements."
 
 [[column]]
 name = "type"
-type = "text"
+type = "string"
 description = "Object type; the grave table's column is obj_<type>."
 
 [[column]]

@@ -18,8 +18,9 @@ pub const MISSING: f64 = -9999.0;
 /// The year and the month of a row's date (the month is `None` for a plain year).
 fn date_of(cell: &Cell) -> Option<(i32, Option<u32>)> {
     match cell {
-        Cell::Number(n) => (n.fract() == 0.0 && (1.0..=9999.0).contains(n))
-            .then_some((*n as i32, None)),
+        Cell::Number(n) => {
+            (n.fract() == 0.0 && (1.0..=9999.0).contains(n)).then_some((*n as i32, None))
+        }
         Cell::Text(t) => {
             let t = t.trim();
             let mut parts = t.splitn(3, '-');
@@ -52,10 +53,7 @@ type Dated = ((i32, Option<u32>), Option<f64>);
 
 /// The dated rows of a series: column 0 is the date, the column named `value` (else column 1)
 /// the value.
-fn dated(
-    header: &[String],
-    rows: &[Vec<Cell>],
-) -> Result<Vec<Dated>, String> {
+fn dated(header: &[String], rows: &[Vec<Cell>]) -> Result<Vec<Dated>, String> {
     let col = header
         .iter()
         .position(|h| h.trim().eq_ignore_ascii_case("value"))
@@ -105,7 +103,9 @@ pub fn year_total(header: &[String], rows: &[Vec<Cell>], year: i32) -> Result<f6
             .ok_or_else(|| format!("the series has no value recorded for {year}"));
     }
     if mine.iter().any(|r| r.0.1.is_none()) {
-        return Err(format!("the series mixes whole-year and monthly rows in {year}"));
+        return Err(format!(
+            "the series mixes whole-year and monthly rows in {year}"
+        ));
     }
     let mut months: BTreeMap<u32, Vec<f64>> = BTreeMap::new();
     for ((_, m), v) in mine.iter().map(|r| (r.0, r.1)) {

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out k ]
+to setup
+  clear-all
+  set out [] set k 0
+  setup-plots
+  foreach [ 1 2 -5 ] [ s ->
+    random-seed s
+    setup-plots setup-plots
+    set out lput (list random 100000 random 100000) out
+    setup-plots
+  ]
+  with-local-randomness [ random-seed 8 setup-plots set out lput random 100000 out ]
+  setup-plots
+  set out lput random 100000 out
+  let g random-float 1 + random-normal 0 1
+  random-seed 3
+  set k 1 setup-plots set out lput random 100000 out set k 0 setup-plots set out lput random 100000 out
+  random-seed 3
+  set k 2 setup-plots set out lput random 100000 out set k 0 setup-plots set out lput random 100000 out
+  random-seed 4 set out lput random-normal 0 1 out
+  set k 3 setup-plots setup-plots set out lput random-normal 0 1 out
+  random-seed 4 setup-plots
+  let s random 5
+  run "random-seed 77" setup-plots
+  set k 4 setup-plots set out lput random 100000 out
+  set k 5 setup-plots set out lput random 100000 out setup-plots
+  ask patch 0 0 [ random-seed 78 ] setup-plots
+  set k 0
+  reset-ticks
+end
+to go
+  if ticks = 1 [ random-seed 12 ]
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+    <plot x="450" y="10" height="120" width="200" xAxis="" yAxis="" display="A" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="false">
+      <setup>set out lput (word &quot;p&quot; random 100000) out if k = 4 [ set k 0 setup-plots update-plots set out lput random 100000 out ] if k = 5 [ set k 0 with-local-randomness [ setup-plots ] set out lput random 100000 out ] if k = 1 [ random-seed 9 set out lput random 100000 out ] if k = 2 [ with-local-randomness [ random-seed 9 set out lput random 100000 out ] ] if k = 3 [ set out lput random-normal 0 1 out ]</setup>
+      <update>set out lput (list ticks random 100000) out</update>
+      <pen interval="1.0" mode="0" display="p" color="-16777216" legend="true">
+        <setup></setup>
+        <update>plotxy random 100 random-float 9 set out lput (list plot-x-max) out</update>
+      </pen>
+    </plot>
+  </widgets>
+  <info></info>
+</model>

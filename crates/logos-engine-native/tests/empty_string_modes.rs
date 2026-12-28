@@ -27,11 +27,26 @@ end";
 const CASES: &[(&str, &str)] = &[
     ("but-first s1", "report got an empty string as input."),
     ("but-last s1", "report got an empty string as input."),
-    ("but-first (word s1)", "report got an empty string as input."),
-    ("(word (but-first s1))", "report got an empty string as input."),
-    ("length (but-first s1)", "report got an empty string as input."),
-    ("(but-last s1) < \"a\"", "report got an empty string as input."),
-    ("item 0 (but-first s1)", "report got an empty string as input."),
+    (
+        "but-first (word s1)",
+        "report got an empty string as input.",
+    ),
+    (
+        "(word (but-first s1))",
+        "report got an empty string as input.",
+    ),
+    (
+        "length (but-first s1)",
+        "report got an empty string as input.",
+    ),
+    (
+        "(but-last s1) < \"a\"",
+        "report got an empty string as input.",
+    ),
+    (
+        "item 0 (but-first s1)",
+        "report got an empty string as input.",
+    ),
     ("setter", "set got an empty string as input."),
     ("setter-last", "set got an empty string as input."),
     ("letter", "let got an empty string as input."),
@@ -107,7 +122,11 @@ fn child(name: &str, env: &[(&str, &str)]) -> String {
 #[test]
 fn every_mode_names_the_instruction_as_netlogo_does() {
     let want: String = CASES.iter().map(|(_, e)| format!("{e}\n")).collect();
-    assert_eq!(child("tree", &[("LOGOS_NATIVE_CLOSURES", "0")]), want, "tree");
+    assert_eq!(
+        child("tree", &[("LOGOS_NATIVE_CLOSURES", "0")]),
+        want,
+        "tree"
+    );
     assert_eq!(
         child("closures", &[("LOGOS_NATIVE_CLOSURES", "1")]),
         want,

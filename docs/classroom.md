@@ -496,7 +496,9 @@ Open the assignment's model (the one you packaged, or the unpacked assignment), 
   engine the student used, replaying what changed since setup, and compares the monitors as
   they were shown. A run that can't be repeated faithfully (a command typed in the Command
   Center, say, or a run not set up in Logos) says "changed during the run: not re-runnable"
-  rather than reporting a mismatch;
+  rather than reporting a mismatch. The check runs only your model's own code: a snapshot that
+  used a button or monitor your model doesn't have, or holds other code or a setting the
+  interface couldn't give, says "not run again" and why. The same holds for runs and pictures;
 - for an experiment part with **pictures of the view**, each picture against the run it names: the
   run's recorded settings and seed must be the picture's ("not its run" otherwise). **Run 3 runs of
   each part again** also runs the first three pictures again from their seeds to their ticks, on

@@ -492,6 +492,35 @@ fn records_replays_and_refuses(engine: Engine) {
         "{out}"
     );
 
+    // A recording that has lost part of a run is refused, and nothing claims it replayed.
+    let calls_file = recorded.join("llm/run-000002.jsonl");
+    let whole = std::fs::read_to_string(&calls_file).unwrap();
+    let lines: Vec<&str> = whole.lines().collect();
+    let damaged = [
+        whole[..whole.len() - 20].to_owned(),
+        lines[..lines.len() / 2].join("\n") + "\n",
+    ];
+    for text in damaged {
+        std::fs::write(&calls_file, text).unwrap();
+        let (ok, out) = replay(&e, &recorded, workers);
+        assert!(!ok, "{out}");
+        assert!(out.contains("the recording of run 2 is"), "{out}");
+        assert!(!out.contains("Every replayed run"), "{out}");
+    }
+    std::fs::write(&calls_file, &whole).unwrap();
+    // With one run's record gone, the others replay and the count is said.
+    let record_file = recorded.join("runs/000003.json");
+    let kept = std::fs::read(&record_file).unwrap();
+    std::fs::remove_file(&record_file).unwrap();
+    let (ok, out) = replay(&e, &recorded, workers);
+    assert!(ok, "{out}");
+    assert!(
+        out.contains("2 run(s) replayed of the experiment's 3"),
+        "{out}"
+    );
+    std::fs::write(&record_file, kept).unwrap();
+    assert_eq!(stand_in.calls(), answered);
+
     // A changed model or input file: the replay refuses to start and says what changed.
     let model = dir.path().join("commons.nlogox");
     let original = std::fs::read_to_string(&model).unwrap();
@@ -529,9 +558,16 @@ fn records_replays_and_refuses(engine: Engine) {
     // A run that makes a call beyond its recording stops the replay too.
     let short: Vec<&str> = original.lines().take(11).collect();
     std::fs::write(&file, short.join("\n") + "\n").unwrap();
+    // Its run record says as many, or the replay wouldn't start.
+    let record_file = recorded.join("runs/000002.json");
+    let kept = std::fs::read(&record_file).unwrap();
+    let mut shortened = run_record(&recorded, 2);
+    shortened["record"]["llm"]["calls"] = 11.into();
+    std::fs::write(&record_file, serde_json::to_vec(&shortened).unwrap()).unwrap();
     let (ok, out) = replay(&e, &recorded, "1");
     assert!(!ok, "{out}");
     assert!(out.contains("beyond the 11 recorded"), "{out}");
+    std::fs::write(&record_file, kept).unwrap();
     std::fs::write(&file, &original).unwrap();
 }
 

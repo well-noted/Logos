@@ -551,10 +551,7 @@ fn the_checks_that_refuse_say_so_in_d5s_words() {
     std::fs::write(&shp, b"x").unwrap();
     let f = first(&shp, "relief", None);
     assert_eq!(f.id, "R-2");
-    assert!(
-        f.text
-            .starts_with("Logos can't add a .shp file.")
-    );
+    assert!(f.text.starts_with("Logos can't add a .shp file."));
     // no .prj beside the grid.
     let bare = dir.join("bare.asc");
     asc(&bare, 10, 10, 400000.0, 3700000.0, 90.0, None, |_, _| 1.0);

@@ -1,38 +1,10 @@
-//! The Publish dialog and the ODD check, only in a build with the `llm-and-publishing` feature.
+//! The Publish dialog, only in a build with the `llm-and-publishing` feature.
 
 use std::path::PathBuf;
 
-use crate::session::{AppError, AppResult};
+use crate::session::AppResult;
 use crate::share;
-use crate::state::{CoreState, blocking, model_path, odd_draft};
-
-/// Records the ODD element `element` as checked, with the text of its notebook cell `source`
-/// (its heading and drafted or stale line are left out), against the model as it is now.
-#[cfg(feature = "llm-and-publishing")]
-#[tauri::command]
-pub(crate) async fn odd_check(
-    core: CoreState<'_>,
-    id: u64,
-    element: String,
-    source: String,
-) -> AppResult<logos_project::odd::OddDoc> {
-    let core = core.inner().clone();
-    blocking(move || {
-        let path = model_path(&core, id)?;
-        let drafted = odd_draft(&core, id)?;
-        let mut doc = share::odd::sync(&path, &drafted, true)
-            .map_err(AppError::new)?
-            .unwrap_or_default();
-        doc.check(
-            &element,
-            &share::odd::text_of_cell(&source),
-            &share::odd::drafts(&drafted),
-        );
-        doc.save(&path).map_err(AppError::new)?;
-        Ok(doc)
-    })
-    .await
-}
+use crate::state::{CoreState, blocking, model_path};
 
 /// The description a publishing package's metadata files are written from.
 #[cfg(feature = "llm-and-publishing")]

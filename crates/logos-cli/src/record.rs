@@ -334,7 +334,11 @@ fn stop_recording(bridge: &Bridge, ws: WorkspaceId, r: Recording) -> Result<Valu
 }
 
 fn record(bridge: &Bridge, a: &Args, out: &Path, started: Instant) -> Result<(), String> {
-    let opened = bridge.open(&a.model).map_err(err)?;
+    let opened = match a.engine {
+        Engine::Native => bridge.open_in_interface(&a.model),
+        Engine::NetLogo => bridge.open(&a.model),
+    }
+    .map_err(err)?;
     if a.engine == Engine::NetLogo && !opened.compiled {
         let why = opened.errors.first().map_or("", |e| e.message.as_str());
         return Err(format!(

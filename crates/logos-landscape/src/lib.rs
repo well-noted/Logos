@@ -53,7 +53,7 @@ pub mod wind;
 pub mod wind_field;
 
 pub use grid::{Boundary, Error, Grid, HEADINGS, NEIGHBORS};
-pub use stats::{morans_i, Neighborhood};
+pub use stats::{Neighborhood, morans_i};
 pub use water::Field;
 
 /// The extension's primitives this crate implements, each with the function that does its

@@ -35,7 +35,10 @@ fn refused(name: &str, params: Value) -> String {
 
 fn near(a: &Value, b: f64, tolerance: f64) {
     let a = a.as_f64().unwrap_or_else(|| panic!("{a} is not a number"));
-    assert!((a - b).abs() < tolerance, "{a} is not within {tolerance} of {b}");
+    assert!(
+        (a - b).abs() < tolerance,
+        "{a} is not within {tolerance} of {b}"
+    );
 }
 
 #[test]
@@ -159,7 +162,10 @@ fn noise_colour_matches_the_library() {
     );
     let direct = logos_experiment::dfa::power_spectrum_slope(&series, 2, 30).unwrap();
     assert_eq!(spec["slope"].as_f64().unwrap(), direct.slope);
-    assert_eq!(spec["points"].as_array().unwrap().len(), direct.points.len());
+    assert_eq!(
+        spec["points"].as_array().unwrap().len(),
+        direct.points.len()
+    );
     let dfa = call(
         "dfa",
         json!({"series": series, "min_box": 4, "max_box": 32, "n_boxes": 6}),
@@ -215,7 +221,6 @@ fn a_call_with_the_same_parameters_gives_the_same_result() {
     assert_eq!(call("inequality", p.clone()), call("inequality", p));
 }
 
-
 fn identity_curve_rows() -> Vec<Vec<f64>> {
     (0..=100)
         .map(|i| vec![2000.0 + 50.0 * i as f64, 2000.0 + 50.0 * i as f64, 0.0])
@@ -230,7 +235,12 @@ fn sum_calibration_on_an_identity_curve_gives_the_dates_own_normals() {
                "curve": identity_curve_rows(), "from": 2000, "to": 7000, "ranges": 0.9545}),
     );
     let years = r["years"].as_array().unwrap();
-    let sum: Vec<f64> = r["sum"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let sum: Vec<f64> = r["sum"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_f64().unwrap())
+        .collect();
     assert_eq!(years.len(), 5001);
     // Each date adds one unit.
     near(&json!(sum.iter().sum::<f64>()), 3.0, 1e-9);
@@ -250,7 +260,12 @@ fn sum_calibration_on_an_identity_curve_gives_the_dates_own_normals() {
         json!({"dates": [[4000, 30], [5000, 30]], "curve": identity_curve_rows(),
                "from": 2000, "to": 7000, "step": 2, "normalize": true}),
     );
-    let total: f64 = n["sum"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).sum();
+    let total: f64 = n["sum"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_f64().unwrap())
+        .sum();
     near(&json!(total * 2.0), 1.0, 1e-9);
 }
 
@@ -265,11 +280,19 @@ fn sum_calibration_reads_a_curve_file_in_the_intcal_layout() {
     std::fs::write(&file, text).unwrap();
     let p = |curve: Value| {
         let mut p = json!({"dates": [[4000, 30]], "from": 3500, "to": 4500});
-        p.as_object_mut().unwrap().extend(curve.as_object().unwrap().clone());
+        p.as_object_mut()
+            .unwrap()
+            .extend(curve.as_object().unwrap().clone());
         p
     };
-    let by_file = call("sum_calibration", p(json!({"curve_file": file.to_str().unwrap()})));
-    let by_rows = call("sum_calibration", p(json!({"curve": identity_curve_rows()})));
+    let by_file = call(
+        "sum_calibration",
+        p(json!({"curve_file": file.to_str().unwrap()})),
+    );
+    let by_rows = call(
+        "sum_calibration",
+        p(json!({"curve": identity_curve_rows()})),
+    );
     assert_eq!(by_file["sum"], by_rows["sum"]);
     // Both or neither is refused, and a missing file is not found.
     refused("sum_calibration", p(json!({})));
@@ -302,7 +325,10 @@ fn brainerd_robinson_networks_join_alike_assemblages() {
                "names": ["a", "b", "c", "d", "empty"], "threshold": 150}),
     );
     assert_eq!(r["ties"].as_array().unwrap().len(), 2);
-    assert_eq!(r["ties"][0], json!({"a": "a", "b": "b", "coefficient": 180.0, "weight": 0.9}));
+    assert_eq!(
+        r["ties"][0],
+        json!({"a": "a", "b": "b", "coefficient": 180.0, "weight": 0.9})
+    );
     assert_eq!(r["components"], 3);
     assert_eq!(r["nodes"][4]["degree"], 0);
     assert_eq!(r["nodes"][2]["component"], 1);
@@ -364,7 +390,10 @@ fn every_analysis_command_the_docs_name_exists_and_every_analysis_is_in_the_docs
     let names: BTreeSet<String> = NAMES.iter().map(|n| n.to_string()).collect();
     // `analysis.catalog` and `analysis.surrogate` work on a model's results and are described
     // with the surrogate; NAMES is the statistics that take their numbers in the call.
-    assert!(names.is_subset(&table), "every name in NAMES is a capability");
+    assert!(
+        names.is_subset(&table),
+        "every name in NAMES is a capability"
+    );
 
     let mut documented = BTreeSet::new();
     for entry in std::fs::read_dir(repo().join("docs")).unwrap() {

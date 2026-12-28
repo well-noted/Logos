@@ -108,8 +108,16 @@ fn nested_blocks_start_from_the_models_generator() {
         let after = m.report("random 1000000");
         let main_drew = body.starts_with("note");
         if got != *want || (!main_drew && after != Ok(Value::Number(818466.0))) {
-            failures.push(format!("{body}\n   NetLogo: {want}\n   native:  {got} then {after:?}"));
+            failures.push(format!(
+                "{body}\n   NetLogo: {want}\n   native:  {got} then {after:?}"
+            ));
         }
     }
-    assert!(failures.is_empty(), "{} of {} differ:\n{}", failures.len(), CASES.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} of {} differ:\n{}",
+        failures.len(),
+        CASES.len(),
+        failures.join("\n")
+    );
 }

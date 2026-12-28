@@ -203,7 +203,7 @@ No capability returns a secret's value. `secrets.state` gives names, required or
 | `equation.apply` | edit | Put an equation in the model's code as plain NetLogo, as one undo step. A landscape (patch-layer) equation: copy the library file beside the model, add its include, declare the result's patch variable and add one update procedure (optionally called at the end of setup). A reporter equation: copy its library file beside the model and add the include; the model calls the reporter where it needs the number (callTemplate). Page-only equations cannot be applied. |
 | `workspace.command` | run | Runs NetLogo commands in the model's interactive workspace, as the Command Center does (for example setup). |
 | `workspace.run` | run | Runs the model like a forever button for a number of iterations or until a reporter is true, and waits for the end. |
-| `workspace.observe` | read | Reports the values of NetLogo reporters in the model's interactive workspace without changing the run. |
+| `workspace.observe` | read | Reports the values of NetLogo reporters in the model's interactive workspace without changing the run. A session that may only read can use the model's variables and breeds and the NetLogo reporters that only read, but not the model's procedures or extensions. |
 | `workspace.snapshot` | read | Returns the view as NetLogo draws it, as a PNG. |
 | `workspace.apply` | run | Installs the model's current code in its running workspace, as NetLogo's Check button does; a dry run reports what the model would lose. |
 | `experiment.start` | experiment | Starts a BehaviorSpace experiment on parallel workspaces, or resumes its newest results; results go to the project's results folder. |
@@ -18924,7 +18924,7 @@ Result: RunResult
 
 ### `workspace.observe`
 
-Reports the values of NetLogo reporters in the model's interactive workspace without changing the run.
+Reports the values of NetLogo reporters in the model's interactive workspace without changing the run. A session that may only read can use the model's variables and breeds and the NetLogo reporters that only read, but not the model's procedures or extensions.
 
 Categories: read.
 

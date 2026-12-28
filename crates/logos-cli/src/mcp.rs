@@ -30,7 +30,8 @@ pub const USAGE: &str =
     --app          use the app only; fail if it isn't running
     --headless     don't use the app, even if it is running
     --allow C      headless only: what calls may do besides reading, as a comma list of
-                   edit, run, experiment, spend, network (default: nothing; reads only)
+                   edit, run, experiment, spend, network (default: nothing; reads only,
+                   and runs none of the model's code)
     --no-netlogo   headless only: don't start NetLogo; code is parsed with Logos's own
                    primitive table, so names in procedures aren't resolved in code that uses
                    extensions

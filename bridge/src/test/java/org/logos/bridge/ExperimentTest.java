@@ -71,6 +71,15 @@ class ExperimentTest {
                   </enumeratedValueSet>
                 </constants>
               </experiment>
+              <experiment name="plotted" repetitions="1" sequentialRunOrder="true" \
+            runMetricsEveryStep="false" timeLimit="1">
+                <preExperiment>set counter 0 reset-ticks tick</preExperiment>
+                <setup></setup>
+                <go></go>
+                <postExperiment>set counter 0 reset-ticks tick tick</postExperiment>
+                <metrics></metrics>
+                <constants></constants>
+              </experiment>
               <experiment name="endless" repetitions="1" sequentialRunOrder="true" \
             runMetricsEveryStep="false">
                 <setup>set counter 0</setup>
@@ -223,6 +232,40 @@ class ExperimentTest {
                     params("workspace", ws, "reporters", List.of("before", "after = counter"))));
             assertEquals("[{ok=-1.0}, {ok=true}]", String.valueOf(obs.get("values")));
         }
+    }
+
+    @Test
+    void ticksInPreAndPostCommandsUpdatePlotsOnlyWhenAsked() throws Exception {
+        String plot = """
+                <plot x="0" y="120" height="100" width="100" xAxis="" yAxis="" display="p" \
+                xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" \
+                autoPlotY="true" legend="false">
+                  <setup></setup>
+                  <update>set counter counter + 1</update>
+                </plot>
+                </widgets>""";
+        String model = WorkspaceTest.model(CODE).replace("</widgets>", plot);
+        try (TestClient c = new TestClient()) {
+            long ws = (Long) TestClient.result(c.call("workspace.openString",
+                    params("contents", model))).get("workspace");
+            long id = (Long) load(c, ws, "plotted").get("experiment");
+            // reset-ticks always updates the plots.
+            assertEquals("[{ok=1.0}]", counterAfter(c, ws, id, "preExperiment", false));
+            assertEquals("[{ok=2.0}]", counterAfter(c, ws, id, "preExperiment", true));
+            assertEquals("[{ok=1.0}]", counterAfter(c, ws, id, "postExperiment", false));
+            assertEquals("[{ok=3.0}]", counterAfter(c, ws, id, "postExperiment", true));
+        }
+    }
+
+    private static String counterAfter(TestClient c, long ws, long id, String which,
+            boolean updatePlots) throws Exception {
+        Map<String, Object> r = TestClient.result(c.call("experiment.command",
+                params("workspace", ws, "experiment", id, "which", which,
+                        "updatePlots", updatePlots)));
+        assertEquals(null, r.get("error"));
+        Map<String, Object> obs = TestClient.result(c.call("workspace.observe",
+                params("workspace", ws, "reporters", List.of("counter"))));
+        return String.valueOf(obs.get("values"));
     }
 
     @Test

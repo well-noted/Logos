@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ trace drew bad ]
+to note [ w ]
+  set trace (word trace w " ")
+end
+to setup
+  clear-all
+  set trace ""
+  random-seed 5
+  set-current-plot "A"
+  note "reset(" reset-ticks note ")"
+end
+to-report with-update
+  note "metric(" update-plots note ")"
+  report 1
+end
+]]></code>
+  <widgets>
+    <view x="10" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-2" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="2" updateMode="1" maxPxcor="2" minPxcor="-2"></view>
+    <plot x="250" y="10" height="120" width="200" xAxis="" yAxis="" display="A" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="false">
+      <setup>note "As"</setup>
+      <update>note (word "Au" random 1000)</update>
+      <pen interval="1.0" mode="0" display="p" color="-16777216" legend="true">
+        <setup>note "Aps"</setup>
+        <update>note "Apu" plot 500</update>
+      </pen>
+    </plot>
+    <plot x="250" y="140" height="120" width="200" xAxis="" yAxis="" display="B" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="false">
+      <setup>note (word "Bs" random 1000)</setup>
+      <update>if bad = 1 [ note "Bbad" note (1 / (bad - 1)) ] note "Bu"</update>
+      <pen interval="1.0" mode="0" display="q" color="-16777216" legend="true">
+        <setup>note "Bqs"</setup>
+        <update>note "Bqu"</update>
+      </pen>
+    </plot>
+  </widgets>
+  <info></info>
+  <turtleShapes></turtleShapes>
+  <linkShapes></linkShapes>
+  <experiments>
+    <experiment name="tick" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>setup</setup>
+      <go>set drew random 100000 tick</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="update-plots" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>setup</setup>
+      <go>note "(" update-plots note ")" set drew random 100000 tick</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="setup-plots" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>setup</setup>
+      <go>note "(" setup-plots note ")" set drew random 100000 tick</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="plot" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>setup</setup>
+      <go>plot 700 + ticks tick</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="no-tick" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>setup</setup>
+      <go>set drew random 100000 tick-advance 1</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="kept" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <preExperiment>random-seed 3 note "pre(" reset-ticks tick update-plots note ")"</preExperiment>
+      <setup>note "run(" reset-ticks set-current-plot "A" note ")"</setup>
+      <go>tick</go>
+      <postRun>note "post(" update-plots tick note ")"</postRun>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="kept-no-reset" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>random-seed 4 note "run"</setup>
+      <go>note "(" update-plots setup-plots note ")" set-current-plot "A"</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="error" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>setup</setup>
+      <go>if ticks = 1 [ set bad 1 ] if ticks = 2 [ set bad 0 ] tick</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="metric" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>setup</setup>
+      <go>tick</go>
+      <metrics>
+        <metric>with-update</metric>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+    <experiment name="local" repetitions="2" sequentialRunOrder="true" runMetricsEveryStep="true" timeLimit="3">
+      <setup>setup</setup>
+      <go>with-local-randomness [ note "(" update-plots note ")" ] set drew random 100000 tick</go>
+      <metrics>
+        <metric>trace</metric>
+        <metric>drew</metric>
+        <metric>ticks</metric>
+        <metric>plot-x-max</metric>
+        <metric>plot-y-max</metric>
+      </metrics>
+      <constants></constants>
+    </experiment>
+  </experiments>
+</model>

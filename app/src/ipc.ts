@@ -5,6 +5,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { signal } from "@preact/signals";
 import type { PlaceArea, PlaceSummary } from "./newplace/placelogic";
+import type { ViewUpdates } from "./state";
 
 export interface Install { path: string; version: string; source: string }
 
@@ -148,12 +149,19 @@ export const ipc = {
   userReply: (id: number, request: number, answer: unknown, halt: boolean) =>
     invoke<void>("model_user_reply", { id, request, answer, halt }),
   /** Starts recording the view to a .gif or .mp4, on either engine; `everyTicks` null takes frames at each display. */
-  recordStart: (id: number, path: string, everyTicks: number | null) =>
-    invoke<unknown>("model_record_start", { id, path, everyTicks }),
+  /** `clicks` "pulse" draws a fading ring where each click in the view was into the frames. */
+  recordStart: (id: number, path: string, everyTicks: number | null, clicks: "invisible" | "pulse" = "invisible") =>
+    invoke<unknown>("model_record_start", { id, path, everyTicks, clicks }),
   recordStop: (id: number) => invoke<import("./experiments/recordlogic").RecordSummary>("model_record_stop", { id }),
+  /** The pointer over the 2D view, in world coordinates, for the model's mouse primitives (native engine; nothing on NetLogo). */
+  mouse: (id: number, inside: boolean, down: boolean, x: number, y: number) => invoke<void>("model_mouse", { id, inside, down, x, y }),
+  /** Starts a new journal of the run (at setup), which Replay makes again exactly. */
+  journalStart: (id: number) => invoke<void>("model_journal_start", { id }),
+  /** Replays the run so far, or the run whose journal a recording left in `path`; the end comes as `model-replay`. */
+  replay: (id: number, path: string | null) => invoke<void>("model_replay", { id, path }),
   setValue: (id: number, index: number, value: WidgetValue) => invoke<void>("model_set_value", { id, index, value }),
   speed: (id: number, speed: number) => invoke<void>("model_speed", { id, speed }),
-  viewUpdates: (id: number, onTicks: boolean) => invoke<void>("model_view_updates", { id, onTicks }),
+  viewUpdates: (id: number, mode: ViewUpdates) => invoke<void>("model_view_updates", { id, onTicks: mode === "ticks", mode }),
   observe: (id: number, reporters: string[]) =>
     invoke<{ ticks: number | null; values: { text: string; ok: boolean }[] }>("model_observe", { id, reporters }),
   setBackground: (id: number, color: string | null) => invoke<void>("model_set_background", { id, color }),
@@ -183,6 +191,10 @@ export interface Events {
   "model-ticks": { model: number; ticks: number | null };
   "model-run": { model: number; running: boolean; button?: number | null; reason?: string | null; ticks?: number | null; steps?: number; error?: AppError | null };
   "model-error": { model: number; error: AppError };
+  /** A replay of a run started, or ended and whether it was the same run. */
+  "model-replay": { model: number; running: boolean; exact?: boolean; said?: string };
+  /** Where a replayed run's mouse was at the entries its reads just reached: `[read, down, inside, x, y]`. */
+  "model-mouse-replayed": { model: number; entries: [number, boolean, boolean, number, number][] };
   /** A run on the native engine stopped where NetLogo would not. */
   "model-netlogo-offer": { model: number; offer: import("./engine/enginelabel").NetLogoOffer };
   "model-widgets": { model: number };

@@ -987,7 +987,12 @@ pub(crate) struct Setup {
 impl Setup {
     /// What the readers get for a file: Python only for the statistical files that need it,
     /// and a refusal when the project's interpreter may not be started.
-    fn env(&self, cx: &Context, capability: &str, name: &str) -> Result<logos_readers::Env, CallError> {
+    fn env(
+        &self,
+        cx: &Context,
+        capability: &str,
+        name: &str,
+    ) -> Result<logos_readers::Env, CallError> {
         let python = if logos_readers::needs_python(name) {
             Some(
                 self.python

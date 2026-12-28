@@ -80,7 +80,10 @@ fn results() -> String {
 fn wanted() -> String {
     let mut want = String::new();
     for x in [3.14159f64, 359.9, 15.0] {
-        want.push_str(&format!("{:016x}\n", (x * 1.0E20 * -2147483648.0).to_bits()));
+        want.push_str(&format!(
+            "{:016x}\n",
+            (x * 1.0E20 * -2147483648.0).to_bits()
+        ));
     }
     for (_, answer) in ANSWERS {
         want.push_str(answer);
@@ -142,7 +145,11 @@ fn child(name: &str, env: &[(&str, &str)]) -> String {
 #[test]
 fn every_mode_gives_netlogos_answers() {
     let want = wanted();
-    assert_eq!(child("tree", &[("LOGOS_NATIVE_CLOSURES", "0")]), want, "tree");
+    assert_eq!(
+        child("tree", &[("LOGOS_NATIVE_CLOSURES", "0")]),
+        want,
+        "tree"
+    );
     assert_eq!(
         child("closures", &[("LOGOS_NATIVE_CLOSURES", "1")]),
         want,

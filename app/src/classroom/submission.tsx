@@ -19,6 +19,8 @@ export async function checkSubmissionDialog() {
 interface RerunRun {
   part: string; run: number; snapshot?: string; engine?: string; seed?: string | null; same?: boolean; setting?: string | null;
   measures?: string[]; submitted?: string[]; again?: string[]; error?: string;
+  /** Not run again: it holds code that isn't the open model's; `error` says what. */
+  refused?: boolean;
   /** A picture an experiment part asked for, checked against its run's seed. */
   picture?: boolean; seedChecked?: boolean;
   /** A snapshot's or picture's monitors' decimal places: the value now is shown as they were. */
@@ -65,7 +67,7 @@ function RerunTables({ runs, parts }: { runs: RerunRun[]; parts: { part: string;
                   })}
                   {r.picture && !r.error && r.same === undefined
                     ? <td class="ok">its run's seed</td>
-                    : <td class={r.same ? "ok" : "err"}>{r.error ? (r.picture ? "not its run" : "could not run") : r.same ? "same" : "different"}</td>}
+                    : <td class={r.same ? "ok" : "err"}>{r.refused ? "not run" : r.error ? (r.picture ? "not its run" : "could not run") : r.same ? "same" : "different"}</td>}
                 </tr>
               ))}</tbody>
             </table>

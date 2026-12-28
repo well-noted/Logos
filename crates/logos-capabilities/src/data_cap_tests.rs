@@ -80,12 +80,21 @@ fn grants_apply_only_once_the_user_confirms_them() {
     );
     let v = layer.call(s, "data.list", Value::Null).unwrap();
     assert_eq!(v["entries"], json!([]));
-    assert!(v["summary"].as_str().unwrap().contains("wait for the user's confirmation"));
+    assert!(
+        v["summary"]
+            .as_str()
+            .unwrap()
+            .contains("wait for the user's confirmation")
+    );
 
     // The user allows it in the app.
     let store = store(dir.path());
-    logos_project::confirmed::confirm_project(&store, dir.path(), logos_project::confirmed::Part::All)
-        .unwrap();
+    logos_project::confirmed::confirm_project(
+        &store,
+        dir.path(),
+        logos_project::confirmed::Part::All,
+    )
+    .unwrap();
     layer
         .call(s, "data.read", json!({ "path": "data/runs.csv" }))
         .unwrap();

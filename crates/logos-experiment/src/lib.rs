@@ -41,8 +41,8 @@ pub mod native;
 pub mod parquet;
 /// Protected inputs and the egress scan, from `logos-protected-data`.
 pub use logos_protected_data as protected;
-pub mod provenance;
 pub mod optim;
+pub mod provenance;
 pub mod replication;
 pub mod replies;
 pub mod report;

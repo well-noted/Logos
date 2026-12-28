@@ -5,6 +5,7 @@ import { frames } from "../../view2d/frames";
 import { bindOverlayStreaks } from "../../map/overlays";
 import { autoStart, fixedStep } from "../logic";
 import { type GisFiles } from "../gislayerslogic";
+import { isPatchColor } from "../patchcolors";
 import { type WorldInfo } from "../publicview";
 import { $t } from "../../i18n";
 import { type S9 } from "./context";
@@ -68,6 +69,8 @@ export function useSceneSettings(c: Pick<S9,
   useEffect(() => {
     if (!scaleTouched.current) { const to = natural && !meta.relief ? 0.15 : 1; live.current.scale = to; setScale(to); }
     if (!natural) { scene.current?.setNaturalLook(null); scene.current?.setCanals([], false); setNaturalLegend([]); setLabels([]); }
+    // The natural look reads color numbers, the data look the colors themselves: one's timeline is not the other's.
+    if (isPatchColor(colorVar)) { history.current.clear(); colorScale.current = null; }
     if (heights.current) { buildTerrain(); void sample(); }
   }, [natural, smooth]);
 

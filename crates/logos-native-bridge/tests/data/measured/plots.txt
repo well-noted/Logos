@@ -1,0 +1,13 @@
+before
+B setup 0
+B.p setup 0
+B.q setup 287
+A setup 274
+A.p setup 0
+B update 860
+B.p update 700
+B.q update 0
+A update 0
+A.p update 0
+after 700
+0.6977288215988309

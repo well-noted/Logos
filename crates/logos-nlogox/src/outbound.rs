@@ -19,7 +19,9 @@ const KEYS: &str = "keys";
 
 /// Whether `name` (a path or a bare file name) is a Logos settings file.
 pub fn is_settings_file(name: &str) -> bool {
-    base(name).to_ascii_lowercase().ends_with(".experiments.toml")
+    base(name)
+        .to_ascii_lowercase()
+        .ends_with(".experiments.toml")
 }
 
 fn base(name: &str) -> &str {
@@ -115,7 +117,10 @@ pub fn strip_answer_keys(text: &str) -> Result<String, String> {
     }
     let out = doc.to_string();
     if table_has_answer(doc.as_table()) {
-        return Err("an answer key is in the settings where it cannot be removed, so they are not shared".into());
+        return Err(
+            "an answer key is in the settings where it cannot be removed, so they are not shared"
+                .into(),
+        );
     }
     Ok(out)
 }
@@ -130,7 +135,9 @@ pub fn scrub<'a>(name: &str, bytes: &'a [u8]) -> Result<Cow<'a, [u8]>, String> {
     }
     let settings = is_settings_file(name);
     let Ok(text) = std::str::from_utf8(bytes) else {
-        return Err(format!("{name} is not UTF-8 text, so it cannot be checked for answer keys"));
+        return Err(format!(
+            "{name} is not UTF-8 text, so it cannot be checked for answer keys"
+        ));
     };
     match strip_answer_keys(text) {
         Ok(out) if out == text => Ok(Cow::Borrowed(bytes)),
@@ -163,15 +170,24 @@ mod tests {
     #[test]
     fn strips_keys_from_every_preset_and_keeps_the_rest() {
         let out = strip_answer_keys(KEYED).unwrap();
-        assert!(!out.contains("CANARY") && !out.contains("expected") && !out.contains("keys"), "{out}");
-        assert!(out.contains("instructions = \"Do it\"") && out.contains("[presets.B]"), "{out}");
+        assert!(
+            !out.contains("CANARY") && !out.contains("expected") && !out.contains("keys"),
+            "{out}"
+        );
+        assert!(
+            out.contains("instructions = \"Do it\"") && out.contains("[presets.B]"),
+            "{out}"
+        );
     }
 
     #[test]
     fn a_file_without_keys_is_unchanged_byte_for_byte() {
         let plain = "# note\nformat = 1\n[presets.B]\nquestions = [\"Why?\"]\n";
         assert_eq!(strip_answer_keys(plain).unwrap(), plain);
-        assert!(matches!(scrub("x.experiments.toml", plain.as_bytes()).unwrap(), Cow::Borrowed(_)));
+        assert!(matches!(
+            scrub("x.experiments.toml", plain.as_bytes()).unwrap(),
+            Cow::Borrowed(_)
+        ));
     }
 
     #[test]
@@ -180,7 +196,8 @@ mod tests {
         // Not under the name the app writes, but still an answer: it goes.
         let out = strip_answer_keys(t);
         assert!(out.is_err() || !out.unwrap().contains("CANARY"));
-        let nested = "[experiments.e.presets.A]\nkeys = [{ question = \"q\", expected = \"CANARY\" }]\n";
+        let nested =
+            "[experiments.e.presets.A]\nkeys = [{ question = \"q\", expected = \"CANARY\" }]\n";
         assert!(!strip_answer_keys(nested).unwrap().contains("CANARY"));
     }
 

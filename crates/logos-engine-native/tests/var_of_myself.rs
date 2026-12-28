@@ -46,7 +46,15 @@ to-report gen-radius-big report [ sort [ who ] of turtles with [ distance myself
 fn values_read_in_place_and_stacked_radius_give_what_the_general_path_gives() {
     let mut wrong = Vec::new();
     for seed in [1, 7, 42] {
-        for name in ["ne", "eq", "mixed", "num", "radius-1", "radius-3", "radius-big"] {
+        for name in [
+            "ne",
+            "eq",
+            "mixed",
+            "num",
+            "radius-1",
+            "radius-3",
+            "radius-big",
+        ] {
             let mut a = blank(CODE);
             a.run(&format!("random-seed {seed} setup")).unwrap();
             let mut b = blank(CODE);

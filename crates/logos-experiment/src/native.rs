@@ -230,10 +230,32 @@ pub fn child_model_opener(language: Arc<Language>) -> logos_engine_native::Model
 use logos_interface::view_font_size;
 pub use logos_interface::{link_shape_names, patch_size, turtle_shape_names};
 
-/// A model as NetLogo opens it: [`build_model`], refused when it uses primitives the engine
-/// lacks, then `startup` if it has one.
+/// A model as NetLogo opens it: [`runnable_model`], then `startup` if it has one.
 pub fn open_model(language: &Arc<Language>, file: &Path, seed: u32) -> Result<Model, NativeError> {
-    let mut model = build_model(language, file, seed)?;
+    let mut model = runnable_model(language, file, seed)?;
+    run_startup(&mut model)?;
+    Ok(model)
+}
+
+/// Runs the model's `startup`, if it has one.
+pub fn run_startup(model: &mut Model) -> Result<(), NativeError> {
+    if model.program().procedure("startup").is_some() {
+        model
+            .run("startup")
+            .map_err(|e| NativeError::Model(e.to_string()))?;
+    }
+    Ok(())
+}
+
+/// A model as headless BehaviorSpace opens it for an experiment: [`build_model`], refused when
+/// it uses primitives the engine lacks. Its `startup` doesn't run (NetLogo 7.0.4, measured:
+/// `tests/startup.rs`).
+pub fn runnable_model(
+    language: &Arc<Language>,
+    file: &Path,
+    seed: u32,
+) -> Result<Model, NativeError> {
+    let model = build_model(language, file, seed)?;
     let missing: BTreeSet<String> = model
         .unsupported()
         .iter()
@@ -241,11 +263,6 @@ pub fn open_model(language: &Arc<Language>, file: &Path, seed: u32) -> Result<Mo
         .collect();
     if !missing.is_empty() {
         return Err(NativeError::Unsupported(missing.into_iter().collect()));
-    }
-    if model.program().procedure("startup").is_some() {
-        model
-            .run("startup")
-            .map_err(|e| NativeError::Model(e.to_string()))?;
     }
     Ok(model)
 }
@@ -256,7 +273,7 @@ pub fn unsupported_primitives(
     language: &Arc<Language>,
     file: &Path,
 ) -> Result<Vec<String>, NativeError> {
-    match open_model(language, file, 0) {
+    match runnable_model(language, file, 0) {
         Ok(_) => Ok(Vec::new()),
         Err(NativeError::Unsupported(names)) => Ok(names),
         Err(e) => Err(e),
@@ -678,7 +695,8 @@ fn result_json(r: &LabRunResult) -> serde_json::Value {
 
 /// Runs an experiment on the native engine, with `options.workers` workers, each with a model
 /// of its own on a thread with a large stack (the interpreter recurses as NetLogo's
-/// procedures do). `options.update_plots` has no effect: the engine draws no plots.
+/// procedures do). `tick` updates the plots only with `options.update_plots`, in the
+/// experiment's own commands before and after the runs too, as in headless BehaviorSpace.
 pub fn run_native(
     language: &Arc<Language>,
     source: &ExperimentSource,
@@ -689,7 +707,7 @@ pub fn run_native(
     let (loaded, experiment) = load_experiment(source)?;
     let all_runs = experiment.runs();
     // Fails at once, naming the primitives, if the model can't run here.
-    open_model(language, &source.model, 0)?;
+    runnable_model(language, &source.model, 0)?;
 
     let todo: Vec<u64> = (1..=all_runs.len() as u64)
         .filter(|r| !options.skip.contains(r))
@@ -716,11 +734,14 @@ pub fn run_native(
                     .stack_size(512 << 20)
                     .spawn_scoped(scope, move || {
                         let env = hooks.python_env(worker);
-                        let opened = open_model(language, &source.model, time_seed())
+                        let opened = runnable_model(language, &source.model, time_seed())
                             .and_then(|mut m| acceleration.apply(&mut m, &env).map(|()| m));
                         // Every worker reaches the barrier, so none waits for one that failed.
                         let mut model = match opened {
-                            Ok(m) => Some(m),
+                            Ok(mut m) => {
+                                m.set_plot_updates(options.update_plots);
+                                Some(m)
+                            }
                             Err(e) => {
                                 first_error.lock().unwrap().get_or_insert(e.into());
                                 None

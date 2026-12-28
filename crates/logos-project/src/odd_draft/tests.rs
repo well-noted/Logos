@@ -14,9 +14,12 @@ fn of<'a>(d: &'a [Draft], id: &str) -> &'a str {
 
 #[test]
 fn purpose_quotes_the_info_tab() {
+    // The whole section, its paragraphs and lower headings, up to the next section.
     assert_eq!(
-        purpose("## WHAT IS IT?\n\nA model of fire.\nIt spreads.\n\n## HOW IT WORKS\n"),
-        Some("A model of fire. It spreads.".into())
+        purpose(
+            "## WHAT IS IT?\n\nA model of fire.\nIt spreads.\n\n### Why\n\nSoil.\n\n## HOW IT WORKS\n"
+        ),
+        Some("> A model of fire.\n> It spreads.\n>\n> ### Why\n>\n> Soil.".into())
     );
     assert_eq!(purpose("## WHAT IS REAL\n\nSoil.\n"), None);
 }
@@ -221,4 +224,96 @@ fn only_the_run_primitives_used_are_named() {
     let e = of(&d, "entities");
     assert!(e.contains("(`runresult`), which Logos can't read"), "{e}");
     assert!(!e.contains("`run`,"), "{e}");
+}
+
+/// A file name given as a procedure's input, or built with `word`, is followed to its parts.
+#[test]
+fn built_file_names_are_followed_to_the_code_that_builds_them() {
+    let code = "globals [ place ]\nto setup\n  load \"data/a.edges\"\n  load \"data/b.edges\"\n  let dir (word \"data/\" place \"/\")\n  load (word dir \"elevation.asc\")\nend\nto load [ path ]\n  file-open path\n  let line file-read-line\nend\n";
+    let model = Nlogox::parse(format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<model version=\"NetLogo 7.0.4\" snapToGrid=\"true\"><code><![CDATA[{code}]]></code><widgets></widgets><info><![CDATA[]]></info><turtleShapes></turtleShapes><linkShapes></linkShapes></model>"
+    ))
+    .unwrap();
+    let g = Gathered {
+        folder: vec!["data/lytton/elevation.asc".into()],
+        ..Default::default()
+    };
+    let d = draft(&model, &g, &[]);
+    let input = of(&d, "input");
+    for want in [
+        "`data/a.edges` or `data/b.edges` or `data/‹place›/elevation.asc`",
+        "Files in the model's folder it can be: `data/lytton/elevation.asc`",
+    ] {
+        assert!(input.contains(want), "{want}\n{input}");
+    }
+}
+
+/// Experiments that run or record the same are named together, with what they vary.
+#[test]
+fn like_experiments_are_listed_once_with_their_values() {
+    let experiment = |name: &str, limit: u32| {
+        format!(
+            "<experiment name=\"{name}\" repetitions=\"3\" runMetricsEveryStep=\"false\" timeLimit=\"{limit}\"><setup>setup</setup><go>go</go><metrics><metric>g</metric></metrics><constants><enumeratedValueSet variable=\"g\"><value value=\"1\"></value><value value=\"2\"></value></enumeratedValueSet></constants></experiment>"
+        )
+    };
+    let model = Nlogox::parse(format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<model version=\"NetLogo 7.0.4\" snapToGrid=\"true\"><code><![CDATA[globals [ g ]\nto setup end\nto go end\n]]></code><widgets></widgets><info><![CDATA[]]></info><turtleShapes></turtleShapes><linkShapes></linkShapes><experiments>{}{}</experiments></model>",
+        experiment("a", 1),
+        experiment("b", 1)
+    ))
+    .unwrap();
+    let d = draft(&model, &Gathered::default(), &[]);
+    let design = of(&d, "design");
+    assert!(
+        design.contains("Experiments `a`, `b` record `g`"),
+        "{design}"
+    );
+    assert!(
+        design.contains(
+            "- `a`, `b`: 3 repetitions of each combination of values; varies `g` over `1`, `2`."
+        ),
+        "{design}"
+    );
+    let process = of(&d, "process");
+    assert!(
+        process.contains(
+            "Each run of experiments `a`, `b` then repeats `go`, with a time limit of 1 tick:"
+        ),
+        "{process}"
+    );
+}
+
+/// Drawing procedures are named and left closed, and draws kept inside
+/// `with-local-randomness` are said to be.
+#[test]
+fn drawing_is_told_apart_from_the_model() {
+    let code = "globals [ show? wealth ]\nto go\n  set wealth wealth + random 3\n  draw\n  with-local-randomness [ jitter ]\nend\nto draw\n  if show? [ ask patches [ set pcolor random 9 ] ]\nend\nto jitter\n  set wealth random 3\nend\n";
+    let model = Nlogox::parse(format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<model version=\"NetLogo 7.0.4\" snapToGrid=\"true\"><code><![CDATA[{code}]]></code><widgets><button x=\"0\" y=\"0\" height=\"40\" width=\"80\" forever=\"true\" kind=\"Observer\" display=\"go\">go</button></widgets><info><![CDATA[]]></info><turtleShapes></turtleShapes><linkShapes></linkShapes></model>"
+    ))
+    .unwrap();
+    let d = draft(&model, &Gathered::default(), &[]);
+    let p = of(&d, "process");
+    assert!(
+        p.contains("  - `draw` (only changes how the world looks; not opened here)"),
+        "{p}"
+    );
+    let s = of(&d, "submodels");
+    assert!(
+        s.contains("**Only change how the world looks:**\n\n- `draw`"),
+        "{s}"
+    );
+    let design = of(&d, "design");
+    assert!(
+        design.contains("`jitter` (only inside `with-local-randomness`)"),
+        "{design}"
+    );
+    // A color the model reads is its state, not only its look.
+    let state = Nlogox::parse(model.text().replace(
+        "set wealth wealth + random 3",
+        "set wealth count patches with [ pcolor = 1 ]",
+    ))
+    .unwrap();
+    let d = draft(&state, &Gathered::default(), &[]);
+    assert!(!of(&d, "process").contains("only changes how the world looks"));
 }

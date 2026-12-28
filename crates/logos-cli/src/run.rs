@@ -752,6 +752,7 @@ pub fn run(args: &[&str]) -> Result<(), String> {
         .as_ref()
         .map(logos_experiment::llm::Recorded::open)
         .transpose()?;
+    let replay_runs = recorded.as_ref().map(logos_experiment::llm::Recorded::runs);
     // A resumed experiment that was recording goes on recording.
     let record_llm = a.record_llm
         || resume
@@ -883,7 +884,11 @@ pub fn run(args: &[&str]) -> Result<(), String> {
     let options = RunOptions {
         workers,
         update_plots,
-        skip: runs_to_skip(&saved, replay.as_ref())?,
+        skip: runs_to_skip(
+            &saved,
+            replay.as_ref().map_or(0, |r| r.meta.run_count),
+            replay_runs.as_deref(),
+        ),
         cancel: Some(&CANCEL),
         native: native_options,
         ..RunOptions::default()
@@ -956,7 +961,27 @@ pub fn run(args: &[&str]) -> Result<(), String> {
     };
     drop(out.table);
     report_stopped(&outcome, &out_dir)?;
-    report_llm_use(controls.as_deref(), llm.as_ref(), &out_dir);
+    // A replay succeeds only when every recorded run was replayed.
+    let incomplete = match &replay_runs {
+        Some(recorded) => {
+            let done = out.results.saved_runs().map_err(|e| e.to_string())?;
+            logos_experiment::llm::incomplete_replay(
+                recorded,
+                &done.iter().map(|r| r.run_number).collect::<Vec<_>>(),
+                outcome.stopped_because.as_deref(),
+            )
+        }
+        None => None,
+    };
+    report_llm_use(
+        controls.as_deref(),
+        llm.as_ref(),
+        &out_dir,
+        incomplete.is_none(),
+    );
+    if let Some(e) = incomplete {
+        return Err(e);
+    }
     let expected_saved = {
         let all = outcome.experiment.runs.len();
         all - options.skip.len().min(all) + saved.len()
@@ -1278,21 +1303,19 @@ fn same_inputs(
     Ok(())
 }
 
-/// The runs not to run: those already saved, and in a replay those there are no recordings of.
+/// The runs not to run: those already saved, and in a replay those there are no recordings of
+/// (of `all` the experiment has).
 fn runs_to_skip(
     saved: &[logos_bridge_client::protocol::LabRunResult],
-    replay: Option<&ResultsDir>,
-) -> Result<std::collections::BTreeSet<u64>, String> {
+    all: u64,
+    replay_runs: Option<&[u64]>,
+) -> std::collections::BTreeSet<u64> {
     // A replay runs the runs there are recordings of.
     let mut skip: std::collections::BTreeSet<u64> = saved.iter().map(|r| r.run_number).collect();
-    let replay_runs = replay
-        .map(|r| logos_experiment::llm::Recorded::open(r).map(|x| x.runs()))
-        .transpose()?;
-    if let Some(runs) = &replay_runs {
-        let all = replay.map(|r| r.meta.run_count).unwrap_or(0);
+    if let Some(runs) = replay_runs {
         skip.extend((1..=all).filter(|n| !runs.contains(n)));
     }
-    Ok(skip)
+    skip
 }
 
 /// When the runs stopped early (a budget ran out), says why and lists the runs not started.
@@ -1316,6 +1339,7 @@ fn report_llm_use(
     controls: Option<&logos_llm::Controls>,
     llm: Option<&logos_experiment::llm::Llm>,
     out_dir: &Path,
+    complete: bool,
 ) {
     if let Some(c) = controls {
         let u = c.usage();
@@ -1364,7 +1388,9 @@ fn report_llm_use(
     {
         let differing = l.differing.lock().unwrap().clone();
         if differing.is_empty() {
-            println!("Every replayed run gave the recorded results.");
+            if complete {
+                println!("Every replayed run gave the recorded results.");
+            }
         } else {
             println!(
                 "These replayed runs gave results different from the recording: {}",
@@ -1403,7 +1429,7 @@ fn report_results(
     if replaying && saved_now.len() < all {
         // A replay of some runs: no Parquet of the whole experiment.
         println!(
-            "{} run(s) replayed. Table: {}",
+            "{} run(s) replayed of the experiment's {all}; the others have no recording. Table: {}",
             saved_now.len(),
             out_dir
                 .join(logos_experiment::results::TABLE_FILE)

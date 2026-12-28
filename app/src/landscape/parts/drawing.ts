@@ -5,8 +5,10 @@ import { sampleWait } from "../player";
 import { gridsAt, grayOut, recordedMarkers, sameMask } from "../compare";
 import {
   backgroundSize, decodeBackground, placementText, shadedRelief, valueRange, worldBox, type Background, autoStart, cellsAt, decodeAgents,
-  readAgents, fixedStep, patchGroundMeters, scaleFor, widenScale, type Markers,
+  FLAT, automaticChoice, countNoData, unfitReporter, fixedStep, patchGroundMeters, scaleFor, widenScale, type Markers,
 } from "../logic";
+import { frameMarkers, frameTick, markersOf } from "../liveframes";
+import { PATCH_COLOR_REPORTER, isPatchColor, packPatchColors } from "../patchcolors";
 import { type ShapeDef } from "../shapes";
 import { toPatch } from "../gislayerslogic";
 import {
@@ -16,6 +18,8 @@ import { type KeyEdit } from "../../view3d/legendpanel";
 import { canalPaths, intakeStubs, canalNameSpot } from "../water";
 import { namesOnMap, placeLabels as placeNames } from "../../map/featurelabelsview";
 import { cellOutline } from "../../map/featurelabels";
+import { frames } from "../../view2d/frames";
+import { running } from "../../state";
 import { $t } from "../../i18n";
 import { type AirGrids, type WaterGrids, baseName } from "./support";
 import { type S2 } from "./context";
@@ -27,23 +31,48 @@ export function useLandscapeDrawing(c: Pick<S2,
   "setNaturalLegend" | "setKeyAll" | "setLabels" | "nameFileNow" | "namesReadyNow" | "nameShapes" | "waterSnaps" | "waterNow" |
   "airSnaps" | "airNow" | "drawHeights" | "setBgNote" | "bgSeq" | "setTurtleCount" | "turtleCountRef" | "scene" | "heights" |
   "colorScale" | "history" | "busy" | "again" | "step" | "lastTick" | "turtleSnaps" | "terrainSeq" | "refInfo" | "refGrids" | "otherNow" |
-  "scene2" | "shapeNames" | "shownTickNow" | "live" | "ask" | "readShown">) {
+  "scene2" | "shapeNames" | "shownTickNow" | "live" | "ask" | "readShown" | "own" |
+  "chosen" | "noDataSeen" | "frameWatch" | "setHeightVar" | "setColorVar">) {
   const {
     m, size, setIndex, setCount, setStatus, setCells, setLegend, georefNow, setBgPath, setBgPrj, meta, cardCtl, canalsNow, setShown,
     setCountLines, shownSnaps, lastRead, readTimer, flowSeen, canalNames, setNaturalLegend, setKeyAll, setLabels, nameFileNow,
     namesReadyNow, nameShapes, waterSnaps, waterNow, airSnaps, airNow, drawHeights, setBgNote, bgSeq, setTurtleCount, turtleCountRef,
     scene, heights, colorScale, history, busy, again, step, lastTick, turtleSnaps, terrainSeq, refInfo, refGrids, otherNow, scene2,
-    shapeNames, shownTickNow, live, ask, readShown
+    shapeNames, shownTickNow, live, ask, readShown, own, chosen, noDataSeen, frameWatch, setHeightVar, setColorVar
   } = c;
-  /** Reads the heights and builds the terrain; the colors follow. */
-  async function loadTerrain() {
+  /** Whether the patches are drawn in their own colors: `pcolor` in the data look (the natural look reads its number as a class). */
+  const showsPatchColors = () => !live.current.natural && isPatchColor(live.current.colorVar);
+
+  /**
+   * Looks again at a variable the view chose by itself once it has patches with nothing to draw. One that holds lists, or no
+   * numbers at all, is passed over from then on and the view chooses again; what the model or the user chose is left alone.
+   */
+  async function reconsider(name: string, values: Float32Array) {
+    const pick = chosen.current;
+    if (!m || (name !== pick.height && name !== pick.color)) return;
+    const missing = countNoData(values);
+    if (missing === (noDataSeen.current.get(name) ?? 0)) return;
+    noDataSeen.current.set(name, missing);
+    const r = await ipc.observe(m.id, [unfitReporter(name)]);
+    if (!r.values[0]?.ok || r.values[0].text !== "true") return;
+    pick.unfit.add(name);
+    const next = automaticChoice(own, pick.unfit);
+    if (pick.height !== null && pick.unfit.has(pick.height)) { pick.height = next.height; setHeightVar(next.height); }
+    if (pick.color !== null && pick.unfit.has(pick.color)) { pick.color = next.color; setColorVar(next.color); }
+  }
+
+  /** Reads the heights and builds the terrain; the colors follow. With `ifChanged`, heights as they were leave the terrain as it is. */
+  async function loadTerrain(ifChanged = false) {
     const { heightVar: hv } = live.current;
     if (!hv || !size) return;
     const seq = ++terrainSeq.current;
     try {
-      const g = await ask([hv]);
+      const read = hv === FLAT ? new Float32Array(size.w * size.h) : (await ask([hv])).columns[0];
       if (seq !== terrainSeq.current) return;
-      heights.current = g.columns[0];
+      const before = heights.current;
+      if (ifChanged && before?.length === read.length && read.every((v, i) => Object.is(v, before[i]))) { void sample(); return; }
+      heights.current = read;
+      void reconsider(hv, read).catch(() => {});
       step.current = live.current.detail === "auto" ? autoStart(size.w, size.h) : fixedStep(live.current.detail);
       buildTerrain();
       setStatus(null);
@@ -253,16 +282,28 @@ export function useLandscapeDrawing(c: Pick<S2,
 
   function showGrid(values: Float32Array, tick?: number) {
     if (live.current.natural) { showNatural(values, tick); return; }
+    if (showsPatchColors()) { scene.current?.setPatchColors(values); setLegend(null); return; }
     colorScale.current = widenScale(colorScale.current ?? scaleFor(values), values);
     scene.current?.setColors(values, colorScale.current);
     setLegend(colorScale.current);
   }
 
-  /** Reads where the turtles are now and keeps them with the tick, for the slider. */
+  /**
+   * The turtles and links for a tick just read, kept with it for the slider. The latest agent frame has them when it is of
+   * that tick. When the ticks go by faster than the frames, the host is asked; when they are slow it is not, because the
+   * answer would wait for the end of the tick and hold up every other read, and a frame of the tick is on its way.
+   */
   async function sampleTurtles(tick: number): Promise<Markers | null> {
     if (!m || !size || !live.current.showTurtles) return null;
     try {
-      const marks = readAgents(decodeAgents(await invoke<ArrayBuffer>("model_agent_state", { id: m.id })), size);
+      const latest = frames.agents;
+      let marks: Markers;
+      if (latest && frameTick(latest) === tick) marks = frameMarkers(latest, size);
+      else if (running.peek() !== null && frameWatch.current.slowTicks(performance.now())) return null;
+      else {
+        const a = decodeAgents(await invoke<ArrayBuffer>("model_agent_state", { id: m.id }));
+        marks = markersOf(a, a.links, size);
+      }
       turtleSnaps.current.set(tick, marks);
       const kept = new Set(history.current.ticks());
       for (const k of [...turtleSnaps.current.keys()]) if (!kept.has(k) && k !== tick) turtleSnaps.current.delete(k);
@@ -295,11 +336,20 @@ export function useLandscapeDrawing(c: Pick<S2,
     busy.current = true;
     const started = performance.now();
     try {
-      const g = await ask([cv]);
+      const real = showsPatchColors();
+      const g = await ask([real ? PATCH_COLOR_REPORTER : cv]);
+      // Another variable or look was chosen meanwhile: this answer is not its color.
+      if (real !== showsPatchColors() || cv !== live.current.colorVar) { busy.current = false; again.current = false; void sample(); return; }
       const t = g.ticks ?? 0;
       if (lastTick.current !== null && t < lastTick.current) history.current.clear(); // a new setup
       lastTick.current = t;
-      colorScale.current = widenScale(colorScale.current ?? scaleFor(g.columns[0]), g.columns[0]);
+      // The colors go with the turtles: both from the tick's latest frame when there is one.
+      const latest = frames.agents;
+      const colors = real && latest && frameTick(latest) === t && latest.pw * latest.ph === g.n ? packPatchColors(latest.patches) : g.columns[0];
+      if (!real) {
+        colorScale.current = widenScale(colorScale.current ?? scaleFor(g.columns[0]), g.columns[0]);
+        void reconsider(cv, g.columns[0]).catch(() => {});
+      }
       if (live.current.natural && meta.water) {
         const w = meta.water;
         const vars = [meta.riverWhere ?? w.river, w.canal, w.order, w.flow];
@@ -336,12 +386,13 @@ export function useLandscapeDrawing(c: Pick<S2,
         const kept = new Set([...history.current.ticks(), t]);
         for (const k of [...shownSnaps.current.keys()]) if (!kept.has(k)) shownSnaps.current.delete(k);
       }
-      history.current.add(t, g.columns[0]);
+      history.current.add(t, colors);
       setCount(history.current.length);
       const marks = await sampleTurtles(t);
       turtleCountRef.current = marks?.count ?? turtleCountRef.current;
       if (live.current.follow) {
-        setIndex(history.current.length - 1); showGrid(g.columns[0], t); showTurtlesAt(marks);
+        setIndex(history.current.length - 1); showGrid(colors, t);
+        if (marks) showTurtlesAt(marks);
         if (words) { setShown(words.shown); setCountLines(words.counts); }
       }
       setStatus(null);

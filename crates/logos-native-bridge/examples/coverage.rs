@@ -193,8 +193,7 @@ fn sweep(args: &[String]) -> Result<(), String> {
     let info = SweepInfo {
         models: format!("NetLogo {NETLOGO}'s Models Library (`models` in the install)"),
         table: table_note.unwrap_or_else(|| {
-            "Logos's own (no extensions), since NetLogo or the bridge jar was not found"
-                .into()
+            "Logos's own (no extensions), since NetLogo or the bridge jar was not found".into()
         }),
         iterations,
         timeout_secs,

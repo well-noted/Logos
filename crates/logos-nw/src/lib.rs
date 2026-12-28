@@ -465,18 +465,23 @@ impl Graph {
         if reached.is_empty() || sum == 0.0 {
             0.0
         } else {
-            reached.len() as f64 / sum
+            // One over the mean distance, as NetLogo 7.0.4 works it out: the count over the sum
+            // differs in the last digit for some graphs (`tests/nw.rs` in the native bridge).
+            1.0 / (sum / reached.len() as f64)
         }
     }
 
     /// PageRank over the graph with its links taken as undirected, with a chance of 0.15 of
     /// jumping to any turtle. In each step a turtle's score is what its neighbors pass along
-    /// its links (each its score over its number of links, added in link order) times 0.85,
-    /// plus 0.15 over the number of turtles; the scores of turtles without links are shared
-    /// out among all. It stops after 100 steps, or after a step that changed the scores by less
-    /// than 1e-14 in all. The extension takes PageRank from the JUNG library; this order of
-    /// sums and this rule for stopping give NetLogo's recorded values exactly, though
-    /// JUNG's documented rule (a change under 0.001) does not (`tests/nw.rs`).
+    /// its links (each its score over its number of links) times 0.85, plus 0.15 over the
+    /// number of turtles; the scores of turtles without links are shared out among all. It
+    /// takes 100 steps, or as many as leave every score as it was.
+    ///
+    /// The sums' order decides their last digits. A turtle's links are added in this order: the
+    /// directed ones that lead to it, those that lead from it, then the undirected ones, each
+    /// in the order `sort` puts links in (by the first end, then the second). This order and
+    /// this many steps give NetLogo 7.0.4's values to the last digit (measured on 250 random
+    /// graphs, `tests/measured.rs` in the native bridge).
     pub fn page_rank(&self) -> Vec<f64> {
         let n = self.n;
         if n == 0 {
@@ -485,10 +490,16 @@ impl Graph {
         let (alpha, prior) = (0.15, 1.0 / n as f64);
         let mut incident: Vec<Vec<usize>> = vec![Vec::new(); n];
         for (i, e) in self.edges.iter().enumerate() {
-            incident[e.a].push(i);
-            if e.b != e.a {
-                incident[e.b].push(i);
+            incident[e.b].push(i);
+            if e.a != e.b {
+                incident[e.a].push(i);
             }
+        }
+        for (v, links) in incident.iter_mut().enumerate() {
+            links.sort_by_key(|&i| {
+                let e = &self.edges[i];
+                (!e.directed, e.directed && e.b != v, e.a, e.b)
+            });
         }
         let degree: Vec<f64> = incident.iter().map(|l| l.len() as f64).collect();
         let mut score = vec![prior; n];
@@ -514,7 +525,7 @@ impl Graph {
                 }
             }
             score = next;
-            if change < 1e-14 {
+            if change == 0.0 {
                 break;
             }
         }
@@ -898,7 +909,12 @@ mod tests {
         // has 1, so two nodes have degree 1 and one has degree 2.
         let g = Graph::new(
             3,
-            vec![e(0, 1, false), e(0, 1, false), e(1, 2, true), e(2, 2, false)],
+            vec![
+                e(0, 1, false),
+                e(0, 1, false),
+                e(1, 2, true),
+                e(2, 2, false),
+            ],
         );
         assert_eq!(g.degree_distribution(), [0, 2, 1]);
     }

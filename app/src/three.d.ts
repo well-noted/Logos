@@ -3,7 +3,7 @@
 // uses more of the library.
 
 declare module "three" {
-  export class Color { r: number; g: number; b: number; constructor(c?: string | number); setRGB(r: number, g: number, b: number, colorSpace?: string): this; }
+  export class Color { r: number; g: number; b: number; constructor(c?: string | number); setRGB(r: number, g: number, b: number, colorSpace?: string): this; toArray(out: Float32Array, at?: number): Float32Array; }
   export class Vector2 { x: number; y: number; constructor(x?: number, y?: number); }
   export class Vector3 { x: number; y: number; z: number; set(x: number, y: number, z: number): this; distanceTo(v: Vector3): number; project(camera: PerspectiveCamera): this; }
   export class Matrix4 { }
@@ -46,7 +46,7 @@ declare module "three" {
   }
   export class MeshLambertMaterial extends Material { map: Texture | null; constructor(o?: { vertexColors?: boolean; map?: Texture; emissive?: number }); }
   export class Mesh extends Object3D { geometry: BufferGeometry; material: Material; constructor(g?: BufferGeometry, m?: Material); }
-  export class LineBasicMaterial extends Material { constructor(p?: { color?: Color | string | number; transparent?: boolean; opacity?: number }); }
+  export class LineBasicMaterial extends Material { constructor(p?: { vertexColors?: boolean; color?: Color | string | number; transparent?: boolean; opacity?: number }); }
   export class Group extends Object3D { }
   export class LineSegments extends Object3D { geometry: BufferGeometry; material: Material; constructor(g?: BufferGeometry, m?: Material); }
   export class InstancedMesh extends Mesh {

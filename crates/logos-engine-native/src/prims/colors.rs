@@ -72,10 +72,10 @@ pub fn rgb_to_hsb(r: i32, g: i32, b: i32) -> [f32; 3] {
 /// their numbers, so on a tie the lower number wins. All 17 colors tried in
 /// `crates/logos-native-bridge/tests/primitives.rs` agree.
 ///
-/// The candidates' RGB are read from a table made once from [`crate::color::rgb`] of `i / 10`
-/// (the values the search would otherwise work out per candidate), and the last answer is kept
-/// per thread: a model that asks for the same color each step (HSB and RGB Example) gets it
-/// without the search. Both only save work; the colors tried and their order are the same.
+/// The candidates' RGB are read from a table made once from [`crate::color::rgb`] of `i / 10`,
+/// those that can't be the nearest are passed over ([`nearest_color`]), and the last answer is
+/// kept per thread: a model that asks for the same color each step (HSB and RGB Example) gets it
+/// without the search. All of this only saves work.
 pub fn approximate_rgb(rgb: [f64; 3]) -> f64 {
     // Rounded half up, as Java rounds a single-precision number.
     let [r1, g1, b1] = rgb.map(|v| (f64::from(v.clamp(0.0, 255.0) as f32) + 0.5).floor() as i64);
@@ -92,33 +92,67 @@ pub fn approximate_rgb(rgb: [f64; 3]) -> f64 {
     found
 }
 
-/// The palette's RGB in color-number order, a tenth apart, as whole numbers.
-fn palette_rgb() -> &'static [[i64; 3]; 1400] {
-    static TABLE: std::sync::OnceLock<[[i64; 3]; 1400]> = std::sync::OnceLock::new();
+/// A color of the palette: its RGB as whole numbers, and its color number in tenths.
+#[derive(Clone, Copy)]
+struct PaletteColor {
+    rgb: [i32; 3],
+    tenths: i32,
+}
+
+/// The palette by how green its colors are, and by number among those as green.
+struct ByGreen {
+    colors: Vec<PaletteColor>,
+    /// Where the colors at least as green as each amount begin.
+    from: [usize; 256],
+}
+
+fn by_green() -> &'static ByGreen {
+    static TABLE: std::sync::OnceLock<ByGreen> = std::sync::OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut t = [[0; 3]; 1400];
-        for (i, c) in t.iter_mut().enumerate() {
-            *c = crate::color::rgb(i as f64 / 10.0).map(i64::from);
-        }
-        t
+        let mut colors: Vec<PaletteColor> = (0..1400)
+            .map(|tenths| PaletteColor {
+                rgb: crate::color::rgb(f64::from(tenths) / 10.0).map(i32::from),
+                tenths,
+            })
+            .collect();
+        colors.sort_by_key(|c| (c.rgb[1], c.tenths));
+        let from = std::array::from_fn(|g| colors.partition_point(|c| c.rgb[1] < g as i32));
+        ByGreen { colors, from }
     })
 }
 
 /// [`approximate_rgb`]'s search, from the rounded channels.
+///
+/// The measure is a sum of three parts that are never below 0, and its part for green depends on
+/// green alone. So the colors are tried outward from those as green as the input, and the search
+/// ends where green alone is further than the best found: a tenth or so of the palette. The
+/// distance is 0 for the very same RGB only, so the least distance, by the lowest number, is
+/// also the exact match NetLogo looks for first.
 fn nearest_color([r1, g1, b1]: [i64; 3]) -> f64 {
-    let mut best = (100_000_000_i64, 0usize);
-    for (i, &[r2, g2, b2]) in palette_rgb().iter().enumerate() {
-        if (r1, g1, b1) == (r2, g2, b2) {
-            return i as f64 / 10.0;
+    let [r1, g1, b1] = [r1, g1, b1].map(|v| v as i32);
+    let table = by_green();
+    let mut best = (i32::MAX, 0);
+    // Whether green alone doesn't rule out a color, which is then tried.
+    let mut near = |c: &PaletteColor| {
+        let [r2, g2, b2] = c.rgb;
+        let (dr, dg, db) = (r1 - r2, g1 - g2, b1 - b2);
+        let green = 4 * dg * dg;
+        if green > best.0 {
+            return false;
         }
         let mean = r1 + r2 / 2;
-        let (dr, dg, db) = (r1 - r2, g1 - g2, b1 - b2);
-        let d = (((512 + mean) * dr * dr) >> 8) + 4 * dg * dg + (((767 - mean) * db * db) >> 8);
-        if d < best.0 {
-            best = (d, i);
-        }
+        let d = (((512 + mean) * dr * dr) >> 8) + green + (((767 - mean) * db * db) >> 8);
+        best = best.min((d, c.tenths));
+        true
+    };
+    let (less, more) = table.colors.split_at(table.from[g1 as usize]);
+    let (mut less, mut more) = (less.iter().rev(), more.iter());
+    let (mut down, mut up) = (true, true);
+    while down || up {
+        up = up && more.next().is_some_and(&mut near);
+        down = down && less.next().is_some_and(&mut near);
     }
-    best.1 as f64 / 10.0
+    f64::from(best.1) / 10.0
 }
 
 impl Machine<'_> {
@@ -245,6 +279,36 @@ mod tests {
             }
         }
         best.1 as f64 / 10.0
+    }
+
+    /// Every color of a fine grid has the answer of a search through the whole palette in the
+    /// order of its numbers.
+    #[test]
+    fn the_nearest_color_is_the_first_nearest_of_all() {
+        let palette: Vec<[i64; 3]> = (0..1400)
+            .map(|i| crate::color::rgb(f64::from(i) / 10.0).map(i64::from))
+            .collect();
+        let grid = |step: usize| (0..=255_i64).step_by(step);
+        for r1 in grid(5) {
+            for g1 in grid(3) {
+                for b1 in grid(15) {
+                    let distance = |&[r2, g2, b2]: &[i64; 3]| {
+                        let mean = r1 + r2 / 2;
+                        let (dr, dg, db) = (r1 - r2, g1 - g2, b1 - b2);
+                        (((512 + mean) * dr * dr) >> 8)
+                            + 4 * dg * dg
+                            + (((767 - mean) * db * db) >> 8)
+                    };
+                    // The first of equals.
+                    let nearest = (0..1400).min_by_key(|&i| distance(&palette[i])).unwrap();
+                    assert_eq!(
+                        nearest_color([r1, g1, b1]),
+                        nearest as f64 / 10.0,
+                        "{r1} {g1} {b1}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

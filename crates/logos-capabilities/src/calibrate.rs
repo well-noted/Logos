@@ -467,7 +467,9 @@ fn advance_replicated(
     let wave = marker.wave;
     let mut asked: Vec<Vec<Ask>> = vec![cal.spec.first_round(batch.len())];
     asked.extend(marker.rounds.iter().cloned());
-    let dirs: Vec<PathBuf> = (0..asked.len()).map(|r| round_dir(folder, wave, r)).collect();
+    let dirs: Vec<PathBuf> = (0..asked.len())
+        .map(|r| round_dir(folder, wave, r))
+        .collect();
     let rounds: Vec<(&Path, &[Ask])> = dirs
         .iter()
         .map(PathBuf::as_path)

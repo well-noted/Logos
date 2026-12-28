@@ -118,7 +118,10 @@ mod tests {
         let n = network(&rows(), Some(150.0));
         // BR(0,1) = 200 - (10 + 10) = 180; BR(2,3) = 180; across groups it is low.
         assert_eq!(n.ties.len(), 2);
-        assert_eq!((n.ties[0].a, n.ties[0].b, n.ties[0].coefficient), (0, 1, 180.0));
+        assert_eq!(
+            (n.ties[0].a, n.ties[0].b, n.ties[0].coefficient),
+            (0, 1, 180.0)
+        );
         assert_eq!((n.ties[1].a, n.ties[1].b), (2, 3));
         assert_eq!(n.degree, vec![1, 1, 1, 1, 0]);
         assert_eq!(n.component, vec![0, 0, 1, 1, 2]);
@@ -140,7 +143,10 @@ mod tests {
         let same = vec![vec![1.0, 3.0], vec![2.0, 6.0], vec![3.0, 1.0]];
         let n = network(&same, Some(200.0));
         assert_eq!(n.ties.len(), 1);
-        assert_eq!((n.ties[0].a, n.ties[0].b, n.ties[0].coefficient), (0, 1, 200.0));
+        assert_eq!(
+            (n.ties[0].a, n.ties[0].b, n.ties[0].coefficient),
+            (0, 1, 200.0)
+        );
         assert_eq!(n.component, vec![0, 0, 1]);
     }
 

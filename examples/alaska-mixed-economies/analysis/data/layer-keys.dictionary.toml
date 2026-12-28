@@ -10,7 +10,7 @@ indigenous = true
 
 [[column]]
 name = "community"
-type = "text"
+type = "string"
 description = "Wainwright, Kaktovik or Venetie."
 
 [[column]]
@@ -20,35 +20,35 @@ description = "The layer number used in the community's edge file (1 to L)."
 
 [[column]]
 name = "name"
-type = "text"
+type = "string"
 description = "The layer's name: species and relation."
 
 [[column]]
 name = "label"
-type = "text"
+type = "string"
 description = "The layer's label in the supporting information's bar chart (Figs. 15 to 17)."
 
 [[column]]
 name = "resource"
-type = "text"
+type = "string"
 description = "The species; empty for the cash and equipment layers, which have none."
 
 [[column]]
 name = "category"
-type = "text"
+type = "string"
 description = "terrestrial, marine or riverine; empty where there is no species."
 
 [[column]]
 name = "relation"
-type = "text"
+type = "string"
 description = "The social relation as Fig. 3 and the supporting information's Table 3 group them (the bowhead crew-share layer counts as cooperative)."
 
 [[column]]
 name = "unit"
-type = "text"
+type = "string"
 description = "pounds (food) or items (contributions, cash and equipment, scaled to pounds by the authors)."
 
 [[column]]
 name = "role"
-type = "text"
+type = "string"
 description = "produce, redistribute or support: used only by the model's own optional flow rule, not by any curve here."

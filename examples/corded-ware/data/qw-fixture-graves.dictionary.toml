@@ -6,7 +6,7 @@ error = "None: made-up test values, not measurements."
 
 [[column]]
 name = "grave_id"
-type = "text"
+type = "string"
 description = "Unique grave id; row order is the processing order."
 
 [[column]]

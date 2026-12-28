@@ -1,6 +1,6 @@
 //! Numbers and maps as Java writes and orders them, for the files and requests the gis
 //! extension makes, which are to match NetLogo's to the byte: its writers use Java's
-//! `DecimalFormat`, `Double.toString` and `java.util.HashMap` (research into its source: 
+//! `DecimalFormat`, `Double.toString` and `java.util.HashMap` (research into its source:
 //! the facts, no code).
 
 /// Java's `String.hashCode`: over the UTF-16 units, times 31 at each step, wrapping.

@@ -14,6 +14,7 @@
 #[cfg(feature = "server")]
 use logos_bridge_client::{Bridge, ClientError};
 
+pub mod click_pulse;
 pub mod color;
 #[cfg(feature = "server")]
 pub mod coverage;
@@ -23,6 +24,7 @@ pub mod flow_pause;
 pub mod frames;
 pub mod gif_out;
 pub mod java2d;
+pub mod journal;
 #[cfg(feature = "server")]
 pub mod label;
 pub mod model_file;
@@ -38,9 +40,9 @@ pub mod server;
 pub mod shapes;
 #[cfg(feature = "server")]
 pub mod sound;
-pub mod stamp;
 #[cfg(feature = "server")]
 pub mod speed;
+pub mod stamp;
 pub mod text;
 #[cfg(feature = "server")]
 pub mod video;

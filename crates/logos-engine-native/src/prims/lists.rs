@@ -37,44 +37,56 @@ impl Machine<'_> {
     pub(crate) fn sort_by_input(&mut self, given: Value) -> Result<Vec<Value>> {
         Ok(match given {
             Value::List(items) => items.to_vec(),
-            Value::AgentSet(set) => {
-                let members = self.world.members(&set);
-                self.world
-                    .shuffle_order(members)
-                    .into_iter()
-                    .map(agent_value)
-                    .collect()
-            }
+            Value::AgentSet(set) => self
+                .world
+                .shuffled_members(&set)
+                .into_iter()
+                .map(agent_value)
+                .collect(),
             other => return Err(self.type_error(Prim::SortBy, "a list or agentset", &other)),
         })
     }
 
     /// `sort-by` once its items are worked out, `f` the predicate.
+    ///
+    /// The items' positions are sorted rather than the items: each position stands for its
+    /// item, so the predicate is called with the same pairs in the same order, and an item is
+    /// never copied to be moved or compared, only lent to the predicate for the call
+    /// ([`Machine::report_pair`]). The items are then taken out in the sorted order.
     pub(crate) fn sort_by_items(
         &mut self,
-        items: Vec<Value>,
+        mut items: Vec<Value>,
         f: Callee<'_>,
         env: Env,
     ) -> Result<Value> {
-        let mut before = |a: &Value, b: &Value, m: &mut Machine| -> Result<bool> {
-            let r = m.report_callee(f, &[a.clone(), b.clone()], env)?;
+        let positions: Vec<usize> = (0..items.len()).collect();
+        let mut before = |a: &usize, b: &usize, m: &mut Machine| -> Result<bool> {
+            let r = m.report_pair(f, &mut items, *a, *b, env)?;
             m.bool_of(Prim::SortBy, &r)
         };
         // NetLogo calls the predicate in a fixed order, which a predicate that draws random
         // numbers makes visible: see `sortby`.
-        Ok(Value::list(super::sortby::sort_by(
-            self,
-            items,
-            &mut before,
-        )?))
+        let order = super::sortby::sort_by(self, positions, &mut before)?;
+        Ok(Value::list(
+            order
+                .into_iter()
+                .map(|i| std::mem::replace(&mut items[i], Value::Nobody))
+                .collect(),
+        ))
+    }
+
+    /// The length of the list `n-values` makes from its count: the count cut to a whole
+    /// number, after the error for a negative one.
+    pub(crate) fn n_values_count(n: f64) -> Result<usize> {
+        if n < 0.0 {
+            return Err(Error::runtime("N-VALUES cannot take a negative number."));
+        }
+        Ok(n.trunc() as usize)
     }
 
     /// `n-values` once its count is worked out, `f` the reporter.
     pub(crate) fn n_values_items(&mut self, n: f64, f: Callee<'_>, env: Env) -> Result<Value> {
-        if n < 0.0 {
-            return Err(Error::runtime("N-VALUES cannot take a negative number."));
-        }
-        let n = n.trunc() as usize;
+        let n = Machine::n_values_count(n)?;
         let mut items = Vec::with_capacity(n);
         for i in 0..n {
             items.push(self.report_callee(f, &[Value::Number(i as f64)], env)?);
@@ -94,6 +106,9 @@ impl Machine<'_> {
             return Err(Error::runtime(
                 "All the list arguments to MAP must be the same length.",
             ));
+        }
+        if let Callee::Inline(f) = f {
+            return f.map(self, lists, len, env);
         }
         let mut items = Vec::with_capacity(len);
         let mut inputs = Vec::with_capacity(lists.len());
@@ -134,6 +149,9 @@ impl Machine<'_> {
                 "The list argument to reduce must not be empty.",
             ));
         };
+        if let Callee::Inline(f) = f {
+            return f.reduce(self, first, items.iter().skip(1), env);
+        }
         let mut acc = first.clone();
         for i in items.iter().skip(1) {
             acc = self.report_callee(f, &[acc, i.clone()], env)?;
@@ -204,16 +222,80 @@ impl Machine<'_> {
     }
 }
 
-/// `fput` or `lput` of a value onto a list.
+/// `items` with the next input of `sentence` joined to it: a list's items, or anything else as
+/// one item.
+#[inline]
+pub(crate) fn join(items: crate::value::List, next: Value) -> crate::value::List {
+    match next {
+        Value::List(inner) if items.is_empty() => inner,
+        Value::List(inner) => items.append(&inner),
+        other => items.push_last(other),
+    }
+}
+
+/// `fput` or `lput` of a value onto a list. A list held by nothing else (one just made, such as
+/// `but-last L`) gets the item in place; one held elsewhere is copied ([`List::push_last`]).
+///
+/// [`List::push_last`]: crate::value::List::push_last
 pub(crate) fn fput_lput(prim: Prim, item: Value, list: crate::value::List) -> Value {
     Value::List(if prim == Prim::Fput {
-        list.with_first(item)
+        list.push_first(item)
     } else {
-        list.with_last(item)
+        list.push_last(item)
     })
 }
 
+/// Whether `set G v` is `set G lput x G`, `set G fput x G` or `set G remove x G` on global `g`,
+/// which [`Machine::put_on_global`] does in place.
+pub(crate) fn puts_on_global(g: usize, value: &Node) -> bool {
+    matches!(value, Node::Prim(Prim::Lput | Prim::Fput | Prim::Remove, args)
+        if args.len() == 2 && matches!(&args[1], Node::Global(h) if *h == g))
+}
+
 impl Machine<'_> {
+    /// The end of `set G lput x G` (or `fput`, or `remove`), with the item `x` already worked out: as NetLogo
+    /// works inputs out left to right, the global is read after the item, which may have changed
+    /// it. The list is taken out of the global while the item is put on, so a list nothing else
+    /// holds gets it in place ([`crate::value::List::push_last`]) instead of being copied. A value
+    /// that isn't a list is put back before the type error `lput` gives, or for `remove` to take
+    /// from a string.
+    pub(crate) fn put_on_global(&mut self, prim: Prim, g: usize, item: Value) -> Result<()> {
+        match self.world.take_global(g) {
+            Value::List(items) => {
+                let made = if prim == Prim::Remove {
+                    Value::List(removed(self.world, items, &item))
+                } else {
+                    fput_lput(prim, item, items)
+                };
+                self.world.set_global(g, made);
+                Ok(())
+            }
+            other if prim == Prim::Remove => {
+                self.world.set_global(g, other.clone());
+                let made = self.remove_from(&item, other)?;
+                self.world.set_global(g, made);
+                Ok(())
+            }
+            other => {
+                let e = self.type_error(prim, "a list", &other);
+                self.world.set_global(g, other);
+                Err(e)
+            }
+        }
+    }
+
+    /// `remove` with its inputs worked out.
+    fn remove_from(&self, v: &Value, seq: Value) -> Result<Value> {
+        Ok(match self.seq_of(Prim::Remove, seq)? {
+            Seq::List(items) => Value::List(removed(self.world, items, v)),
+            Seq::Str(s) => match v {
+                Value::String(sub) if !sub.is_empty() => Value::string(&s.replace(&**sub, "")),
+                Value::String(_) => Value::String(s),
+                other => return Err(self.type_error(Prim::Remove, "a string", other)),
+            },
+        })
+    }
+
     fn seq_arg(&mut self, prim: Prim, args: &[Node], i: usize, env: Env) -> Result<Seq> {
         let v = self.arg(args, i, env)?;
         self.seq_of(prim, v)
@@ -266,11 +348,7 @@ impl Machine<'_> {
                 // Lists joined as they are, sharing their items; anything else put last.
                 let mut items = crate::value::List::new();
                 for i in 0..args.len() {
-                    items = match self.arg(args, i, env)? {
-                        Value::List(inner) if items.is_empty() => inner,
-                        Value::List(inner) => items.then(&inner),
-                        other => items.with_last(other),
-                    };
+                    items = join(items, self.arg(args, i, env)?);
                 }
                 Value::List(items)
             }
@@ -377,28 +455,17 @@ impl Machine<'_> {
                 // (random 10) (list random 10 ...)` draws for the list first).
                 let seq = self.arg(args, 1, env)?;
                 let v = self.arg(args, 0, env)?;
-                match seq {
-                    Value::List(items) => {
-                        Value::Boolean(items.iter().any(|i| equal(self.world, i, &v)))
+                match (self.member_in(&v, &seq), &seq) {
+                    (Some(found), _) => Value::Boolean(found),
+                    (None, Value::String(_)) => return Err(self.type_error(prim, "a string", &v)),
+                    (None, Value::AgentSet(_)) => {
+                        return Err(match self.single_agent(prim, &v) {
+                            Err(dead) if v.agent().is_some() => dead,
+                            _ => self.type_error(prim, "an agent", &v),
+                        });
                     }
-                    Value::String(s) => match &v {
-                        Value::String(sub) => Value::Boolean(s.contains(&**sub)),
-                        other => return Err(self.type_error(prim, "a string", other)),
-                    },
-                    Value::AgentSet(crate::value::AgentSet::PatchList(ids)) => {
-                        Value::Boolean(match v.agent() {
-                            Some(Agent::Patch(p)) => self.patch_in_list(&ids, p),
-                            Some(_) => false,
-                            None => return Err(self.type_error(prim, "an agent", &v)),
-                        })
-                    }
-                    // A member of an agentset has to be an agent (not `nobody`: NetLogo 7.0.4).
-                    Value::AgentSet(set) => match v.agent() {
-                        Some(a) => Value::Boolean(self.world.is_member(&set, a)),
-                        None => return Err(self.type_error(prim, "an agent", &v)),
-                    },
-                    other => {
-                        return Err(self.type_error(prim, "a string or list or agentset", &other));
+                    (None, other) => {
+                        return Err(self.type_error(prim, "a string or list or agentset", other));
                     }
                 }
             }
@@ -422,22 +489,8 @@ impl Machine<'_> {
             }
             Remove => {
                 let v = self.arg(args, 0, env)?;
-                match self.seq_arg(prim, args, 1, env)? {
-                    Seq::List(items) => Value::list(
-                        items
-                            .iter()
-                            .filter(|i| !equal(self.world, i, &v))
-                            .cloned()
-                            .collect(),
-                    ),
-                    Seq::Str(s) => match &v {
-                        Value::String(sub) if !sub.is_empty() => {
-                            Value::string(&s.replace(&**sub, ""))
-                        }
-                        Value::String(_) => Value::String(s),
-                        other => return Err(self.type_error(prim, "a string", other)),
-                    },
-                }
+                let seq = self.arg(args, 1, env)?;
+                self.remove_from(&v, seq)?
             }
             RemoveItem => {
                 let n = self.number_arg(prim, args, 0, env)?;
@@ -454,13 +507,7 @@ impl Machine<'_> {
             }
             RemoveDuplicates => {
                 let items = self.list_arg(prim, args, 0, env)?;
-                let mut out: Vec<Value> = Vec::with_capacity(items.len());
-                for i in items.iter() {
-                    if !out.iter().any(|o| equal(self.world, o, i)) {
-                        out.push(i.clone());
-                    }
-                }
-                Value::list(out)
+                Value::list(remove_duplicates(self.world, &items))
             }
             ReplaceItem | InsertItem => {
                 // Left to right, as NetLogo works inputs out: `replace-item (2 * random 6) s
@@ -498,12 +545,11 @@ impl Machine<'_> {
                 // then sorted stably.
                 let key = reporter(args, 0)?;
                 let set = self.agentset_arg(prim, args, 1, env)?;
-                let members = self.world.members(&set);
                 // The shuffle goes one member ahead of the key (`of` and `ask` walk it so), so
                 // a key that draws numbers or fails sees the draws of the members fetched.
-                let mut order = self.world.shuffle_start(members);
-                let mut keyed = Vec::with_capacity(order.len());
-                while let Some(a) = self.world.shuffle_next(&mut order) {
+                let mut walk = self.world.walk(&set);
+                let mut keyed = Vec::with_capacity(walk.len());
+                while let Some(a) = self.world.walk_next(&mut walk) {
                     let k = self.eval_as(a, key, env)?;
                     keyed.push((k, agent_value(a)));
                 }
@@ -587,13 +633,45 @@ impl Machine<'_> {
                 }
                 Value::string(&text)
             }
-            // The most common items, in the order each first appears (NetLogo 7.0.4).
+            // The most common items, in the order each first appears; items are the same as `=`
+            // has it, so turtles that have died are all `nobody` (NetLogo 7.0.4, measured).
             Modes => {
                 let items = self.list_arg(prim, args, 0, env)?;
                 let mut counts: Vec<(Value, usize)> = Vec::new();
+                // Where each number is counted, plus one: the small whole ones and the others.
+                let mut whole = [0usize; 256];
+                let mut numbers = std::collections::HashMap::<u64, usize>::new();
                 for v in items.iter() {
-                    match counts.iter_mut().find(|(x, _)| x == v) {
-                        Some(c) => c.1 += 1,
+                    // (What is not a number at all equals nothing, not even itself.)
+                    if let Value::Number(x) = v
+                        && !x.is_nan()
+                    {
+                        let small = *x as u8;
+                        let at = if f64::from(small) == *x {
+                            &mut whole[usize::from(small)]
+                        } else {
+                            numbers.entry(x.to_bits()).or_default()
+                        };
+                        if *at == 0 {
+                            counts.push((v.clone(), 0));
+                            *at = counts.len();
+                        }
+                        counts[*at - 1].1 += 1;
+                        continue;
+                    }
+                    // A living turtle or a patch is the same only as itself.
+                    let mut counted = counts.iter();
+                    let at = match v {
+                        Value::Turtle(w) if self.world.turtle_alive(*w) => {
+                            counted.position(|(x, _)| matches!(x, Value::Turtle(t) if t == w))
+                        }
+                        Value::Patch(p) => {
+                            counted.position(|(x, _)| matches!(x, Value::Patch(q) if q == p))
+                        }
+                        _ => counted.position(|(x, _)| equal(self.world, x, v)),
+                    };
+                    match at {
+                        Some(i) => counts[i].1 += 1,
                         None => counts.push((v.clone(), 1)),
                     }
                 }
@@ -613,13 +691,14 @@ impl Machine<'_> {
     /// `sort` of a list: its numbers if it has any, otherwise its strings, otherwise its
     /// agents; other items are left out.
     fn sorted(&self, items: &[Value]) -> Vec<Value> {
-        let numbers: Vec<Value> = items
-            .iter()
-            .filter(|v| matches!(v, Value::Number(_)))
-            .cloned()
-            .collect();
+        let mut numbers: Vec<f64> = items.iter().filter_map(Value::as_number).collect();
+        if !numbers.is_empty() && !numbers.iter().any(|x| x.is_nan()) {
+            // Equal numbers keep their order: 0 and -0 are equal.
+            numbers.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
+            return numbers.into_iter().map(Value::Number).collect();
+        }
         let mut chosen = if !numbers.is_empty() {
-            numbers
+            numbers.into_iter().map(Value::Number).collect()
         } else {
             let strings: Vec<Value> = items
                 .iter()
@@ -664,6 +743,43 @@ pub(crate) fn agent_order(a: &Agent, b: &Agent) -> Ordering {
         (Agent::Patch(x), Agent::Patch(y)) => x.cmp(y),
         (Agent::Link(x), Agent::Link(y)) => x.cmp(y),
         _ => rank(a).cmp(&rank(b)),
+    }
+}
+
+/// A list without the items equal to `v` (`remove`). Without one it is the same list. One item
+/// goes from a list nothing else holds in place, and from a long changed list so that the rest is
+/// shared with it.
+fn removed(
+    world: &crate::world::World,
+    items: crate::value::List,
+    v: &Value,
+) -> crate::value::List {
+    /// Where the items that `is` picks are.
+    fn places(items: &crate::value::List, is: impl Fn(&Value) -> bool) -> Vec<usize> {
+        let (mut places, mut at) = (Vec::new(), 0);
+        items.each_run(|run| {
+            places.extend((at..).zip(run).filter(|(_, x)| is(x)).map(|(i, _)| i));
+            at += run.len();
+        });
+        places
+    }
+    let gone = match v {
+        // Only itself is equal to a living turtle, and only a number to a number.
+        Value::Turtle(w) if world.turtle_alive(*w) => {
+            places(&items, |x| matches!(x, Value::Turtle(y) if y == w))
+        }
+        Value::Number(n) => places(&items, |x| matches!(x, Value::Number(y) if y == n)),
+        _ => places(&items, |x| equal(world, x, v)),
+    };
+    match gone[..] {
+        [] => items,
+        [one] => items.take_out(one),
+        _ => {
+            let mut gone = gone.into_iter().peekable();
+            let kept = items.iter().enumerate();
+            let kept = kept.filter(|(i, _)| gone.next_if_eq(i).is_none());
+            kept.map(|(_, x)| x.clone()).collect::<Vec<_>>().into()
+        }
     }
 }
 
@@ -788,6 +904,27 @@ pub(crate) struct PatchIndex {
 const PATCH_INDEXES: usize = 4;
 
 impl Machine<'_> {
+    /// Whether `v` is in a list, a string or an agentset, as `member?` answers; `None` when it
+    /// is an error: something else to look in, or something a string or an agentset can't hold
+    /// (an agentset only agents, not `nobody`, nor a turtle or link that has died, not even one
+    /// that was in it: NetLogo 7.0.4, measured; a list is asked for a dead one as `nobody`).
+    pub(crate) fn member_in(&mut self, v: &Value, seq: &Value) -> Option<bool> {
+        match (seq, v) {
+            (Value::List(items), _) => Some(items.iter().any(|i| equal(self.world, i, v))),
+            (Value::String(s), Value::String(part)) => Some(s.contains(&**part)),
+            (Value::AgentSet(set), _) => {
+                let agent = v.agent().filter(|a| self.world.agent_alive(*a))?;
+                Some(match (set, agent) {
+                    (crate::value::AgentSet::PatchList(ids), Agent::Patch(p)) => {
+                        self.patch_in_list(ids, p)
+                    }
+                    _ => self.world.is_member(set, agent),
+                })
+            }
+            _ => None,
+        }
+    }
+
     /// Whether patch `p` is in the list of patches `ids`, as [`crate::world::World::is_member`]
     /// finds it (`ids.contains(&p)`). A list of more than 16 patches asked about again gets an
     /// index, one bit per patch, kept while it is among the last [`PATCH_INDEXES`] lists asked
@@ -915,4 +1052,114 @@ fn int_text(n: f64) -> String {
         out.insert(0, '-');
     }
     out
+}
+
+/// `remove-duplicates`: the first of each group of items `=` calls equal ([`equal`]), in their
+/// order. Each item kept goes in a bucket by [`same_hash`], so an item is compared only with
+/// those kept in its bucket, not with every one kept, and `equal` still decides.
+pub(crate) fn remove_duplicates(
+    world: &crate::world::World,
+    items: &crate::value::List,
+) -> Vec<Value> {
+    use std::collections::HashMap;
+    const END: u32 = u32::MAX;
+    if let Some(few) = few_numbers(items) {
+        return few;
+    }
+    let mut out: Vec<Value> = Vec::with_capacity(items.len());
+    // The last item kept in each bucket, and for each item kept the one kept before it in its
+    // bucket.
+    let mut last: HashMap<u64, u32> = HashMap::with_capacity(items.len());
+    let mut before: Vec<u32> = Vec::with_capacity(items.len());
+    for item in items.iter() {
+        let h = same_hash(world, item);
+        let head = last.get(&h).copied().unwrap_or(END);
+        let mut k = head;
+        let mut seen = false;
+        while k != END {
+            if equal(world, &out[k as usize], item) {
+                seen = true;
+                break;
+            }
+            k = before[k as usize];
+        }
+        if !seen {
+            last.insert(h, out.len() as u32);
+            before.push(head);
+            out.push(item.clone());
+        }
+    }
+    out
+}
+
+/// [`remove_duplicates`] of a list of numbers with few different ones, each looked for among those
+/// kept. `None` for any other list.
+fn few_numbers(items: &crate::value::List) -> Option<Vec<Value>> {
+    const FEW: usize = 16;
+    let mut kept = [0.0; FEW];
+    let mut n = 0;
+    for item in items.iter() {
+        let Value::Number(x) = item else {
+            return None;
+        };
+        if !kept[..n].contains(x) {
+            *kept.get_mut(n)? = *x;
+            n += 1;
+        }
+    }
+    Some(kept[..n].iter().map(|x| Value::Number(*x)).collect())
+}
+
+/// A hash that two values [`equal`] calls equal always share: numbers by value (0 and -0
+/// alike), booleans and strings by value, lists by their items, live turtles and links and
+/// patches by identity, and `nobody` with every dead turtle or link. Agentsets, anonymous
+/// procedures and extension values all share one hash, so `equal` alone tells those apart.
+fn same_hash(world: &crate::world::World, v: &Value) -> u64 {
+    use std::hash::{Hash, Hasher};
+    fn feed(
+        world: &crate::world::World,
+        v: &Value,
+        h: &mut std::collections::hash_map::DefaultHasher,
+    ) {
+        match v {
+            Value::Number(x) => {
+                1u8.hash(h);
+                (if *x == 0.0 { 0.0f64 } else { *x }).to_bits().hash(h);
+            }
+            Value::Boolean(b) => {
+                2u8.hash(h);
+                b.hash(h);
+            }
+            Value::String(s) => {
+                3u8.hash(h);
+                s.hash(h);
+            }
+            Value::List(l) => {
+                4u8.hash(h);
+                l.len().hash(h);
+                for i in l.iter() {
+                    feed(world, i, h);
+                }
+            }
+            Value::Turtle(w) if world.turtle_alive(*w) => {
+                5u8.hash(h);
+                w.hash(h);
+            }
+            Value::Link(k) if world.link_alive(*k) => {
+                6u8.hash(h);
+                world.current_link(*k).hash(h);
+            }
+            Value::Patch(p) => {
+                7u8.hash(h);
+                p.hash(h);
+            }
+            Value::Nobody | Value::Turtle(_) | Value::Link(_) => 0u8.hash(h),
+            Value::AgentSet(_) | Value::Anonymous(_) | Value::Ext(_) | Value::Gis(_) => {
+                8u8.hash(h);
+            }
+        }
+    }
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    feed(world, v, &mut h);
+    h.finish()
 }

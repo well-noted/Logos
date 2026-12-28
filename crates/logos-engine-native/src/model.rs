@@ -43,6 +43,16 @@ const REPORTER: &str = "__LOGOS-REPORTER";
 #[derive(Debug, Clone, Default)]
 pub struct EveryTimes(std::collections::HashMap<usize, crate::platform::Instant>);
 
+/// Swaps the machine's times with a job's. Most models have no `every`, and both are empty.
+fn swap_times<T>(
+    machine: &mut std::collections::HashMap<usize, T>,
+    job: &mut std::collections::HashMap<usize, T>,
+) {
+    if !(machine.is_empty() && job.is_empty()) {
+        std::mem::swap(machine, job);
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Interface {
     pub globals: Vec<(String, Value)>,
@@ -121,6 +131,13 @@ pub struct Snippets {
     /// and the names of their inputs. Looking one up allocates nothing (`run` with a string
     /// looks up its text each time it runs), hashed by [`TextHasher`].
     compiled: HashMap<String, Vec<Compiled1>, TextHash>,
+    /// What `run` and `runresult` ran lately, each at the place its text gives ([`Recent::place`]):
+    /// a text asked again and again is found without its hash. One that is running is out of
+    /// its place.
+    recent: [Option<Box<Recent>>; Recent::PLACES],
+    /// The commands the observer ran last, by their text: a forever button runs the same ones
+    /// again and again. Out of their place while they run ([`Snippets::take_commands`]).
+    last: Option<(String, Arc<Procedure>)>,
     /// The model's machine code, which code compiled from text joins (`closure/jit.rs`).
     #[cfg(feature = "jit")]
     jit: Option<Arc<crate::closure::JitStore>>,
@@ -176,6 +193,24 @@ struct Compiled1 {
     procedure: Arc<Procedure>,
 }
 
+/// Commands or a reporter compiled from text, with what they were compiled for.
+pub(crate) struct Recent {
+    text: String,
+    reporter: bool,
+    inputs: Vec<String>,
+    pub(crate) procedure: Arc<Procedure>,
+}
+
+impl Recent {
+    const PLACES: usize = 16;
+
+    /// The place of a text: such as `8 = 3` and `7 = 3` are asked by turns, and have their own.
+    fn place(text: &str) -> usize {
+        let first = text.bytes().next().map_or(0, usize::from);
+        (first + text.len() * 5) % Recent::PLACES
+    }
+}
+
 impl std::fmt::Debug for Snippets {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "Snippets({} compiled)", self.compiled.len())
@@ -212,7 +247,63 @@ impl Snippets {
         reporter: bool,
         layout: &Layout,
     ) -> Result<Arc<Procedure>, ModelError> {
-        self.get_named(text, reporter, true, std::iter::empty(), layout)
+        if !reporter
+            && let Some((last, procedure)) = &self.last
+            && last == text
+        {
+            return Ok(procedure.clone());
+        }
+        let found = self.get_named(text, reporter, true, std::iter::empty(), layout)?;
+        if !reporter {
+            self.last = Some((text.to_owned(), found.clone()));
+        }
+        Ok(found)
+    }
+
+    /// The observer's commands for this text with the text, taken out of [`Snippets::last`]
+    /// when they are the last ones; whoever runs them puts them back there.
+    fn take_commands(
+        &mut self,
+        text: &str,
+        layout: &Layout,
+    ) -> Result<(String, Arc<Procedure>), ModelError> {
+        match self.last.take() {
+            Some(last) if last.0 == text => Ok(last),
+            _ => {
+                let found = self.get_named(text, false, true, std::iter::empty(), layout)?;
+                Ok((text.to_owned(), found))
+            }
+        }
+    }
+
+    /// The commands or the reporter for this text, taken out until [`Snippets::give_back`] when it
+    /// is one of those that ran lately.
+    pub(crate) fn take<'n>(
+        &mut self,
+        text: &str,
+        reporter: bool,
+        names: impl Iterator<Item = &'n str> + Clone,
+        layout: &Layout,
+    ) -> Result<Box<Recent>, ModelError> {
+        if let Some(recent) = self.recent[Recent::place(text)].take()
+            && recent.text == text
+            && recent.reporter == reporter
+            && recent.inputs.iter().map(String::as_str).eq(names.clone())
+        {
+            return Ok(recent);
+        }
+        let procedure = self.get_named(text, reporter, false, names.clone(), layout)?;
+        Ok(Box::new(Recent {
+            text: text.to_owned(),
+            reporter,
+            inputs: names.map(str::to_owned).collect(),
+            procedure,
+        }))
+    }
+
+    pub(crate) fn give_back(&mut self, recent: Box<Recent>) {
+        let place = Recent::place(&recent.text);
+        self.recent[place] = Some(recent);
     }
 
     /// [`Snippets::get`] with the inputs' names as they come: finding a text compiled before
@@ -342,6 +433,8 @@ impl Model {
                     structure,
                     interface_globals,
                     compiled: HashMap::default(),
+                    recent: Default::default(),
+                    last: None,
                     #[cfg(feature = "jit")]
                     jit,
                 }),
@@ -353,9 +446,6 @@ impl Model {
                         .map_or_else(crate::platform::Instant::now, |c| c.now()),
                 ),
                 fixed_clock,
-                shapes: vec!["default".into()],
-                link_shapes: vec!["default".into()],
-                shapes_given: (false, false),
                 nw_context: None,
                 plots,
                 profiler,
@@ -504,6 +594,8 @@ impl Model {
             structure: compiled.structure,
             interface_globals: compiled.interface_globals,
             compiled: HashMap::default(),
+            recent: Default::default(),
+            last: None,
             #[cfg(feature = "jit")]
             jit: compiled.jit,
         });
@@ -638,6 +730,15 @@ impl Model {
                 update,
             });
         }
+        // The profiler counts calls, so a model that uses it keeps every one.
+        if !structure
+            .extensions
+            .iter()
+            .any(|e| e.eq_ignore_ascii_case("profiler"))
+        {
+            crate::closure::write_out_calls(&mut program);
+            crate::closure::mark_steady(&mut program);
+        }
         // The program's procedures are as they will run: machine code may call them directly.
         #[cfg(feature = "jit")]
         if let Some(store) = &jit {
@@ -709,11 +810,81 @@ impl Model {
         self.io.display = hook.map(eval::DisplayHook);
     }
 
+    /// A view drawn while code runs, as NetLogo's continuous updates draw it: the host sets
+    /// `due` (from a timer of its own) when it wants a frame, and at the next turn of a loop
+    /// (`repeat`, `while`, `loop`, `foreach`) or of an `ask` the code calls `hook` with the model as it
+    /// is then, and clears `due`. The hook reads the world as `display`'s does; it must not
+    /// change it, so the run is the same with frames or without. Code in parallel mode's
+    /// worker threads, and in machine code's own loops, doesn't stop for frames. `None`
+    /// removes the hook; `due` then does nothing but get cleared.
+    pub fn set_frame_hook(
+        &mut self,
+        due: Arc<std::sync::atomic::AtomicBool>,
+        hook: Option<eval::Display>,
+    ) {
+        self.io.frame_due = due;
+        self.io.frame = hook.map(eval::DisplayHook);
+    }
+
     /// A flag the host sets to halt the code that is running, as NetLogo's Halt does: the
     /// next statement (or a `wait`) ends the code with [`eval::Error::Halted`], and so does
     /// all code after it until the host clears the flag.
     pub fn set_halt(&mut self, halt: Option<Arc<std::sync::atomic::AtomicBool>>) {
         self.io.halt = halt;
+    }
+
+    /// The live mouse of the host's view, which the mouse primitives read
+    /// ([`crate::mouse`]). Without one they report false, false, 0 and 0, as NetLogo's
+    /// workspace without a view does.
+    pub fn set_mouse(&mut self, mouse: Option<Arc<crate::mouse::MouseInput>>) {
+        self.io.mouse.set_live(mouse);
+    }
+
+    /// Starts a new mouse journal: the reads are counted from 0 again and the changes they see
+    /// are kept from here ([`crate::mouse`]). Ends a replay that was under way.
+    pub fn restart_mouse_journal(&mut self) {
+        self.io.mouse.restart();
+    }
+
+    /// The changes the mouse reads saw since the journal started, each with the number of the
+    /// read that first saw it.
+    pub fn mouse_journal(&self) -> Vec<crate::mouse::MouseEntry> {
+        self.io.mouse.journal().to_vec()
+    }
+
+    /// How many mouse reads the code made since the journal started.
+    pub fn mouse_reads(&self) -> u64 {
+        self.io.mouse.reads()
+    }
+
+    /// Replays a mouse journal: from here the reads report what `entries` say they saw, read
+    /// for read, and not the live mouse, until [`Model::end_mouse_replay`]. A run that does
+    /// what the recorded one did from where its journal started sees the same values.
+    pub fn replay_mouse(&mut self, entries: Vec<crate::mouse::MouseEntry>) {
+        self.io.mouse.replay(entries);
+    }
+
+    /// Ends a mouse replay: the reads come from the live mouse again.
+    pub fn end_mouse_replay(&mut self) {
+        self.io.mouse.end_replay();
+    }
+
+    /// Whether the mouse reads are the run's own (the default) or a host's look at the world,
+    /// such as a monitor's reporter, which a replay doesn't repeat: those read the mouse without
+    /// counting the read or journaling what it saw. Gives the setting it had.
+    pub fn set_mouse_counting(&mut self, on: bool) -> bool {
+        self.io.mouse.set_counting(on)
+    }
+
+    /// Whether a mouse journal is being replayed.
+    pub fn replaying_mouse(&self) -> bool {
+        self.io.mouse.replaying()
+    }
+
+    /// The replayed journal's entries the reads applied since the last call, for a host that
+    /// shows where replayed clicks were.
+    pub fn take_replayed_mouse(&mut self) -> Vec<crate::mouse::MouseEntry> {
+        self.io.mouse.take_applied()
     }
 
     /// What `export-view` calls to write the view: the host that draws it gives it. Without
@@ -734,7 +905,7 @@ impl Model {
     /// file's order (NetLogo 7.0.4, measured: `tests/evaluator.rs`). Random Seed Example's
     /// `one-of shapes` picked "bird 2" for NetLogo's "bird" with "default" sorted in among them.
     pub fn set_shapes(&mut self, names: impl IntoIterator<Item = String>) {
-        self.io.shapes = default_first(names);
+        self.io.shapes = eval::ShapeNames::new(default_first(names));
         self.io.shapes_given.0 = true;
     }
 
@@ -742,7 +913,7 @@ impl Model {
     /// [`Model::set_shapes`] (NetLogo 7.0.4, measured: shapes stored as zeta, default, cut,
     /// alpha are `[default alpha cut zeta]`).
     pub fn set_link_shapes(&mut self, names: impl IntoIterator<Item = String>) {
-        self.io.link_shapes = default_first(names);
+        self.io.link_shapes = eval::ShapeNames::new(default_first(names));
         self.io.shapes_given.1 = true;
     }
 
@@ -847,6 +1018,14 @@ impl Model {
     /// outside BehaviorSpace (0 and "").
     pub fn set_behaviorspace(&mut self, run: Option<(u64, String)>) {
         self.io.behaviorspace = run;
+    }
+
+    /// Whether `tick` updates the plots, as it does unless this turns it off. Off is how headless
+    /// BehaviorSpace runs a model without `--update-plots`: only `tick` leaves the plots alone;
+    /// `reset-ticks`, `setup-plots`, `update-plots` and `plot` do all they do otherwise (NetLogo
+    /// 7.0.4, measured: `tests/plot_updates.rs` in `logos-experiment`).
+    pub fn set_plot_updates(&mut self, on: bool) {
+        self.io.tick_skips_plots = !on;
     }
 
     /// How the view looks at the world (`watch`, `follow`, `ride`).
@@ -962,14 +1141,25 @@ impl Model {
         commands: &str,
         times: &mut EveryTimes,
     ) -> Result<bool, ModelError> {
-        let procedure = self.snippet(commands, false)?;
-        let program = self.program.clone();
-        let outer = std::mem::replace(&mut self.io.every_observer, std::mem::take(&mut times.0));
+        // Taken out while they run, and put back for the next iteration: nothing is counted up
+        // or down for a button that does next to nothing.
+        let last = self
+            .io
+            .snippets
+            .as_mut()
+            .expect("a model compiles snippets")
+            .take_commands(commands, self.world.layout())?;
+        // The job's times are the machine's while it runs, and those of the job this one runs
+        // inside, if any, wait in `times`.
+        swap_times(&mut self.io.every_observer, &mut times.0);
         // The machine's spare frames and slots go from one iteration to the next.
-        let mut m = Machine::with_spares(&program, &mut self.world, &mut self.io);
-        let ran = m.run(&procedure);
+        let mut m = Machine::with_spares(&self.program, &mut self.world, &mut self.io);
+        let ran = m.run(&last.1);
         m.keep_spares();
-        times.0 = std::mem::replace(&mut self.io.every_observer, outer);
+        swap_times(&mut self.io.every_observer, &mut times.0);
+        if let Some(snippets) = &mut self.io.snippets {
+            snippets.last = Some(last);
+        }
         Ok(ran?)
     }
 
@@ -981,8 +1171,9 @@ impl Model {
 
     /// Runs LevelSpace's code in this model as the observer: commands, or a reporter whose
     /// value it gives, with these inputs by name. When `local`, the generator is left as it
-    /// was: the parent's code runs with local randomness, and NetLogo's child then draws from a
-    /// copy of its generator.
+    /// was: the parent's code runs with local randomness, in a plot or as a reading of the
+    /// model, and NetLogo's child then draws from a copy of its generator, as do the children
+    /// it reads in turn.
     pub(crate) fn call_text(
         &mut self,
         body: &str,
@@ -999,13 +1190,28 @@ impl Model {
             .get(body, reporter, &names, self.world.layout())?;
         let program = self.program.clone();
         let saved = local.then(|| self.world.rng().clone());
+        let copied = std::mem::replace(&mut self.io.generator_copied, local);
         let values: Vec<Value> = inputs.iter().map(|(_, v)| v.clone()).collect();
         let mut m = Machine::new(&program, &mut self.world, &mut self.io);
         let result = m.call(&procedure, values, reporter);
+        self.io.generator_copied = copied;
         if let Some(saved) = saved {
             self.world.rng().put_back(saved);
         }
         Ok(result?)
+    }
+
+    /// A reporter's value as a reading of the model (an experiment's metric, a monitor), which
+    /// never changes a run: it draws from a copy of the generator, which is put back after, and
+    /// the LevelSpace children it reads, nested ones too, draw from copies of theirs (NetLogo
+    /// 7.0.4, measured: `crates/logos-experiment/tests/levelspace_readings.rs`).
+    pub fn observe(&mut self, reporter: &str) -> Result<Value, ModelError> {
+        let saved = self.world.rng().clone();
+        let copied = std::mem::replace(&mut self.io.generator_copied, true);
+        let value = self.report(reporter);
+        self.io.generator_copied = copied;
+        *self.world.rng() = saved;
+        value
     }
 
     /// Whether the model's code loads an extension (`extensions [ ls ]`).

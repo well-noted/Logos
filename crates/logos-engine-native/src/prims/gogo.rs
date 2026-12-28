@@ -342,14 +342,14 @@ impl Gogo {
         }
     }
 
-    /// The sensors, read again once when all are 0, as boards of a later kind send every other
-    /// report empty.
+    /// The sensors, read again once when a board says all are 0, as boards of a later kind send
+    /// every other report empty.
     fn sensors(&mut self) -> [i16; SENSORS] {
         let read = |report: [u8; REPORT]| {
             std::array::from_fn(|i| i16::from_be_bytes([report[1 + 2 * i], report[2 + 2 * i]]))
         };
         let sensors: [i16; SENSORS] = read(self.receive());
-        if sensors.iter().all(|&s| s == 0) {
+        if self.board.is_some() && sensors.iter().all(|&s| s == 0) {
             return read(self.receive());
         }
         sensors

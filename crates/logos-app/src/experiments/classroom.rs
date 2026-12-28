@@ -16,6 +16,9 @@ use serde_json::{Value as Json, json};
 use crate::experiments::{SettingsFile, past, save_file};
 use crate::session::{AppError, AppResult};
 
+mod owncode;
+use owncode::OwnCode;
+
 fn err(e: impl std::fmt::Display) -> AppError {
     AppError::new(e.to_string())
 }
@@ -2127,7 +2130,8 @@ fn recorded_settings(
 }
 
 /// The model text with an experiment that runs `run` once, with every setting it had (its
-/// seed included), the part's metrics and stop tick.
+/// seed included), the part's metrics and stop tick. The settings run as code, so a run from a
+/// submission comes here through [`OwnCode::run`].
 pub fn recheck_model(model_text: &str, run: &SubmittedRun, preset: &Preset) -> AppResult<String> {
     let mut n = logos_nlogox::Nlogox::parse(model_text.to_owned()).map_err(err)?;
     let (first, rest) = run
@@ -2161,6 +2165,8 @@ pub fn recheck_model(model_text: &str, run: &SubmittedRun, preset: &Preset) -> A
         metrics: preset.metrics.clone(),
         setup: "setup".into(),
         go: "go".into(),
+        pre_experiment: String::new(),
+        exit_condition: String::new(),
         constants,
     };
     classroom::add_one_factor(&mut n, &spec).map_err(AppError::new)?;
@@ -2208,7 +2214,9 @@ fn measure_name(labels: &[(String, String)], reporter: &str) -> String {
 
 /// Runs again, from their recorded settings and seeds, up to `per_part` runs of each part of the
 /// submission `lgs`, each in a copy of the open model in a temporary folder, and compares their
-/// final values with the submitted ones. `run` runs an experiment of a model into a results
+/// final values with the submitted ones. Its snapshots and pictures are run again likewise. Only
+/// the open model's own code and plain values are run ([`OwnCode`]): what holds anything else is
+/// listed as refused, with the reason. `run` runs an experiment of a model into a results
 /// folder and returns when it has finished.
 pub fn recheck(
     model: &Path,
@@ -2237,7 +2245,14 @@ pub fn recheck(
         .into_iter()
         .filter(|f| *f != model_name && !f.ends_with(".experiments.toml"))
         .collect();
-    let root = std::env::temp_dir().join(format!("logos-rerun-{}", std::process::id()));
+    let own = OwnCode::of(model_text, dir, &beside, &Preset::all(settings.doc()));
+    // A folder of its own, so that two checks at once don't clear each other's copies.
+    static CHECKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let root = std::env::temp_dir().join(format!(
+        "logos-rerun-{}-{}",
+        std::process::id(),
+        CHECKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
     let _ = std::fs::remove_dir_all(&root);
     let mut out = Vec::new();
     for (k, r) in runs_to_recheck(&files, &sub.parts, per_part)
@@ -2250,6 +2265,13 @@ pub fn recheck(
                 r.part
             ))
         })?;
+        let r = &match own.run(r) {
+            Ok(r) => r,
+            Err(why) => {
+                out.push(json!({ "part": r.part, "run": r.run, "refused": true, "error": refusal(&why) }));
+                continue;
+            }
+        };
         let folder = root.join(k.to_string());
         std::fs::create_dir_all(&folder).map_err(err)?;
         for f in &beside {
@@ -2262,14 +2284,9 @@ pub fn recheck(
         let copy = folder.join(&model_name);
         std::fs::write(&copy, recheck_model(model_text, r, &preset)?).map_err(err)?;
         let results = folder.join("results");
-        let again: Vec<String> = match run(&copy, RECHECK, &results, None) {
-            Ok(()) => ResultsDir::open(&results)
-                .and_then(|d| d.saved_runs())
-                .ok()
-                .and_then(|runs| runs.into_iter().next())
-                .and_then(|r| r.measurements.last().cloned())
-                .map(|m| m.values.iter().map(|c| c.text.clone()).collect())
-                .unwrap_or_default(),
+        let plots = updated_plots(&files, &sub.parts, &r.part);
+        let again: Vec<String> = match run(&copy, RECHECK, &results, None, plots) {
+            Ok(()) => final_values(&results),
             Err(e) => {
                 out.push(json!({ "part": r.part, "run": r.run, "error": e.message }));
                 continue;
@@ -2324,6 +2341,16 @@ pub fn recheck(
                 }));
                 continue;
             }
+            let s = &match own.snapshot(s) {
+                Ok(s) => s,
+                Err(why) => {
+                    out.push(json!({
+                        "part": sub.part, "run": i + 1, "snapshot": s.name, "engine": engine,
+                        "refused": true, "error": refusal(&why),
+                    }));
+                    continue;
+                }
+            };
             let folder = root.join(format!("snap-{}-{i}", folder_name(&sub.part)));
             std::fs::create_dir_all(&folder).map_err(err)?;
             for f in &beside {
@@ -2334,17 +2361,8 @@ pub fn recheck(
                 let _ = std::fs::copy(dir.join(f), &to);
             }
             let copy = folder.join(&model_name);
-            std::fs::write(&copy, snapshot_model(model_text, s)?).map_err(err)?;
-            let results = folder.join("results");
-            let engine_arg = (!s.engine.is_empty()).then_some(s.engine.as_str());
-            let again: Vec<String> = match run(&copy, RECHECK, &results, engine_arg) {
-                Ok(()) => ResultsDir::open(&results)
-                    .and_then(|d| d.saved_runs())
-                    .ok()
-                    .and_then(|runs| runs.into_iter().next())
-                    .and_then(|r| r.measurements.last().cloned())
-                    .map(|m| m.values.iter().map(|c| c.text.clone()).collect())
-                    .unwrap_or_default(),
+            let again = match snapshot_again(&copy, model_text, s, run) {
+                Ok(values) => values,
                 Err(e) => {
                     out.push(json!({ "part": sub.part, "run": i + 1, "snapshot": s.name, "engine": engine, "error": e.message }));
                     continue;
@@ -2409,6 +2427,16 @@ pub fn recheck(
                 }));
                 continue;
             }
+            let s = &match own.snapshot(s) {
+                Ok(s) => s,
+                Err(why) => {
+                    out.push(json!({
+                        "part": sub.part, "picture": true, "run": number, "snapshot": s.name, "seed": seed, "engine": engine,
+                        "refused": true, "error": refusal(&why),
+                    }));
+                    continue;
+                }
+            };
             let folder = root.join(format!("pic-{}-{i}", folder_name(&sub.part)));
             std::fs::create_dir_all(&folder).map_err(err)?;
             for f in &beside {
@@ -2424,17 +2452,8 @@ pub fn recheck(
                 tick: if s.end { stop_tick as f64 } else { s.tick },
                 ..s.clone()
             };
-            std::fs::write(&copy, snapshot_model(model_text, &to)?).map_err(err)?;
-            let results = folder.join("results");
-            let engine_arg = (!s.engine.is_empty()).then_some(s.engine.as_str());
-            let again: Vec<String> = match run(&copy, RECHECK, &results, engine_arg) {
-                Ok(()) => ResultsDir::open(&results)
-                    .and_then(|d| d.saved_runs())
-                    .ok()
-                    .and_then(|runs| runs.into_iter().next())
-                    .and_then(|r| r.measurements.last().cloned())
-                    .map(|m| m.values.iter().map(|c| c.text.clone()).collect())
-                    .unwrap_or_default(),
+            let again = match snapshot_again(&copy, model_text, &to, run) {
+                Ok(values) => values,
                 Err(e) => {
                     out.push(json!({ "part": sub.part, "picture": true, "run": number, "snapshot": s.name, "engine": engine, "error": e.message }));
                     continue;
@@ -2459,13 +2478,90 @@ pub fn recheck(
     Ok(json!({ "runs": out }))
 }
 
+/// What the check says of something in a submission it doesn't run again, and why.
+fn refusal(why: &str) -> String {
+    format!("not run again: {why}. The check runs only the open model's own code.")
+}
+
 /// Runs an experiment of a model copy into a results folder, on the engine named (`native` or
-/// `netlogo`, else as the settings ask), and returns when it has finished.
-pub type RunCopy<'a> = dyn Fn(&Path, &str, &Path, Option<&str>) -> AppResult<()> + 'a;
+/// `netlogo`, else as the settings ask), with plot updates or without, and returns when it has
+/// finished.
+pub type RunCopy<'a> = dyn Fn(&Path, &str, &Path, Option<&str>, bool) -> AppResult<()> + 'a;
+
+/// The first run's last measurements in a results folder, as text; empty when there are none.
+fn final_values(results: &Path) -> Vec<String> {
+    ResultsDir::open(results)
+        .and_then(|d| d.saved_runs())
+        .ok()
+        .and_then(|runs| runs.into_iter().next())
+        .and_then(|r| r.measurements.last().cloned())
+        .map(|m| m.values.iter().map(|c| c.text.clone()).collect())
+        .unwrap_or_default()
+}
+
+/// Whether the part's submitted results were made with plot updates on, as their record says:
+/// plot code can change what is measured, so its runs are made again the same way.
+fn updated_plots(
+    files: &std::collections::BTreeMap<String, Vec<u8>>,
+    parts: &[package::SubmittedPart],
+    part: &str,
+) -> bool {
+    parts
+        .iter()
+        .find(|p| p.part == part)
+        .and_then(|p| {
+            files.get(&format!(
+                "{}/{}",
+                p.results,
+                logos_experiment::results::EXPERIMENT_FILE
+            ))
+        })
+        .and_then(|b| serde_json::from_slice::<Json>(b).ok())
+        .is_some_and(|v| v["updatePlots"] == true)
+}
+
+/// Runs a snapshot again in `copy`, a file to write beside what the model reads, and gives its
+/// monitors' values. Plot updates are on, as they are on the Interface tab.
+fn snapshot_again(
+    copy: &Path,
+    model_text: &str,
+    s: &Snapshot,
+    run: &RunCopy<'_>,
+) -> AppResult<Vec<String>> {
+    std::fs::write(copy, snapshot_model(model_text, s)?).map_err(err)?;
+    let results = copy.with_file_name("results");
+    let engine = (!s.engine.is_empty()).then_some(s.engine.as_str());
+    run(copy, RECHECK, &results, engine, true)?;
+    let mut values = final_values(&results);
+    if !asks_ticks(s) {
+        return Ok(values);
+    }
+    // A model that doesn't count ticks gives none, and a snapshot of it says tick 0 however long
+    // it had run.
+    if values.pop().is_none_or(|t| t.parse::<f64>().is_err()) && at_setup(s) {
+        return Err(AppError::new(
+            "the model doesn't count ticks, so the snapshot's moment can't be found again",
+        ));
+    }
+    Ok(values)
+}
+
+/// Whether a snapshot is of the model as `setup` left it.
+fn at_setup(s: &Snapshot) -> bool {
+    !s.end && s.tick <= 0.0
+}
+
+/// Whether a snapshot's re-run measures `ticks` after the snapshot's monitors: an experiment
+/// needs something to measure, and at tick 0 the tick says whether the model counts them.
+fn asks_ticks(s: &Snapshot) -> bool {
+    s.monitors.is_empty() || at_setup(s)
+}
 
 /// The model text with an experiment that runs a snapshot again: its settings and seed at
 /// setup, its setup code, go with what changed since setup replayed at its ticks, to the
-/// snapshot's tick, recording every monitor's reporter.
+/// snapshot's tick, recording every monitor's reporter. The model's `startup` runs first, as
+/// it did when the model was opened: an experiment doesn't run it itself. All of the snapshot's
+/// text runs as code, so one from a submission comes here through [`OwnCode::snapshot`].
 pub fn snapshot_model(model_text: &str, s: &Snapshot) -> AppResult<String> {
     let mut n = logos_nlogox::Nlogox::parse(model_text.to_owned()).map_err(err)?;
     let Some(first) = s.settings.first() else {
@@ -2479,7 +2575,7 @@ pub fn snapshot_model(model_text: &str, s: &Snapshot) -> AppResult<String> {
         });
     }
     let mut metrics: Vec<String> = s.monitors.iter().map(|m| m.reporter.clone()).collect();
-    if metrics.is_empty() {
+    if asks_ticks(s) {
         metrics.push("ticks".into());
     }
     let spec = classroom::OneFactor {
@@ -2491,6 +2587,11 @@ pub fn snapshot_model(model_text: &str, s: &Snapshot) -> AppResult<String> {
         metrics,
         setup: s.setup.clone(),
         go: s.replay_go(),
+        // `run` and `carefully`, because a model without `startup` has nothing to run, and an
+        // error in one leaves the model open.
+        pre_experiment: "carefully [ run \"startup\" ] [ ]".into(),
+        // A stop at tick 0 can't be a time limit, where 0 means none.
+        exit_condition: if at_setup(s) { "true" } else { "" }.into(),
         constants,
     };
     classroom::add_one_factor(&mut n, &spec).map_err(AppError::new)?;

@@ -23,6 +23,7 @@ import { ChartEditor, chartApproval, saveUserChart, userChart, type ChartApprova
 import { CHANGE_KINDS, CHANGE_LABEL } from "../flow/proposals";
 import { defaultChart } from "../flow/shapes";
 import { nameId, Row, Section, Toggle } from "./settingrow";
+import { recordClicks } from "../view2d/viewmouse";
 import { buildFeatures, featureOn } from "../features";
 import { normalizeColor } from "../interface/background";
 import { warningFor } from "../interface/backgroundui";
@@ -410,6 +411,15 @@ function RunningPage() {
         </Row>
       </Section>
       <MapLibreSection />
+      <Section title="Recording the view">
+        <Row id="record-clicks">
+          <select aria-labelledby={nameId("record-clicks")} value={recordClicks(s.recordClicks)}
+            onChange={(e) => saveSettings({ recordClicks: (e.target as HTMLSelectElement).value })}>
+            <option value="invisible">Invisible</option>
+            <option value="pulse">Pulse where each click was</option>
+          </select>
+        </Row>
+      </Section>
       <Section title={$t("settings.confirmations")}>
         <Row id="confirm-apply">
           <Toggle id="confirm-apply" on={s.confirmApply !== false} onChange={(on) => saveSettings({ confirmApply: on })} />

@@ -1,5 +1,5 @@
 import { saveSettings } from "../../state";
-import { BACKGROUNDS, DETAILS, type BackgroundKind, cellsText, TURTLE_STYLES, type TurtleStyle } from "../logic";
+import { BACKGROUNDS, DETAILS, FLAT, type BackgroundKind, cellsText, TURTLE_STYLES, type TurtleStyle } from "../logic";
 import { STAND_MODES } from "../shapes";
 import { setNamesOnMap } from "../../map/featurelabelsview";
 import { closeLandData, landPanel, showLandPanel } from "../../datastep/landstate";
@@ -15,13 +15,14 @@ export function LandscapeBar({ c }: { c: LandCtx }) {
     animate, setAnimate, tilted, setTilted, showArrows, setShowArrows, more, setMore, panelOpen, setPanelOpen, nameFile, namesOn,
     scaleTouched, showTurtles, setShowTurtles, turtleStyle, setTurtleStyle, stand, counts, setMapOn, mapInstalled, turtleCount, detail,
     scene, libraryOpen, setLibraryOpen, setLibraryFrom, keptCount, live, loadTerrain, pickBackground, pickProjection, showTurtlesAt,
-    sample, pointAtName
+    sample, pointAtName, chosen
   } = c;
   return (
     <div class="ls3d-bar" role="group" aria-label={$t("landscape3d.landscape_settings")}>
-      {(!natural || more) && <label>{$t("landscape3d.height")} <select value={heightVar ?? ""} onChange={(e) => setHeightVar((e.target as HTMLSelectElement).value)}>
+      {(!natural || more) && <label>{$t("landscape3d.height")} <select value={heightVar ?? ""} onChange={(e) => { chosen.current.height = null; setHeightVar((e.target as HTMLSelectElement).value); }}>
+        <option value={FLAT}>{$t("landscape3d.flat_ground")}</option>
         {names.map((n) => <option value={n}>{n}</option>)}</select></label>}
-      {(!natural || more) && <label>{$t("landscape3d.color")} <select value={colorVar ?? ""} onChange={(e) => setColorVar((e.target as HTMLSelectElement).value)}>
+      {(!natural || more) && <label>{$t("landscape3d.color")} <select value={colorVar ?? ""} onChange={(e) => { chosen.current.color = null; setColorVar((e.target as HTMLSelectElement).value); }}>
         {names.map((n) => <option value={n}>{n}</option>)}</select></label>}
       <label title={$t("landscape3d.natural_is_a_picture_anyone")}>{$t("landscape3d.look")} <select value={natural ? "natural" : "data"}
         onChange={(e) => setLook((e.target as HTMLSelectElement).value as "data" | "natural")}>

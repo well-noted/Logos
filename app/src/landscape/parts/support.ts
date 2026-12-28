@@ -1,4 +1,5 @@
 import { model, outline } from "../../state";
+import { type LinkWorld } from "../links";
 
 /** What the tint and haze hints gave: a grid for each tint, and the haze's number (null when it could not be read). */
 export interface AirGrids { tints: Float32Array[]; lines: Float32Array[]; haze: number | null }
@@ -15,11 +16,11 @@ export function reporterNames(): string[] {
   return [...new Set(outline.value.filter((e) => e.kind === "reporter" && e.name).map((e) => e.name))];
 }
 
-/** The world's size in patches, from the model's View widget. */
-export function worldSize(): { w: number; h: number; minPxcor: number; maxPycor: number } | null {
+/** The world's size in patches and the edges that wrap, from the model's View widget. */
+export function worldSize(): LinkWorld | null {
   const v = model.value?.widgets.find((x) => x.data.kind === "view")?.data;
   if (!v || v.kind !== "view") return null;
-  return { w: v.maxPxcor - v.minPxcor + 1, h: v.maxPycor - v.minPycor + 1, minPxcor: v.minPxcor, maxPycor: v.maxPycor };
+  return { w: v.maxPxcor - v.minPxcor + 1, h: v.maxPycor - v.minPycor + 1, minPxcor: v.minPxcor, maxPycor: v.maxPycor, wrapX: v.wrapX, wrapY: v.wrapY };
 }
 
 /** The grids the public look reads each tick, besides the colors: the river, and the canal's number, place and water. */

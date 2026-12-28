@@ -21,7 +21,7 @@ import { tags as t } from "@lezer/highlight";
 import { Icon } from "../icons";
 import { errorText } from "../ipc";
 import { renderNotebookMarkdown } from "./math";
-import { activeDoc, addActivity, docs, model, showToast } from "../state";
+import { activeDoc, addActivity, dirty, docs, model, showToast } from "../state";
 import { type AnalysisCatalogOutput, type AnalysisItem, addExperimentMetrics } from "../experiments/panel";
 import { AnalysisPicker, type Picked, bindingSummary, loadCatalog, pendingAnalysis, titleOf } from "./analysis";
 import { sameAnalysis } from "./analysisnames";
@@ -190,11 +190,11 @@ function Outputs({ cell }: { cell: NotebookCell }) {
   );
 }
 
-function Cell({ cell, kernel, selected, editing, running, waiting, elapsed, folded, total, busy, handlers, onMove, onDelete, catalog, onChangeAnalysis, onToggleCode, onSource, onProse }: {
+function Cell({ cell, kernel, selected, editing, running, waiting, elapsed, folded, total, busy, handlers, onMove, onDelete, catalog, onChangeAnalysis, onToggleCode, onCheckOdd, onProse }: {
   cell: NotebookCell; kernel: string; selected: boolean; editing: boolean; running: boolean; waiting: boolean; elapsed: number;
   folded: boolean | null; total: number; busy: boolean;
   handlers: CellHandlers; onMove: (to: number) => void; onDelete: () => void;
-  catalog: AnalysisCatalogOutput | null; onChangeAnalysis: () => void; onToggleCode: () => void; onSource: (source: string) => void;
+  catalog: AnalysisCatalogOutput | null; onChangeAnalysis: () => void; onToggleCode: () => void; onCheckOdd: () => void;
   /** Asks the assistant to write the cell's observations as prose, when it printed some. */
   onProse: (() => void) | null;
 }) {
@@ -229,7 +229,7 @@ function Cell({ cell, kernel, selected, editing, running, waiting, elapsed, fold
             {!cell.analysis && !hidden && toggle}
           </div>
         )}
-        {cell.odd && <OddBar element={cell.odd} source={cell.source} busy={busy} onSource={onSource} />}
+        {cell.odd && <OddBar source={cell.source} busy={busy} onCheck={onCheckOdd} />}
         <div class="nb-in-row">
           <div class="nb-prompt nb-prompt-in">
             {md ? "" : running ? (
@@ -313,11 +313,27 @@ export function NotebookDoc({ path }: { path: string }) {
   const drafts = useRef<Map<number, string>>(new Map());
   const lastD = useRef(0);
 
+  /** Marks the ODD cells the model changed under; `record` keeps their checked text. */
+  const refreshOdd = async (record: boolean): Promise<NotebookState | null> => {
+    if (!m) return null;
+    try {
+      const next = await invoke<NotebookState>("notebook_odd_refresh", { id: m.id, path, record });
+      setSt(next);
+      return next;
+    } catch (e) { showToast(errorText(e)); return null; }
+  };
   const load = () => {
     if (!m) return;
-    invoke<NotebookState>("notebook_open", { id: m.id, path }).then(setSt).catch((e) => showToast(errorText(e)));
+    invoke<NotebookState>("notebook_open", { id: m.id, path }).then(async (next) => {
+      setSt(next);
+      if (next.view.cells.some((c) => c.odd)) await refreshOdd(false);
+    }).catch((e) => showToast(errorText(e)));
   };
   useEffect(load, [m?.id, path]);
+  // A saved model may have changed what the ODD was drafted from.
+  const hasOdd = !!st?.view.cells.some((c) => c.odd);
+  const unsaved = dirty.value;
+  useEffect(() => { if (hasOdd && !unsaved) void refreshOdd(false); }, [unsaved]);
   useEffect(() => {
     invoke<RStatus>("notebook_r_status").then(setRStatus).catch(() => {});
     loadCatalog().then(setCatalog).catch(() => {});
@@ -374,6 +390,16 @@ export function NotebookDoc({ path }: { path: string }) {
   };
   const flushDrafts = async () => {
     for (const [i, s] of [...drafts.current]) await commit(i, s);
+  };
+
+  const checkOdd = async (index: number) => {
+    await flushDrafts();
+    try {
+      const r = await invoke<{ state: NotebookState; checked: boolean }>("notebook_odd_check", { id: m.id, path, index });
+      setSt(r.state);
+      if (r.checked) addActivity(`Marked cell ${index + 1} of ${path} checked`);
+      else showToast("The model changed, so this element was not marked checked. Read it again, then mark it.");
+    } catch (e) { showToast(errorText(e)); }
   };
 
   const insert = async (at: number, cellType: "code" | "markdown" = "code") => {
@@ -559,7 +585,8 @@ export function NotebookDoc({ path }: { path: string }) {
         </span>
         <span class="nb-toolbar-group">
           <ExportButton path={path} cells={v.cells} busy={busy} titleOf={(kind) => titleOf(catalog, kind)} />
-          <OddCopyButton cells={v.cells} busy={busy} />
+          <OddCopyButton cells={v.cells} busy={busy}
+            refresh={async (record) => { await flushDrafts(); return (await refreshOdd(record))?.view.cells ?? null; }} />
         </span>
         <span class="grow" />
         <label class="nb-kernel" title="The kernel runs the code cells; Logos starts and manages it.">
@@ -620,7 +647,7 @@ export function NotebookDoc({ path }: { path: string }) {
             onDelete={() => void remove(c.index)}
             catalog={catalog}
             onChangeAnalysis={() => setPicker({ index: c.index, item: c.analysis ?? undefined })}
-            onSource={(source) => void edit({ op: "setCell", index: c.index, source }, `Marked an ODD element of ${path} checked`)}
+            onCheckOdd={() => void checkOdd(c.index)}
             onProse={proseFor(c)}
           />
         ))}

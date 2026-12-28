@@ -121,11 +121,52 @@ pub(crate) async fn model_record_start(
     id: u64,
     path: String,
     every_ticks: Option<u64>,
+    clicks: Option<String>,
 ) -> AppResult<Option<Json>> {
     let core = core.inner().clone();
+    let pulses = clicks.as_deref() == Some("pulse");
     blocking(move || {
         core.sessions()?
-            .record_start(id, std::path::Path::new(&path), every_ticks)
+            .record_start(id, std::path::Path::new(&path), every_ticks, pulses)
+    })
+    .await
+}
+
+/// The pointer over the model's 2D view, in world coordinates (`session::mouse`).
+#[tauri::command]
+pub(crate) async fn model_mouse(
+    core: CoreState<'_>,
+    id: u64,
+    inside: bool,
+    down: bool,
+    x: f64,
+    y: f64,
+) -> AppResult<()> {
+    let core = core.inner().clone();
+    blocking(move || core.sessions()?.mouse(id, inside, down, x, y)).await
+}
+
+/// Starts a new journal of the model's run, at setup.
+#[tauri::command]
+pub(crate) async fn model_journal_start(core: CoreState<'_>, id: u64) -> AppResult<()> {
+    let core = core.inner().clone();
+    blocking(move || core.sessions()?.journal_start(id)).await
+}
+
+/// Replays the run's journal so far, or the one a recording left in `path`.
+#[tauri::command]
+pub(crate) async fn model_replay(
+    core: CoreState<'_>,
+    id: u64,
+    path: Option<String>,
+) -> AppResult<()> {
+    let core = core.inner().clone();
+    blocking(move || {
+        let journal = match path {
+            Some(p) => Some(session::Sessions::read_journal(std::path::Path::new(&p))?),
+            None => None,
+        };
+        core.sessions()?.replay(id, journal)
     })
     .await
 }
@@ -186,9 +227,11 @@ pub(crate) async fn model_view_updates(
     core: CoreState<'_>,
     id: u64,
     on_ticks: bool,
+    mode: Option<String>,
 ) -> AppResult<()> {
     let core = core.inner().clone();
-    blocking(move || core.sessions()?.set_view_updates(id, on_ticks)).await
+    let updates = session::ViewUpdates::named(mode.as_deref(), on_ticks);
+    blocking(move || core.sessions()?.set_view_updates(id, updates)).await
 }
 
 #[tauri::command]

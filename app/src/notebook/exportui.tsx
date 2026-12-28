@@ -7,8 +7,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { errorText } from "../ipc";
 import { render } from "../info/tab";
 import { addActivity, model, setInfo, showToast } from "../state";
-import { featureOn } from "../features";
-import { type ExportCell, type ExportFacts, exportHtml, infoWithOdd, isDrafted, isStale, markChecked } from "./export";
+import { type ExportCell, type ExportFacts, exportHtml, infoWithOdd, isChanged, isDrafted, isStale } from "./export";
 import { $t } from "../i18n";
 
 /** Export…: the notebook as HTML with a Methods section, the results as CSV and JSON and their
@@ -63,60 +62,51 @@ export function ExportButton({ path, cells, busy, titleOf }: { path: string; cel
   );
 }
 
-/** With the `llm-and-publishing` feature, records checked ODD elements in the ODD kept beside the model
- *  (crates/logos-app/src/odd.rs); without it, does nothing. */
-async function recordChecked(cells: { source: string; odd?: string | null }[]): Promise<void> {
-  const m = model.value;
-  if (!featureOn("llm-and-publishing") || !m) return;
-  try {
-    for (const c of cells) {
-      if (c.odd) await invoke("odd_check", { id: m.id, element: c.odd, source: c.source });
-    }
-  } catch (e) {
-    showToast(`The ODD beside the model wasn't updated: ${errorText(e)}`);
-  }
-}
-
-/** Above an ODD element's cell: drafted, stale or checked, and Mark checked. */
-export function OddBar({ element, source, busy, onSource }: { element?: string | null; source: string; busy: boolean; onSource: (s: string) => void }) {
+/** Above an ODD element's cell: drafted, changed, stale or checked, and Mark checked. */
+export function OddBar({ source, busy, onCheck }: { source: string; busy: boolean; onCheck: () => void }) {
   const drafted = isDrafted(source);
   const stale = isStale(source);
-  const state = stale ? "The model changed since it was checked" : drafted ? "Drafted, not checked yet" : "Checked";
-  const check = () => {
-    const next = markChecked(source);
-    onSource(next);
-    void recordChecked([{ source: next, odd: element }]);
-  };
+  const state = stale ? "The model changed since it was checked"
+    : isChanged(source) ? "The model changed since it was drafted"
+      : drafted ? "Drafted, not checked yet" : "Checked";
   return (
     <div class="nb-analysis">
       <span class="nb-analysis-title">ODD element</span>
       <span class={drafted ? "nb-odd-drafted" : "nb-odd-checked"}>{state}</span>
       {drafted && <button class="link-btn" disabled={busy} title={`Removes the ${stale ? "line saying what changed" : "drafted line"}; edit the text first if it needs it`}
-        onClick={(e) => { e.stopPropagation(); check(); }}>{stale ? "Mark checked again" : "Mark checked"}</button>}
+        onClick={(e) => { e.stopPropagation(); onCheck(); }}>{stale ? "Mark checked again" : "Mark checked"}</button>}
     </div>
   );
 }
 
-/** Copies the checked ODD elements into the Info tab's "ODD protocol" section. */
-export function OddCopyButton({ cells, busy }: { cells: { source: string; odd?: string | null }[]; busy: boolean }) {
+/** Copies the checked ODD elements into the Info tab's "ODD protocol" section. `refresh` saves
+ *  the cells being edited and brings them up to the model first; with `record`, it also keeps
+ *  the checked text in the ODD beside the model. */
+export function OddCopyButton({ cells, busy, refresh }: {
+  cells: { source: string; odd?: string | null }[]; busy: boolean;
+  refresh: (record: boolean) => Promise<{ source: string; odd?: string | null }[] | null>;
+}) {
   const copy = async () => {
     const m = model.value;
     if (!m) return;
-    const next = infoWithOdd(m.info ?? "", cells);
+    const now = await refresh(false);
+    if (!now) return;
+    const next = infoWithOdd(model.value?.info ?? "", now);
     if (!next) {
       showToast($t("nbexportui.no_odd_element_is_checked_yet"));
       return;
     }
     if (next.drafted > 0) {
-      const ok = await ask(`${next.drafted === 1 ? "1 element is" : `${next.drafted} elements are`} still drafted and will be left out. Copy the ${next.copied} checked ${next.copied === 1 ? "element" : "elements"} into the Info tab?`,
+      const ok = await ask(`${next.drafted === 1 ? "1 element is" : `${next.drafted} elements are`} not checked and will not be updated in the Info tab. Copy the ${next.copied} checked ${next.copied === 1 ? "element" : "elements"}?`,
         { title: "Copy to the Info tab", kind: "info", okLabel: "Copy", cancelLabel: "Cancel" });
       if (!ok) return;
     }
+    const added = next.info.length - (model.value?.info ?? "").length;
     await setInfo(next.info);
     // The checked text as copied, edits after Mark checked included.
-    await recordChecked(cells.filter((c) => c.odd && !isDrafted(c.source)));
+    await refresh(true);
     addActivity(`Copied ${next.copied} ODD elements into the Info tab`);
-    showToast(`Copied ${next.copied} ODD ${next.copied === 1 ? "element" : "elements"} into the Info tab's "ODD protocol" section. Save the model to keep it.`);
+    showToast(`Copied ${next.copied} ODD ${next.copied === 1 ? "element" : "elements"} into the Info tab's "ODD protocol" section.${added >= 20_000 ? ` The Info tab grew by about ${Math.round(added / 1000)} thousand characters.` : ""} Save the model to keep it.`);
   };
   const any = cells.some((c) => c.odd);
   if (!any) return null;

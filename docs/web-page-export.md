@@ -31,6 +31,8 @@ Several models make a series. A model's title is its file name with spaces for d
 - `--walkthroughs` gives each model the walkthrough beside it: the `.lgw` in its folder that names the model's file, or the only one there.
 - `--walkthrough FILE.lgw` gives a walkthrough to the model whose file it names.
 
+The command reads the page template from the `web` folder that comes with an installed Logos. In a build from source it is `app/dist/web`, which the front end's build makes once the web engine is built (`CONTRIBUTING.md`); `--template` or `LOGOS_WEB_TEMPLATE` names another.
+
 ---
 
 ## What a page holds
@@ -68,7 +70,7 @@ Most of a page's size is its models' Info pictures and GIFs.
 - The view, with the turtles' and links' shapes, labels and the drawing layer.
 - Buttons (once and forever), sliders, switches, choosers, input boxes, monitors.
 - Plots, the output area, notes.
-- The speed slider, view updates on ticks or every iteration, the tick counter, Step.
+- The speed slider, view updates on ticks or every iteration (the app's "continuous" draws after each iteration in a page), the tick counter, Step.
 - The Info tab, and the code to read (Code tab).
 
 ## Walkthroughs in a page
@@ -94,7 +96,7 @@ A page can't reach the computer it runs on or the network. These stop with a mes
 - **Questions to the user:** `user-input`, `user-one-of` and `user-yes-or-no?` stop with a message, because a page has no dialog to ask in. `user-message` prints its text, as `print` does.
 - **Very deep recursion:** a procedure that calls itself thousands of times over can outgrow a browser's call stack, which is much smaller than the app's. The page stops the model and says so.
 
-The mouse primitives (`mouse-down?`, `mouse-xcor`) report what they report in the app: the native engine doesn't follow the mouse yet.
+The mouse primitives (`mouse-down?`, `mouse-inside?`, `mouse-xcor`, `mouse-ycor`) report false, false, 0 and 0 in a page, as in headless NetLogo: the page's view doesn't pass the mouse to the model yet. In the app it does, on the native engine (`docs/mouse-input.md`).
 
 ---
 

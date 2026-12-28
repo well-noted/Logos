@@ -96,8 +96,14 @@ const CASES: &[(&str, &str)] = &[
         r####"set res (read-from-string "1.5E16a")"####,
         "1.5E16a is too large to be represented exactly as an integer in NetLogo",
     ),
-    (r####"set res (read-from-string "1.0E64a")"####, "Illegal number format"),
-    (r####"set res 9007199254740992000000000000"####, "Illegal number format"),
+    (
+        r####"set res (read-from-string "1.0E64a")"####,
+        "Illegal number format",
+    ),
+    (
+        r####"set res 9007199254740992000000000000"####,
+        "Illegal number format",
+    ),
     (
         r####"set res 99999999999999999999"####,
         "99999999999999999999 is too large to be represented exactly as an integer in NetLogo",

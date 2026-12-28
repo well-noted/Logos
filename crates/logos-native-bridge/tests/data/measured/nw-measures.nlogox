@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[extensions [ nw matrix ]
+directed-link-breed [ arcs arc ]
+undirected-link-breed [ bonds bond ]
+links-own [ weight ]
+globals [ out ]
+to measure
+  set out lput (map [ t -> [ (list nw:betweenness-centrality nw:closeness-centrality nw:clustering-coefficient nw:page-rank (nw:weighted-closeness-centrality "weight")) ] of t ] sort turtles) out
+end
+to setup
+  clear-all
+  set out []
+  random-seed 11
+  repeat 40 [
+    clear-turtles
+    nw:generate-random turtles bonds (5 + random 15) 0.25
+    ask links [ set weight 0.1 + random-float 3 ]
+    nw:set-context turtles bonds
+    measure
+  ]
+  repeat 40 [
+    clear-turtles
+    nw:generate-random turtles arcs (5 + random 10) 0.2
+    ask links [ set weight 1 + random 7 ]
+    nw:set-context turtles arcs
+    measure
+  ]
+  repeat 20 [
+    clear-turtles
+    crt 12
+    repeat 18 [ ask one-of turtles [ create-bond-with one-of other turtles [ set weight random-float 2 ] ] ]
+    nw:set-context turtles bonds
+    measure
+  ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

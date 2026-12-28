@@ -777,8 +777,8 @@ impl Machine<'_> {
         let breed = self.nw_turtle_breed(prim, args, 1, env)?;
         let link_breed = self.nw_link_breed(prim, args, 2, env)?;
         let path = self.path(&name);
-        let text =
-            logos_platform_fs::read_to_string(&path).map_err(|e| failed(java_file_error(&path, &e)))?;
+        let text = logos_platform_fs::read_to_string(&path)
+            .map_err(|e| failed(java_file_error(&path, &e)))?;
         let rows = logos_nw::files::parse_matrix(&text).map_err(failed)?;
         let n = rows.len();
         let first = self.nw_vertex_numbers(n);
@@ -969,8 +969,8 @@ impl Machine<'_> {
         let prim = Prim::Nw(NwOp::LoadGraphml);
         let name = self.string_arg(prim, args, 0, env)?;
         let path = self.path(&name);
-        let text =
-            logos_platform_fs::read_to_string(&path).map_err(|e| failed(java_file_error(&path, &e)))?;
+        let text = logos_platform_fs::read_to_string(&path)
+            .map_err(|e| failed(java_file_error(&path, &e)))?;
         let doc = logos_nw::files::parse_graphml(&text);
         let keys_for = |domain: &str| -> Vec<logos_nw::files::Key> {
             doc.keys
@@ -1430,7 +1430,8 @@ impl Machine<'_> {
             Err("") => return Err(failed(format!("Unable to find importer for {shown}"))),
             Err(refused) => return Err(failed(refused)),
         };
-        let bytes = logos_platform_fs::read(&path).map_err(|e| failed(java_file_error(&path, &e)))?;
+        let bytes =
+            logos_platform_fs::read(&path).map_err(|e| failed(java_file_error(&path, &e)))?;
         // The library's exception, as NetLogo reports one that isn't the extension's.
         let net = read::read(reader, &String::from_utf8_lossy(&bytes)).map_err(Error::runtime)?;
         let mut made: Vec<Who> = Vec::with_capacity(net.nodes.len());

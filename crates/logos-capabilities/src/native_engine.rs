@@ -14,12 +14,13 @@ use std::sync::{Arc, Mutex};
 
 use logos_engine_native::dump::dump;
 use logos_engine_native::{Model, Value};
-use logos_experiment::native::{observe, open_model, time_seed};
+use logos_experiment::native::{observe, open_model, run_startup, runnable_model, time_seed};
 use logos_syntax::Language;
 
 use crate::engine::{
-    ApplyResult, CommandResult, Engine, ExperimentProgress, Observed, RunRequest, RunResult,
+    Access, ApplyResult, CommandResult, Engine, ExperimentProgress, Observed, RunRequest, RunResult,
 };
+use crate::reading::{self, ModelNames};
 use crate::{CallError, ErrorKind};
 
 /// Starts, reports on and stops BehaviorSpace experiments on the native engine, where the host
@@ -61,9 +62,37 @@ fn engine_error(e: impl std::fmt::Display) -> CallError {
 struct Open {
     model: Model,
     seen: usize,
+    /// Whether the model's `startup` has run: not while it has only been read.
+    started: bool,
 }
 
 impl Open {
+    fn names(&self) -> ModelNames {
+        let layout = self.model.world().layout();
+        ModelNames::new(
+            [
+                &layout.globals,
+                &layout.turtles_own,
+                &layout.patches_own,
+                &layout.links_own,
+            ]
+            .into_iter()
+            .chain(layout.breeds.iter().map(|b| &b.owns))
+            .flatten(),
+            // The first two are `turtles` and `links`, which every model has.
+            layout
+                .breeds
+                .iter()
+                .skip(2)
+                .map(|b| (b.name.as_str(), b.singular.as_str(), b.is_link)),
+            self.model
+                .program()
+                .procedures
+                .iter()
+                .map(|p| p.name.as_str()),
+        )
+    }
+
     /// What the model printed since the last call.
     fn new_output(&mut self) -> String {
         let all = self.model.output();
@@ -98,17 +127,34 @@ impl NativeEngine {
         self.language.clone()
     }
 
-    fn open(&self, model: &Path) -> Result<Arc<Mutex<Open>>, CallError> {
+    /// The model's world, opened on first use. Its `startup` runs before the first call that
+    /// may run the model.
+    fn open(&self, model: &Path, access: Access) -> Result<Arc<Mutex<Open>>, CallError> {
         let key = logos_lsp::program::normalize(model);
-        if let Some(open) = self.models.lock().unwrap().get(&key) {
-            return Ok(open.clone());
+        let kept = self.models.lock().unwrap().get(&key).cloned();
+        let open = match kept {
+            Some(open) => open,
+            None => {
+                let opened = on_big_stack(|| runnable_model(&self.language, &key, time_seed()))
+                    .map_err(engine_error)?;
+                Arc::new(Mutex::new(Open {
+                    model: opened,
+                    seen: 0,
+                    started: false,
+                }))
+            }
+        };
+        if access == Access::Run {
+            let mut guard = open.lock().unwrap();
+            let o: &mut Open = &mut guard;
+            if !o.started {
+                if let Err(e) = on_big_stack(|| run_startup(&mut o.model)) {
+                    self.models.lock().unwrap().remove(&key);
+                    return Err(engine_error(e));
+                }
+                o.started = true;
+            }
         }
-        let opened =
-            on_big_stack(|| open_model(&self.language, &key, time_seed())).map_err(engine_error)?;
-        let open = Arc::new(Mutex::new(Open {
-            model: opened,
-            seen: 0,
-        }));
         self.models.lock().unwrap().insert(key, open.clone());
         Ok(open)
     }
@@ -121,7 +167,7 @@ impl Engine for NativeEngine {
         command: &str,
         _actor: &str,
     ) -> Result<CommandResult, CallError> {
-        let open = self.open(model)?;
+        let open = self.open(model, Access::Run)?;
         let mut guard = open.lock().unwrap();
         let open: &mut Open = &mut guard;
         let done = on_big_stack(|| open.model.run(command));
@@ -134,7 +180,7 @@ impl Engine for NativeEngine {
     }
 
     fn run(&self, model: &Path, r: &RunRequest, _actor: &str) -> Result<RunResult, CallError> {
-        let open = self.open(model)?;
+        let open = self.open(model, Access::Run)?;
         let mut guard = open.lock().unwrap();
         let open: &mut Open = &mut guard;
         let (iterations, reason, error) = on_big_stack(|| {
@@ -178,30 +224,42 @@ impl Engine for NativeEngine {
         })
     }
 
-    fn observe(&self, model: &Path, reporters: &[String]) -> Result<Vec<Observed>, CallError> {
-        let open = self.open(model)?;
+    fn observe(
+        &self,
+        model: &Path,
+        reporters: &[String],
+        access: Access,
+    ) -> Result<Vec<Observed>, CallError> {
+        let open = self.open(model, access)?;
         let mut guard = open.lock().unwrap();
         let open: &mut Open = &mut guard;
-        Ok(on_big_stack(|| {
-            reporters
-                .iter()
-                .map(|reporter| match observe(&mut open.model, reporter) {
-                    Ok(v) => Observed {
-                        reporter: reporter.clone(),
-                        value: Some(dump(open.model.world(), &v, true)),
-                        error: None,
-                    },
-                    Err(e) => Observed {
-                        reporter: reporter.clone(),
-                        value: None,
-                        error: Some(e.to_string()),
-                    },
-                })
-                .collect()
-        }))
+        let names = open.names();
+        let mut ask = |reporters: &[String]| {
+            Ok(on_big_stack(|| {
+                reporters
+                    .iter()
+                    .map(|reporter| match observe(&mut open.model, reporter) {
+                        Ok(v) => Observed {
+                            reporter: reporter.clone(),
+                            value: Some(dump(open.model.world(), &v, true)),
+                            error: None,
+                        },
+                        Err(e) => Observed {
+                            reporter: reporter.clone(),
+                            value: None,
+                            error: Some(e.to_string()),
+                        },
+                    })
+                    .collect()
+            }))
+        };
+        match access {
+            Access::Run => ask(reporters),
+            Access::Read => reading::observe(reporters, &names, ask),
+        }
     }
 
-    fn snapshot(&self, _model: &Path) -> Result<Vec<u8>, CallError> {
+    fn snapshot(&self, _model: &Path, _access: Access) -> Result<Vec<u8>, CallError> {
         Err(CallError::new(
             ErrorKind::Engine,
             "the native engine draws no view yet; run the model on NetLogo to see it",
@@ -240,6 +298,7 @@ impl Engine for NativeEngine {
             Arc::new(Mutex::new(Open {
                 model: reopened,
                 seen: 0,
+                started: true,
             })),
         );
         Ok(ApplyResult {

@@ -19,13 +19,15 @@
 //! The data shape is open: [`Draft`] holds an element's id, title, Markdown and sources, and a
 //! protocol with more elements or tables (such as OMF's ODD) adds elements, not changes.
 
+mod paths;
 mod program;
+mod roles;
 mod schedule;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
-use logos_nlogox::{Nlogox, Widget, WidgetData};
+use logos_nlogox::{Nlogox, ValueSet, Widget, WidgetData};
 use logos_syntax::Target;
 
 use crate::odd::{Drafted, Source};
@@ -78,6 +80,9 @@ pub struct Gathered {
     pub includes: Vec<(String, Option<String>)>,
     pub data: Vec<DataFile>,
     pub project: ProjectFacts,
+    /// The files in the model's folder, relative to it with `/` separators, to tell which of
+    /// them a name the code builds can be.
+    pub folder: Vec<String>,
 }
 
 /// Reads what the draft needs from beside the model at `path`: its includes, its data files
@@ -117,7 +122,34 @@ pub fn gather(path: &Path, model: &Nlogox) -> Gathered {
         data: data_files(dir, &model_name, &all_code),
         project: project_facts(dir, path),
         includes,
+        folder: folder_files(dir),
     }
+}
+
+/// The files under `dir`, a few folders deep, at most a few thousand.
+fn folder_files(dir: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut folders = vec![(dir.to_path_buf(), String::new(), 0)];
+    while let Some((folder, prefix, depth)) = folders.pop() {
+        let Ok(entries) = std::fs::read_dir(folder) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            if out.len() >= 4000 {
+                break;
+            }
+            let name = e.file_name().to_string_lossy().into_owned();
+            match e.file_type() {
+                Ok(t) if t.is_dir() && depth < 4 && !name.starts_with('.') => {
+                    folders.push((e.path(), format!("{prefix}{name}/"), depth + 1));
+                }
+                Ok(t) if t.is_file() => out.push(format!("{prefix}{name}")),
+                _ => {}
+            }
+        }
+    }
+    out.sort();
+    out
 }
 
 /// The input files: those `logos.toml`'s `[[files]]` lists as input when it has a `[project]`,
@@ -147,9 +179,14 @@ pub fn data_files(dir: &Path, model: &str, code: &str) -> Vec<DataFile> {
     }
     out.into_iter()
         .map(|(path, dictionary, description)| {
+            // `X.dictionary.toml`, or `X.csv.dictionary.toml`, beside `X.csv`.
             let dictionary = dictionary.or_else(|| {
-                let beside = crate::derived::sidecar_of(&path);
-                dir.join(&beside).is_file().then_some(beside)
+                [
+                    crate::derived::sidecar_of(&path),
+                    format!("{path}.dictionary.toml"),
+                ]
+                .into_iter()
+                .find(|beside| dir.join(beside).is_file())
             });
             let text = dictionary
                 .as_ref()
@@ -275,18 +312,27 @@ fn some_codes(names: &[String], n: usize) -> String {
     s
 }
 
-/// The first paragraph of the Info tab's "What is it?" section, if it has one.
+/// The Info tab's "What is it?" section, if it has one, as the lines of a quotation: the whole
+/// section, up to the next heading of its level or above.
 fn purpose(info: &str) -> Option<String> {
+    let level = |l: &str| l.len() - l.trim_start_matches('#').len();
     let mut lines = info.lines().skip_while(|l| {
         let t = l.trim_start_matches('#').trim().to_ascii_lowercase();
         !(l.starts_with('#') && t.starts_with("what is it"))
     });
-    lines.next()?;
-    let para: Vec<&str> = lines
-        .skip_while(|l| l.trim().is_empty())
-        .take_while(|l| !l.trim().is_empty() && !l.starts_with('#'))
+    let top = level(lines.next()?);
+    let section: Vec<&str> = lines
+        .take_while(|l| !(l.starts_with('#') && level(l) <= top))
         .collect();
-    (!para.is_empty()).then(|| para.join(" "))
+    let first = section.iter().position(|l| !l.trim().is_empty())?;
+    let last = section.iter().rposition(|l| !l.trim().is_empty())?;
+    Some(
+        section[first..=last]
+            .iter()
+            .map(|l| format!("> {l}").trim_end().to_owned())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
 }
 
 /// Primitives that draw on NetLogo's random numbers.
@@ -427,7 +473,24 @@ pub fn draft(
         note: unread_note(&program),
         all_code,
         entries: schedule::entries(model),
+        display: HashSet::new(),
     };
+    let outside = d.widget_and_experiment_words();
+    // A procedure draws only when both halves that have it say so.
+    let display: HashSet<String> = d
+        .halves
+        .iter()
+        .flat_map(|h| roles::display_only(h, &outside))
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .filter(|p| {
+            d.halves
+                .iter()
+                .filter(|h| h.proc(p).is_some())
+                .all(|h| roles::display_only(h, &outside).contains(p))
+        })
+        .collect();
+    let d = Drafting { display, ..d };
     let purpose = d.purpose_and_patterns();
     let entities = d.entities();
     let (process_overview, process) = d.process_overview();
@@ -470,6 +533,8 @@ struct Drafting<'a> {
     all_code: String,
     /// What the buttons and experiments run.
     entries: Vec<schedule::Entry>,
+    /// The procedures (lower case) that only change how the world looks.
+    display: HashSet<String>,
 }
 
 impl Drafting<'_> {
@@ -479,7 +544,7 @@ impl Drafting<'_> {
         let what = purpose(&info);
         let text = match &what {
             Some(p) => format!(
-                "The Info tab's \"What is it?\" section begins:\n\n> {p}\n\n{TO_WRITE} the model's \
+                "The Info tab's \"What is it?\" section says:\n\n{p}\n\n{TO_WRITE} the model's \
                  purpose and the questions it answers, and the patterns it is meant to reproduce, \
                  by which it can be judged."
             ),
@@ -692,7 +757,50 @@ impl Drafting<'_> {
                 "- **Globals** (the observer's variables): {global_text}\n"
             ));
         }
+        let mut rows: Vec<(String, String)> = Vec::new();
+        rows.extend(turtle_vars.iter().map(|v| (v.clone(), "turtles".into())));
+        for b in &turtle_breeds {
+            rows.extend(b.var_names.iter().map(|v| (v.clone(), b.name.clone())));
+        }
+        rows.extend(patch_vars.iter().map(|v| (v.clone(), "patches".into())));
+        rows.extend(link_vars.iter().map(|v| (v.clone(), "links".into())));
+        for b in &link_breeds {
+            rows.extend(b.var_names.iter().map(|v| (v.clone(), b.name.clone())));
+        }
+        rows.extend(global_vars.iter().map(|v| (v.clone(), "observer".into())));
+        e.push_str(&self.state_table(&rows));
         e
+    }
+
+    /// The state variables as a table for the author to fill in: whose each is and where the
+    /// code sets it, with its type, unit, range and whether it changes left to write.
+    fn state_table(&self, rows: &[(String, String)]) -> String {
+        if rows.is_empty() {
+            return String::new();
+        }
+        let mut t = format!(
+            "\n**State variables.** {TO_WRITE} the type, unit and range of each, and whether it is \
+             static or changes during a run.\n\n\
+             | Variable | Of | Set in | Type | Unit | Range | Static or dynamic |\n\
+             |---|---|---|---|---|---|---|\n"
+        );
+        for (name, of) in rows {
+            let mut setters: Vec<String> = Vec::new();
+            for h in &self.halves {
+                for p in setters_of(h, name) {
+                    if !setters.contains(&p) {
+                        setters.push(p);
+                    }
+                }
+            }
+            let set_in = if setters.is_empty() {
+                "no `set` found".to_owned()
+            } else {
+                some_codes(&setters, 4)
+            };
+            t.push_str(&format!("| `{name}` | {of} | {set_in} |  |  |  |  |\n"));
+        }
+        t
     }
 
     /// Those of `prims` that some half of the code uses.
@@ -829,6 +937,14 @@ impl Drafting<'_> {
                      files, the widgets and the experiments)",
                 );
             }
+            let readers: Vec<String> = halves.iter().flat_map(|h| readers_of(h, &lower)).collect();
+            if !readers.is_empty()
+                && !runs_code
+                && !other_words.contains(&lower)
+                && readers.iter().all(|p| self.display.contains(p))
+            {
+                line.push_str(". Only procedures that change how the world looks read it");
+            }
             params.push(line);
         }
         params
@@ -871,7 +987,7 @@ impl Drafting<'_> {
                  `pxcor` {x0} to {x1}, `pycor` {y0} to {y1}), {}.",
                 match (wx, wy) {
                     (true, true) => "wrapping at every edge (a torus)",
-                    (false, false) => "with closed edges",
+                    (false, false) => "not wrapping at any edge",
                     (true, false) => "wrapping left to right only",
                     (false, true) => "wrapping top to bottom only",
                 }
@@ -1000,7 +1116,7 @@ impl Drafting<'_> {
         let note = &self.note;
         let entries = &self.entries;
         let process_entries: Vec<&schedule::Entry> = entries.iter().filter(|x| !x.setup).collect();
-        let process = schedules(program, &process_entries, interface_globals);
+        let process = schedules(program, &process_entries, interface_globals, &self.display);
         let mut p = note.clone();
         if process_entries.is_empty() {
             p.push_str(&format!(
@@ -1033,6 +1149,41 @@ impl Drafting<'_> {
         let note = &self.note;
         let mut d = note.clone();
         d.push_str("**Stochasticity.** ");
+        // The procedures whose draws are all kept out of the model's random numbers.
+        let outside = self.widget_and_experiment_words();
+        let local_procs: Vec<HashSet<String>> = halves
+            .iter()
+            .map(|h| roles::always_local(h, &outside))
+            .collect();
+        // A procedure's name, saying so when what it uses `prim` for is inside
+        // `with-local-randomness` in every half that has it.
+        let marked = |name: &String, prim: &str| {
+            let local = halves
+                .iter()
+                .zip(&local_procs)
+                .filter(|(h, _)| h.users_of(prim).contains(name))
+                .all(|(h, l)| roles::uses_locally(h, l, name, prim));
+            format!(
+                "`{name}`{}",
+                if local {
+                    " (only inside `with-local-randomness`)"
+                } else {
+                    ""
+                }
+            )
+        };
+        let listed = |names: &[String], prim: &str| {
+            let mut s = names
+                .iter()
+                .take(4)
+                .map(|n| marked(n, prim))
+                .collect::<Vec<_>>()
+                .join(", ");
+            if names.len() > 4 {
+                s.push_str(&format!(" and {} more", names.len() - 4));
+            }
+            s
+        };
         let mut random_uses: Vec<String> = Vec::new();
         for prim in RANDOM {
             let users: Vec<String> =
@@ -1049,7 +1200,7 @@ impl Drafting<'_> {
                 random_uses.push(if users.is_empty() {
                     format!("`{prim}`")
                 } else {
-                    format!("`{prim}` (in {})", some_codes(&users, 4))
+                    format!("`{prim}` (in {})", listed(&users, prim))
                 });
             }
         }
@@ -1090,7 +1241,7 @@ impl Drafting<'_> {
                 " The code asks sets of agents to act (an `ask` of a breed or of an agentset \
                  primitive, in {}); NetLogo takes the members of a set in a new random order each \
                  time.",
-                some_codes(&asks, 4)
+                listed(&asks, "ask")
             ));
         }
         let seeds: Vec<String> =
@@ -1106,7 +1257,7 @@ impl Drafting<'_> {
         if !seeds.is_empty() {
             d.push_str(&format!(
                 " The code sets the random seed (`random-seed`, in {}).",
-                some_codes(&seeds, 4)
+                listed(&seeds, "random-seed")
             ));
         }
         let local: Vec<String> = halves
@@ -1129,11 +1280,8 @@ impl Drafting<'_> {
             " {TO_WRITE} what each random element stands for, and whether it matters to the \
              results.\n\n**Observation.** "
         ));
-        let observed: Vec<String> = all_experiments(model, experiments)
-            .iter()
-            .filter(|(_, m)| !m.is_empty())
-            .map(|(n, m)| format!("Experiment `{n}` records {}", codes(m)))
-            .collect();
+        let observed = observed_by(&all_experiments(model, experiments));
+        let settings = experiment_settings(model);
         let monitors: Vec<String> = widgets
             .iter()
             .filter_map(|w| match &w.data {
@@ -1175,8 +1323,14 @@ impl Drafting<'_> {
         if !plots.is_empty() {
             d.push_str(&format!(" Its plots are titled {}.", plots.join(", ")));
         }
+        if !settings.is_empty() {
+            d.push_str(&format!(
+                "\n\n**Experiments.** What the model's BehaviorSpace experiments run:\n\n{}",
+                settings.join("\n")
+            ));
+        }
         d.push_str(&format!(
-            " {TO_WRITE} what is observed to answer the model's questions, and how.\n\n{TO_WRITE} \
+            "\n\n{TO_WRITE} what is observed to answer the model's questions, and how.\n\n{TO_WRITE} \
              the basic principles, and those of emergence, adaptation, objectives, learning, \
              prediction, sensing, interaction and collectives that apply. Logos can't tell these \
              from the code.\n"
@@ -1191,7 +1345,10 @@ impl Drafting<'_> {
                     "primitives",
                     &format!("{random_uses:?} {creators:?} {asks:?} {seeds:?} {local:?}"),
                 ),
-                ("metrics", &observed.join("\n")),
+                (
+                    "metrics",
+                    &format!("{}\n{}", observed.join("\n"), settings.join("\n")),
+                ),
                 ("outputs", &outputs),
             ],
         )
@@ -1205,7 +1362,7 @@ impl Drafting<'_> {
         let note = &self.note;
         let entries = &self.entries;
         let setup_entries: Vec<&schedule::Entry> = entries.iter().filter(|x| x.setup).collect();
-        let init = schedules(program, &setup_entries, interface_globals);
+        let init = schedules(program, &setup_entries, interface_globals, &self.display);
         let mut i = note.clone();
         let read_inputs: Vec<String> = halves
             .iter()
@@ -1222,7 +1379,7 @@ impl Drafting<'_> {
                  experiment with setup commands.)"
             ));
         } else {
-            i.push_str(&init.text);
+            i.push_str(&schedule::summarize_conditions(&init.text));
             if !read_inputs.is_empty() {
                 i.push_str(&format!(
                     "\n\nThese procedures, and the procedures and reporters they call, use the \
@@ -1254,7 +1411,7 @@ impl Drafting<'_> {
         let halves = &self.halves;
         let note = &self.note;
         let mut input = note.clone();
-        let reads = file_reads(program);
+        let (reads, built) = file_reads(program, &gathered.folder);
         if reads.is_empty() {
             input.push_str(&format!(
                 "Logos found no primitive that reads a file in the code ({} and the like).\n",
@@ -1316,7 +1473,7 @@ impl Drafting<'_> {
                     input.push_str(". It has no data dictionary");
                 }
                 let base = f.path.rsplit('/').next().unwrap_or(&f.path);
-                let named: Vec<String> = strings
+                let mut named: Vec<String> = strings
                     .iter()
                     .filter(|(s, _)| s.contains(base))
                     .map(|(_, p)| p.clone())
@@ -1326,6 +1483,7 @@ impl Drafting<'_> {
                         }
                         acc
                     });
+                named.extend(built.iter().filter(|n| paths::matches(n, &f.path)).cloned());
                 if named.is_empty() {
                     input.push_str(". Logos found no string in the code that names this file");
                 }
@@ -1399,7 +1557,15 @@ impl Drafting<'_> {
         let mut s = note.clone();
         let mut listed: Vec<String> = Vec::new();
         let mut lines: Vec<String> = Vec::new();
-        let mut by_file: Vec<(String, Vec<String>)> = Vec::new();
+        // Listed by what runs each procedure, which is what a reader looks for.
+        const ROLES: [&str; 5] = [
+            "Run by setup",
+            "Run by go and the other buttons and experiments",
+            "Reporters (values computed for the steps above)",
+            "Only change how the world looks",
+            "Not reached from a button or experiment",
+        ];
+        let mut by_role: [Vec<String>; 5] = Default::default();
         let file_count = program.plain.files.len();
         let mut total = 0;
         for (hi, h) in halves.iter().enumerate() {
@@ -1463,11 +1629,25 @@ impl Drafting<'_> {
                         describe(proc)
                     ),
                 };
+                let role = if self.display.contains(&proc.name) {
+                    3
+                } else if proc.reporter {
+                    2
+                } else if process.procedures.contains(&proc.name) {
+                    1
+                } else if init.procedures.contains(&proc.name) {
+                    0
+                } else {
+                    4
+                };
                 let file = h.files[proc.file].label();
-                match by_file.iter_mut().find(|(f, _)| *f == file) {
-                    Some((_, v)) => v.push(line.clone()),
-                    None => by_file.push((file, vec![line.clone()])),
-                }
+                let line = if file_count == 1 {
+                    line
+                } else {
+                    let file = file.replace("the model's code", "the model's code section");
+                    format!("{line} *(in {file})*")
+                };
+                by_role[role].push(line.clone());
                 lines.push(line);
             }
         }
@@ -1484,9 +1664,16 @@ impl Drafting<'_> {
                     ""
                 }
             ));
-            for (file, procs) in &by_file {
-                let file = file.replace("the model's code", "the model's code section");
-                s.push_str(&format!("\nIn {file}:\n\n{}\n", procs.join("\n")));
+            if lines.iter().any(|l| l.contains(" says \"")) {
+                s.push_str(
+                    "Comments are quoted as the code has them; Logos hasn't checked them against \
+                     what the code does.\n",
+                );
+            }
+            for (role, procs) in ROLES.iter().zip(&by_role) {
+                if !procs.is_empty() {
+                    s.push_str(&format!("\n**{role}:**\n\n{}\n", procs.join("\n")));
+                }
             }
         }
         let problems = parse_problems(program, process, init);
@@ -1524,7 +1711,8 @@ pub fn process_schedule(model: &Nlogox, gathered: &Gathered) -> Option<String> {
     let program = Program::read(&code, &gathered.includes, &interface_globals);
     let entries = schedule::entries(model);
     let process: Vec<&schedule::Entry> = entries.iter().filter(|x| !x.setup).collect();
-    (!process.is_empty()).then(|| schedules(&program, &process, &interface_globals).text)
+    (!process.is_empty())
+        .then(|| schedules(&program, &process, &interface_globals, &HashSet::new()).text)
 }
 
 /// A number as NetLogo would show it: no ".0" for whole numbers.
@@ -1563,6 +1751,7 @@ struct BreedInfo {
     file: String,
     half: &'static str,
     vars: String,
+    var_names: Vec<String>,
 }
 
 /// The breeds of both halves, each with its variables (merged over the halves).
@@ -1595,7 +1784,7 @@ fn merged_breeds(p: &Program) -> Vec<BreedInfo> {
                         .map(|(_, v)| (v.as_slice(), i == 1))
                 })
                 .collect();
-            let (_, vars) = vars_text(&lists, dual);
+            let (var_names, vars) = vars_text(&lists, dual);
             let file = h
                 .declared
                 .breed_files
@@ -1609,7 +1798,22 @@ fn merged_breeds(p: &Program) -> Vec<BreedInfo> {
                 name,
                 file,
                 vars,
+                var_names,
             });
+        }
+    }
+    out
+}
+
+/// The procedures whose body reads a global or Interface variable (lower case).
+fn readers_of(h: &program::Half, var: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (f, at, t) in h.references() {
+        if matches!(t, Target::Global(g) if g.eq_ignore_ascii_case(var))
+            && let Some(p) = h.proc_at(f, at)
+            && !out.contains(&p.name)
+        {
+            out.push(p.name.clone());
         }
     }
     out
@@ -1744,8 +1948,10 @@ fn agentset_asks(p: &Program) -> Vec<String> {
 }
 
 /// What the code reads, one line per file or read: "`data/x.csv` (with `csv:from-file`, in
-/// `load`)", or a read whose file name is built while the model runs.
-fn file_reads(p: &Program) -> Vec<String> {
+/// `load`)", or a read whose file name is built while the model runs; and the names those
+/// built ones can be, as far as the code says.
+fn file_reads(p: &Program, folder: &[String]) -> (Vec<String>, Vec<String>) {
+    let mut built: Vec<String> = Vec::new();
     // Each half's reads; a read only one half of a dual file has is marked.
     let mut per_half: Vec<Vec<String>> = Vec::new();
     for h in p.halves() {
@@ -1816,10 +2022,22 @@ fn file_reads(p: &Program) -> Vec<String> {
                     Some(t) if t.starts_with('"') && t.ends_with('"') && t.len() > 1 => {
                         format!("`{}`: {how}{where_}{file}", t.trim_matches('"'))
                     }
-                    Some(t) => format!(
-                        "the file named by the value of `{}` when it runs: {how}{where_}{file}",
-                        program::short(&t, 60)
-                    ),
+                    Some(t) => {
+                        let names: Vec<String> = arg
+                            .as_ref()
+                            .map(|a| paths::names(h, fi, a))
+                            .unwrap_or_default();
+                        if !names.is_empty() && names.iter().all(|n| paths::is_known(n)) {
+                            built.extend(names.iter().cloned());
+                            built_line(&names, &t, &how, &where_, &file, folder)
+                        } else {
+                            format!(
+                                "the file named by the value of `{}` when it runs: \
+                                 {how}{where_}{file}",
+                                program::short(&t, 60)
+                            )
+                        }
+                    }
                     None => format!("a file: {how}{where_}{file}"),
                 };
                 if !out.contains(&line) {
@@ -1844,7 +2062,48 @@ fn file_reads(p: &Program) -> Vec<String> {
             }
         }
     }
-    out
+    built.sort();
+    built.dedup();
+    (out, built)
+}
+
+/// A read whose file name the code builds: the names it can be, and the folder's files among
+/// them.
+fn built_line(
+    names: &[String],
+    code: &str,
+    how: &str,
+    where_: &str,
+    file: &str,
+    folder: &[String],
+) -> String {
+    let shown: Vec<String> = names.iter().take(4).map(|n| format!("`{n}`")).collect();
+    let more = names.len().saturating_sub(4);
+    let mut line = format!(
+        "{}{}: {how}{where_}{file} (the name is the value of `{}`; ‹ › marks what only a run \
+         knows)",
+        shown.join(" or "),
+        if more > 0 {
+            format!(" or {more} more")
+        } else {
+            String::new()
+        },
+        program::short(code, 60)
+    );
+    if names.iter().any(|n| n.contains('‹')) {
+        let found: Vec<String> = folder
+            .iter()
+            .filter(|f| names.iter().any(|n| paths::matches(n, f)))
+            .cloned()
+            .collect();
+        if !found.is_empty() {
+            line.push_str(&format!(
+                ". Files in the model's folder it can be: {}",
+                some_codes(&found, 8)
+            ));
+        }
+    }
+    line
 }
 
 /// Every string literal in the code with the procedure it is in (or "" outside one).
@@ -1874,12 +2133,13 @@ fn schedules(
     p: &Program,
     entries: &[&schedule::Entry],
     interface_globals: &[String],
+    display: &HashSet<String>,
 ) -> schedule::Listed {
-    let plain = schedule::list(&p.plain, entries, interface_globals);
+    let plain = schedule::list(&p.plain, entries, interface_globals, display);
     let Some(native) = &p.native else {
         return plain;
     };
-    let nat = schedule::list(native, entries, interface_globals);
+    let nat = schedule::list(native, entries, interface_globals, display);
     if nat.text == plain.text {
         return plain;
     }
@@ -2093,6 +2353,103 @@ fn all_experiments(model: &Nlogox, given: &[(String, Vec<String>)]) -> Vec<(Stri
         out.push((name, metrics));
     }
     out
+}
+
+/// What the experiments record, one sentence for those that record the same.
+fn observed_by(experiments: &[(String, Vec<String>)]) -> Vec<String> {
+    let mut groups: Vec<(&[String], Vec<String>)> = Vec::new();
+    for (name, metrics) in experiments {
+        if metrics.is_empty() {
+            continue;
+        }
+        match groups.iter_mut().find(|(m, _)| *m == metrics.as_slice()) {
+            Some((_, names)) => names.push(name.clone()),
+            None => groups.push((metrics, vec![name.clone()])),
+        }
+    }
+    groups
+        .iter()
+        .map(|(metrics, names)| {
+            let shown: Vec<String> = metrics.iter().map(|m| program::short(m, 80)).collect();
+            format!(
+                "Experiment{} {} record{} {}",
+                if names.len() == 1 { "" } else { "s" },
+                codes(names),
+                if names.len() == 1 { "s" } else { "" },
+                codes(&shown)
+            )
+        })
+        .collect()
+}
+
+/// A line for each experiment's repetitions, varied values and seed, one for those alike.
+fn experiment_settings(model: &Nlogox) -> Vec<String> {
+    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+    for (i, e) in model.experiment_elements().iter().enumerate() {
+        let name = model.attribute_value(e, "name").unwrap_or_default();
+        let repetitions = model
+            .attribute_value(e, "repetitions")
+            .and_then(|r| r.trim().parse::<u64>().ok())
+            .unwrap_or(1);
+        let mut parts = vec![format!(
+            "{repetitions} repetition{} of each combination of values",
+            if repetitions == 1 { "" } else { "s" }
+        )];
+        let mut fixed = 0;
+        for set in model.experiment_value_sets(i) {
+            match set {
+                ValueSet::Enumerated { variable, values } if values.len() > 1 => {
+                    let shown: Vec<String> = values.iter().take(12).cloned().collect();
+                    let more = values.len() - shown.len();
+                    parts.push(format!(
+                        "varies `{variable}` over {}{}",
+                        codes(&shown),
+                        if more > 0 {
+                            format!(" and {more} more")
+                        } else {
+                            String::new()
+                        }
+                    ));
+                }
+                ValueSet::Enumerated { .. } => fixed += 1,
+                ValueSet::Stepped {
+                    variable,
+                    first,
+                    step,
+                    last,
+                } => parts.push(format!(
+                    "varies `{variable}` from {first} to {last} in steps of {step}"
+                )),
+            }
+        }
+        if fixed > 0 {
+            parts.push(format!(
+                "holds {fixed} other input{} at one value",
+                if fixed == 1 { "" } else { "s" }
+            ));
+        }
+        for tag in ["setup", "go"] {
+            let code = e
+                .child(tag)
+                .and_then(|c| model.element_text(c).ok())
+                .unwrap_or_default();
+            if words(&code).contains("random-seed") {
+                parts.push(format!(
+                    "sets the random seed in its {tag} commands (`{}`)",
+                    program::short(&code.split_whitespace().collect::<Vec<_>>().join(" "), 70)
+                ));
+            }
+        }
+        let line = parts.join("; ");
+        match groups.iter_mut().find(|(l, _)| *l == line) {
+            Some((_, names)) => names.push(name),
+            None => groups.push((line, vec![name])),
+        }
+    }
+    groups
+        .iter()
+        .map(|(line, names)| format!("- {}: {line}.", codes(names)))
+        .collect()
 }
 
 /// Code Logos couldn't parse: "line 12 of `x.nls`: message".

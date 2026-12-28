@@ -73,7 +73,9 @@ fn insert_call(
         .iter()
         .position(|l| {
             let c = code_part(l);
-            before.iter().any(|b| c == *b || c.starts_with(&format!("{b} ")))
+            before
+                .iter()
+                .any(|b| c == *b || c.starts_with(&format!("{b} ")))
         })
         .map_or(end, |i| start + 1 + i);
     let indent: String = lines

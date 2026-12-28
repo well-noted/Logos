@@ -7,7 +7,7 @@ digitizing = "Read from the figure's vector drawing in the PDF (marker centers a
 
 [[column]]
 name = "phase"
-type = "text"
+type = "string"
 description = "early (about 2920-2700 BCE), middle (2700-2475 BCE) or late (2475-2300 BCE)."
 
 [[column]]

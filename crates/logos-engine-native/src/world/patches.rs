@@ -8,15 +8,26 @@ pub(super) struct Patches {
     pub(super) plabel: Column<Value>,
     pub(super) plabel_color: Column<Value>,
     pub(super) own: Vec<Vars>,
+    /// The two label columns as they are with no label on any patch, shared until a label is
+    /// set, so clearing the patches doesn't write them again.
+    no_labels: [Column<Value>; 2],
 }
 
 impl Patches {
     pub(super) fn new(count: usize, own: usize, empty: &Arc<str>) -> Patches {
+        let labels = vec![Value::String(empty.clone()); count];
+        let colors = vec![Value::Number(WHITE); count];
+        Patches::with_labels(count, own, [labels.into(), colors.into()])
+    }
+
+    fn with_labels(count: usize, own: usize, no_labels: [Column<Value>; 2]) -> Patches {
+        let [plabel, plabel_color] = no_labels.clone();
         Patches {
             pcolor: Vars::zeros(count),
-            plabel: vec![Value::String(empty.clone()); count].into(),
-            plabel_color: vec![Value::Number(WHITE); count].into(),
+            plabel,
+            plabel_color,
             own: Vars::columns(own, count),
+            no_labels,
         }
     }
 }
@@ -71,6 +82,25 @@ impl World {
         }
     }
 
+    /// The sum of a variable of the patches around `p`, all eight or four, added in their
+    /// order. `None` when one of them holds something that isn't a number.
+    #[inline]
+    pub(crate) fn neighbor_sum(&self, p: PatchId, eight: bool, var: PatchVar) -> Option<f64> {
+        let mut ids = [PatchId(0); 8];
+        let n = self.neighbors_into(p, eight, &mut ids);
+        let mut sum = 0.0;
+        if let Some(column) = self.patch_numbers(var) {
+            for p in &ids[..n] {
+                sum += column[p.0 as usize];
+            }
+        } else {
+            for p in &ids[..n] {
+                sum += self.patch_number(*p, var)?;
+            }
+        }
+        Some(sum)
+    }
+
     /// `diffuse`'s writes in one pass over a column of numbers: each patch whose value in `new`
     /// differs from its value in `old` (as `!=` compares them) is set to it. `false`, setting
     /// nothing, unless `var` is a patch's own variable whose column holds only numbers, which
@@ -96,14 +126,20 @@ impl World {
         true
     }
 
-    /// Sets a patch's own variable to a number, which any value it holds may become:
-    /// `false`, changing nothing, for the built-in variables, which check or wrap what they
-    /// are given ([`World::set_patch`] sets those).
+    /// Sets a patch's own variable, or its color, to a number, which any value it holds may
+    /// become: `false`, changing nothing, for the other built-in variables
+    /// ([`World::set_patch`] sets those).
     #[inline(always)]
     pub fn set_patch_number(&mut self, id: PatchId, var: PatchVar, x: f64) -> bool {
         match var {
             PatchVar::Own(v) => {
                 self.patches.own[v].set_number(id.0 as usize, x);
+                true
+            }
+            PatchVar::Pcolor => {
+                self.patches
+                    .pcolor
+                    .set_number(id.0 as usize, wrapped_color(x));
                 true
             }
             _ => false,
@@ -120,15 +156,24 @@ impl World {
         }
     }
 
+    /// [`World::turtle_value_ref`] of the living turtle in slot `s`.
+    #[inline(always)]
+    pub(crate) fn turtle_value_ref_in(&self, s: usize, var: TurtleVar) -> Option<&Value> {
+        match var {
+            TurtleVar::Own(v) => self.turtles.own[v].value_ref(s),
+            TurtleVar::BreedOwn(c) => {
+                let c = self.own_breed_column(s, c)?;
+                self.turtles.breed_own[c].value_ref(s)
+            }
+            _ => None,
+        }
+    }
+
     /// [`World::patch_value_ref`] of a living turtle's own variable.
     #[inline(always)]
     pub(crate) fn turtle_value_ref(&self, who: Who, var: TurtleVar) -> Option<&Value> {
         match (var, self.turtle_slot(who)) {
-            (TurtleVar::Own(v), Some(s)) => self.turtles.own[v].value_ref(s),
-            (TurtleVar::BreedOwn(c), Some(s)) => {
-                let c = self.own_breed_column(s, c)?;
-                self.turtles.breed_own[c].value_ref(s)
-            }
+            (_, Some(s)) => self.turtle_value_ref_in(s, var),
             _ => None,
         }
     }
@@ -175,11 +220,13 @@ impl World {
 
     /// `clear-patches`: every patch back to black with no label and its variables 0.
     pub fn clear_patches(&mut self) {
-        self.patches = Patches::new(
-            self.topology.patch_count(),
-            self.layout.patches_own.len(),
-            &self.empty,
-        );
+        let (count, own) = (self.topology.patch_count(), self.layout.patches_own.len());
+        let no_labels = &self.patches.no_labels;
+        // A world of another size has columns of its own.
+        self.patches = if no_labels[0].len() == count {
+            Patches::with_labels(count, own, no_labels.clone())
+        } else {
+            Patches::new(count, own, &self.empty)
+        };
     }
-
 }

@@ -16,7 +16,7 @@
   <tr>
     <td align="center"><b>Windows</b></td>
     <td align="center"><b>NetLogo 7.0.4 compatible</b></td>
-    <td align="center"><b>Preview v0.1.1</b></td>
+    <td align="center"><b>Preview v0.1.3</b></td>
     <td align="center"><a href="#equality-measured"><b>24 of 24 conformance models match</b></a></td>
   </tr>
 </table>
@@ -35,16 +35,16 @@
 </p>
 
 > [!IMPORTANT]
-> **Logos is a preview: v0.1.1, released 2026-12-16.** Windows is supported. Linux has a prebuilt download for Ubuntu 26.04 and newer, checked by the same equality sweep. macOS has an experimental disk image. Expect bugs and changes between versions, and back up your models before you open them in Logos. What isn't done yet is listed under [Known limits](#known-limits).
+> **Logos is a preview: v0.1.3, released 2026-12-28.** Windows is supported. Linux has a prebuilt download for Ubuntu 26.04 and newer, checked by the same equality sweep. macOS has an experimental disk image. Expect bugs and changes between versions, and back up your models before you open them in Logos. What isn't done yet is listed under [Known limits](#known-limits).
 
 <p align="center">
-  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.1/Logos_0.1.1_x64-setup.exe"><img src="docs/media/icons/windows.svg" alt="" width="20" height="20">&nbsp;<b>Windows</b></a>
+  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.3/Logos_0.1.3_x64-setup.exe"><img src="docs/media/icons/windows.svg" alt="" width="20" height="20">&nbsp;<b>Windows</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.1/logos-0.1.1-linux-x86_64.tar.gz"><img src="docs/media/icons/linux.svg" alt="" width="20" height="20">&nbsp;<b>Linux</b></a>
+  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.3/logos-0.1.3-linux-x86_64.tar.gz"><img src="docs/media/icons/linux.svg" alt="" width="20" height="20">&nbsp;<b>Linux</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://github.com/well-noted/Logos/releases/download/v0.1.0/Logos_0.1.0_aarch64.dmg"><img src="docs/media/icons/apple.svg" alt="" width="20" height="20">&nbsp;<b>macOS</b></a>
   <br>
-  <sub>Windows installer <code>Logos_0.1.1_x64-setup.exe</code>, SHA-256 <code>ab64c6fa7f8587f77f41aee7cb84be07d54d71db90c2c405ef205eac66f240ff</code>. Linux: Ubuntu 26.04 and newer. macOS: Apple silicon, experimental. More under <a href="#platforms">Platforms</a>.</sub>
+  <sub>Windows installer <code>Logos_0.1.3_x64-setup.exe</code>, SHA-256 <code>00ece6d7fec60afd93cae3b247565c59af922ffa8239848db64bac99b8ba0258</code>. Linux: Ubuntu 26.04 and newer. macOS: Apple silicon, experimental. More under <a href="#platforms">Platforms</a>.</sub>
   <br>
   <sub>Platform icons: Apple and Linux from <a href="https://simpleicons.org">Simple Icons</a> (CC0 1.0); Windows from <a href="https://fontawesome.com">Font Awesome</a> Free 6.7.2 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</sub>
 </p>
@@ -134,7 +134,7 @@ Logos opens a NetLogo 7.0.4 model and runs it one of two ways: on NetLogo itself
 
 #### 1. Install
 
-Run `Logos_0.1.1_x64-setup.exe` from the [releases page](https://github.com/well-noted/Logos/releases). The installer is not signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
+Run `Logos_0.1.3_x64-setup.exe` from the [releases page](https://github.com/well-noted/Logos/releases). The installer is not signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
 
 #### 2. Open a model
 
@@ -150,8 +150,7 @@ Press `setup`, then `go`, as in NetLogo.
 #### 4. Record it
 
 ```
-logos record "Wolf Sheep Predation.nlogox" wolf-sheep.gif --steps 200 --seed 42
-logos record "Wolf Sheep Predation.nlogox" wolf-sheep.mp4 --steps 200 --seed 42
+logos record "Wolf Sheep Predation.nlogox" wolf-sheep.gif --steps 200 --seed 42 --every ticks=1
 ```
 
 Then try one of the eight guided tours on the Welcome page.
@@ -252,22 +251,33 @@ In the table, "same" means Logos does what NetLogo does, and a dash means the ro
 Each check is all or nothing: a model counts as identical only when every compared value matches. The sweep compares the whole world (turtles, patches, links, globals, ticks, plots, output, drawing and the random number generator's state) after setup and after every step.
 
 <p align="center">
-  <img src="docs/media/platform-proof.png" alt="Side by side: the Fire model finished in the Logos interface and in NetLogo 7.0.4, with identical burned-tree patterns and 15.9 percent burned." width="900">
+  <img src="docs/media/equality-same-seed.gif" alt="Side by side: the Fire model at seed 42 in NetLogo 7.0.4 and in Logos, with the same burned-tree pattern and 5,682 trees burned in both." width="900">
   <br>
   <sub>Fire from the NetLogo Models Library, seed 42: the same run in Logos and NetLogo 7.0.4 ends at tick 210 with the same 5,682 burned trees and identical patches. At tick 80 the views differ in 1,756 of 252,004 pixels (0.7%) -- Logos draws the embers at the burning front darker, the known drawing quirk.</sub>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/equality-575-models.gif">
+    <source media="(prefers-color-scheme: light)" srcset="docs/media/equality-575-models-light.gif">
+    <img src="docs/media/equality-575-models-light.gif" alt="Of the 575 NetLogo Models Library models, 514 gave the same numbers as NetLogo, 0 gave different ones and 61 could not be compared." width="900">
+  </picture>
+  <br>
+  <sub>The 514 are 499 identical models and 15 with the same numbers and a small drawing difference; the 61 are 58 not compared and 3 not repeatable on NetLogo itself.</sub>
 </p>
 
 | Check | Compared with | Models | Identical | Not repeatable | Different |
 | :--- | :--- | ---: | ---: | ---: | ---: |
 | Conformance suite | Recorded NetLogo 7.0.4 snapshots | 24 | **24** | — | **0** |
-| Library: whole world and drawing, up to 100 steps | NetLogo 7.0.4 itself | 575 | **485** (500 with identical numbers; 15 with a known drawing quirk of only a few pixels) | 1 | **2** (plot rows of two hardware-extension models); 72 cannot be compared |
-| Library: closures | Logos tree-walking engine | 575 | **575** | 0 | **0** |
-| Library: machine code | Logos tree-walking engine | 575 | **575** | 0 | **0** |
-| Library: machine code compiled at once | Logos tree-walking engine | 575 | **575** | 0 | **0** |
-| Library: shipped configuration | Logos tree-walking engine | 575 | **575** | 0 | **0** |
+| Library: whole world and drawing, up to 100 steps | NetLogo 7.0.4 itself | 575 | **499** (514 with identical numbers; 15 with a known drawing quirk of only a few pixels) | 3 | **0**; 58 cannot be compared |
+| Library: closures | Logos tree-walking engine | 575 | **573** | 2 | **0** |
+| Library: machine code | Logos tree-walking engine | 575 | **573** | 2 | **0** |
+| Library: machine code compiled at once | Logos tree-walking engine | 575 | **573** | 2 | **0** |
+| Library: shipped configuration | Logos tree-walking engine | 575 | **573** | 2 | **0** |
 | Library, recorder on (models that take a step) | Same run, recorder off | 522 | **522** | — | **0** |
 
-<sub>Library rows measured 2026-12-01 on that day's source, on a research computing cluster running Linux, with NetLogo 7.0.4 jars identical to the build machine's. NetLogo row: setup and up to 100 steps at `random-seed 42` ([docs/equality-sweep.md](docs/equality-sweep.md)). Logos rows: `tools/worlds/compare.py --every 1 --steps 30`, the whole world after setup and after every step. With the recorder on, 14,374 frames were captured across the 522 models. Conformance: [docs/conformance-report.md](docs/conformance-report.md), 2026-10-26.</sub>
+
+<sub>Library rows measured 2026-12-27 on the 0.1.3 source (commit cc29e30d), on a research computing cluster running Linux, with NetLogo 7.0.4 jars identical to the build machine's. NetLogo row: setup and up to 100 steps at `random-seed 42` ([docs/equality-sweep.md](docs/equality-sweep.md)). Logos rows: `tools/worlds/compare.py --every 1 --steps 30`, the whole world after setup and after every step. The recorder row was measured on 2026-12-01: with the recorder on, 14,374 frames were captured across the 522 models. Conformance: [docs/conformance-report.md](docs/conformance-report.md), 2026-10-26.</sub>
 
 <details>
 <summary><b>Known exceptions</b></summary>
@@ -276,9 +286,9 @@ Each check is all or nothing: a model counts as identical only when every compar
 
 The conformance row compares the native engine with snapshots recorded from NetLogo 7.0.4 itself (24 models). The first library row runs NetLogo 7.0.4 and Logos side by side at the same seed, drawing compared pixel by pixel. The other library rows check that every fast path in Logos (closures, machine code, the shipped configuration, recording) gives exactly the world of Logos's own tree-walking engine.
 
-- **Cannot be compared (72 models):** HubNet models that wait for clients (about 38), models that run on the clock (about 14), models NetLogo fails to run or that ask the user (about 8), and 12 the native engine could not run on the cluster (the `sr` and `py` models, which need R and Python, and the Arduino example). They count neither as identical nor as different.
-- **Not repeatable (1 model):** Matrix Example doesn't end the same way twice on NetLogo itself.
-- **The drawing quirk (15 models):** identical numbers, drawings a few pixels apart. At most 0.56% of a drawing's pixels differ (Ticket Sales), and 0.1% or less in 12 of the 15. The other 485 compared models match every pixel at every step. Per model: [docs/equality-sweep.md](docs/equality-sweep.md). 
+- **Cannot be compared (58 models):** HubNet models that wait for clients (39), models that run on the clock (14), models NetLogo fails to run (4), and the Arduino example, which the native engine could not run. They count neither as identical nor as different.
+- **Not repeatable (3 models):** Matrix Example and the `sr` extension's Spearman and Wilcoxon examples don't end the same way twice on NetLogo itself.
+- **The drawing quirk (15 models):** identical numbers, drawings a few pixels apart. At most 0.56% of a drawing's pixels differ (Ticket Sales), and 0.1% or less in 12 of the 15. The other 499 compared models match every pixel at every step. Per model: [docs/equality-sweep.md](docs/equality-sweep.md).
 - **Checked by the maintainer before each release:** `tools/worlds/compare.py` compares tree, closures and machine code on every 10th library model, and the whole library is compared as well. These runs are not on public CI, so their logs are not public.
 - **Web page engine:** the WebAssembly engine is checked for the same numbers on a sample, by the maintainer before each release.
 - **Recording:** `compare.py --recorded` checks that recording changes no world.
@@ -293,6 +303,10 @@ The conformance row compares the native engine with snapshots recorded from NetL
 ## Random seeds
 
 **Each run can be replicated.**
+
+<p align="center">
+  <img src="docs/media/same-seed-same-run.gif" alt="Illustration: two runs with seed 42 end the same, and a run with seed 43 ends differently." width="900">
+</p>
 
 Logos sets a new seed each time a `setup` button is pressed, so any run can be replicated: the seed is shown on **Keep this run** and in the run library as the start number. To fix one yourself:
 
@@ -322,45 +336,50 @@ Classroom sweeps already give each run its own seed (1, 2, 3, …), and experime
 
 ## Your Experiments, Faster
 
-**457 library models timed on both engines: Logos finished sooner on 421 and within 5% of the time on 21.** Machine code was on for these runs ([machine code](#machine-code-and-parallel-runs)).
+**458 library models timed on both engines: Logos finished sooner on 452 and within 5% of the time on the other 6.** Machine code was on for these runs ([machine code](#machine-code-and-parallel-runs)).
 
-The ratio is Logos run time divided by NetLogo 7.0.4 run time, for the same steps of the same model on the same node. **Below 1.00 means Logos finished sooner.** The median ratio is 0.56.
+<p align="center">
+  <img src="docs/media/speed-netlogo-vs-logos.gif" alt="Faster than NetLogo on 452 of 458 models: at the median, Logos takes about 36 percent of NetLogo 7.0.4's time, and the other 6 finished within 5 percent of it." width="900">
+</p>
 
-The 20 are evenly spaced through the ranking by ratio, fastest and slowest included, among the 287 models whose numbers matched NetLogo's in the [equality sweep](#equality-measured), that ran at least 0.1 seconds on NetLogo, and whose two run times differ by at least 0.1 seconds. Models whose times differ by less are left out: a difference that small isn't something anyone would feel, so it doesn't say how fast Logos is.
+The ratio is Logos run time divided by NetLogo 7.0.4 run time, for the same steps of the same model on the same node. **Below 1.00 means Logos finished sooner.** The median ratio is 0.36.
+
+The 20 are evenly spaced through the ranking by ratio, fastest and slowest included, among the 321 models whose numbers matched NetLogo's in the [equality sweep](#equality-measured), that ran at least 0.1 seconds on NetLogo, and whose two run times differ by at least 0.1 seconds. Models whose times differ by less are left out: a difference that small isn't something anyone would feel, so it doesn't say how fast Logos is. The two GoGo monitor models are also left out: they wait for a device that isn't there.
 
 <details>
 <summary><b>20 representative models, and how they were measured</b></summary>
 
 <br>
 
-**The target is a ratio of 1.25 or less for every model.** In this run, 2 of the 457 were over it. In both, the whole timed run -- up to 10,000 steps -- ends within 0.1 second of NetLogo's, and in under 0.16 seconds on either engine: too small to notice, since 0.1 second is about the limit below which a response feels instant ([Nielsen 1993](https://www.nngroup.com/articles/response-times-3-important-limits/)).
+**The target is a ratio of 1.25 or less for every model.** In this run all 458 were under it, and none took longer than on NetLogo. The six within 5% mostly wait, as their models ask them to, so both engines take the same time.
+
 
 🟩 ratio 1.25 or less, our goal · 🟥 over 1.25
 
 | Model | NetLogo (s) | Logos (s) | Ratio | Logos - NetLogo (s) | Run |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| Geometron Top-Down | 51.89 | 1.58 | 🟩 0.03 | -50.31 | long |
-| Pendulum | 0.14 | 0.02 | 🟩 0.12 | -0.13 | short |
-| Logotimes Example | 0.22 | 0.05 | 🟩 0.23 | -0.17 | short |
-| GenEvo 4 Competition | 6.30 | 2.02 | 🟩 0.32 | -4.28 | long |
-| Wolf Sheep Predation (Docked Hybrid) | 5.61 | 2.11 | 🟩 0.38 | -3.50 | long |
-| Voting Sensitivity Analysis | 0.18 | 0.07 | 🟩 0.41 | -0.10 | short |
-| Ants | 4.47 | 1.99 | 🟩 0.44 | -2.48 | long |
-| Current in a Wire | 4.11 | 2.01 | 🟩 0.49 | -2.10 | long |
-| GasLab Two Gas | 3.92 | 2.00 | 🟩 0.51 | -1.92 | long |
-| Fireflies | 3.76 | 2.00 | 🟩 0.53 | -1.76 | long |
-| State Machine Example | 1.53 | 0.85 | 🟩 0.56 | -0.68 | medium |
-| Urban Suite - Recycling | 2.44 | 1.39 | 🟩 0.57 | -1.04 | long |
-| Diprotic Acid | 0.71 | 0.42 | 🟩 0.59 | -0.29 | medium |
-| GasLab Adiabatic Piston | 1.64 | 1.04 | 🟩 0.63 | -0.61 | medium |
-| Connected Chemistry 4 Number and Pressure | 0.71 | 0.47 | 🟩 0.66 | -0.24 | medium |
-| GasLab Gas in a Box | 1.05 | 0.73 | 🟩 0.69 | -0.33 | medium |
-| Team Assembly | 2.74 | 2.00 | 🟩 0.73 | -0.74 | long |
-| Flocking (Perspective Demo) | 2.58 | 1.99 | 🟩 0.77 | -0.59 | long |
-| Robby the Robot | 2.62 | 2.18 | 🟩 0.83 | -0.44 | long |
-| Sunflower Biomorphs | 1.69 | 2.00 | 🟩 1.19 | +0.31 | medium |
+| Random Seed Example | 51.39 | 0.37 | 🟩 0.01 | -51.02 | long |
+| Sandpile Simple | 0.13 | 0.01 | 🟩 0.10 | -0.11 | short |
+| Voronoi - Emergent | 13.00 | 1.97 | 🟩 0.15 | -11.02 | long |
+| Signaling Game | 0.30 | 0.07 | 🟩 0.22 | -0.23 | short |
+| Simple Kinetics 2 | 1.28 | 0.34 | 🟩 0.26 | -0.94 | medium |
+| Wolf Sheep Predation - Micro-Sims Cognitive Model | 1.30 | 0.37 | 🟩 0.29 | -0.92 | medium |
+| Altruism | 6.45 | 1.98 | 🟩 0.31 | -4.47 | long |
+| DLA | 0.65 | 0.21 | 🟩 0.33 | -0.44 | medium |
+| Honeycomb | 2.06 | 0.72 | 🟩 0.35 | -1.34 | long |
+| Ants Simple | 5.29 | 1.95 | 🟩 0.37 | -3.34 | long |
+| Connected Chemistry 4 Number and Pressure | 0.74 | 0.28 | 🟩 0.38 | -0.46 | medium |
+| 3D Solids | 3.96 | 1.58 | 🟩 0.40 | -2.39 | long |
+| Sugarscape 3 Wealth Distribution | 4.88 | 2.01 | 🟩 0.41 | -2.87 | long |
+| Minority Game | 4.71 | 2.02 | 🟩 0.43 | -2.68 | long |
+| HSB and RGB Example | 1.06 | 0.47 | 🟩 0.45 | -0.59 | medium |
+| Dislocation Motion and Deformation | 4.19 | 2.01 | 🟩 0.48 | -2.18 | long |
+| Baldwin Effect | 3.90 | 2.00 | 🟩 0.51 | -1.90 | long |
+| Flocking (Perspective Demo) | 3.66 | 2.00 | 🟩 0.55 | -1.66 | long |
+| Ethnocentrism | 3.33 | 1.98 | 🟩 0.59 | -1.35 | long |
+| Artificial Neural Net - Multilayer | 2.77 | 1.99 | 🟩 0.72 | -0.79 | long |
 
-<sub>Measured 2026-12-15 on Linux, with machine code on, on exclusive research-cluster nodes (AMD EPYC 7713), one model at a time on each engine. Logos was a profile-guided build of the 0.1.1 engine, with default engine settings. Each model's go button was pressed as many times as Logos managed in 2 seconds (at most 10,000), the same number on both engines; each time is the median of 3 timed runs after an untimed one. Run length by NetLogo time: short under 0.5 s, medium under 2 s, long from 2 s. The library's other 118 models are not compared: 22 HubNet activities that wait for clients, 40 with no go button, 15 that stopped on an error or the time limit, and 41 that NetLogo did not time.</sub>
+<sub>Measured 2026-12-27 on Linux, on exclusive research-cluster nodes (AMD EPYC 7713), one model at a time on each engine. Logos was a profile-guided (PGO) build of the 0.1.3 engine's speed benchmark at commit cc29e30d, with default engine settings: closures and machine code (JIT) on. Each model's go button was pressed as many times as Logos managed in 2 seconds (at most 10,000), the same number on both engines; each time is the median of 3 passes, each the median of 3 timed runs after an untimed one. Run length by NetLogo time: short under 0.5 s, medium under 2 s, long from 2 s; a ratio from a short run is less certain. A Logos time near 2 s means the run filled the time allowed. The library's other 117 models are not compared: 22 HubNet activities that wait for clients, 40 with no go button, 14 that stopped on an error, and 41 that NetLogo did not time.</sub>
 
 </details>
 
@@ -386,7 +405,7 @@ The 20 are evenly spaced through the ranking by ratio, fastest and slowest inclu
 | Time limit | 5 | 5 |
 | Unsupported | 1 | 0 |
 
-<sub>Coverage means a model ran without an error within 60 seconds (setup plus up to 100 steps at seed 42). It does not say the numbers equal NetLogo's; [Equality](#equality-measured) covers that. Labels: Verified 23, Supported 552, NetLogo only 0. Per model: [docs/native-coverage.md](docs/native-coverage.md).</sub> 
+<sub>Coverage means a model ran without an error within 60 seconds (setup plus up to 100 steps at seed 42). It does not say the numbers equal NetLogo's; [Equality](#equality-measured) covers that. Labels: Verified 23, Supported 552, NetLogo only 0. Per model: [docs/native-coverage.md](docs/native-coverage.md).</sub>
 
 ---
 
@@ -394,11 +413,15 @@ The 20 are evenly spaced through the ranking by ratio, fastest and slowest inclu
 
 **One command turns a run into a GIF or an MP4.**
 
+<p align="center">
+  <img src="docs/media/record-run.gif" alt="Recording Wolf Sheep Predation from the command line to a GIF. A name ending in .mp4 gives a video, the app has a Record button, and recording never changes the run." width="900">
+</p>
+
 - `logos record MODEL OUT.gif` writes a GIF; a path ending in `.mp4` writes an MP4 at 25 frames a second.
 - It records on the native engine by default, or on NetLogo 7.0.4 with `--engine netlogo`.
 - Stop after `--steps N` or `--until REPORTER`; fix `--seed S`; set sliders with `--set VAR=VALUE`.
-- Capture on every display or every N ticks with `--every display|ticks=N`.
-- Cap size with `--max-frames N` (600 by default) and `--max-bytes N` (64 MiB by default).
+- Capture on every display or every N ticks with `--every display|ticks=N`. The default is `display`: a model that never calls `display` needs `--every ticks=1`, or only the final frame is kept.
+- Cap length with `--max-frames N` (600 by default). `--max-bytes N` (64 MiB by default) also caps a GIF's size; it does not limit an MP4.
 - Measured on 2026-12-01: all 522 models that take a step kept identical worlds with the recorder on.
 
 <details>
@@ -413,7 +436,7 @@ logos record MODEL OUT.gif|OUT.mp4 [--steps N] [--until REPORTER] [--seed S]
   [--engine native|netlogo]
 ```
 
-- MP4 uses Windows' own H.264 encoder (Media Foundation).
+- An MP4 holds uncompressed H.264, about 1.5 bytes per pixel per frame, so it is much larger than a GIF of the same run.
 - Recording only reads the world: it draws no random number, so a run gives the same numbers with and without it.
 - On NetLogo, each frame is NetLogo's own drawing, and view overlays are left out.
 - Full guide: [docs/record-run.md](docs/record-run.md).
@@ -421,7 +444,7 @@ logos record MODEL OUT.gif|OUT.mp4 [--steps N] [--until REPORTER] [--seed S]
 </details>
 
 > [!NOTE]
-> In the app, the run strip has a Record button and the Run menu has **Record the run…** (<kbd>F7</kbd>). Both record the open model's view with the same recorder, on either engine ([docs/record-run.md](docs/record-run.md)). 
+> In the app, the run strip has a Record button and the Run menu has **Record the run…** (<kbd>F7</kbd>). Both record the open model's view with the same recorder, on either engine ([docs/record-run.md](docs/record-run.md)).
 
 ---
 
@@ -429,9 +452,17 @@ logos record MODEL OUT.gif|OUT.mp4 [--steps N] [--until REPORTER] [--seed S]
 
 **Your NetLogo code, compiled to machine code while it runs.**
 
+<p align="center">
+  <img src="docs/media/machine-code.gif" alt="Illustration: a procedure that has run 32 times is compiled to machine code on a thread of its own while the model keeps running, with the same results." width="900">
+</p>
+
 - Procedures that run often are compiled to machine code on a thread of their own, once a body has run 32 times.
-- Machine code changes speed, not results: with it on, all 575 library models gave exactly the tree-walking engine's world ([Equality](#equality-measured)).
+- Machine code changes speed, not results: with it on, 573 of 575 library models gave exactly the tree-walking engine's world, and the other 2 don't end the same way twice ([Equality](#equality-measured)).
 - **Parallel runs:** native BehaviorSpace runs can spread across threads. In `exact` mode, all 24 conformance models gave the same world on 1 and on 8 threads; `fast` mode is checked by a statistical test against the recorded runs instead of bit for bit.
+
+<p align="center">
+  <img src="docs/media/parallel-runs.gif" alt="Illustration: more processor cores, more runs at once." width="900">
+</p>
 
 | Setting | Where | Values |
 | :--- | :--- | :--- |
@@ -445,6 +476,10 @@ Machine code is on by default on x86-64 Windows and Linux, and off everywhere el
 ---
 
 ## The 3D view, hover cards and run comparison
+
+<p align="center">
+  <img src="docs/media/netlogo-file-3d.gif" alt="Illustration: one comment line in a NetLogo file. NetLogo skips it and runs the model; Logos runs the same model and adds the 3D view." width="900">
+</p>
 
 **Explore a 2D NetLogo model in 3D, configured by comment lines NetLogo ignores.**
 
@@ -483,6 +518,7 @@ Machine code is on by default on x86-64 Windows and Linux, and off everywhere el
 - [Wrapping monitors](docs/widget-wrap.md)
 - [The 3D player](docs/3d-player.md)
 - [Names on the map](docs/feature-labels.md) and [view overlays](docs/view-overlays.md)
+- [Mouse input, and replaying a run with its clicks](docs/mouse-input.md)
 
 </details>
 
@@ -545,13 +581,19 @@ logos landscape export MODEL OUT_DIR --steps 100 --vars a,b,c --seed 42
 
 **Hand someone a `.nlogox`, or a single HTML file that runs your model in their browser.**
 
+<p align="center">
+  <img src="docs/media/web-page-export.gif" alt="Wolf Sheep Predation running as one exported web page: it runs in a browser, works offline and needs nothing installed." width="900">
+  <br>
+  <sub>Wolf Sheep Predation from the NetLogo Models Library, exported as one web page.</sub>
+</p>
+
 - `logos export MODEL OUT.nlogox` writes a `.nlogox` for NetLogo 7.0.4.
 - <kbd>File</kbd> &gt; <kbd>Export as web page…</kbd> writes one page that runs offline: interface, Info, code, plots, output and walkthroughs.
 - The page carries the model's data files.
 - <kbd>File</kbd> &gt; <kbd>Export series as web page…</kbd> puts several models in one page.
 - Runs in Safari 16.4, Chrome 80, Firefox 113 or later.
 
-[Try an exported model in your browser](https://well-noted.github.io/Logos/preview/): Wolf Sheep Predation as one exported page, running live. [CONFIRM: the Pages URL is expected from the repository name and is checked after the first deploy.]
+[Try an exported model in your browser](https://well-noted.github.io/Logos/preview/): Wolf Sheep Predation as one exported page, running live.
 
 ```
 logos export-page "Wolf Sheep Predation.nlogox" --out wolf-sheep.html --title "Wolf Sheep Predation"
@@ -588,6 +630,7 @@ HubNet, BehaviorSpace, file primitives, `user-*` primitives, very deep recursion
 ## Notebooks and the Files pane
 
 **Analysis next to the model, in the same window.**
+
 
 
 - A model's notebooks are standard **Jupyter notebooks** (`.ipynb` files) kept with the model, so any Jupyter tool can open them too.
@@ -644,6 +687,10 @@ In an experiment made from a preset, a locked setting is grayed out with the rea
 ## Language-model calls, recorded and replayed
 
 **For generative agent-based modeling (GABM): record each language-model reply once, then replay the run with no network and no key.**
+
+<p align="center">
+  <img src="docs/media/llm-record-replay.gif" alt="Agents ask a language model, Logos records the replies, and the run is replayed with the same replies, no network and no key." width="900">
+</p>
 
 In GABM, agents decide by asking a language model, so a run is slow, costs money, and won't repeat by itself. Logos records the calls, replays them, and packs them for sharing and reproducibility, so a study built on language-model agents can be checked and repeated by other researchers.
 
@@ -732,6 +779,12 @@ In GABM, agents decide by asking a language model, so a run is slow, costs money
 - It is meant for worlds above about 10,000 patches. The Microsoft software renderer is refused.
 - Checked against the CPU on 12 graphics cards: on every one, the graphics card gave the CPU's exact numbers.
 - GPU speed has not been measured on this build.
+
+<p align="center">
+<img src="docs/media/gpu-diffusion.gif" width="800" alt="The processor spreads values one patch at a time, the graphics card every patch at once, and both reach the same result">
+<br>
+<sub>Illustration, not a speed test. It names the ten cluster cards; two more on a PC were also checked, 12 in all.</sub>
+</p>
 
 <details>
 <summary><b>Tested</b></summary>
@@ -824,7 +877,7 @@ Recording language-model calls from the native engine, and the call log in the a
 | Command | What it does | Example |
 | :--- | :--- | :--- |
 | `logos run` | Runs an experiment | `logos run EXPERIMENT` |
-| `logos record` | Records a run to GIF or MP4 | `logos record MODEL out.gif --steps 200` |
+| `logos record` | Records a run to GIF or MP4 | `logos record MODEL out.gif --steps 200 --every ticks=1` |
 | `logos export-page` | Exports a model as one web page | `logos export-page MODEL --out page.html` |
 | `logos compare-engines` | Compares the two engines | `logos compare-engines MODEL EXPERIMENT` |
 
@@ -861,6 +914,10 @@ Recording language-model calls from the native engine, and the call log in the a
 
 **Example models and guided tours are built into the app.**
 
+<p align="center">
+  <img src="docs/media/bundled-examples.gif" alt="Four of the bundled models: Dust Bowl, Heatwave Fires, Corded Ware and The CAP theorem." width="900">
+</p>
+
 Example models open from the Models Library's **Logos models** folder, as your own copy ([Get started](#get-started-in-5-minutes)). A tour opens the real tabs and panels, lights up the control each step is about, and lets you do the step for real; it works with AI off. Start one from the Welcome page or **Help › Walkthroughs**. A tour you leave waits where you left it, and the last card can save a completion record for an instructor.
 
 <p align="center">
@@ -874,16 +931,16 @@ Example models open from the Models Library's **Logos models** folder, as your o
 
 <br>
 
-| Tour file | Topic |
-| :--- | :--- |
-| `first-model` | Run your first model |
-| `first-sweep` | Your first sweep |
-| `experiments-in-depth` | Experiments in depth |
-| `native-engine` | The native engine and NetLogo |
-| `teach-assignment` | Teach with an assignment |
-| `ai-in-logos` | AI in Logos |
-| `assignment-tolerances` | Building an assignment, with tolerances |
-| `paradigms-tournament` | Decision rules and tournaments |
+| Tour file | Topic | What you do | Time |
+| :--- | :--- | :--- | :--- |
+| `first-model` | Run your first model | Open Wolf Sheep Predation from NetLogo's Models Library, set it up, run it, read a plot, adjust a slider, and locate the model's description and code. | 5 minutes |
+| `first-sweep` | Your first sweep | Sweep a single slider across a range of values in Wolf Sheep Predation with multiple runs per value, then compare the mean outcome for each. | 10 minutes |
+| `experiments-in-depth` | Experiments in depth | Progress from a single sweep to a full designed experiment: configure replicates and run records, run Morris screening, rank parameters in a notebook, calibrate, and verify results against NetLogo. | 40 minutes |
+| `native-engine` | The native engine and NetLogo | Check which engine executes the active model, see when Logos falls back to NetLogo, and compare both engines side by side in an experiment. | 5 minutes |
+| `teach-assignment` | Teach with an assignment | Turn a model into an assignment with parts, locked sliders, and questions; save the file students open and turn in; and locate where to review submissions. | 15 minutes |
+| `ai-in-logos` | AI in Logos | Explore the built-in assistant, LLM-driven agent models, record and replay, and external AI apps over MCP -- plus what stays under your control. No account or API key required. | 20 to 30 minutes |
+| `assignment-tolerances` | Building an assignment, with tolerances | Build an assignment part with tolerance-based answer keys, package and complete it as a student, and check the submission with out-of-tolerance answers flagged. | 40 to 50 minutes |
+| `paradigms-tournament` | Decision rules and tournaments | Equip agents with a decision rule from the behavioral literature, swap in a competing rule, and run a head-to-head tournament from identical starting conditions. | 45 to 60 minutes |
 
 <sub>Tours are `.lgw` files.</sub>
 
@@ -898,7 +955,7 @@ Example models open from the Models Library's **Logos models** folder, as your o
 | Platform | Status | How to get it |
 | :--- | :--- | :--- |
 | Windows (x86-64) | **Supported** | The installer from the [releases page](https://github.com/well-noted/Logos/releases); built and tested by `ci.yml` on `windows-latest` on every push and pull request |
-| Linux (x86-64) | Prebuilt download | `logos-0.1.1-linux-x86_64.tar.gz` from the [releases page](https://github.com/well-noted/Logos/releases), for **Ubuntu 26.04 and newer** (it is built against that system's C library). It needs `libwebkit2gtk-4.1-0` and `libgtk-3-0`. Unpack it and run `./install.sh` (no administrator rights; `./install.sh --uninstall` removes it). Checked on Ubuntu 26.04: install, the `logos` command, a model run, launch under a virtual display, uninstall. The library equality sweep runs on Linux. **Other distributions: build from source** ([CONTRIBUTING.md](CONTRIBUTING.md)) |
+| Linux (x86-64) | Prebuilt download | `logos-0.1.3-linux-x86_64.tar.gz` from the [releases page](https://github.com/well-noted/Logos/releases), for **Ubuntu 26.04 and newer** (it is built against that system's C library). It needs `libwebkit2gtk-4.1-0` and `libgtk-3-0`. Unpack it and run `./install.sh` (no administrator rights; `./install.sh --uninstall` removes it). Checked on Ubuntu 26.04: install, the `logos` command, a model run, uninstall. The library equality sweep runs on Linux. **Other distributions: build from source** ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 | macOS (Apple silicon) | Experimental | `Logos_0.1.0_aarch64.dmg` from the [releases page](https://github.com/well-noted/Logos/releases). It is **unsigned and not notarized**, so macOS blocks it the first time: open System Settings, Privacy & Security, and click "Open Anyway" (or run `xattr -dr com.apple.quarantine /Applications/Logos.app`). Built and checked by an automated Apple-silicon runner only; nobody has tried it on a Mac yet. Intel Macs: [build it yourself](CONTRIBUTING.md#macos) |
 | Browser | Exported web pages | Safari 16.4, Chrome 80, Firefox 113 or later |
 
@@ -931,10 +988,10 @@ Example models open from the Models Library's **Logos models** folder, as your o
 - **Platforms:** Windows is the supported release. Linux has a download for Ubuntu 26.04 and newer and otherwise builds from source; the Mac disk image is experimental and unsigned ([Platforms](#platforms)).
 - **NetLogo 7.0.4** is needed for the NetLogo engine and for any model the native engine can't run. Logos finds it, or downloads its installer on a click.
 - **The installers are not signed**, so SmartScreen warns on first run on Windows, and macOS blocks the disk image until you click "Open Anyway" ([Platforms](#platforms)).
-- **Speed:** 15 of the 457 library models timed took more than 5% longer than on NetLogo ([speed](#your-experiments-faster)). 
-- **Library coverage:** 14 models error (11 of them only because the test cluster had no R or numpy), 5 hit the time limit, and none is unsupported on the native engine ([coverage](#native-engine-coverage-and-fallback)). 
+- **Speed:** models that mostly wait take as long as on NetLogo; none of the 458 library models timed took longer ([speed](#your-experiments-faster)).
+- **Library coverage:** 14 models error (11 of them only because the test cluster had no R or numpy), 5 hit the time limit, and none is unsupported on the native engine ([coverage](#native-engine-coverage-and-fallback)).
 - **`py` and `sr` need Python 3.12 and R installed.** They run your own Python and R; Logos bundles neither. The notebook kernel also uses your Python and needs `jupyter_client` and `ipykernel` (without them a notebook still runs, in a simpler loop).
-- **Equality:** in the library run, 485 of 575 models are identical in every number and every drawing pixel, 15 more have identical numbers and a known drawing quirk of only a few pixels, 72 cannot be compared, 2 differ in plot rows (two hardware-extension models), and 1 is not repeatable on NetLogo itself ([Equality](#equality-measured)). 
+- **Equality:** in the library run, 499 of 575 models are identical in every number and every drawing pixel, 15 more have identical numbers and a known drawing quirk of only a few pixels, 58 cannot be compared, none differ, and 3 are not repeatable on NetLogo itself ([Equality](#equality-measured)).
 - **GPU diffusion** is experimental and off by default; its speed is not measured, and OpenGL on Linux was not tested ([GPU diffusion](#gpu-diffusion)).
 - **Recording to MP4** uses Windows' own encoder, so it needs Windows. Recordings made on NetLogo leave out view overlays.
 - **Web pages** can't run HubNet, BehaviorSpace, file primitives, `user-*` or several extensions ([the list](#export-to-netlogo-and-to-one-web-page)).
@@ -1031,7 +1088,7 @@ Not for models the native engine runs. For the rest, Logos runs NetLogo 7.0.4 th
 
 <br>
 
-No difference was found. In the 2026-12-01 sweep, 575 of 575 library models matched Logos's tree-walking engine in every tested mode, and 522 of 522 models that take a step matched with recording on.
+No difference was found. In the 2026-12-27 run, 573 of 575 library models matched Logos's tree-walking engine in every tested mode (the other 2 don't end the same way twice). In the 2026-12-01 run, 522 of 522 models that take a step matched with recording on.
 
 </details>
 
@@ -1040,7 +1097,7 @@ No difference was found. In the 2026-12-01 sweep, 575 of 575 library models matc
 
 <br>
 
-Usually. In the 2026-12-15 run, Logos finished sooner on 421 of 457 library models, within 5% of the time on 21, and later on 15; the median ratio was 0.56. See the [speed section](#your-experiments-faster). 
+Usually. In the 2026-12-27 run, Logos finished sooner on 452 of 458 library models and within 5% of the time on the other 6; the median ratio was 0.36. See the [speed section](#your-experiments-faster).
 
 </details>
 

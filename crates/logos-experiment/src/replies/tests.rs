@@ -173,7 +173,7 @@ fn exports_and_imports() {
     // The build id is the version and the short commit, as `logos --version` prints them.
     assert_eq!(p.manifest.logos_version, build_id());
     let (version, commit) = p.manifest.logos_version.split_once(" (").unwrap();
-    assert_eq!(version, "0.1.1");
+    assert_eq!(version, "0.1.3");
     let commit = commit.strip_suffix(')').unwrap();
     let id = commit.strip_suffix("-dirty").unwrap_or(commit);
     assert!(
@@ -455,4 +455,91 @@ fn describes_itself_as_an_ro_crate() {
         .clone();
     assert!(root.get("license").is_none());
     assert!(readme_of(&plain).contains("No license was chosen"));
+}
+
+#[test]
+fn a_recording_with_missing_or_cut_calls_is_not_replayed() {
+    use crate::llm::Recorded;
+    let (_dir, results) = recorded();
+    let file = results.join("llm/run-000002.jsonl");
+    let whole = std::fs::read_to_string(&file).unwrap();
+    let refused = || {
+        Recorded::open(&ResultsDir::open(&results).unwrap())
+            .err()
+            .expect("refused")
+    };
+    assert_eq!(
+        Recorded::open(&ResultsDir::open(&results).unwrap())
+            .unwrap()
+            .runs(),
+        [1, 2]
+    );
+
+    // Cut inside the last line.
+    std::fs::write(&file, &whole[..whole.len() - 9]).unwrap();
+    assert!(refused().contains("run 2 is damaged"));
+    // Cut between two lines, then empty, then gone.
+    let first = whole.lines().next().unwrap();
+    std::fs::write(&file, format!("{first}\n")).unwrap();
+    assert!(refused().contains("run 2 is incomplete"));
+    std::fs::write(&file, "").unwrap();
+    assert!(refused().contains("run 2 is incomplete"));
+    std::fs::remove_file(&file).unwrap();
+    assert!(refused().contains("run 2 is incomplete"));
+
+    // No finished run at all.
+    for run in 1..=2 {
+        std::fs::remove_file(results.join(format!("runs/{run:06}.json"))).unwrap();
+    }
+    assert!(refused().contains("nothing to replay"));
+}
+
+#[test]
+fn a_file_that_lacks_a_listed_run_or_call_is_not_imported() {
+    let (dir, results) = recorded();
+    let zip = dir.path().join("e.replies.zip");
+    export(&results, &zip, &options()).unwrap();
+    let other = tempfile::tempdir().unwrap();
+    std::fs::write(other.path().join("m.nlogox"), "<model/>").unwrap();
+    std::fs::create_dir(other.path().join("data")).unwrap();
+    std::fs::write(other.path().join("data/rain.csv"), "1,2\n").unwrap();
+    let out = other.path().join("results/in");
+    let refused = |damage: &dyn Fn(&mut Package)| {
+        let mut p = open(&zip).unwrap();
+        damage(&mut p);
+        let e = p.import(other.path(), &out).unwrap_err();
+        assert!(!out.exists(), "nothing is written");
+        e
+    };
+    let calls = "calls/run-000002.jsonl";
+    let e = refused(&|p| {
+        let bytes = p.files.get_mut(calls).unwrap();
+        let first = bytes.iter().position(|&b| b == b'\n').unwrap();
+        bytes.truncate(first + 1);
+    });
+    assert!(e.contains("2 call(s) for run 2 and holds 1"), "{e}");
+    let e = refused(&|p| {
+        p.files.remove(calls);
+    });
+    assert!(e.contains("2 call(s) for run 2 and holds 0"), "{e}");
+    let e = refused(&|p| {
+        p.files.remove("runs/000002.json");
+    });
+    assert!(e.contains("lists run 2 and has no record"), "{e}");
+    let e = refused(&|p| p.manifest.outside_runs = 1);
+    assert!(e.contains("outside runs"), "{e}");
+}
+
+#[test]
+fn a_replay_is_complete_only_with_every_recorded_run() {
+    use crate::llm::incomplete_replay;
+    assert_eq!(incomplete_replay(&[1, 2], &[1, 2], None), None);
+    let e = incomplete_replay(&[1], &[], Some("EOF")).unwrap();
+    assert!(e.contains("0 of 1") && e.contains("(EOF)"), "{e}");
+    let e = incomplete_replay(&[1, 3], &[1], None).unwrap();
+    assert!(
+        e.contains("1 of 2") && e.ends_with("not replayed: 3"),
+        "{e}"
+    );
+    assert!(incomplete_replay(&[], &[], None).is_some());
 }

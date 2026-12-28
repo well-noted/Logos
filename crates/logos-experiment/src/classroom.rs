@@ -36,6 +36,12 @@ pub struct OneFactor {
     pub setup: String,
     #[serde(default = "default_go")]
     pub go: String,
+    /// Commands run once before the runs, before any setting is made; none when empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pre_experiment: String,
+    /// When true, a run ends; it is asked before each `go`, the first included. None when empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub exit_condition: String,
     /// Globals held at one value in every run (a preset's locked sliders).
     #[serde(default)]
     pub constants: Vec<LockedValue>,
@@ -82,11 +88,20 @@ pub fn add_one_factor(n: &mut Nlogox, spec: &OneFactor) -> Result<(), String> {
     } else {
         String::new()
     };
+    let part = |tag: &str, text: &str| {
+        if text.trim().is_empty() {
+            String::new()
+        } else {
+            format!("  <{tag}>{tag}</{tag}>\n")
+        }
+    };
+    let pre = part("preExperiment", &spec.pre_experiment);
+    let exit = part("exitCondition", &spec.exit_condition);
     let xml = format!(
-        "<experiment name=\"{escaped}\" repetitions=\"1\" sequentialRunOrder=\"true\" runMetricsEveryStep=\"false\"{limit}>\n  \
-         <setup>setup</setup>\n  \
-         <go>go</go>\n  \
-         <metrics>\n    \
+        "<experiment name=\"{escaped}\" repetitions=\"1\" sequentialRunOrder=\"true\" runMetricsEveryStep=\"false\"{limit}>\n\
+         {pre}  <setup>setup</setup>\n  \
+         <go>go</go>\n\
+         {exit}  <metrics>\n    \
            <metric>ticks</metric>\n  \
          </metrics>\n  \
          <constants/>\n\
@@ -100,6 +115,12 @@ pub fn add_one_factor(n: &mut Nlogox, spec: &OneFactor) -> Result<(), String> {
     let e = |r: Result<(), logos_nlogox::ExperimentEditError>| r.map_err(|e| e.to_string());
     e(n.set_experiment_text(idx, "setup", &spec.setup))?;
     e(n.set_experiment_text(idx, "go", &spec.go))?;
+    if !pre.is_empty() {
+        e(n.set_experiment_text(idx, "preExperiment", &spec.pre_experiment))?;
+    }
+    if !exit.is_empty() {
+        e(n.set_experiment_text(idx, "exitCondition", &spec.exit_condition))?;
+    }
     e(n.set_experiment_metrics(idx, &metrics))?;
     e(n.set_experiment_values(idx, spec.parameter.trim(), &spec.values))?;
     let seeds: Vec<String> = (1..=spec.repetitions.max(1))
@@ -846,7 +867,11 @@ pub fn numbers_in(text: &str) -> Vec<f64> {
         }
         // A sign counts only at the start or after a space or bracket, not in "3-4".
         let signed = b[start] == b'-' || b[start] == b'+';
-        let from = if signed && start > 0 && !b"( [".contains(&b[start - 1]) { start + 1 } else { start };
+        let from = if signed && start > 0 && !b"( [".contains(&b[start - 1]) {
+            start + 1
+        } else {
+            start
+        };
         if let Ok(v) = text[from..j].parse::<f64>() {
             out.push(v);
         }
@@ -883,7 +908,9 @@ impl AnswerKey {
                 s.split_whitespace()
                     .collect::<Vec<_>>()
                     .join(" ")
-                    .trim_matches(|c: char| c.is_ascii_punctuation() || c == '\u{201c}' || c == '\u{201d}')
+                    .trim_matches(|c: char| {
+                        c.is_ascii_punctuation() || c == '\u{201c}' || c == '\u{201d}'
+                    })
                     .trim()
                     .to_lowercase()
             };
@@ -900,23 +927,46 @@ impl AnswerKey {
         let got = match nums.as_slice() {
             [] => return (Mark::Review, "no number in the answer".into()),
             [one] => *one,
-            _ => return (Mark::Review, format!("{} numbers in the answer", nums.len())),
+            _ => {
+                return (
+                    Mark::Review,
+                    format!("{} numbers in the answer", nums.len()),
+                );
+            }
         };
-        let allowed = if self.percent { tol.abs() / 100.0 * expected.abs() } else { tol.abs() };
+        let allowed = if self.percent {
+            tol.abs() / 100.0 * expected.abs()
+        } else {
+            tol.abs()
+        };
         let off = (got - expected).abs();
         // Within a hair of the bound counts as on it: 0.1 + 0.2 is 0.30000000000000004.
         let slack = 1e-9 * expected.abs().max(allowed).max(1.0);
         if off <= allowed + slack {
-            (Mark::Within, if off == 0.0 { "exact".into() } else { format!("off by {}", fmt_num(off)) })
+            (
+                Mark::Within,
+                if off == 0.0 {
+                    "exact".into()
+                } else {
+                    format!("off by {}", fmt_num(off))
+                },
+            )
         } else {
-            (Mark::Outside, format!("off by {}, more than {}", fmt_num(off), fmt_num(allowed)))
+            (
+                Mark::Outside,
+                format!("off by {}, more than {}", fmt_num(off), fmt_num(allowed)),
+            )
         }
     }
 }
 
 fn fmt_num(v: f64) -> String {
     let r = (v * 1e6).round() / 1e6;
-    if r == r.trunc() && r.abs() < 1e15 { format!("{}", r as i64) } else { format!("{r}") }
+    if r == r.trunc() && r.abs() < 1e15 {
+        format!("{}", r as i64)
+    } else {
+        format!("{r}")
+    }
 }
 
 impl Preset {
@@ -1382,12 +1432,7 @@ impl Preset {
                 });
             }
         }
-        for v in t
-            .get("keys")
-            .and_then(Item::as_array)
-            .into_iter()
-            .flatten()
-        {
+        for v in t.get("keys").and_then(Item::as_array).into_iter().flatten() {
             if let Some(it) = v.as_inline_table() {
                 p.keys.push(AnswerKey {
                     question: inline_str(it, "question"),
@@ -1778,6 +1823,8 @@ impl Preset {
             metrics: self.metrics.clone(),
             setup: default_setup(),
             go: default_go(),
+            pre_experiment: String::new(),
+            exit_condition: String::new(),
             constants: self.locked.clone(),
         })
     }

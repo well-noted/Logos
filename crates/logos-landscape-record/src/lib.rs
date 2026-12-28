@@ -559,7 +559,7 @@ pub fn run_and_read_frames(
     frames: Option<&FrameReads>,
 ) -> Result<(ModelRead, Option<Vec<Frame>>), String> {
     let bridge = logos_native_bridge::start().map_err(|e| e.to_string())?;
-    let opened = bridge.open(model).map_err(|e| e.to_string())?;
+    let opened = bridge.open_in_interface(model).map_err(|e| e.to_string())?;
     if !opened.compiled {
         return Err(format!(
             "{} doesn't compile on the native engine: {:?}",

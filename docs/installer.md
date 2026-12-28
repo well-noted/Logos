@@ -7,6 +7,8 @@ warns when it is first run (README, "Limits").
 ## What is in it
 
 - The app (`Logos.exe` or `logos-app.exe`, whichever Tauri names it; the install test finds it).
+- The web page template in `web`, from which `logos export-page` makes a page; the app holds its
+  own copy.
 - The bridge jar `logos-bridge-0.0.0.jar` beside the program. The jar keeps the bridge's own
   version (`bridge/build.gradle.kts`); the program finds it by that name (`BRIDGE_JAR` in
   `crates/logos-bridge-client/src/config.rs`).

@@ -257,8 +257,9 @@ final class Workspaces {
                 case "experiment.command" -> {
                     long id = requiredLong(params, "experiment");
                     String which = string(params, "which");
+                    boolean updatePlots = Boolean.TRUE.equals(params.get("updatePlots"));
                     onThread(idle(handle(params)), reply,
-                            h -> experiments.command(h.ws, id, which));
+                            h -> experiments.command(h.ws, id, which, updatePlots));
                 }
                 case "experiment.close" -> {
                     experiments.close(requiredLong(params, "experiment"));
@@ -417,6 +418,7 @@ final class Workspaces {
                         "format must be \"nlogox\"");
             }
         }
+        boolean startup = Boolean.TRUE.equals(params.get("startup"));
         Handle h = new Handle(nextId.getAndIncrement());
         h.thread.execute(() -> {
             String text;
@@ -481,7 +483,38 @@ final class Workspaces {
             result.put("compiled", errors.isEmpty());
             result.put("errors", errors);
             reply.ok(result);
+            if (startup && errors.isEmpty()) {
+                runStartup(h);
+            }
         });
+    }
+
+    /**
+     * Runs the model's {@code startup}, if it has one, as NetLogo's window does when it opens a
+     * model. An error there is sent as printed text: the model is open all the same.
+     */
+    private void runStartup(Handle h) {
+        if (!h.ws.procedures().contains("STARTUP")) {
+            return;
+        }
+        String failure;
+        try {
+            h.ws.command("startup");
+            return;
+        } catch (RuntimeException e) {
+            // NetLogo's compile and runtime errors are both RuntimeExceptions.
+            failure = e.getMessage();
+        }
+        h.ws.clearLastLogoException();
+        Map<String, Object> note = new LinkedHashMap<>();
+        note.put("workspace", h.id);
+        note.put("text", failure + "\n");
+        note.put("outputArea", false);
+        try {
+            outbox.notify("workspace.output", note);
+        } catch (IOException e) {
+            log.println("logos-bridge: cannot send output: " + e.getMessage());
+        }
     }
 
     private Object command(Handle h, String source) throws RpcException {

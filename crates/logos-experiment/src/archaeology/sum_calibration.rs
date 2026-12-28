@@ -51,7 +51,9 @@ impl Curve {
         if points.iter().any(|p| {
             !(p.cal_bp.is_finite() && p.c14_bp.is_finite() && p.sigma.is_finite()) || p.sigma < 0.0
         }) {
-            return Err("every row of the curve needs finite numbers and a sigma of 0 or more".into());
+            return Err(
+                "every row of the curve needs finite numbers and a sigma of 0 or more".into(),
+            );
         }
         points.sort_by(|a, b| a.cal_bp.total_cmp(&b.cal_bp));
         if points.windows(2).any(|w| w[0].cal_bp == w[1].cal_bp) {
@@ -96,7 +98,10 @@ impl Curve {
 
     /// The curve's age range, `(youngest, oldest)` calendar age.
     pub fn span(&self) -> (f64, f64) {
-        (self.points[0].cal_bp, self.points[self.points.len() - 1].cal_bp)
+        (
+            self.points[0].cal_bp,
+            self.points[self.points.len() - 1].cal_bp,
+        )
     }
 
     /// `(c14 age, sigma)` at calendar age `cal_bp`, by linear interpolation; `None` outside
@@ -116,7 +121,10 @@ impl Curve {
         }
         let (a, b) = (self.points[i - 1], self.points[i]);
         let t = (cal_bp - a.cal_bp) / (b.cal_bp - a.cal_bp);
-        Some((a.c14_bp + t * (b.c14_bp - a.c14_bp), a.sigma + t * (b.sigma - a.sigma)))
+        Some((
+            a.c14_bp + t * (b.c14_bp - a.c14_bp),
+            a.sigma + t * (b.sigma - a.sigma),
+        ))
     }
 }
 
@@ -213,7 +221,11 @@ pub fn sum_calibrated(
 
 /// The shortest ranges that hold `probability` of a density on `grid` (a highest posterior
 /// density region), as `(from, to)` pairs in calendar years, oldest last.
-pub fn hpd_ranges(density: &[f64], grid: Grid, probability: f64) -> Result<Vec<(f64, f64)>, String> {
+pub fn hpd_ranges(
+    density: &[f64],
+    grid: Grid,
+    probability: f64,
+) -> Result<Vec<(f64, f64)>, String> {
     if !(probability > 0.0 && probability <= 1.0) {
         return Err("the probability must be above 0 and at most 1".into());
     }
@@ -284,7 +296,11 @@ mod tests {
         let total: f64 = d.iter().sum();
         assert!((total - 1.0).abs() < 1e-9);
         let mean: f64 = years.iter().zip(&d).map(|(y, p)| y * p).sum();
-        let var: f64 = years.iter().zip(&d).map(|(y, p)| (y - mean).powi(2) * p).sum();
+        let var: f64 = years
+            .iter()
+            .zip(&d)
+            .map(|(y, p)| (y - mean).powi(2) * p)
+            .sum();
         assert!((mean - 4000.0).abs() < 1e-6, "{mean}");
         assert!((var.sqrt() - 30.0).abs() < 1e-3, "{}", var.sqrt());
         // The peak is at the date, and the density there is the normal's 1/(s sqrt(2 pi)).
@@ -308,7 +324,11 @@ mod tests {
         let d = calibrate(&wide, date(4000.0, 30.0), GRID).unwrap();
         let years = GRID.years().unwrap();
         let mean: f64 = years.iter().zip(&d).map(|(y, p)| y * p).sum();
-        let var: f64 = years.iter().zip(&d).map(|(y, p)| (y - mean).powi(2) * p).sum();
+        let var: f64 = years
+            .iter()
+            .zip(&d)
+            .map(|(y, p)| (y - mean).powi(2) * p)
+            .sum();
         // 30 and 40 add in quadrature: 50.
         assert!((var.sqrt() - 50.0).abs() < 1e-2, "{}", var.sqrt());
     }
@@ -365,7 +385,10 @@ mod tests {
         let d = calibrate(&identity_curve(), date(4000.0, 30.0), GRID).unwrap();
         let r = hpd_ranges(&d, GRID, 0.9545).unwrap();
         assert_eq!(r.len(), 1);
-        assert!((r[0].0 - 3940.0).abs() <= 2.0 && (r[0].1 - 4060.0).abs() <= 2.0, "{r:?}");
+        assert!(
+            (r[0].0 - 3940.0).abs() <= 2.0 && (r[0].1 - 4060.0).abs() <= 2.0,
+            "{r:?}"
+        );
     }
 
     #[test]
@@ -396,8 +419,16 @@ mod tests {
         assert!(Curve::new(vec![]).is_err());
         assert!(
             Curve::new(vec![
-                CurvePoint { cal_bp: 1.0, c14_bp: 1.0, sigma: 1.0 },
-                CurvePoint { cal_bp: 1.0, c14_bp: 2.0, sigma: 1.0 },
+                CurvePoint {
+                    cal_bp: 1.0,
+                    c14_bp: 1.0,
+                    sigma: 1.0
+                },
+                CurvePoint {
+                    cal_bp: 1.0,
+                    c14_bp: 2.0,
+                    sigma: 1.0
+                },
             ])
             .is_err()
         );

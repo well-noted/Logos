@@ -11,9 +11,7 @@
 //! (1,000 unless given).
 
 use multiplex::alaska::{self, Network};
-use multiplex::{
-    Cascade, Criterion, Direction, Experiment, MersenneTwister, Targeting, Unit,
-};
+use multiplex::{Cascade, Criterion, Direction, Experiment, MersenneTwister, Targeting, Unit};
 
 fn main() {
     let mut args = std::env::args().skip(1);

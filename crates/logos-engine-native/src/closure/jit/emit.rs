@@ -22,7 +22,7 @@ use super::helpers::{self, CallSite, Fault, Fell, KeptPart, Leaf, Target};
 use super::layout::{self, Col, Lay};
 use super::store::{Store, target};
 use super::{Kind, Parts};
-use crate::world::{PatchVar, TurtleVar};
+use crate::world::{LinkVar, PatchVar, TurtleVar};
 
 /// A value in the function being made.
 type V = ir::Value;
@@ -56,7 +56,6 @@ fn of_myself(node: &Node) -> Option<AgentVar> {
 /// A number link code reads through the engine with no closure ([`helpers::h_link_read`]):
 /// `[ v ] of end1`, `[ v ] of end2`, `link-heading` and `link-length`, run by a link.
 fn link_read(kind: Kind, node: &Node) -> Option<helpers::LinkRead> {
-    use crate::world::LinkVar;
     if kind != Kind::Link {
         return None;
     }
@@ -129,16 +128,31 @@ fn of_kinds(cx: &Ctx, node: &Node, bail: bool, value: bool) -> [bool; 2] {
     })
 }
 
-/// `[ r inputs ] of t` ([`of_local`]) with `r` a reporter procedure, as a condition
-/// ([`Gen::of_agent_truth`]): the local's slot, the procedure, its inputs and the kinds of agent
+/// What is asked of the agent in [`of_truth`]: a call of a reporter procedure with its inputs, or
+/// a condition worked out in place.
+#[derive(Clone, Copy)]
+enum Asked<'n> {
+    Call(usize, &'n [Node]),
+    Cond(&'n Node),
+}
+
+/// `[ r inputs ] of t` ([`of_local`]) with `r` a reporter procedure, or `[ a < b ] of t`, as a
+/// condition ([`Gen::of_agent_truth`]): the local's slot, what is asked, and the kinds of agent
 /// as bits.
-fn of_truth<'n>(cx: &Ctx, node: &'n Node) -> Option<(usize, usize, &'n [Node], u8)> {
-    match of_local(cx, node)? {
-        (slot, Node::Call(index, args), class) if class & 5 != 0 => {
-            Some((slot, *index, &args[..], class))
+fn of_truth<'n>(cx: &Ctx, node: &'n Node) -> Option<(usize, Asked<'n>, u8)> {
+    let (slot, asked, class) = of_local(cx, node)?;
+    let (asked, class) = match asked {
+        Node::Call(index, args) => (Asked::Call(*index, &args[..]), class),
+        _ if truth(asked).is_some() => {
+            let native = [(Kind::Turtle, 4), (Kind::Link, 1)]
+                .into_iter()
+                .filter(|(kind, _)| native_cond(cx, *kind, asked))
+                .fold(0, |bits, (_, bit)| bits | bit);
+            (Asked::Cond(asked), class & native)
         }
-        _ => None,
-    }
+        _ => return None,
+    };
+    (class & 5 != 0).then_some((slot, asked, class))
 }
 
 /// Whether [`of_kinds`] works `[ expr ] of t` out in place for some kind of agent.
@@ -146,18 +160,28 @@ fn of_here(cx: &Ctx, node: &Node, bail: bool, value: bool) -> bool {
     of_kinds(cx, node, bail, value) != [false; 2]
 }
 
+/// The variable a name that turtles and links both have is for an agent of this kind.
+fn theirs(kind: Kind, var: AgentVar) -> AgentVar {
+    match (kind, var) {
+        (Kind::Turtle, AgentVar::TurtleOrLink(v, _)) => AgentVar::Turtle(v),
+        (Kind::Link, AgentVar::TurtleOrLink(_, v)) => AgentVar::Link(v),
+        _ => var,
+    }
+}
+
 /// Whether an agent of this kind reads the variable as a number where it is kept.
 fn reads(kind: Kind, var: AgentVar) -> bool {
-    match (kind, var) {
+    match (kind, theirs(kind, var)) {
         (
             Kind::Patch | Kind::Turtle,
             AgentVar::Patch(
                 PatchVar::Own(_) | PatchVar::Pcolor | PatchVar::Pxcor | PatchVar::Pycor,
             ),
         ) => true,
-        (Kind::Turtle, AgentVar::Turtle(v) | AgentVar::TurtleOrLink(v, _)) => matches!(
+        (Kind::Turtle, AgentVar::Turtle(v)) => matches!(
             v,
             TurtleVar::Own(_)
+                | TurtleVar::BreedOwn(_)
                 | TurtleVar::Who
                 | TurtleVar::Color
                 | TurtleVar::Heading
@@ -166,27 +190,150 @@ fn reads(kind: Kind, var: AgentVar) -> bool {
                 | TurtleVar::Size
                 | TurtleVar::PenSize
         ),
-        (Kind::Link, AgentVar::Link(crate::world::LinkVar::Own(_))) => true,
+        (Kind::Link, AgentVar::Link(LinkVar::Own(_) | LinkVar::BreedOwn(_))) => true,
         _ => false,
     }
 }
 
-/// Whether the variable is one of the agent's own, kept in a column the code reads and sets
-/// in place.
+/// Whether the variable is one of the agent's own or its breed's, kept in a column the code
+/// reads and sets in place.
 fn own(kind: Kind, var: AgentVar) -> bool {
     matches!(
-        (kind, var),
+        (kind, theirs(kind, var)),
         (
             Kind::Patch | Kind::Turtle,
             AgentVar::Patch(PatchVar::Own(_))
-        ) | (Kind::Turtle, AgentVar::Turtle(TurtleVar::Own(_)))
-            | (Kind::Link, AgentVar::Link(crate::world::LinkVar::Own(_)))
+        ) | (
+            Kind::Turtle,
+            AgentVar::Turtle(TurtleVar::Own(_) | TurtleVar::BreedOwn(_))
+        ) | (
+            Kind::Link,
+            AgentVar::Link(LinkVar::Own(_) | LinkVar::BreedOwn(_))
+        )
     )
+}
+
+/// Whether the variable is a color kept in a column the code sets in place, once the number is
+/// one of the colors ([`Gen::store_number`]).
+fn a_color(kind: Kind, var: AgentVar) -> bool {
+    matches!(
+        (kind, theirs(kind, var)),
+        (
+            Kind::Patch | Kind::Turtle,
+            AgentVar::Patch(PatchVar::Pcolor)
+        ) | (Kind::Turtle, AgentVar::Turtle(TurtleVar::Color))
+    )
+}
+
+/// The commands that move or turn the turtle running them by numbers: which, and the numbers.
+fn step(kind: Kind, prim: Prim, args: &[Node]) -> Option<(usize, &[Node])> {
+    use helpers::{Step, h_step};
+    if kind != Kind::Turtle {
+        return None;
+    }
+    let f = match (prim, args.len()) {
+        (Prim::Forward, 1) => h_step::<{ Step::Forward as u8 }> as *const () as usize,
+        (Prim::Back, 1) => h_step::<{ Step::Back as u8 }> as *const () as usize,
+        (Prim::Right, 1) => h_step::<{ Step::Right as u8 }> as *const () as usize,
+        (Prim::Left, 1) => h_step::<{ Step::Left as u8 }> as *const () as usize,
+        (Prim::SetXY, 2) => h_step::<{ Step::SetXY as u8 }> as *const () as usize,
+        _ => return None,
+    };
+    Some((f, args))
+}
+
+/// `[ v ] of` the patch at, ahead of, or to one side of the turtle or patch running the code,
+/// with `v` a patch's variable read in place and the numbers that say where worked out in a
+/// comparison ([`pure_num`]): the variable, the engine's function that finds the patch
+/// ([`helpers::h_there`]) and those numbers. Reading it again changes nothing, so a miss goes
+/// to the closure.
+fn there<'n>(cx: &Ctx, kind: Kind, node: &'n Node) -> Option<(PatchVar, usize, &'n [Node])> {
+    let Node::Prim(Prim::Of, args) = node else {
+        return None;
+    };
+    let [Node::Reporter(what), patch] = &args[..] else {
+        return None;
+    };
+    let Node::Var(var @ AgentVar::Patch(v)) = **what else {
+        return None;
+    };
+    let (f, place) = patch_near(cx, kind, patch)?;
+    reads(Kind::Patch, var).then_some((v, f, place))
+}
+
+/// `patch-at`, `patch-ahead`, `patch-right-and-ahead` or `patch-left-and-ahead` with numbers
+/// worked out in a comparison: the engine's function that finds the patch, and those numbers.
+fn patch_near<'n>(cx: &Ctx, kind: Kind, node: &'n Node) -> Option<(usize, &'n [Node])> {
+    use helpers::{There, h_there};
+    let Node::Prim(prim, place) = node else {
+        return None;
+    };
+    let f = match (prim, place.len(), kind) {
+        (Prim::PatchAt, 2, Kind::Patch | Kind::Turtle) => {
+            h_there::<{ There::At as u8 }> as *const () as usize
+        }
+        (Prim::PatchAhead, 1, Kind::Turtle) => {
+            h_there::<{ There::Ahead as u8 }> as *const () as usize
+        }
+        (Prim::PatchRightAndAhead, 2, Kind::Turtle) => {
+            h_there::<{ There::RightAndAhead as u8 }> as *const () as usize
+        }
+        (Prim::PatchLeftAndAhead, 2, Kind::Turtle) => {
+            h_there::<{ There::LeftAndAhead as u8 }> as *const () as usize
+        }
+        _ => return None,
+    };
+    place
+        .iter()
+        .all(|a| pure_num(cx, kind, a))
+        .then_some((f, &place[..]))
+}
+
+/// `ask` of one patch near the agent, or the one it is on, whose block only sets the patch's own
+/// variables to numbers, or to true or false, read where they are kept (constants, locals and
+/// globals), or its color to a number. All are read before the first is set, and setting them
+/// again changes nothing, so a miss anywhere goes to the statement's closure.
+struct AskPatch<'n> {
+    /// As [`patch_near`] gives it; `None` for `patch-here`.
+    near: Option<(usize, &'n [Node])>,
+    sets: Vec<(PatchVar, &'n Node)>,
+}
+
+fn ask_patch<'n>(cx: &Ctx, kind: Kind, prim: Prim, args: &'n [Node]) -> Option<AskPatch<'n>> {
+    let (Prim::Ask, [target, Node::Commands(block)]) = (prim, args) else {
+        return None;
+    };
+    let near = match target {
+        Node::Prim(Prim::PatchHere, none) if none.is_empty() && kind == Kind::Turtle => None,
+        _ => Some(patch_near(cx, kind, target)?),
+    };
+    let set = |st: &'n Stmt| match &st.kind {
+        StmtKind::Set(Place::Var(AgentVar::Patch(var)), value) => {
+            let kept = match value {
+                Node::Const(Value::Number(_)) | Node::Global(_) => true,
+                Node::Local(slot) => in_slots(cx, *slot),
+                _ => false,
+            };
+            (matches!(var, PatchVar::Own(_) | PatchVar::Pcolor) && kept).then_some((*var, value))
+        }
+        _ => None,
+    };
+    let sets = block.iter().map(set).collect::<Option<Vec<_>>>()?;
+    (!sets.is_empty()).then_some(AskPatch { near, sets })
 }
 
 /// Whether a local is in the slots the code reads in place.
 fn in_slots(cx: &Ctx, slot: Slot) -> bool {
     cx.slots && slot.level == cx.own
+}
+
+/// The two coordinates that say where an agent is.
+fn own_place(kind: Kind) -> Option<[AgentVar; 2]> {
+    match kind {
+        Kind::Turtle => Some([TurtleVar::Xcor, TurtleVar::Ycor].map(AgentVar::Turtle)),
+        Kind::Patch => Some([PatchVar::Pxcor, PatchVar::Pycor].map(AgentVar::Patch)),
+        _ => None,
+    }
 }
 
 /// The number primitives machine code works out beyond arithmetic: rounding in place,
@@ -211,46 +358,229 @@ fn jit_number(p: Prim, inputs: usize) -> bool {
 /// Whether a number is worked out in machine code with no effect and no error of its own,
 /// so a comparison it is in can still be handed to its closure.
 fn pure_num(cx: &Ctx, kind: Kind, node: &Node) -> bool {
+    pure(cx, kind, node, false)
+}
+
+/// Whether both sides of a comparison are such numbers. There the mouse may be read too: reads
+/// of it are counted, and the comparison takes back the counts of those it made when its closure
+/// takes over ([`Gen::mouse_reads`]).
+fn pure_sides(cx: &Ctx, kind: Kind, args: &[Node]) -> bool {
+    args.len() == 2 && args.iter().all(|a| pure(cx, kind, a, true))
+}
+
+/// Whether a part of a comparison reads the mouse.
+fn reads_mouse(node: &Node) -> bool {
+    match node {
+        Node::Prim(Prim::MouseXcor | Prim::MouseYcor, _) => true,
+        Node::Prim(_, args) => args.iter().any(reads_mouse),
+        _ => false,
+    }
+}
+
+/// [`pure_num`], and with `mouse` the mouse's coordinates outside an `of`.
+fn pure(cx: &Ctx, kind: Kind, node: &Node, mouse: bool) -> bool {
     if is_walk_constant(cx, node) {
         return true;
     }
     match node {
         Node::Const(Value::Number(_)) | Node::Local(_) | Node::Global(_) => true,
         Node::Var(var) => reads(kind, *var),
+        Node::Prim(p, args) if args.is_empty() && is_bound(*p) => true,
+        Node::Prim(Prim::Dx | Prim::Dy, none) if none.is_empty() => kind == Kind::Turtle,
+        Node::Prim(Prim::MouseXcor | Prim::MouseYcor, none) if none.is_empty() => mouse,
         Node::Prim(Prim::Plus | Prim::Minus | Prim::Times | Prim::Divide, args)
             if args.len() == 2 =>
         {
-            pure_num(cx, kind, &args[0]) && pure_num(cx, kind, &args[1])
+            pure(cx, kind, &args[0], mouse) && pure(cx, kind, &args[1], mouse)
         }
         Node::Prim(Prim::Negate | Prim::Abs | Prim::Sin | Prim::Cos | Prim::Sqrt, args)
             if args.len() == 1 =>
         {
-            pure_num(cx, kind, &args[0])
+            pure(cx, kind, &args[0], mouse)
         }
         Node::Prim(Prim::Power, args) if args.len() == 2 => {
-            pure_num(cx, kind, &args[0]) && pure_num(cx, kind, &args[1])
+            pure(cx, kind, &args[0], mouse) && pure(cx, kind, &args[1], mouse)
         }
-        Node::Prim(Prim::Exp, args) if args.len() == 1 => pure_num(cx, kind, &args[0]),
+        Node::Prim(Prim::Exp, args) if args.len() == 1 => pure(cx, kind, &args[0], mouse),
+        Node::Prim(Prim::DistanceXY, args) if args.len() == 2 && own_place(kind).is_some() => {
+            pure(cx, kind, &args[0], mouse) && pure(cx, kind, &args[1], mouse)
+        }
         Node::Prim(Prim::ScaleColor, args) if args.len() == 4 => {
-            args.iter().all(|a| pure_num(cx, kind, a))
+            args.iter().all(|a| pure(cx, kind, a, mouse))
         }
         Node::Prim(p, args) if jit_number(*p, args.len()) => {
-            args.iter().all(|a| pure_num(cx, kind, a))
+            args.iter().all(|a| pure(cx, kind, a, mouse))
         }
         _ => {
             of_myself(node).is_some()
                 || link_read(kind, node).is_some()
                 || of_here(cx, node, true, false)
+                || there(cx, kind, node).is_some()
+                || here(kind, node, Prim::Count).is_some()
+                || kept_in(cx, node)
+                || distance_kept(cx, kind, node).is_some()
+                || neighbor_sum(kind, node).is_some()
         }
     }
 }
 
-/// An agent's own variable against a string written in place.
-fn own_against_string(kind: Kind, args: &[Node]) -> Option<(AgentVar, std::sync::Arc<str>)> {
-    match var_against_string(args) {
-        Some((var, k)) if own(kind, var) => Some((var, k)),
+/// Whether the primitive is one of the world's bounds or its size.
+fn is_bound(p: Prim) -> bool {
+    matches!(
+        p,
+        Prim::MinPxcor
+            | Prim::MaxPxcor
+            | Prim::MinPycor
+            | Prim::MaxPycor
+            | Prim::WorldWidth
+            | Prim::WorldHeight
+    )
+}
+
+/// `[ v ] of a`, `item i a`, `first a` and `last a` with `a` and `i` constants, the agent's
+/// variables, globals or locals in the slots, or `a` an item so read: what an [`Operand`] reads
+/// where it is kept, with no call of a closure.
+fn kept_in(cx: &Ctx, node: &Node) -> bool {
+    let kept = |node: &Node| match node {
+        Node::Const(_) | Node::Var(_) | Node::Global(_) => true,
+        Node::Local(slot) => in_slots(cx, *slot),
+        _ => false,
+    };
+    let list = |node: &Node| {
+        kept(node)
+            || matches!(node, Node::Prim(Prim::Item, args) if args.len() == 2) && kept_in(cx, node)
+    };
+    match node {
+        Node::Prim(Prim::Item, args) if args.len() == 2 => kept(&args[0]) && list(&args[1]),
+        Node::Prim(Prim::First | Prim::Last, args) if args.len() == 1 => list(&args[0]),
+        _ => of_read_in_place(node).is_some_and(|(_, agent)| kept(agent)),
+    }
+}
+
+/// `item n L` with `n` worked out in machine code and `L` a local in the slots or a global: the
+/// index, and where the list is.
+fn item_worked_out<'n>(cx: &Ctx, node: &'n Node) -> Option<(&'n Node, Leaf)> {
+    let Node::Prim(Prim::Item, args) = node else {
+        return None;
+    };
+    let [index, list] = &args[..] else {
+        return None;
+    };
+    number_consumer(index)?;
+    let list = match list {
+        Node::Local(slot) if in_slots(cx, *slot) => Leaf::Slot(usize::from(slot.index)),
+        Node::Global(i) => Leaf::Global(*i),
+        _ => return None,
+    };
+    Some((index, list))
+}
+
+/// `distance a`, with `a` a variable of the agent's, a global, a local in the slots or `myself`:
+/// where the other agent is named, `None` for `myself`.
+fn distance_kept<'a>(cx: &Ctx, kind: Kind, node: &'a Node) -> Option<Option<&'a Node>> {
+    let Node::Prim(Prim::Distance, args) = node else {
+        return None;
+    };
+    let [to] = &args[..] else {
+        return None;
+    };
+    own_place(kind)?;
+    match to {
+        Node::Prim(Prim::Myself, none) if none.is_empty() => Some(None),
+        Node::Var(_) | Node::Global(_) => Some(Some(to)),
+        Node::Local(slot) if in_slots(cx, *slot) => Some(Some(to)),
         _ => None,
     }
+}
+
+/// `sum [ v ] of neighbors` or `neighbors4`: whether of all eight, and the variable.
+fn neighbor_sum(kind: Kind, node: &Node) -> Option<(bool, PatchVar)> {
+    own_place(kind)?;
+    match node {
+        Node::Prim(Prim::NeighborSum(var), _) => Some((true, *var)),
+        Node::Prim(Prim::NeighborSum4(var), _) => Some((false, *var)),
+        _ => None,
+    }
+}
+
+/// `count` or `any?` of the turtles on the patch a patch or turtle is on.
+fn here(kind: Kind, node: &Node, asks: Prim) -> Option<near::Here> {
+    match node {
+        Node::Prim(prim, _) if *prim == asks && matches!(kind, Kind::Patch | Kind::Turtle) => {
+            near::Here::of(node)
+        }
+        _ => None,
+    }
+}
+
+/// An agent's own variable, a global or a local in the slots, against a string written in place,
+/// in either order.
+fn own_against_string(cx: &Ctx, kind: Kind, args: &[Node]) -> Option<(Leaf, std::sync::Arc<str>)> {
+    let ([kept, Node::Const(Value::String(k))] | [Node::Const(Value::String(k)), kept]) = args
+    else {
+        return None;
+    };
+    match kept {
+        Node::Var(var) if !own(kind, *var) => None,
+        kept => Some((plain(cx, kind, kept)?, k.clone())),
+    }
+}
+
+/// `heading < towardsxy x y` and its kin: the number compared and the point, all read in machine
+/// code. Which side of the point the number is on is found without the point's heading wherever
+/// that is certain ([`helpers::h_heading_side`]).
+fn against_towards<'a>(
+    cx: &Ctx,
+    kind: Kind,
+    prim: Prim,
+    args: &'a [Node],
+) -> Option<[&'a Node; 3]> {
+    let [heading, Node::Prim(Prim::TowardsXY, point)] = args else {
+        return None;
+    };
+    let [x, y] = &point[..] else {
+        return None;
+    };
+    let found = [heading, x, y];
+    (matches!(prim, Prim::Lt | Prim::Gt | Prim::Le | Prim::Ge)
+        && own_place(kind).is_some()
+        && found.iter().all(|node| pure_num(cx, kind, node)))
+    .then_some(found)
+}
+
+/// A value kept in place against `nobody`, in either order.
+fn against_nobody(cx: &Ctx, kind: Kind, args: &[Node]) -> Option<Leaf> {
+    let ([kept, Node::Const(Value::Nobody)] | [Node::Const(Value::Nobody), kept]) = args else {
+        return None;
+    };
+    match kept {
+        Node::Var(var) if !own(kind, *var) => None,
+        kept => plain(cx, kind, kept),
+    }
+}
+
+/// Whether both sides of `=` or `!=` are read where they are kept, or are constants, so they are
+/// compared with no copy and no call of a closure ([`helpers::h_equal`]).
+fn kept_sides(cx: &Ctx, kind: Kind, args: &[Node]) -> bool {
+    let held = |var: AgentVar| {
+        [Kind::Patch, Kind::Turtle, Kind::Link]
+            .iter()
+            .any(|kind| own(*kind, var))
+    };
+    let kept = |node: &Node| match node {
+        Node::Const(_) => true,
+        Node::Var(var) => own(kind, *var),
+        node => match of_read_in_place(node) {
+            Some((var, _)) => held(var) && kept_in(cx, node),
+            None => plain(cx, kind, node).is_some() || kept_in(cx, node),
+        },
+    };
+    args.len() == 2 && args.iter().all(kept)
+}
+
+/// Whether `=` or `!=` is worked out so from the start: its sides can't both be numbers.
+fn kept_equality(cx: &Ctx, kind: Kind, prim: Prim, args: &[Node]) -> bool {
+    matches!(prim, Prim::Eq | Prim::Ne) && !pure_sides(cx, kind, args) && kept_sides(cx, kind, args)
 }
 
 fn comparison(prim: Prim) -> bool {
@@ -267,16 +597,30 @@ pub(super) fn native_cond(cx: &Ctx, kind: Kind, node: &Node) -> bool {
             native_cond(cx, kind, &args[0]) || native_cond(cx, kind, &args[1])
         }
         Node::Prim(Prim::Not, args) if args.len() == 1 => native_cond(cx, kind, &args[0]),
-        Node::Prim(Prim::Eq | Prim::Ne, args) if own_against_string(kind, args).is_some() => true,
+        Node::Prim(Prim::Eq | Prim::Ne, args)
+            if own_against_string(cx, kind, args).is_some()
+                || against_nobody(cx, kind, args).is_some() =>
+        {
+            true
+        }
         Node::Prim(prim, args) if comparison(*prim) && args.len() == 2 => {
-            pure_num(cx, kind, &args[0]) && pure_num(cx, kind, &args[1])
+            pure_sides(cx, kind, args)
+                || kept_equality(cx, kind, *prim, args)
+                || against_towards(cx, kind, *prim, args).is_some()
         }
         // True or false read where it is kept.
         Node::Var(var) => own(kind, *var),
         Node::Local(slot) => in_slots(cx, *slot),
-        Node::Global(_) => true,
+        Node::Global(_) | Node::Call(..) => true,
         _ if of_truth(cx, node).is_some() => true,
-        _ => false,
+        _ if here(kind, node, Prim::Any).is_some() => true,
+        _ => Choice::of(node).is_some_and(|choice| {
+            native_cond(cx, kind, choice.otherwise)
+                || choice
+                    .branches
+                    .iter()
+                    .any(|(c, value)| native_cond(cx, kind, c) || native_cond(cx, kind, value))
+        }),
     }
 }
 
@@ -286,6 +630,17 @@ fn steps(cx: &Ctx, node: &Node) -> usize {
     if is_walk_constant(cx, node) {
         return 0;
     }
+    if kept_in(cx, node)
+        || matches!(
+            node,
+            Node::Prim(
+                Prim::Distance | Prim::NeighborSum(_) | Prim::NeighborSum4(_),
+                _
+            )
+        )
+    {
+        return 1;
+    }
     match node {
         Node::Prim(Prim::Plus | Prim::Minus | Prim::Times | Prim::Divide, args)
             if args.len() == 2 =>
@@ -293,7 +648,7 @@ fn steps(cx: &Ctx, node: &Node) -> usize {
             1 + steps(cx, &args[0]) + steps(cx, &args[1])
         }
         Node::Prim(prim, args) if args.len() == 1 && unary_number(*prim) => 1 + steps(cx, &args[0]),
-        Node::Prim(Prim::Power, args) if args.len() == 2 => {
+        Node::Prim(Prim::Power | Prim::DistanceXY, args) if args.len() == 2 => {
             1 + steps(cx, &args[0]) + steps(cx, &args[1])
         }
         Node::Prim(Prim::Exp, args) if args.len() == 1 => 1 + steps(cx, &args[0]),
@@ -303,6 +658,15 @@ fn steps(cx: &Ctx, node: &Node) -> usize {
         Node::Prim(p, args) if jit_number(*p, args.len()) => {
             1 + args.iter().map(|a| steps(cx, a)).sum::<usize>()
         }
+        // [`there`], the only `of` with a primitive's numbers in a comparison.
+        Node::Prim(Prim::Of, args) => match &args[..] {
+            [Node::Reporter(_), Node::Prim(prim, place)] if *prim != Prim::Myself => {
+                1 + place.iter().map(|a| steps(cx, a)).sum::<usize>()
+            }
+            _ => 0,
+        },
+        Node::Prim(Prim::Dx | Prim::Dy, _) => 1,
+        _ if near::counted(node) => 1,
         _ => 0,
     }
 }
@@ -320,20 +684,35 @@ pub(super) fn cond_parts(cx: &Ctx, kind: Kind, node: &Node) -> (usize, usize) {
             (a.0 + b.0, a.1 + b.1)
         }
         Node::Prim(Prim::Not, args) if args.len() == 1 => cond_parts(cx, kind, &args[0]),
-        Node::Prim(Prim::Eq | Prim::Ne, args) if own_against_string(kind, args).is_some() => (1, 0),
-        Node::Prim(prim, args)
-            if comparison(*prim)
-                && args.len() == 2
-                && pure_num(cx, kind, &args[0])
-                && pure_num(cx, kind, &args[1]) =>
+        Node::Prim(Prim::Eq | Prim::Ne, args)
+            if own_against_string(cx, kind, args).is_some()
+                || against_nobody(cx, kind, args).is_some() =>
         {
+            (1, 0)
+        }
+        Node::Prim(prim, args) if kept_equality(cx, kind, *prim, args) => (1, 0),
+        Node::Prim(prim, args) if against_towards(cx, kind, *prim, args).is_some() => {
+            let inputs = against_towards(cx, kind, *prim, args).expect("matched above");
+            (2 + inputs.iter().map(|a| steps(cx, a)).sum::<usize>(), 0)
+        }
+        Node::Prim(prim, args) if comparison(*prim) && pure_sides(cx, kind, args) => {
             (1 + steps(cx, &args[0]) + steps(cx, &args[1]), 0)
         }
         Node::Var(var) if own(kind, *var) => (1, 0),
         Node::Local(slot) if in_slots(cx, *slot) => (1, 0),
-        Node::Global(_) => (1, 0),
+        Node::Global(_) | Node::Call(..) => (1, 0),
         _ if of_truth(cx, node).is_some() => (1, 0),
-        _ => (0, 1),
+        _ if here(kind, node, Prim::Any).is_some() => (1, 0),
+        _ => match Choice::of(node) {
+            Some(choice) => choice
+                .branches
+                .iter()
+                .flat_map(|(c, value)| [*c, *value])
+                .chain([choice.otherwise])
+                .map(|part| cond_parts(cx, kind, part))
+                .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
+            None => (0, 1),
+        },
     }
 }
 
@@ -369,6 +748,16 @@ pub(super) fn native_value(cx: &Ctx, kind: Kind, node: &Node) -> bool {
         || plain(cx, kind, node).is_some()
         || link_read(kind, node).is_some()
         || of_here(cx, node, false, true)
+        || there(cx, kind, node).is_some()
+        || kept_in(cx, node)
+        || distance_kept(cx, kind, node).is_some()
+        || Choice::of(node).is_some_and(|choice| {
+            native_value(cx, kind, choice.otherwise)
+                || choice
+                    .branches
+                    .iter()
+                    .any(|(c, value)| native_cond(cx, kind, c) || native_value(cx, kind, value))
+        })
 }
 
 /// `ifelse`'s conditions and blocks, when every block is one.
@@ -420,6 +809,16 @@ pub(super) fn native_stmt(cx: &Ctx, kind: Kind, st: &Stmt) -> bool {
             [v] => native_value(cx, kind, v),
             _ => false,
         },
+        StmtKind::Prim(prim, args) => {
+            step(kind, *prim, args).is_some() || ask_patch(cx, kind, *prim, args).is_some()
+        }
+        // `set G lput x G` and `set G fput x G` change the global's list in place in their
+        // closure ([`cmd`]).
+        StmtKind::Set(Place::Global(g), value)
+            if crate::prims::lists::puts_on_global(*g, value) =>
+        {
+            false
+        }
         StmtKind::Set(Place::Var(_) | Place::Global(_), value) => native_value(cx, kind, value),
         // `set L lput x L` and the like change the list in place in their closure ([`cmd`]).
         StmtKind::Set(Place::Local(slot), value) if in_place_list_set(slot, value) => false,
@@ -530,10 +929,14 @@ impl Scan<'_> {
         found.into_iter().for_each(|i| self.drop_local(i));
     }
 
-    /// The parts `[ expr ] of t` of a comparison worked out in place ([`of_local`]): the
-    /// comparison's closure reads their locals when it takes over, so they stay in the slots.
+    /// The parts `[ expr ] of t` of a comparison worked out in place ([`of_local`]), and those
+    /// read where they are kept ([`kept_in`]): the comparison's closure, or the operand, reads
+    /// their locals, so they stay in the slots.
     fn of_locals(&mut self, n: &Node) {
-        if of_local(self.cx, n).is_some() {
+        if of_local(self.cx, n).is_some()
+            || kept_in(self.cx, n)
+            || distance_kept(self.cx, self.kind, n).is_some()
+        {
             self.closure(n);
         } else if let Node::Prim(_, args) = n {
             args.iter().for_each(|a| self.of_locals(a));
@@ -592,10 +995,16 @@ impl Scan<'_> {
                 }
             }
             StmtKind::Prim(Prim::Report, args) => self.value(&args[0]),
+            StmtKind::Prim(prim, args) => match step(self.kind, *prim, args) {
+                Some((_, numbers)) => numbers.iter().for_each(|n| self.num(n)),
+                None => self.closure_stmt(st),
+            },
             StmtKind::Set(Place::Var(_) | Place::Global(_), value) => self.value(value),
             StmtKind::Let(Pattern::One(slot), value) | StmtKind::Set(Place::Local(slot), value) => {
-                // Arithmetic gives a number or an error; anything else may give any value.
+                // Arithmetic gives a number or an error, and so does a distance; anything else
+                // may give any value.
                 let number = number_consumer(value).is_some()
+                    || distance_kept(self.cx, self.kind, value).is_some()
                     || matches!(value, Node::Const(Value::Number(_)));
                 if !number {
                     self.drop_local(usize::from(slot.index));
@@ -617,6 +1026,8 @@ impl Scan<'_> {
         } else if plain(self.cx, self.kind, value).is_some() {
         } else if let Node::Call(_, args) = value {
             args.iter().for_each(|a| self.input(a));
+        } else if let Some(choice) = Choice::of(value) {
+            self.choice(&choice, Scan::value);
         } else {
             self.closure(value);
         }
@@ -649,6 +1060,12 @@ impl Scan<'_> {
             Node::Prim(prim, args) if args.len() == 1 && unary_number(*prim) => {
                 self.num(&args[0]);
             }
+            Node::Prim(Prim::DistanceXY, args)
+                if args.len() == 2 && own_place(self.kind).is_some() =>
+            {
+                self.num(&args[0]);
+                self.num(&args[1]);
+            }
             Node::Prim(Prim::Power, args) if args.len() == 2 => {
                 self.num(&args[0]);
                 self.num(&args[1]);
@@ -663,10 +1080,26 @@ impl Scan<'_> {
                 args.iter().for_each(|a| self.num(a));
             }
             Node::Prim(Prim::Random, args) if args.len() == 1 => self.num(&args[0]),
+            Node::Prim(Prim::Item, args) if table_number(node) => self.num(&args[0]),
+            Node::Prim(Prim::Item, args) if item_worked_out(self.cx, node).is_some() => {
+                self.num(&args[0]);
+                self.closure(&args[1]);
+            }
             Node::Call(_, args) => args.iter().for_each(|a| self.input(a)),
             _ if of_myself(node).is_some() || link_read(self.kind, node).is_some() => {}
-            _ => self.closure(node),
+            _ => match Choice::of(node) {
+                Some(choice) => self.choice(&choice, Scan::num),
+                None => self.closure(node),
+            },
         }
+    }
+
+    fn choice(&mut self, choice: &Choice<'_>, value: fn(&mut Self, &Node)) {
+        for (c, case) in &choice.branches {
+            self.cond(c);
+            value(self, case);
+        }
+        value(self, choice.otherwise);
     }
 
     /// As [`Gen::cond`].
@@ -679,15 +1112,25 @@ impl Scan<'_> {
             }
             Node::Prim(Prim::Not, args) if args.len() == 1 => self.cond(&args[0]),
             Node::Prim(Prim::Eq | Prim::Ne, args)
-                if own_against_string(self.kind, args).is_some() => {}
+                if own_against_string(self.cx, self.kind, args).is_some()
+                    || against_nobody(self.cx, self.kind, args).is_some() =>
+            {
+                // Read as the value it is: not a number.
+                args.iter().for_each(|a| self.closure(a));
+            }
+            Node::Prim(prim, args) if kept_equality(self.cx, self.kind, *prim, args) => {
+                args.iter().for_each(|a| self.closure(a));
+            }
             // Its locals are read in machine code, and written to their slots before its
             // closure takes over.
             Node::Prim(prim, args)
-                if comparison(*prim)
-                    && args.len() == 2
-                    && pure_num(self.cx, self.kind, &args[0])
-                    && pure_num(self.cx, self.kind, &args[1]) =>
+                if against_towards(self.cx, self.kind, *prim, args).is_some() =>
             {
+                let inputs =
+                    against_towards(self.cx, self.kind, *prim, args).expect("matched above");
+                inputs.iter().for_each(|a| self.of_locals(a));
+            }
+            Node::Prim(prim, args) if comparison(*prim) && pure_sides(self.cx, self.kind, args) => {
                 self.of_locals(&args[0]);
                 self.of_locals(&args[1]);
             }
@@ -696,7 +1139,11 @@ impl Scan<'_> {
             Node::Local(slot) if in_slots(self.cx, *slot) => {
                 self.drop_local(usize::from(slot.index));
             }
-            _ => self.closure(node),
+            Node::Call(_, args) => args.iter().for_each(|a| self.input(a)),
+            _ => match Choice::of(node) {
+                Some(choice) => self.choice(&choice, Scan::cond),
+                None => self.closure(node),
+            },
         }
     }
 }
@@ -760,6 +1207,22 @@ enum Dest {
     Global(usize),
 }
 
+/// A number, or true or false, in registers, as the parts a [`Value`] holds it in: nothing it
+/// shares, so it is copied and written over with no more to do.
+struct Plain {
+    tag: V,
+    /// True or false; 0 for a number.
+    truth: V,
+    /// The number's bits; 0 for true or false.
+    bits: V,
+}
+
+impl Plain {
+    fn as_args(&self) -> [BlockArg; 3] {
+        [self.tag, self.truth, self.bits].map(BlockArg::Value)
+    }
+}
+
 /// A function made from a body or a condition.
 pub(super) struct Built {
     pub func: ir::Function,
@@ -817,6 +1280,9 @@ struct Gen<'c, 'b> {
     checked: Variable,
     native: usize,
     calls: usize,
+    /// Cold blocks that rename the error of a `set` or `let` on its way to `exit`, each with
+    /// its statement ([`helpers::Named`]); emitted after the body, in `build`.
+    renames: Vec<(Label, i64)>,
 }
 
 impl Gen<'_, '_> {
@@ -1046,9 +1512,9 @@ impl Gen<'_, '_> {
         let key = self.b.ins().iadd(keys, offset);
         let mut ok = self.b.ins().icmp_imm_u(IntCC::NotEqual, alive, 0);
         for (field, ty) in [
-            (lay.key_end1, I32),
-            (lay.key_end2, I32),
-            (lay.key_breed, I16),
+            // Both ends, then the breed and `again` (`LinkKey` is laid out so).
+            (lay.key_end1, I64),
+            (lay.key_breed, I32),
         ] {
             let found = self.b.ins().load(ty, flags, key, field);
             let want = self
@@ -1121,16 +1587,13 @@ impl Gen<'_, '_> {
     fn vars(&mut self, var: AgentVar, miss: Label) -> Option<((V, i32), V)> {
         let lay = self.lay;
         let flags = self.read();
-        Some(match (self.kind, var) {
-            (Kind::Patch | Kind::Turtle, AgentVar::Patch(PatchVar::Own(v))) => {
+        Some(match (self.kind, theirs(self.kind, var)) {
+            (
+                Kind::Patch | Kind::Turtle,
+                AgentVar::Patch(var @ (PatchVar::Own(_) | PatchVar::Pcolor)),
+            ) => {
                 let index = self.patch(miss);
-                let world = self.world();
-                let own = self.b.ins().load(I64, flags, world, lay.patch_own);
-                ((own, v as i32 * lay.vars_size), index)
-            }
-            (Kind::Patch | Kind::Turtle, AgentVar::Patch(PatchVar::Pcolor)) => {
-                let index = self.patch(miss);
-                ((self.world(), lay.pcolor), index)
+                (self.patch_column(var)?, index)
             }
             (Kind::Turtle, AgentVar::Turtle(TurtleVar::Own(v))) => {
                 let index = self.turtle_slot(miss);
@@ -1138,21 +1601,288 @@ impl Gen<'_, '_> {
                 let own = self.b.ins().load(I64, flags, world, lay.turtle_own);
                 ((own, v as i32 * lay.vars_size), index)
             }
-            (
-                Kind::Turtle,
-                AgentVar::Turtle(TurtleVar::Color) | AgentVar::TurtleOrLink(TurtleVar::Color, _),
-            ) => {
+            (Kind::Turtle, AgentVar::Turtle(TurtleVar::BreedOwn(v))) => {
+                let index = self.turtle_slot(miss);
+                let (breeds, _) = self.col(lay.breed);
+                let at = self.b.ins().ishl_imm_u(index, 1);
+                let at = self.b.ins().iadd(breeds, at);
+                let breed = self.b.ins().load(I16, flags, at, 0);
+                let columns = (lay.turtle_columns, lay.turtle_breed_own);
+                (self.breed_column(columns, breed, v, miss), index)
+            }
+            (Kind::Turtle, AgentVar::Turtle(TurtleVar::Color)) => {
                 let index = self.turtle_slot(miss);
                 ((self.world(), lay.turtle_color), index)
             }
-            (Kind::Link, AgentVar::Link(crate::world::LinkVar::Own(v))) => {
+            (Kind::Link, AgentVar::Link(LinkVar::Own(v))) => {
                 let index = self.link_slot(miss);
                 let world = self.world();
                 let own = self.b.ins().load(I64, flags, world, lay.link_own);
                 ((own, v as i32 * lay.vars_size), index)
             }
+            (Kind::Link, AgentVar::Link(LinkVar::BreedOwn(v))) => {
+                // The slot holds the link with the breed its input has.
+                let index = self.link_slot(miss);
+                let plain = MemFlagsData::trusted();
+                let at = lay.input_key + lay.key_breed;
+                let breed = self.b.ins().load(I16, plain, self.agent, at);
+                let columns = (lay.link_columns, lay.link_breed_own);
+                (self.breed_column(columns, breed, v, miss), index)
+            }
             _ => return None,
         })
+    }
+
+    /// Where the column of a breed's own variable, named by column `v`, is described for an agent
+    /// of `breed`, as `World::own_breed_column` finds it; `miss` for a breed that doesn't have the
+    /// variable. `columns` is where the world keeps which column each breed has, and the columns.
+    fn breed_column(&mut self, columns: (i32, i32), breed: V, v: usize, miss: Label) -> (V, i32) {
+        let (lay, flags) = (self.lay, self.read());
+        let world = self.world();
+        let (table, own) = columns;
+        let breed = self.b.ins().uextend(I64, breed);
+        let width = self
+            .b
+            .ins()
+            .load(I64, flags, world, table + lay.columns_width);
+        let row = self.b.ins().imul(breed, width);
+        let table = self.b.ins().load(I64, flags, world, table + lay.columns_at);
+        let items = self.b.ins().load(I64, flags, table, lay.columns_items);
+        let at = self.b.ins().ishl_imm_u(row, 2);
+        let at = self.b.ins().iadd(items, at);
+        let column = self.b.ins().load(I32, flags, at, v as i32 * 4);
+        let has = self.b.ins().icmp_imm_u(
+            IntCC::NotEqual,
+            column,
+            i64::from(crate::world::raw::NO_COLUMN),
+        );
+        let on = self.b.create_block();
+        self.brif(has, on, miss);
+        self.b.switch_to_block(on);
+        let column = self.b.ins().uextend(I64, column);
+        let own = self.b.ins().load(I64, flags, world, own);
+        let offset = self.b.ins().imul_imm_s(column, i64::from(lay.vars_size));
+        (self.b.ins().iadd(own, offset), 0)
+    }
+
+    /// Where the column of a patch's own variable, or of its color, is described.
+    fn patch_column(&mut self, var: PatchVar) -> Option<(V, i32)> {
+        let lay = self.lay;
+        match var {
+            PatchVar::Own(v) => {
+                let (world, flags) = (self.world(), self.read());
+                let own = self.b.ins().load(I64, flags, world, lay.patch_own);
+                Some((own, v as i32 * lay.vars_size))
+            }
+            PatchVar::Pcolor => Some((self.world(), lay.pcolor)),
+            _ => None,
+        }
+    }
+
+    /// One of the world's bounds ([`is_bound`]), as `control::world_bound` finds it.
+    fn bound(&mut self, prim: Prim) -> V {
+        let (lay, world, flags) = (self.lay, self.world(), self.read());
+        let mut edge = |at: i32| self.b.ins().load(I32, flags, world, at);
+        let bound = match prim {
+            Prim::MinPxcor => edge(lay.min_pxcor),
+            Prim::MaxPxcor => edge(lay.max_pxcor),
+            Prim::MinPycor => edge(lay.min_pycor),
+            Prim::MaxPycor => edge(lay.max_pycor),
+            _ => {
+                let (min, max) = if prim == Prim::WorldWidth {
+                    (edge(lay.min_pxcor), edge(lay.max_pxcor))
+                } else {
+                    (edge(lay.min_pycor), edge(lay.max_pycor))
+                };
+                let span = self.b.ins().isub(max, min);
+                self.b.ins().iadd_imm_s(span, 1)
+            }
+        };
+        self.b.ins().fcvt_from_sint(F64, bound)
+    }
+
+    /// The mouse feed, and the reads made of it so far.
+    fn mouse(&mut self) -> (V, V) {
+        let flags = self.read();
+        let io = self.b.ins().load(I64, flags, self.m, self.lay.m_io);
+        (io, self.b.ins().load(I64, flags, io, self.lay.mouse_reads))
+    }
+
+    /// The reads of the mouse made before a comparison that reads it.
+    fn mouse_reads(&mut self, comparison: &Node) -> Option<V> {
+        reads_mouse(comparison).then(|| self.mouse().1)
+    }
+
+    /// Takes the count of the reads a comparison made back, for its closure to make them.
+    fn set_mouse_reads(&mut self, reads: Option<V>) {
+        if let Some(reads) = reads {
+            let (io, _) = self.mouse();
+            let flags = self.read();
+            self.b.ins().store(flags, reads, io, self.lay.mouse_reads);
+        }
+    }
+
+    /// A read of a coordinate of the mouse in a model with no view, where it is 0
+    /// (`MouseFeed::still`): counted; `miss` when there is a view or a journal is replayed.
+    fn still_mouse(&mut self, miss: Label) -> V {
+        let (io, reads) = self.mouse();
+        let flags = self.read();
+        let still = self.b.ins().load(I8, flags, io, self.lay.mouse_still);
+        let ok = self.b.create_block();
+        self.brif(still, ok, miss);
+        self.b.switch_to_block(ok);
+        let reads = self.b.ins().iadd_imm_s(reads, 1);
+        self.b.ins().store(flags, reads, io, self.lay.mouse_reads);
+        self.b.ins().f64const(0.0)
+    }
+
+    /// `pxcor` or `pycor` of the patch with this number, as `Topology::patch_coords`.
+    fn coordinate(&mut self, var: PatchVar, patch: V) -> V {
+        let world = self.world();
+        let flags = self.read();
+        let lay = self.lay;
+        let min_x = self.b.ins().load(I32, flags, world, lay.min_pxcor);
+        let max_x = self.b.ins().load(I32, flags, world, lay.max_pxcor);
+        let span = self.b.ins().isub(max_x, min_x);
+        let width = self.b.ins().iadd_imm_s(span, 1);
+        let id = self.b.ins().ireduce(I32, patch);
+        let coordinate = if var == PatchVar::Pxcor {
+            let column = self.b.ins().urem(id, width);
+            self.b.ins().iadd(min_x, column)
+        } else {
+            let max_y = self.b.ins().load(I32, flags, world, lay.max_pycor);
+            let row = self.b.ins().udiv(id, width);
+            self.b.ins().isub(max_y, row)
+        };
+        self.b.ins().fcvt_from_sint(F64, coordinate)
+    }
+
+    /// The number a column holds for the agent at `index`, or `miss` when it holds anything
+    /// but numbers.
+    fn column_number(&mut self, vars: (V, i32), index: V, miss: Label) -> V {
+        let numbers = self.holds_numbers(vars);
+        let ok = self.b.create_block();
+        self.brif(numbers, ok, miss);
+        self.b.switch_to_block(ok);
+        let at = self.item(vars, index, self.lay.numbers, 8);
+        let flags = self.column();
+        self.b.ins().load(F64, flags, at, 0)
+    }
+
+    /// A number read from another patch ([`there`]); `miss` when there is no such patch, or
+    /// it doesn't hold a number.
+    fn there_number(&mut self, node: &Node, miss: Label) -> V {
+        let (var, f, numbers) = there(self.cx, self.kind, node).expect("matched by the caller");
+        let patch = self.near_patch(f, numbers, miss);
+        match self.patch_column(var) {
+            Some(vars) => self.column_number(vars, patch, miss),
+            None => self.coordinate(var, patch),
+        }
+    }
+
+    /// The number of a patch found by `f` ([`patch_near`]); `miss` when there is none.
+    fn near_patch(&mut self, f: usize, numbers: &[Node], miss: Label) -> V {
+        let x = self.num(&numbers[0], Mode::Bail(miss));
+        let y = match numbers.get(1) {
+            Some(n) => self.num(n, Mode::Bail(miss)),
+            None => x,
+        };
+        let args = [self.m, self.env, x, y];
+        let patch = self.call(f, &[I64, I64, F64, F64], I64, &args);
+        let found = self
+            .b
+            .ins()
+            .icmp_imm_s(IntCC::SignedGreaterThanOrEqual, patch, 0);
+        let on = self.b.create_block();
+        self.brif(found, on, miss);
+        self.b.switch_to_block(on);
+        self.native += 1;
+        patch
+    }
+
+    /// Goes to `miss` unless a number is one of the colors as it is; the engine brings another
+    /// among them.
+    fn check_color(&mut self, x: V, miss: Label) {
+        let zero = self.b.ins().f64const(0.0);
+        let most = self.b.ins().f64const(crate::world::COLORS);
+        let above = self.b.ins().fcmp(FloatCC::GreaterThanOrEqual, x, zero);
+        let below = self.b.ins().fcmp(FloatCC::LessThan, x, most);
+        let inside = self.b.ins().band(above, below);
+        let color = self.b.create_block();
+        self.brif(inside, color, miss);
+        self.b.switch_to_block(color);
+    }
+
+    /// Sets a number in a column of which this world is the only owner; `miss` for any other, and
+    /// where the column holds a value that isn't a number, true or false.
+    fn store_in_column(&mut self, vars: (V, i32), index: V, x: V, miss: Label) {
+        let flags = self.read();
+        let only = self
+            .b
+            .ins()
+            .load(I8, flags, vars.0, vars.1 + self.lay.vars_only);
+        let numbers = self.holds_numbers(vars);
+        let owned = self.b.ins().icmp_imm_s(IntCC::NotEqual, only, 0);
+        let fast = self.b.ins().band(numbers, owned);
+        let (store, other, after) = (self.b.create_block(), self.cold(), self.b.create_block());
+        self.brif(fast, store, other);
+        self.b.switch_to_block(other);
+        let x_plain = self.plain_number(x);
+        self.plain_in_column(vars, index, &x_plain, miss);
+        self.jump(after);
+        self.b.switch_to_block(store);
+        let at = self.item(vars, index, self.lay.numbers, 8);
+        let flags = self.column();
+        self.b.ins().store(flags, x, at, 0);
+        self.jump(after);
+        self.b.switch_to_block(after);
+    }
+
+    /// [`AskPatch`], with `closure` the whole statement's.
+    fn ask_patch(&mut self, ask: &AskPatch<'_>, closure: *const Cmd) {
+        let (slow, after) = (self.cold(), self.b.create_block());
+        let patch = match ask.near {
+            Some((f, numbers)) => self.near_patch(f, numbers, slow),
+            None => self.patch(slow),
+        };
+        let mut stores = Vec::with_capacity(ask.sets.len());
+        for (var, value) in &ask.sets {
+            let x = match value {
+                Node::Const(Value::Number(x)) => Ok(self.b.ins().f64const(*x)),
+                value => {
+                    let leaf = plain(self.cx, self.kind, value).expect("a local or a global");
+                    if *var == PatchVar::Pcolor {
+                        Ok(self.leaf(leaf, slow))
+                    } else {
+                        Err(self.leaf_plain(leaf, slow))
+                    }
+                }
+            };
+            if let (PatchVar::Pcolor, Ok(x)) = (*var, &x) {
+                self.check_color(*x, slow);
+            }
+            stores.push((*var, x));
+        }
+        for (var, x) in stores {
+            let vars = self.patch_column(var).expect("a variable in a column");
+            match x {
+                Ok(x) => self.store_in_column(vars, patch, x, slow),
+                Err(x) => self.plain_in_column(vars, patch, &x, slow),
+            }
+        }
+        self.jump(after);
+        self.b.switch_to_block(slow);
+        self.fell(Fell::Stored);
+        self.call_cmd(closure);
+        self.jump(after);
+        self.b.switch_to_block(after);
+    }
+
+    /// The turtles on the patch the agent is on, counted by the engine.
+    fn count_here(&mut self, here: near::Here, mode: Mode) -> V {
+        let site = self.parts.keep(here);
+        self.native += 1;
+        self.called(helpers::h_count_here as *const () as usize, site, mode)
     }
 
     /// The address of a column's item, `size` bytes each.
@@ -1179,9 +1909,130 @@ impl Gen<'_, '_> {
 
     /// Whether the value at an address has this tag.
     fn tagged(&mut self, value: V, tag: u16) -> V {
-        let flags = self.read();
+        let flags = self.held();
         let found = self.b.ins().load(I16, flags, value, layout::TAG as i32);
         self.b.ins().icmp_imm_u(IntCC::Equal, found, i64::from(tag))
+    }
+
+    /// The number, or true or false, at an address: `miss` for a value of another kind, which
+    /// holds something shared or an agent.
+    fn plain_at(&mut self, value: V, miss: Label) -> Plain {
+        let flags = self.held();
+        let tag = self.b.ins().load(I16, flags, value, layout::TAG as i32);
+        self.check_plain(tag, miss);
+        Plain {
+            tag,
+            truth: self.b.ins().load(I8, flags, value, layout::BOOL as i32),
+            bits: self.b.ins().load(I64, flags, value, layout::NUM as i32),
+        }
+    }
+
+    /// Goes to `miss` unless a tag is a number's or true or false's.
+    fn check_plain(&mut self, tag: V, miss: Label) {
+        const _: () = assert!(layout::BOOLEAN == layout::NUMBER + 1);
+        let kind = self.b.ins().iadd_imm_s(tag, -i64::from(layout::NUMBER));
+        let plain = self.b.ins().icmp_imm_u(IntCC::UnsignedLessThan, kind, 2);
+        let ok = self.b.create_block();
+        self.brif(plain, ok, miss);
+        self.b.switch_to_block(ok);
+    }
+
+    /// Sets the value at an address, one that is a number, true or false, so that there is
+    /// nothing to drop; `miss` when it is of another kind.
+    fn store_over(&mut self, value: V, x: &Plain, miss: Label) {
+        let flags = self.held();
+        let tag = self.b.ins().load(I16, flags, value, layout::TAG as i32);
+        self.check_plain(tag, miss);
+        self.write_plain(flags, value, x);
+    }
+
+    fn write_plain(&mut self, flags: MemFlagsData, value: V, x: &Plain) {
+        self.b.ins().store(flags, x.tag, value, layout::TAG as i32);
+        self.b
+            .ins()
+            .store(flags, x.truth, value, layout::BOOL as i32);
+        self.b.ins().store(flags, x.bits, value, layout::NUM as i32);
+    }
+
+    /// The number, or true or false, a column holds for the agent at `index`; `miss` for a value
+    /// of another kind.
+    fn column_plain(&mut self, vars: (V, i32), index: V, miss: Label) -> Plain {
+        let numbers = self.holds_numbers(vars);
+        let (number, value, join) = (
+            self.b.create_block(),
+            self.b.create_block(),
+            self.b.create_block(),
+        );
+        let found = [I16, I8, I64].map(|ty| self.b.append_block_param(join, ty));
+        self.brif(numbers, number, value);
+        self.b.switch_to_block(number);
+        let at = self.item(vars, index, self.lay.numbers, 8);
+        let flags = self.column();
+        let x = self.b.ins().load(F64, flags, at, 0);
+        let x = self.plain_number(x);
+        self.b.ins().jump(join, &x.as_args());
+        self.b.switch_to_block(value);
+        let at = self.item(vars, index, self.lay.values, VALUE);
+        let x = self.plain_at(at, miss);
+        self.b.ins().jump(join, &x.as_args());
+        self.b.switch_to_block(join);
+        let [tag, truth, bits] = found;
+        Plain { tag, truth, bits }
+    }
+
+    fn plain_number(&mut self, x: V) -> Plain {
+        Plain {
+            tag: self.b.ins().iconst(I16, i64::from(layout::NUMBER)),
+            truth: self.b.ins().iconst(I8, 0),
+            bits: self.b.ins().bitcast(I64, MemFlagsData::new(), x),
+        }
+    }
+
+    fn plain_truth(&mut self, truth: V) -> Plain {
+        Plain {
+            tag: self.b.ins().iconst(I16, i64::from(layout::BOOLEAN)),
+            truth,
+            bits: self.b.ins().iconst(I64, 0),
+        }
+    }
+
+    /// Sets the agent's place in a column of which this world is the only owner; `miss` for any
+    /// other, for true or false in a column of numbers, and where the column holds a value of
+    /// another kind.
+    fn plain_in_column(&mut self, vars: (V, i32), index: V, x: &Plain, miss: Label) {
+        let flags = self.read();
+        let only = self
+            .b
+            .ins()
+            .load(I8, flags, vars.0, vars.1 + self.lay.vars_only);
+        let (owned, number, store, value, after) = (
+            self.b.create_block(),
+            self.b.create_block(),
+            self.b.create_block(),
+            self.b.create_block(),
+            self.b.create_block(),
+        );
+        self.brif(only, owned, miss);
+        self.b.switch_to_block(owned);
+        let numbers = self.holds_numbers(vars);
+        self.brif(numbers, number, value);
+        self.b.switch_to_block(number);
+        let is_number = self
+            .b
+            .ins()
+            .icmp_imm_u(IntCC::Equal, x.tag, i64::from(layout::NUMBER));
+        self.brif(is_number, store, miss);
+        self.b.switch_to_block(store);
+        let at = self.item(vars, index, self.lay.numbers, 8);
+        let bits = self.b.ins().bitcast(F64, MemFlagsData::new(), x.bits);
+        let flags = self.column();
+        self.b.ins().store(flags, bits, at, 0);
+        self.jump(after);
+        self.b.switch_to_block(value);
+        let at = self.item(vars, index, self.lay.values, VALUE);
+        self.store_over(at, x, miss);
+        self.jump(after);
+        self.b.switch_to_block(after);
     }
 
     /// A value's number, or `miss` when it isn't one.
@@ -1216,38 +2067,14 @@ impl Gen<'_, '_> {
     /// it; `miss` when it doesn't hold one.
     fn var(&mut self, var: AgentVar, miss: Label) -> V {
         if let Some((vars, index)) = self.vars(var, miss) {
-            // The column's numbers, while it holds only numbers.
-            let numbers = self.holds_numbers(vars);
-            let ok = self.b.create_block();
-            self.brif(numbers, ok, miss);
-            self.b.switch_to_block(ok);
-            let at = self.item(vars, index, self.lay.numbers, 8);
-            let flags = self.column();
-            return self.b.ins().load(F64, flags, at, 0);
+            return self.column_number(vars, index, miss);
         }
-        match var {
+        match theirs(self.kind, var) {
             AgentVar::Patch(var) => {
-                // `pxcor` or `pycor`, from the patch's number, as `Topology::patch_coords`.
                 let patch = self.patch(miss);
-                let world = self.world();
-                let flags = self.read();
-                let lay = self.lay;
-                let min_x = self.b.ins().load(I32, flags, world, lay.min_pxcor);
-                let max_x = self.b.ins().load(I32, flags, world, lay.max_pxcor);
-                let span = self.b.ins().isub(max_x, min_x);
-                let width = self.b.ins().iadd_imm_s(span, 1);
-                let id = self.b.ins().ireduce(I32, patch);
-                let coordinate = if var == PatchVar::Pxcor {
-                    let column = self.b.ins().urem(id, width);
-                    self.b.ins().iadd(min_x, column)
-                } else {
-                    let max_y = self.b.ins().load(I32, flags, world, lay.max_pycor);
-                    let row = self.b.ins().udiv(id, width);
-                    self.b.ins().isub(max_y, row)
-                };
-                self.b.ins().fcvt_from_sint(F64, coordinate)
+                self.coordinate(var, patch)
             }
-            AgentVar::Turtle(var) | AgentVar::TurtleOrLink(var, _) => {
+            AgentVar::Turtle(var) => {
                 let slot = self.turtle_slot(miss);
                 let lay = self.lay;
                 let col = match var {
@@ -1259,7 +2086,8 @@ impl Gen<'_, '_> {
                     TurtleVar::Xcor => lay.xcor,
                     TurtleVar::Ycor => lay.ycor,
                     TurtleVar::Size => lay.size,
-                    _ => lay.pen_size,
+                    TurtleVar::PenSize => lay.pen_size,
+                    _ => unreachable!("a variable `reads` takes"),
                 };
                 let (items, _) = self.col(col);
                 let at = self.b.ins().ishl_imm_u(slot, 3);
@@ -1268,7 +2096,9 @@ impl Gen<'_, '_> {
                 let flags = self.read();
                 self.b.ins().load(F64, flags, at, 0)
             }
-            AgentVar::Link(_) => unreachable!("a variable read here"),
+            AgentVar::Link(_) | AgentVar::TurtleOrLink(..) => {
+                unreachable!("a variable read here")
+            }
         }
     }
 
@@ -1328,6 +2158,36 @@ impl Gen<'_, '_> {
                 self.number_at(at, miss)
             }
             Leaf::Frame(_) => unreachable!("a local in a frame is read by a call"),
+        }
+    }
+
+    /// A leaf's number, or true or false, where it is kept; `miss` for a value of another kind.
+    fn leaf_plain(&mut self, leaf: Leaf, miss: Label) -> Plain {
+        let at = match leaf {
+            Leaf::Slot(i) if self.register(i).is_none() => self.slot_at(i),
+            Leaf::Global(i) => self.global_at(i),
+            Leaf::Var(var) if own(self.kind, var) => {
+                let (vars, index) = self.vars(var, miss).expect("an own variable");
+                return self.column_plain(vars, index, miss);
+            }
+            _ => {
+                let x = self.leaf(leaf, miss);
+                return self.plain_number(x);
+            }
+        };
+        self.plain_at(at, miss)
+    }
+
+    /// [`Gen::there_number`], or true or false; `miss` for a value of another kind.
+    fn there_plain(&mut self, node: &Node, miss: Label) -> Plain {
+        let (var, f, numbers) = there(self.cx, self.kind, node).expect("matched by the caller");
+        let patch = self.near_patch(f, numbers, miss);
+        match self.patch_column(var) {
+            Some(vars) => self.column_plain(vars, patch, miss),
+            None => {
+                let x = self.coordinate(var, patch);
+                self.plain_number(x)
+            }
         }
     }
 
@@ -1442,8 +2302,37 @@ impl Gen<'_, '_> {
             let (kept, inner) = walk_constant(self.cx, node).expect("checked just above");
             return self.kept(kept, inner, mode);
         }
+        if let (Mode::Exact(_), Some(choice)) = (mode, Choice::of(node)) {
+            let found = self.b.create_block();
+            let number = self.b.append_block_param(found, F64);
+            for (c, value) in &choice.branches {
+                let (then, next) = (self.b.create_block(), self.b.create_block());
+                self.cond(c, choice.prim, then, next);
+                self.b.switch_to_block(then);
+                let x = self.num(value, mode);
+                self.b.ins().jump(found, &[BlockArg::Value(x)]);
+                self.b.switch_to_block(next);
+            }
+            let x = self.num(choice.otherwise, mode);
+            self.b.ins().jump(found, &[BlockArg::Value(x)]);
+            self.b.switch_to_block(found);
+            return number;
+        }
         match node {
             Node::Const(Value::Number(x)) => self.b.ins().f64const(*x),
+            Node::Prim(prim, args) if args.is_empty() && is_bound(*prim) => self.bound(*prim),
+            Node::Prim(Prim::MouseXcor | Prim::MouseYcor, none) if none.is_empty() => self.read_or(
+                mode,
+                |g, miss| g.still_mouse(miss),
+                |g, consumer| {
+                    let closure = g.parts.keep(num(g.cx, node, consumer));
+                    g.called(
+                        helpers::h_num as *const () as usize,
+                        closure,
+                        Mode::Exact(consumer),
+                    )
+                },
+            ),
             Node::Prim(prim @ (Prim::Plus | Prim::Minus | Prim::Times | Prim::Divide), args)
                 if args.len() == 2 =>
             {
@@ -1602,6 +2491,88 @@ impl Gen<'_, '_> {
                 self.b.switch_to_block(on);
                 result
             }
+            // `one-of` a constant list of numbers: a draw, which can't fail.
+            Node::Prim(Prim::OneOf, args)
+                if matches!(mode, Mode::Exact(_)) && table_number(node) =>
+            {
+                let table = constant_numbers(&args[0]).expect("checked just above");
+                let table = self.parts.keep(table);
+                let table = self.at(table);
+                self.native += 1;
+                let f = helpers::h_table_one_of as *const () as usize;
+                self.call(f, &[I64, I64], F64, &[self.m, table])
+            }
+            // `item` of a constant list of numbers, read in place; an index outside the list
+            // (NetLogo takes its integer part) goes to the engine for its error.
+            Node::Prim(Prim::Item, args)
+                if matches!(mode, Mode::Exact(_)) && table_number(node) =>
+            {
+                let Mode::Exact(consumer) = mode else {
+                    unreachable!("checked just above")
+                };
+                let table = constant_numbers(&args[1]).expect("checked just above");
+                let (items, len) = (table.as_ptr() as i64, table.len() as f64);
+                self.parts.keep(table);
+                let n = self.num(&args[0], Mode::Exact(Prim::Item));
+                self.native += 1;
+                let (low, high) = (self.b.ins().f64const(-1.0), self.b.ins().f64const(len));
+                let above = self.b.ins().fcmp(FloatCC::GreaterThan, n, low);
+                let below = self.b.ins().fcmp(FloatCC::LessThan, n, high);
+                let inside = self.b.ins().band(above, below);
+                let (there, off, join) =
+                    (self.b.create_block(), self.cold(), self.b.create_block());
+                let result = self.b.append_block_param(join, F64);
+                self.brif(inside, there, off);
+                self.b.switch_to_block(there);
+                let index = self.b.ins().fcvt_to_sint_sat(I64, n);
+                let offset = self.b.ins().ishl_imm_u(index, 3);
+                let items = self.at(items);
+                let at = self.b.ins().iadd(items, offset);
+                let x = self.b.ins().load(F64, MemFlagsData::trusted(), at, 0);
+                self.b.ins().jump(join, &[BlockArg::Value(x)]);
+                self.b.switch_to_block(off);
+                let place = self.b.ins().stack_addr(I64, self.number, 0);
+                self.b.ins().store(MemFlagsData::trusted(), n, place, 0);
+                let site = self.parts.keep((args[1].clone(), consumer));
+                let y = self.called(helpers::h_table_item as *const () as usize, site, mode);
+                self.b.ins().jump(join, &[BlockArg::Value(y)]);
+                self.b.switch_to_block(join);
+                result
+            }
+            // `item` of a list that is looked up by an index worked out in place.
+            Node::Prim(Prim::Item, _)
+                if matches!(mode, Mode::Exact(_)) && item_worked_out(self.cx, node).is_some() =>
+            {
+                let Mode::Exact(consumer) = mode else {
+                    unreachable!("checked just above")
+                };
+                let (index, list) = item_worked_out(self.cx, node).expect("checked just above");
+                let n = self.num(index, Mode::Exact(Prim::Item));
+                self.native += 1;
+                let place = self.b.ins().stack_addr(I64, self.number, 0);
+                self.b.ins().store(MemFlagsData::trusted(), n, place, 0);
+                let site = self.parts.keep(helpers::ListItem { list, consumer });
+                self.called(helpers::h_list_item as *const () as usize, site, mode)
+            }
+            // `distancexy`: where the agent is read in place, and the distance by the topology's
+            // own arithmetic.
+            Node::Prim(Prim::DistanceXY, args)
+                if args.len() == 2 && own_place(self.kind).is_some() =>
+            {
+                let inputs = match mode {
+                    Mode::Bail(bail) => Mode::Bail(bail),
+                    Mode::Exact(_) => Mode::Exact(Prim::DistanceXY),
+                };
+                let [across, up] = own_place(self.kind).expect("checked above").map(Node::Var);
+                let from = [self.num(&across, inputs), self.num(&up, inputs)];
+                let to = [self.num(&args[0], inputs), self.num(&args[1], inputs)];
+                let f = helpers::h_distance as *const () as usize;
+                let inputs = [self.m, from[0], from[1], to[0], to[1]];
+                let result = self.call(f, &[I64, F64, F64, F64, F64], F64, &inputs);
+                self.finite(result, mode);
+                self.native += 1;
+                result
+            }
             // `^` and `exp`: the strict routines, called with the numbers, and the result
             // checked as every other number is.
             Node::Prim(prim @ (Prim::Power | Prim::Exp), args)
@@ -1676,7 +2647,7 @@ impl Gen<'_, '_> {
                 self.leaf_num(Leaf::Slot(usize::from(slot.index)), mode)
             }
             Node::Global(i) => self.leaf_num(Leaf::Global(*i), mode),
-            // A variable not read in place (a link's, a breed's own), and a local in a frame:
+            // A variable not read in place (a link's built-in ones), and a local in a frame:
             // read by the engine's code, with no closure.
             Node::Var(_) | Node::Local(_) => {
                 let leaf = match node {
@@ -1697,6 +2668,69 @@ impl Gen<'_, '_> {
                 };
                 let held = self.call_of(*index, args, true);
                 self.number_in(held, 0, consumer)
+            }
+            _ if kept_in(self.cx, node)
+                || distance_kept(self.cx, self.kind, node).is_some()
+                || neighbor_sum(self.kind, node).is_some() =>
+            {
+                self.read_or(
+                    mode,
+                    |g, miss| {
+                        g.native += 1;
+                        if let Some(sum) = neighbor_sum(g.kind, node) {
+                            let sum = g.parts.keep(sum);
+                            let f = helpers::h_neighbor_sum_try as *const () as usize;
+                            return g.called(f, sum, Mode::Bail(miss));
+                        }
+                        let (f, read) = match distance_kept(g.cx, g.kind, node) {
+                            Some(to) => {
+                                let to: Option<Operand> = to.map(|to| operand(g.cx, to));
+                                (
+                                    helpers::h_distance_try as *const () as usize,
+                                    g.parts.keep(to),
+                                )
+                            }
+                            None => (
+                                helpers::h_operand_try as *const () as usize,
+                                g.parts.keep(operand(g.cx, node)),
+                            ),
+                        };
+                        g.called(f, read, Mode::Bail(miss))
+                    },
+                    |g, consumer| {
+                        g.check_closure(node);
+                        let closure = g.parts.keep(num(g.cx, node, consumer));
+                        g.called(
+                            helpers::h_num as *const () as usize,
+                            closure,
+                            Mode::Exact(consumer),
+                        )
+                    },
+                )
+            }
+            Node::Prim(prim @ (Prim::Dx | Prim::Dy), none)
+                if none.is_empty() && self.kind == Kind::Turtle =>
+            {
+                self.native += 1;
+                let f = match prim {
+                    Prim::Dx => helpers::h_dx as *const () as usize,
+                    _ => helpers::h_dy as *const () as usize,
+                };
+                self.read_or(
+                    mode,
+                    |g, miss| {
+                        let heading = g.var(AgentVar::Turtle(TurtleVar::Heading), miss);
+                        g.call(f, &[F64], F64, &[heading])
+                    },
+                    |g, consumer| {
+                        let closure = g.parts.keep(num(g.cx, node, consumer));
+                        g.called(
+                            helpers::h_num as *const () as usize,
+                            closure,
+                            Mode::Exact(consumer),
+                        )
+                    },
+                )
             }
             Node::Prim(Prim::Of, _)
                 if of_here(self.cx, node, matches!(mode, Mode::Bail(_)), false) =>
@@ -1722,6 +2756,23 @@ impl Gen<'_, '_> {
                     },
                 )
             }
+            _ if here(self.kind, node, Prim::Count).is_some() => {
+                let here = here(self.kind, node, Prim::Count).expect("matched above");
+                self.count_here(here, mode)
+            }
+            _ if there(self.cx, self.kind, node).is_some() => self.read_or(
+                mode,
+                |g, miss| g.there_number(node, miss),
+                |g, consumer| {
+                    g.check_closure(node);
+                    let closure = g.parts.keep(num(g.cx, node, consumer));
+                    g.called(
+                        helpers::h_num as *const () as usize,
+                        closure,
+                        Mode::Exact(consumer),
+                    )
+                },
+            ),
             _ if link_read(self.kind, node).is_some() => {
                 let read = link_read(self.kind, node).expect("checked just above");
                 self.native += 1;
@@ -1898,7 +2949,7 @@ impl Gen<'_, '_> {
     /// else. The condition's closure when the local holds no living turtle or link, or one of
     /// a kind the procedure isn't for, before anything has run.
     fn of_agent_truth(&mut self, node: &Node, consumer: Prim, t: Label, f: Label) {
-        let (slot, index, args, class) = of_truth(self.cx, node).expect("an of of a local");
+        let (slot, asked, class) = of_truth(self.cx, node).expect("an of of a local");
         let general = cond(self.cx, node, consumer);
         let miss = self.cold();
         if self.register(slot).is_some() {
@@ -1956,29 +3007,67 @@ impl Gen<'_, '_> {
                 self.b.def_var(checked, unknown);
                 let outer = (self.agent, self.kind, self.env, self.checked);
                 (self.agent, self.kind, self.env, self.checked) = (agent, kind, inner, checked);
-                let held = self.call_of(index, args, true);
-                (self.agent, self.kind, self.env, self.checked) = outer;
-                if matches!(self.kind, Kind::Turtle | Kind::Link) {
-                    // What the call ran may have killed the agent running or packed the columns.
-                    let unknown = self.b.ins().iconst(I64, -1);
-                    self.b.def_var(self.checked, unknown);
+                match asked {
+                    Asked::Call(index, args) => {
+                        let held = self.call_of(index, args, true);
+                        (self.agent, self.kind, self.env, self.checked) = outer;
+                        self.look_again();
+                        self.truth_of(held, consumer, t, f);
+                    }
+                    Asked::Cond(of) => {
+                        let ways = [t, f].map(|to| (self.b.create_block(), to));
+                        self.cond(of, consumer, ways[0].0, ways[1].0);
+                        (self.agent, self.kind, self.env, self.checked) = outer;
+                        for (from, to) in ways {
+                            self.b.switch_to_block(from);
+                            self.look_again();
+                            self.jump(to);
+                        }
+                    }
                 }
-                let value = self.b.ins().stack_addr(I64, held, 0);
-                let neither = self.cold();
-                self.truth_at(value, t, f, neither);
-                self.b.switch_to_block(neither);
-                let kept = self.parts.keep(consumer);
-                let h = helpers::h_not_truth as *const () as usize;
-                let found = self.call5(h, kept, value);
-                let ok = self.b.ins().icmp_imm_u(IntCC::NotEqual, found, 0);
-                self.check(ok);
-                let truth = self.b.ins().icmp_imm_u(IntCC::Equal, found, 2);
-                self.brif(truth, t, f);
             }
         }
         self.b.switch_to_block(miss);
         self.fell(Fell::Compared);
         self.call_cond(general, t, f);
+    }
+
+    /// After code another agent ran, which may have killed the agent running or packed the
+    /// columns.
+    fn look_again(&mut self) {
+        if matches!(self.kind, Kind::Turtle | Kind::Link) {
+            let unknown = self.b.ins().iconst(I64, -1);
+            self.b.def_var(self.checked, unknown);
+        }
+    }
+
+    /// The value a call left, which is taken, read as a condition's: to `t` or `f`, with the
+    /// closures' error for one that is neither true nor false.
+    fn truth_of(&mut self, held: StackSlot, consumer: Prim, t: Label, f: Label) {
+        let value = self.b.ins().stack_addr(I64, held, 0);
+        let neither = self.cold();
+        self.truth_at(value, t, f, neither);
+        self.b.switch_to_block(neither);
+        let kept = self.parts.keep(consumer);
+        let h = helpers::h_not_truth as *const () as usize;
+        let found = self.call5(h, kept, value);
+        let ok = self.b.ins().icmp_imm_u(IntCC::NotEqual, found, 0);
+        self.check(ok);
+        let truth = self.b.ins().icmp_imm_u(IntCC::Equal, found, 2);
+        self.brif(truth, t, f);
+    }
+
+    /// Reads what [`kept_in`] says is kept elsewhere to a place on the stack: 1, or 0 with
+    /// nothing written when it isn't there.
+    fn read_kept(&mut self, node: &Node, held: StackSlot, at: i32) -> V {
+        self.check_closure(node);
+        self.native += 1;
+        let read = self.parts.keep(operand(self.cx, node));
+        let read = self.at(read);
+        let place = self.b.ins().stack_addr(I64, held, at);
+        let args = [self.m, self.env, read, place];
+        let f = helpers::h_read_kept as *const () as usize;
+        self.call(f, &[I64; 4], I32, &args)
     }
 
     /// A value worked out by its closure into room for one.
@@ -2114,7 +3203,7 @@ impl Gen<'_, '_> {
         let ok = self.b.create_block();
         self.brif(boolean, ok, miss);
         self.b.switch_to_block(ok);
-        let flags = self.read();
+        let flags = self.held();
         let truth = self.b.ins().load(I8, flags, value, layout::BOOL as i32);
         self.brif(truth, t, f);
     }
@@ -2130,14 +3219,13 @@ impl Gen<'_, '_> {
             return None;
         };
         if !comparison(*prim)
-            || args.len() != 2
-            || own_against_string(self.kind, args).is_some()
-            || !pure_num(self.cx, self.kind, &args[0])
-            || !pure_num(self.cx, self.kind, &args[1])
+            || own_against_string(self.cx, self.kind, args).is_some()
+            || !pure_sides(self.cx, self.kind, args)
         {
             return None;
         }
         let general = cond(self.cx, node, consumer);
+        let reads = self.mouse_reads(node);
         let (bail, join) = (self.cold(), self.b.create_block());
         let result = self.b.append_block_param(join, I8);
         let x = self.num(&args[0], Mode::Bail(bail));
@@ -2154,6 +3242,7 @@ impl Gen<'_, '_> {
         let passed = self.b.ins().fcmp(test, x, y);
         self.b.ins().jump(join, &[BlockArg::Value(passed)]);
         self.b.switch_to_block(bail);
+        self.set_mouse_reads(reads);
         // The closure reads the comparison's locals in their slots.
         let found = self.cond_with_locals(general);
         let ok = self.b.ins().icmp_imm_u(IntCC::NotEqual, found, 2);
@@ -2185,25 +3274,77 @@ impl Gen<'_, '_> {
                 self.cond(&args[0], Prim::Not, f, t);
             }
             Node::Prim(prim @ (Prim::Eq | Prim::Ne), args)
-                if own_against_string(self.kind, args).is_some() =>
+                if own_against_string(self.cx, self.kind, args).is_some() =>
             {
-                let (var, k) = own_against_string(self.kind, args).expect("matched above");
+                let (kept, k) =
+                    own_against_string(self.cx, self.kind, args).expect("matched above");
                 let general = cond(self.cx, node, consumer);
                 let bail = self.cold();
                 let (same, other) = if *prim == Prim::Ne { (f, t) } else { (t, f) };
-                self.against_string(var, &k, same, other, bail);
+                self.against_string(kept, &k, same, other, bail);
+                self.b.switch_to_block(bail);
+                self.fell(Fell::Compared);
+                self.call_cond(general, t, f);
+                self.native += 1;
+            }
+            Node::Prim(prim @ (Prim::Eq | Prim::Ne), args)
+                if against_nobody(self.cx, self.kind, args).is_some() =>
+            {
+                let kept = against_nobody(self.cx, self.kind, args).expect("matched above");
+                let general = cond(self.cx, node, consumer);
+                let bail = self.cold();
+                let (nobody, other) = if *prim == Prim::Ne { (f, t) } else { (t, f) };
+                self.is_nobody(kept, nobody, other, bail);
+                self.b.switch_to_block(bail);
+                self.fell(Fell::Compared);
+                self.call_cond(general, t, f);
+                self.native += 1;
+            }
+            Node::Prim(prim, args) if kept_equality(self.cx, self.kind, *prim, args) => {
+                let general = cond(self.cx, node, consumer);
+                let bail = self.cold();
+                let (same, other) = if *prim == Prim::Ne { (f, t) } else { (t, f) };
+                self.equal_kept(args, same, other, bail);
                 self.b.switch_to_block(bail);
                 self.fell(Fell::Compared);
                 self.call_cond(general, t, f);
                 self.native += 1;
             }
             Node::Prim(prim, args)
-                if comparison(*prim)
-                    && args.len() == 2
-                    && pure_num(self.cx, self.kind, &args[0])
-                    && pure_num(self.cx, self.kind, &args[1]) =>
+                if against_towards(self.cx, self.kind, *prim, args).is_some() =>
             {
+                let [heading, x, y] =
+                    against_towards(self.cx, self.kind, *prim, args).expect("matched above");
                 let general = cond(self.cx, node, consumer);
+                let bail = self.cold();
+                let [across, up] = own_place(self.kind).expect("checked above").map(Node::Var);
+                let [heading, from_x, from_y, x, y] =
+                    [heading, &across, &up, x, y].map(|n| self.num(n, Mode::Bail(bail)));
+                let side_of = helpers::h_heading_side as *const () as usize;
+                let side = self.call(
+                    side_of,
+                    &[I64, F64, F64, F64, F64, F64],
+                    I32,
+                    &[self.m, heading, from_x, from_y, x, y],
+                );
+                let certain = self.b.create_block();
+                let unsure = self.b.ins().icmp_imm_u(IntCC::Equal, side, 2);
+                self.brif(unsure, bail, certain);
+                self.b.switch_to_block(certain);
+                match prim {
+                    Prim::Gt | Prim::Ge => self.brif(side, t, f),
+                    _ => self.brif(side, f, t),
+                }
+                self.b.switch_to_block(bail);
+                let found = self.cond_with_locals(general);
+                let ok = self.b.ins().icmp_imm_u(IntCC::NotEqual, found, 2);
+                self.check(ok);
+                self.brif(found, t, f);
+                self.native += 1;
+            }
+            Node::Prim(prim, args) if comparison(*prim) && pure_sides(self.cx, self.kind, args) => {
+                let general = cond(self.cx, node, consumer);
+                let reads = self.mouse_reads(node);
                 let bail = self.cold();
                 let x = self.num(&args[0], Mode::Bail(bail));
                 let y = self.num(&args[1], Mode::Bail(bail));
@@ -2219,12 +3360,31 @@ impl Gen<'_, '_> {
                 let passed = self.b.ins().fcmp(test, x, y);
                 self.brif(passed, t, f);
                 self.b.switch_to_block(bail);
+                self.set_mouse_reads(reads);
+                // Values that aren't both numbers, compared where they are kept.
+                let in_register = |a: &Node| matches!(a, Node::Local(slot) if self.register(usize::from(slot.index)).is_some());
+                if matches!(prim, Prim::Eq | Prim::Ne)
+                    && kept_sides(self.cx, self.kind, args)
+                    && !args.iter().any(in_register)
+                {
+                    let miss = self.cold();
+                    let (same, other) = if *prim == Prim::Ne { (f, t) } else { (t, f) };
+                    self.equal_kept(args, same, other, miss);
+                    self.b.switch_to_block(miss);
+                }
                 // The closure reads the comparison's locals in their slots.
                 let found = self.cond_with_locals(general);
                 let ok = self.b.ins().icmp_imm_u(IntCC::NotEqual, found, 2);
                 self.check(ok);
                 self.brif(found, t, f);
                 self.native += 1;
+            }
+            _ if here(self.kind, node, Prim::Any).is_some() => {
+                let here = here(self.kind, node, Prim::Any).expect("matched above");
+                let any = self.count_here(here, Mode::Exact(consumer));
+                let none = self.b.ins().f64const(0.0);
+                let any = self.b.ins().fcmp(FloatCC::NotEqual, any, none);
+                self.brif(any, t, f);
             }
             // True or false in one of the agent's own variables, a local or a global, read
             // where it is; anything else there goes to the closure, with its error.
@@ -2264,6 +3424,22 @@ impl Gen<'_, '_> {
                 self.call_cond(general, t, f);
                 self.native += 1;
             }
+            // A call, whose value is read as true or false.
+            Node::Call(index, args) => {
+                let held = self.call_of(*index, args, true);
+                self.truth_of(held, consumer, t, f);
+            }
+            _ if Choice::of(node).is_some() => {
+                let choice = Choice::of(node).expect("matched above");
+                for (c, value) in &choice.branches {
+                    let (then, next) = (self.b.create_block(), self.b.create_block());
+                    self.cond(c, choice.prim, then, next);
+                    self.b.switch_to_block(then);
+                    self.cond(value, consumer, t, f);
+                    self.b.switch_to_block(next);
+                }
+                self.cond(choice.otherwise, consumer, t, f);
+            }
             _ if of_truth(self.cx, node).is_some() => {
                 self.check_closure(node);
                 self.of_agent_truth(node, consumer, t, f);
@@ -2278,16 +3454,29 @@ impl Gen<'_, '_> {
         }
     }
 
-    /// An agent's own variable against a string, as `against_string` compares them: to
-    /// `same` when the variable holds a string with the same text, to `other` when it holds
-    /// anything else, to `bail` when its column holds numbers or it can't be read in place.
-    fn against_string(&mut self, var: AgentVar, k: &str, same: Label, other: Label, bail: Label) {
-        let (vars, index) = self.vars(var, bail).expect("an own variable");
-        let numbers = self.holds_numbers(vars);
-        let values = self.b.create_block();
-        self.brif(numbers, bail, values);
-        self.b.switch_to_block(values);
-        let value = self.item(vars, index, self.lay.values, VALUE);
+    /// A value kept in place against a string, as `against_string` compares them: to `same`
+    /// when it is a string with the same text, to `other` when it is anything else, to `bail`
+    /// when it is in a column of numbers or can't be read in place.
+    fn against_string(&mut self, kept: Leaf, k: &str, same: Label, other: Label, bail: Label) {
+        let value = match kept {
+            Leaf::Var(var) => {
+                let (vars, index) = self.vars(var, bail).expect("an own variable");
+                let numbers = self.holds_numbers(vars);
+                let values = self.b.create_block();
+                self.brif(numbers, bail, values);
+                self.b.switch_to_block(values);
+                self.item(vars, index, self.lay.values, VALUE)
+            }
+            Leaf::Slot(i) => {
+                assert!(
+                    self.register(i).is_none(),
+                    "a local kept in a register is compared with a string"
+                );
+                self.slot_at(i)
+            }
+            Leaf::Global(i) => self.global_at(i),
+            Leaf::Frame(_) => unreachable!("a local read in place is in the slots"),
+        };
         let flags = self.read();
         let string = self.tagged(value, layout::STRING);
         let text = self.b.create_block();
@@ -2323,6 +3512,89 @@ impl Gen<'_, '_> {
         self.jump(same);
     }
 
+    /// Whether a value kept in place is `nobody`, or a turtle that has died: to `nobody` or
+    /// `other`, or to `bail` when it can't be told here (a link, or what a column doesn't hold).
+    fn is_nobody(&mut self, kept: Leaf, nobody: Label, other: Label, bail: Label) {
+        let value = match kept {
+            Leaf::Var(var) => {
+                let (vars, index) = self.vars(var, bail).expect("an own variable");
+                let numbers = self.holds_numbers(vars);
+                let values = self.b.create_block();
+                self.brif(numbers, other, values);
+                self.b.switch_to_block(values);
+                self.item(vars, index, self.lay.values, VALUE)
+            }
+            Leaf::Slot(i) => {
+                assert!(
+                    self.register(i).is_none(),
+                    "a local kept in a register is compared with nobody"
+                );
+                self.slot_at(i)
+            }
+            Leaf::Global(i) => self.global_at(i),
+            Leaf::Frame(_) => unreachable!("a local read in place is in the slots"),
+        };
+        let flags = self.held();
+        let tag = self.b.ins().load(I16, flags, value, layout::TAG as i32);
+        let is = |g: &mut Self, want: u16, then: Label| {
+            let next = g.b.create_block();
+            let same = g.b.ins().icmp_imm_u(IntCC::Equal, tag, i64::from(want));
+            g.brif(same, then, next);
+            g.b.switch_to_block(next);
+        };
+        let turtle = self.b.create_block();
+        is(self, layout::NOBODY_TAG, nobody);
+        is(self, layout::TURTLE_TAG, turtle);
+        is(self, layout::NUMBER, other);
+        is(self, layout::BOOLEAN, other);
+        is(self, layout::PATCH_TAG, other);
+        self.jump(bail);
+        // A turtle at the place its who number names, as `Turtles::slot` looks there first.
+        self.b.switch_to_block(turtle);
+        let who = self.b.ins().load(I32, flags, value, layout::WHO as i32);
+        let slot = self.b.ins().uextend(I64, who);
+        let (whos, len) = self.col(self.lay.who);
+        let inside = self.b.ins().icmp(IntCC::UnsignedLessThan, slot, len);
+        let (there, own, moved) = (
+            self.b.create_block(),
+            self.b.create_block(),
+            self.b.create_block(),
+        );
+        self.brif(inside, there, moved);
+        self.b.switch_to_block(there);
+        let flags = self.read();
+        let at = self.b.ins().ishl_imm_u(slot, 2);
+        let at = self.b.ins().iadd(whos, at);
+        let found = self.b.ins().load(I32, flags, at, 0);
+        let same = self.b.ins().icmp(IntCC::Equal, found, who);
+        self.brif(same, own, moved);
+        self.b.switch_to_block(own);
+        let (alive, _) = self.col(self.lay.alive);
+        let at = self.b.ins().iadd(alive, slot);
+        let alive = self.b.ins().load(I8, flags, at, 0);
+        self.brif(alive, other, nobody);
+        self.b.switch_to_block(moved);
+        let f = helpers::h_turtle_alive as *const () as usize;
+        let alive = self.call(f, &[I64, I32], I32, &[self.m, who]);
+        self.brif(alive, other, nobody);
+    }
+
+    /// Two values read where they are kept ([`kept_sides`]) compared as `=` compares them, to
+    /// `same` or `other`, or to `miss` when one isn't there.
+    fn equal_kept(&mut self, args: &[Node], same: Label, other: Label, miss: Label) {
+        args.iter().for_each(|a| self.check_closure(a));
+        let sides: [Operand; 2] = [operand(self.cx, &args[0]), operand(self.cx, &args[1])];
+        let sides = self.parts.keep(sides);
+        let sides = self.at(sides);
+        let f = helpers::h_equal as *const () as usize;
+        let found = self.call(f, &[I64; 3], I32, &[self.m, self.env, sides]);
+        let known = self.b.create_block();
+        let missed = self.b.ins().icmp_imm_u(IntCC::Equal, found, 2);
+        self.brif(missed, miss, known);
+        self.b.switch_to_block(known);
+        self.brif(found, same, other);
+    }
+
     // --- Stores and calls -------------------------------------------------------------------
 
     /// Writes a number as a value at a place on the stack.
@@ -2332,6 +3604,37 @@ impl Gen<'_, '_> {
         let tag = self.b.ins().iconst(I16, i64::from(layout::NUMBER));
         self.b.ins().store(flags, tag, place, layout::TAG as i32);
         self.b.ins().store(flags, x, place, layout::NUM as i32);
+    }
+
+    /// Sets a place to a number, or to true or false: where it is kept when that holds one of
+    /// them too, otherwise as the closures set it.
+    fn store_plain(&mut self, dest: Dest, x: &Plain) {
+        let (slow, after) = (self.cold(), self.b.create_block());
+        match dest {
+            Dest::Var(var) if own(self.kind, var) => {
+                let (vars, index) = self.vars(var, slow).expect("an own variable");
+                self.plain_in_column(vars, index, x, slow);
+            }
+            Dest::Var(_) => self.jump(slow),
+            Dest::Slot(i) => {
+                let at = self.slot_at(i);
+                self.store_over(at, x, slow);
+            }
+            Dest::Global(i) => {
+                let at = self.global_at(i);
+                self.store_over(at, x, slow);
+            }
+        }
+        if !matches!(dest, Dest::Var(var) if !own(self.kind, var)) {
+            self.jump(after);
+        }
+        self.b.switch_to_block(slow);
+        let held = self.room(1);
+        let place = self.b.ins().stack_addr(I64, held, 0);
+        self.write_plain(MemFlagsData::trusted(), place, x);
+        self.store_held(dest, held);
+        self.jump(after);
+        self.b.switch_to_block(after);
     }
 
     /// Sets a place to the value on the stack, which is taken, as the closures set it.
@@ -2357,8 +3660,9 @@ impl Gen<'_, '_> {
     fn store_number(&mut self, dest: Dest, x: V) {
         if let Dest::Var(var) = dest
             && !own(self.kind, var)
+            && !a_color(self.kind, var)
         {
-            // A built-in variable, a breed's own or a link's: the engine checks and sets it.
+            // A built-in variable: the engine checks and sets it.
             let var = self.parts.keep(var);
             let var = self.at(var);
             let args = [self.m, self.env, var, x, self.out];
@@ -2374,24 +3678,12 @@ impl Gen<'_, '_> {
         let after = self.b.create_block();
         let slow = self.cold();
         match dest {
-            Dest::Var(var) if own(self.kind, var) => {
-                // Into the variable's column of numbers, when this world is the column's
-                // only owner.
+            Dest::Var(var) if own(self.kind, var) || a_color(self.kind, var) => {
+                if a_color(self.kind, var) {
+                    self.check_color(x, slow);
+                }
                 let (vars, index) = self.vars(var, slow).expect("an own variable");
-                let flags = self.read();
-                let only = self
-                    .b
-                    .ins()
-                    .load(I8, flags, vars.0, vars.1 + self.lay.vars_only);
-                let numbers = self.holds_numbers(vars);
-                let owned = self.b.ins().icmp_imm_s(IntCC::NotEqual, only, 0);
-                let fast = self.b.ins().band(numbers, owned);
-                let store = self.b.create_block();
-                self.brif(fast, store, slow);
-                self.b.switch_to_block(store);
-                let at = self.item(vars, index, self.lay.numbers, 8);
-                let flags = self.column();
-                self.b.ins().store(flags, x, at, 0);
+                self.store_in_column(vars, index, x, slow);
                 self.jump(after);
             }
             Dest::Var(_) => unreachable!("set by the engine, above"),
@@ -2437,8 +3729,9 @@ impl Gen<'_, '_> {
         if let Some(leaf) = plain(self.cx, self.kind, node) {
             // A number where it is kept; anything else there as the value it is.
             let (slow, after) = (self.cold(), self.b.create_block());
-            let x = self.leaf(leaf, slow);
-            self.write_number(held, at, x);
+            let x = self.leaf_plain(leaf, slow);
+            let place = self.b.ins().stack_addr(I64, held, at);
+            self.write_plain(MemFlagsData::trusted(), place, &x);
             self.jump(after);
             self.b.switch_to_block(slow);
             let site = self.parts.keep((leaf, Prim::With));
@@ -2461,6 +3754,30 @@ impl Gen<'_, '_> {
             self.jump(after);
             self.b.switch_to_block(after);
             self.native += 1;
+            return None;
+        }
+        if there(self.cx, self.kind, node).is_some() {
+            let (slow, after) = (self.cold(), self.b.create_block());
+            let x = self.there_plain(node, slow);
+            let place = self.b.ins().stack_addr(I64, held, at);
+            self.write_plain(MemFlagsData::trusted(), place, &x);
+            self.jump(after);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(node, held, at);
+            self.jump(after);
+            self.b.switch_to_block(after);
+            return None;
+        }
+        if kept_in(self.cx, node) {
+            let (slow, after) = (self.cold(), self.b.create_block());
+            let read = self.read_kept(node, held, at);
+            self.brif(read, after, slow);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(node, held, at);
+            self.jump(after);
+            self.b.switch_to_block(after);
             return None;
         }
         if let Some(read) = link_read(self.kind, node) {
@@ -2674,6 +3991,11 @@ impl Gen<'_, '_> {
             self.native += 1;
             return self.store_number(dest, x);
         }
+        if distance_kept(self.cx, self.kind, value).is_some() {
+            // Always a number, or an error.
+            let x = self.num(value, Mode::Exact(Prim::Distance));
+            return self.store_number(dest, x);
+        }
         if let Some(consumer) = truth(value) {
             // True or false, as a value.
             let truth = match self.compared(value, consumer) {
@@ -2695,13 +4017,8 @@ impl Gen<'_, '_> {
                     truth
                 }
             };
-            let held = self.room(1);
-            let place = self.b.ins().stack_addr(I64, held, 0);
-            let flags = MemFlagsData::trusted();
-            let tag = self.b.ins().iconst(I16, i64::from(layout::BOOLEAN));
-            self.b.ins().store(flags, tag, place, layout::TAG as i32);
-            self.b.ins().store(flags, truth, place, layout::BOOL as i32);
-            return self.store_held(dest, held);
+            let truth = self.plain_truth(truth);
+            return self.store_plain(dest, &truth);
         }
         if let Some(leaf) = plain(self.cx, self.kind, value) {
             // A number where it is kept; anything else there is copied as the value it is.
@@ -2736,6 +4053,45 @@ impl Gen<'_, '_> {
             self.native += 1;
             return;
         }
+        if there(self.cx, self.kind, value).is_some() {
+            let (slow, after) = (self.cold(), self.b.create_block());
+            let x = self.there_number(value, slow);
+            self.store_number(dest, x);
+            self.jump(after);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            let held = self.room(1);
+            self.value_by_closure(value, held, 0);
+            self.store_held(dest, held);
+            self.jump(after);
+            self.b.switch_to_block(after);
+            return;
+        }
+        if kept_in(self.cx, value) {
+            let (slow, other, store, after) = (
+                self.cold(),
+                self.b.create_block(),
+                self.b.create_block(),
+                self.b.create_block(),
+            );
+            let held = self.room(1);
+            let read = self.read_kept(value, held, 0);
+            self.brif(read, other, slow);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(value, held, 0);
+            self.jump(other);
+            self.b.switch_to_block(other);
+            let place = self.b.ins().stack_addr(I64, held, 0);
+            let x = self.plain_at(place, store);
+            self.store_plain(dest, &x);
+            self.jump(after);
+            self.b.switch_to_block(store);
+            self.store_held(dest, held);
+            self.jump(after);
+            self.b.switch_to_block(after);
+            return;
+        }
         if let Some(read) = link_read(self.kind, value) {
             // The number in place; otherwise the closure, whatever value it gives.
             let (slow, after) = (self.cold(), self.b.create_block());
@@ -2752,11 +4108,38 @@ impl Gen<'_, '_> {
             self.native += 1;
             return;
         }
+        if let Some(choice) = Choice::of(value) {
+            return self.cases(&choice, |g, value| {
+                if native_value(g.cx, g.kind, value) {
+                    return g.assign(dest, value);
+                }
+                let held = g.room(1);
+                g.value_by_closure(value, held, 0);
+                g.store_held(dest, held);
+            });
+        }
         let Node::Call(index, args) = value else {
             unreachable!("a value some of which compiles")
         };
         let held = self.call_of(*index, args, true);
         self.store_held(dest, held);
+    }
+
+    /// The cases of `choice`, each worked out by `case` where its condition holds; the code goes
+    /// on after them all.
+    fn cases(&mut self, choice: &Choice<'_>, mut case: impl FnMut(&mut Self, &Node)) {
+        let after = self.b.create_block();
+        for (c, value) in &choice.branches {
+            let (then, next) = (self.b.create_block(), self.b.create_block());
+            self.cond(c, choice.prim, then, next);
+            self.b.switch_to_block(then);
+            case(self, value);
+            self.jump(after);
+            self.b.switch_to_block(next);
+        }
+        case(self, choice.otherwise);
+        self.jump(after);
+        self.b.switch_to_block(after);
     }
 
     /// `report` of a value some of which compiles.
@@ -2765,6 +4148,11 @@ impl Gen<'_, '_> {
             g.b.ins().store(MemFlagsData::trusted(), x, g.out, 0);
             g.finish(helpers::REPORT_NUMBER);
         };
+        if distance_kept(self.cx, self.kind, value).is_some() {
+            // Always a number, or an error.
+            let x = self.num(value, Mode::Exact(Prim::Distance));
+            return number(self, x);
+        }
         if let Some(consumer) = number_consumer(value) {
             let x = self.num(value, Mode::Exact(consumer));
             return number(self, x);
@@ -2795,6 +4183,16 @@ impl Gen<'_, '_> {
             self.b.switch_to_block(f);
             return self.finish(helpers::REPORT_FALSE);
         }
+        if let Some(choice) = Choice::of(value) {
+            return self.cases(&choice, Self::report);
+        }
+        if let Node::Const(Value::Boolean(b)) = value {
+            return self.finish(if *b {
+                helpers::REPORT_TRUE
+            } else {
+                helpers::REPORT_FALSE
+            });
+        }
         let held = self.room(1);
         if let Some(leaf) = plain(self.cx, self.kind, value) {
             let slow = self.cold();
@@ -2814,6 +4212,13 @@ impl Gen<'_, '_> {
             self.fell(Fell::Read);
             self.value_by_closure(value, held, 0);
             self.native += 1;
+        } else if there(self.cx, self.kind, value).is_some() {
+            let slow = self.cold();
+            let x = self.there_number(value, slow);
+            number(self, x);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(value, held, 0);
         } else if let Some(read) = link_read(self.kind, value) {
             let slow = self.cold();
             let x = self.link_number(read, slow);
@@ -2822,6 +4227,18 @@ impl Gen<'_, '_> {
             self.fell(Fell::Read);
             self.value_by_closure(value, held, 0);
             self.native += 1;
+        } else if kept_in(self.cx, value) {
+            let (slow, after) = (self.cold(), self.b.create_block());
+            let read = self.read_kept(value, held, 0);
+            self.brif(read, after, slow);
+            self.b.switch_to_block(slow);
+            self.fell(Fell::Read);
+            self.value_by_closure(value, held, 0);
+            self.jump(after);
+            self.b.switch_to_block(after);
+        } else if !native_value(self.cx, self.kind, value) {
+            // One case of a choice another case of which compiles.
+            self.value_by_closure(value, held, 0);
         } else {
             let Node::Call(index, args) = value else {
                 unreachable!("a value some of which compiles")
@@ -2892,6 +4309,39 @@ impl Gen<'_, '_> {
             });
             return self.call_cmd(at);
         }
+        if let StmtKind::Prim(prim, args) = &st.kind
+            && let Some(ask) = ask_patch(self.cx, self.kind, *prim, args)
+        {
+            self.check_closure_stmt(st);
+            let closure = self.parts.keep(cmd(self.cx, st));
+            return self.ask_patch(&ask, closure as usize as *const Cmd);
+        }
+        // The error of an empty string names the statement, as the closure's does
+        // (`eval::name_the_statement`): while the statement is emitted, its ways out go
+        // through a cold block that renames what ended it, so the path that goes on is
+        // the same code as without it.
+        let named = match &st.kind {
+            StmtKind::Let(_, value) => Some(("let", value)),
+            StmtKind::Set(_, value) => Some(("set", value)),
+            _ => None,
+        }
+        .filter(|(_, value)| crate::code::names_the_statement(value));
+        let Some((name, value)) = named else {
+            return self.stmt_in_place(st);
+        };
+        let rename = self.cold();
+        let named = self.parts.keep(helpers::Named {
+            name,
+            value: value.clone(),
+        });
+        self.renames.push((rename, named));
+        let exit = std::mem::replace(&mut self.exit, rename);
+        self.stmt_in_place(st);
+        self.exit = exit;
+    }
+
+    /// A statement [`Gen::stmt`] works out in machine code.
+    fn stmt_in_place(&mut self, st: &Stmt) {
         match &st.kind {
             StmtKind::Prim(Prim::If, args) => {
                 let [c, Node::Commands(b)] = &args[..] else {
@@ -2967,6 +4417,18 @@ impl Gen<'_, '_> {
                 self.b.switch_to_block(after);
             }
             StmtKind::Prim(Prim::Report, args) => self.report(&args[0]),
+            StmtKind::Prim(prim, args) => {
+                let (f, numbers) = step(self.kind, *prim, args).expect("a statement compiled here");
+                let x = self.num(&numbers[0], Mode::Exact(*prim));
+                let y = match numbers.get(1) {
+                    Some(n) => self.num(n, Mode::Exact(*prim)),
+                    None => x,
+                };
+                self.native += 1;
+                let args = [self.m, self.env, x, y, self.out];
+                let failed = self.call(f, &[I64, I64, F64, F64, I64], I32, &args);
+                self.check_not(failed);
+            }
             StmtKind::Set(Place::Var(var), value) => self.assign(Dest::Var(*var), value),
             StmtKind::Set(Place::Global(i), value) => self.assign(Dest::Global(*i), value),
             StmtKind::Let(Pattern::One(slot), value) | StmtKind::Set(Place::Local(slot), value) => {
@@ -3054,8 +4516,21 @@ fn build(
             checked,
             native: 0,
             calls: 0,
+            renames: Vec::new(),
         };
         fill(&mut g);
+        for (block, named) in std::mem::take(&mut g.renames) {
+            g.b.switch_to_block(block);
+            let named = g.at(named);
+            let args = [named, g.out];
+            g.call(
+                helpers::h_name_statement as *const () as usize,
+                &[I64, I64],
+                I32,
+                &args,
+            );
+            g.jump(g.exit);
+        }
         g.b.switch_to_block(g.exit);
         let code = g.b.ins().iconst(I32, i64::from(failed));
         g.b.ins().return_(&[code]);

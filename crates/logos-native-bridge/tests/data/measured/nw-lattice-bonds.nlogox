@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[extensions [ nw ]
+directed-link-breed [ arcs arc ]
+undirected-link-breed [ bonds bond ]
+globals [ out ]
+to note
+  set out lput (map [ l -> (list [ who ] of [ end1 ] of l [ who ] of [ end2 ] of l) ] sort links) out
+  nw:set-context turtles bonds
+  set out lput (map [ t -> [ (list nw:page-rank nw:closeness-centrality) ] of t ] sort turtles) out
+  set out lput random 100000 out
+end
+to setup
+  clear-all
+  set out []
+  foreach (list 3 4 6) [ w ->
+    clear-turtles random-seed w nw:generate-lattice-2d turtles bonds w 5 false note
+    clear-turtles random-seed w nw:generate-lattice-2d turtles bonds w 5 true note
+    clear-turtles random-seed w nw:generate-preferential-attachment turtles bonds (w * 5) 2 note
+    clear-turtles random-seed w nw:generate-watts-strogatz turtles bonds (w * 5) w 0.3 note
+    clear-turtles random-seed w nw:generate-star turtles bonds (w * 4) note
+    clear-turtles random-seed w nw:generate-ring turtles bonds (w * 4) note
+    clear-turtles random-seed w nw:generate-wheel turtles bonds (w * 4) note
+  ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

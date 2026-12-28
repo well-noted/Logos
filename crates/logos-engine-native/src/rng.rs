@@ -147,8 +147,8 @@ impl MersenneTwister {
         g
     }
 
-    /// `init_genrand`. Like Java's `setSeed`, it also drops a kept normal value (the value
-    /// itself stays, as a world file shows).
+    /// `init_genrand`. Like Java's `setSeed`, it also drops a kept normal value, which a world
+    /// file then shows as 0.0 (NetLogo 7.0.4, measured).
     pub fn set_seed(&mut self, seed: u32) {
         self.mt[0] = seed;
         for i in 1..N {
@@ -158,7 +158,7 @@ impl MersenneTwister {
                 .wrapping_add(i as u32);
         }
         self.index = N;
-        self.next_gaussian.kept = false;
+        self.next_gaussian = KeptNormal::default();
     }
 
     /// The state a world file keeps (`export-world`'s RANDOM STATE section, as NetLogo 7.0.4
@@ -635,6 +635,9 @@ mod tests {
         g.next_gaussian();
         g.set_seed(42);
         assert_eq!(g.next_gaussian().to_bits(), first.to_bits());
+        // And leaves 0.0 for a world file to show.
+        g.set_seed(42);
+        assert!(g.saved().starts_with("0 0 -1727483681 624 0.0 false "));
     }
 
     #[test]

@@ -87,9 +87,15 @@ fn the_catalog_cites_its_sources_and_names_only_reporters_the_file_has() {
         .filter(|i| i.kind == "univariate")
         .map(|i| i.name.as_str())
         .collect();
-    assert_eq!(uni, ["sd", "cv", "ar1", "skew", "skew-abs", "kurt", "rr", "dr"]);
+    assert_eq!(
+        uni,
+        ["sd", "cv", "ar1", "skew", "skew-abs", "kurt", "rr", "dr"]
+    );
     // Every indicator carries a plain-language description, so the user can choose with context.
-    assert!(c.indicators.iter().all(|i| i.description.len() > 40), "an indicator lacks a description");
+    assert!(
+        c.indicators.iter().all(|i| i.description.len() > 40),
+        "an indicator lacks a description"
+    );
     // The paper's twelve multivariate indicators, and the explained-variance form of the first PC.
     let multi: Vec<&str> = c
         .indicators
@@ -810,10 +816,7 @@ fn netlogo_mutinfo_bins_follow_the_equal_frequency_rule() {
         [3.0, 0.0, 1.0, 3.0, 3.0, 0.0, 1.0, 1.0, 3.0, 0.0, 1.0, 3.0]
     );
     // A constant column falls entirely into the first bin.
-    assert_eq!(
-        list(&b, ws, "ews-rank-bins [4 4 4 4 4 4 4 4] 5"),
-        [0.0; 8]
-    );
+    assert_eq!(list(&b, ws, "ews-rank-bins [4 4 4 4 4 4 4 4] 5"), [0.0; 8]);
     b.shutdown().unwrap();
 }
 
@@ -824,7 +827,11 @@ fn netlogo_mutinfo_small_cases() {
     let (_dir, ws) = open_host(&b);
     // Five values, one per bin, perfectly dependent: five equally likely joint states, so the
     // multi-information is ln 5 (marginals ln 5 each, joint ln 5).
-    let got = number(&b, ws, "ews-multi-metric \"mutINFO\" (list [1 2 3 4 5] [5 4 3 2 1])");
+    let got = number(
+        &b,
+        ws,
+        "ews-multi-metric \"mutINFO\" (list [1 2 3 4 5] [5 4 3 2 1])",
+    );
     assert!(close(got, 5f64.ln(), 1e-14), "{got}");
     // A constant column carries no information and adds nothing.
     let got = number(
@@ -851,11 +858,15 @@ fn netlogo_mutinfo_small_cases() {
 fn netlogo_mutinfo_matches_infotheo_windows() {
     let b = bridge();
     let (_dir, ws) = open_host(&b);
-    let path = repo()
-        .join("crates/logos-capabilities/tests/resilience_indicators_fixtures/mutinfo_infotheo.tsv");
+    let path = repo().join(
+        "crates/logos-capabilities/tests/resilience_indicators_fixtures/mutinfo_infotheo.tsv",
+    );
     let text = std::fs::read_to_string(path).unwrap();
     let mut n = 0;
-    for line in text.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+    for line in text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+    {
         let f: Vec<&str> = line.split('\t').collect();
         assert_eq!(f.len(), 7, "{line}");
         let cols: Vec<String> = f[2..6].iter().map(|c| format!("[{c}]")).collect();
@@ -865,7 +876,11 @@ fn netlogo_mutinfo_matches_infotheo_windows() {
             ws,
             &format!("ews-multi-metric \"mutINFO\" (list {})", cols.join(" ")),
         );
-        assert!((got - want).abs() < 1e-12, "{}: got {got}, R gave {want}", f[0]);
+        assert!(
+            (got - want).abs() < 1e-12,
+            "{}: got {got}, R gave {want}",
+            f[0]
+        );
         n += 1;
     }
     assert!(n >= 10);

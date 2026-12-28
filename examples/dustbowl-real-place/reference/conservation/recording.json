@@ -19,7 +19,7 @@
   ],
   "label": "The same ten years with soil conservation",
   "model": "Dust-Bowl-real-place-native.nlogox",
-  "model_sha256": "8a717b1c26a9e2a5fe76f9df43ea1577907bff98625165ef8f0f7495b7488c7a",
+  "model_sha256": "83a608d17f054c93656bbc0ccbbee07bf97663facb5a39076a2fd89e48587bb6",
   "note": "Made by `logos landscape export ... --recording`; a test regenerates it and fails if the model or this file changed.",
   "seed": 1935,
   "set": {

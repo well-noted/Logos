@@ -120,8 +120,8 @@ impl Capability for AnalysisMoransI {
             Neighborhood::Rook => logos_landscape::Neighborhood::Rook,
             Neighborhood::Queen => logos_landscape::Neighborhood::Queen,
         };
-        let i = logos_landscape::morans_i(&grid, &values, hood)
-            .map_err(|e| invalid(e.to_string()))?;
+        let i =
+            logos_landscape::morans_i(&grid, &values, hood).map_err(|e| invalid(e.to_string()))?;
         Ok(MoransIOutput {
             i,
             patches: values.iter().filter(|v| !grid.is_missing(**v)).count(),
@@ -187,10 +187,10 @@ impl Capability for AnalysisRipley {
         let points: Vec<(f64, f64)> = p.points.iter().map(|q| (q[0], q[1])).collect();
         let mut rows = Vec::with_capacity(p.radii.len());
         for &radius in &p.radii {
-            let k = logos_geo::ripley_k(&points, window, radius)
-                .map_err(|e| invalid(e.to_string()))?;
-            let l = logos_geo::ripley_l(&points, window, radius)
-                .map_err(|e| invalid(e.to_string()))?;
+            let k =
+                logos_geo::ripley_k(&points, window, radius).map_err(|e| invalid(e.to_string()))?;
+            let l =
+                logos_geo::ripley_l(&points, window, radius).map_err(|e| invalid(e.to_string()))?;
             rows.push(RipleyRow { radius, k, l });
         }
         Ok(RipleyOutput { rows })
@@ -351,13 +351,14 @@ impl Capability for AnalysisPowerSpectrum {
     type Output = PowerSpectrumOutput;
 
     fn call(_: &Context, p: PowerSpectrumParams) -> Result<PowerSpectrumOutput, CallError> {
-        let r = dfa::power_spectrum_slope(&p.series, p.min_frequency, p.max_frequency)
-            .ok_or_else(|| {
+        let r = dfa::power_spectrum_slope(&p.series, p.min_frequency, p.max_frequency).ok_or_else(
+            || {
                 invalid(
                     "no slope: the series needs at least 4 values with some variance and finite, \
                      and 1 <= min_frequency <= max_frequency <= N / 2",
                 )
-            })?;
+            },
+        )?;
         Ok(PowerSpectrumOutput {
             slope: r.slope,
             points: r.points.into_iter().map(|(a, b)| [a, b]).collect(),
@@ -468,11 +469,7 @@ impl Capability for AnalysisBrainerdRobinson {
         let names = assemblage_names(p.names, p.assemblages.len())?;
         let matrix = archaeology::brainerd_robinson_matrix(&p.assemblages)
             .into_iter()
-            .map(|r| {
-                r.into_iter()
-                    .map(|v| v.is_finite().then_some(v))
-                    .collect()
-            })
+            .map(|r| r.into_iter().map(|v| v.is_finite().then_some(v)).collect())
             .collect();
         Ok(BrainerdRobinsonOutput { names, matrix })
     }
@@ -674,7 +671,11 @@ impl Capability for AnalysisSumCalibration {
                     .ok_or_else(|| CallError::not_found(format!("cannot read {file}")))?;
                 Curve::parse(&text)
             }
-            _ => return Err(invalid("give the curve as rows or as a file, not both or neither")),
+            _ => {
+                return Err(invalid(
+                    "give the curve as rows or as a file, not both or neither",
+                ));
+            }
         }
         .map_err(invalid)?;
         let grid = Grid {

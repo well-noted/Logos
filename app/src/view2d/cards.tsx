@@ -1,5 +1,5 @@
 // Hover and tap cards over the 2D view (docs/view-hover.md): point at a turtle or a link that has `; @view-hover` lines and a card shows
-// the values the model's author chose; a tap shows it on a touch screen and a second tap inspects. A link with a card is drawn a little
+// the values the model's author chose; a tap shows it on a touch screen, and its Inspect button inspects. A link with a card is drawn a little
 // wider on a canvas of its own (not the engine's frame, so export-view and recordings are unaffected). Cards only read: every value is
 // asked through `ipc.observe`.
 
@@ -98,11 +98,11 @@ export function ViewCards({ canvas, d }: { canvas: RefObject<HTMLCanvasElement |
     let touched = "mouse";
     const onDown = (e: PointerEvent) => { touched = e.pointerType; };
     const onClick = (e: MouseEvent) => {
-      if (touched !== "touch") return; // a mouse click inspects through the view's own click
+      if (touched !== "touch") return; // a mouse click goes to the model (viewmousebind.tsx); the right button inspects
       const hit = agentUnder(e, "touch");
       const open = ctrl.state?.agent;
       const again = !!hit && !!open && JSON.stringify(hit) === JSON.stringify(open);
-      if (again && hit.kind === "turtle") return; // second tap: the view's own click inspects it
+      if (again && hit.kind === "turtle") return; // second tap: a click for the model; the card's Inspect button inspects
       e.stopImmediatePropagation();
       e.preventDefault();
       if (again) return; // a link has no inspector

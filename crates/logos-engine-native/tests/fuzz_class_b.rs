@@ -18,10 +18,7 @@ const CODE: &str = "globals [ res ]\npatches-own [ pv ]\nturtles-own [ val ]";
 /// Commands, and NetLogo's error for each.
 const COMMANDS: &[(&str, &str)] = &[
     // Constant folding: the error of a reporter that never runs, or that runs second.
-    (
-        "set res (true or (1 / 0 <= 0))",
-        "Division by zero.",
-    ),
+    ("set res (true or (1 / 0 <= 0))", "Division by zero."),
     (
         "set res (false and (0 >= (first (list))))",
         "List is empty.",
@@ -194,10 +191,7 @@ fn what_netlogo_compiles_still_runs() {
             if let Err(e) = m.run(command) {
                 // A turtle may have nothing to run on; only an error of the kinds above is wrong.
                 let text = e.to_string();
-                assert!(
-                    !text.contains("context"),
-                    "{command}: {text}"
-                );
+                assert!(!text.contains("context"), "{command}: {text}");
             }
         }
     });

@@ -181,14 +181,12 @@ pub fn view_font_size(model: &Nlogox) -> i32 {
         .unwrap_or(10)
 }
 
-/// A reporter's value on a clone of the main generator, which is put back afterwards, so
-/// that reading the model never changes a run.
+/// A reporter's value as a reading of the model, which never changes a run: on a clone of the
+/// main generator, put back afterwards, with LevelSpace children read on clones of theirs
+/// ([`Model::observe`]).
 pub fn observe(
     model: &mut Model,
     reporter: &str,
 ) -> Result<Value, logos_engine_native::ModelError> {
-    let saved = model.world_mut().rng().clone();
-    let value = model.report(reporter);
-    *model.world_mut().rng() = saved;
-    value
+    model.observe(reporter)
 }

@@ -45,7 +45,9 @@ impl Engine {
         }
         let bridge = if self.netlogo {
             let home = logos_bridge_client::find_netlogo_home("7.0.4").expect("NetLogo 7.0.4");
-            let jar = std::env::var_os("LOGOS_BRIDGE_JAR").map(PathBuf::from).expect("LOGOS_BRIDGE_JAR");
+            let jar = std::env::var_os("LOGOS_BRIDGE_JAR")
+                .map(PathBuf::from)
+                .expect("LOGOS_BRIDGE_JAR");
             let mut cfg = BridgeConfig::new(home, "7.0.4", jar);
             cfg.extra_jvm_args = vec!["-Xmx768m".into(), "-Xss16m".into()];
             Bridge::spawn(&cfg).expect("the NetLogo bridge")
@@ -68,7 +70,11 @@ impl Engine {
         let ws: WorkspaceId = match b.open_string(model) {
             Ok(r) if r.compiled => r.workspace,
             Ok(r) => {
-                let msgs: Vec<String> = r.errors.iter().map(|e| format!("{} @{:?}", e.message, e.span)).collect();
+                let msgs: Vec<String> = r
+                    .errors
+                    .iter()
+                    .map(|e| format!("{} @{:?}", e.message, e.span))
+                    .collect();
                 let _ = b.dispose(r.workspace);
                 return (json!({ "open_error": msgs.join(" | ") }), false);
             }
@@ -90,7 +96,11 @@ impl Engine {
 
     fn observe(&self, ws: WorkspaceId) -> Json {
         let b = self.bridge.as_ref().unwrap();
-        match b.call("workspace.observe", json!({ "workspace": ws, "reporters": REPORTERS }), TIMEOUT) {
+        match b.call(
+            "workspace.observe",
+            json!({ "workspace": ws, "reporters": REPORTERS }),
+            TIMEOUT,
+        ) {
             Err(e) => json!({ "observe_error": e.to_string() }),
             Ok(o) => {
                 let vals: Vec<Json> = o["values"]
@@ -124,7 +134,12 @@ fn progfuzz() {
     let repeat: usize = env_or("PF_REPEAT", "1").parse().unwrap();
     let seconds: u64 = env_or("PF_SECONDS", "3600").parse().unwrap();
     let fresh_every: usize = env_or("PF_FRESH", "300").parse().unwrap();
-    let mut e = Engine { netlogo: engine == "netlogo", bridge: None, used: 0, fresh_every };
+    let mut e = Engine {
+        netlogo: engine == "netlogo",
+        bridge: None,
+        used: 0,
+        fresh_every,
+    };
     if env_or("PF_SERVE", "0") == "1" {
         // read one case per line on stdin, answer with one line "@@" + JSON on stdout
         let stdin = std::io::stdin();
@@ -137,14 +152,18 @@ fn progfuzz() {
             let mut answers = Vec::new();
             let mut timed = false;
             for _ in 0..repeat {
-                let (a, t) = e.run(case["model"].as_str().unwrap(), case["command"].as_str().unwrap());
+                let (a, t) = e.run(
+                    case["model"].as_str().unwrap(),
+                    case["command"].as_str().unwrap(),
+                );
                 answers.push(a);
                 if t {
                     timed = true;
                     break;
                 }
             }
-            let rec = json!({ "id": case["id"], "engine": engine, "timeout": timed, "ans": answers });
+            let rec =
+                json!({ "id": case["id"], "engine": engine, "timeout": timed, "ans": answers });
             println!("@@{rec}");
             std::io::stdout().flush().ok();
         }
@@ -152,7 +171,11 @@ fn progfuzz() {
     }
     let started = Instant::now();
     let reader = std::io::BufReader::new(std::fs::File::open(&input).expect("PF_IN"));
-    let mut out = std::fs::OpenOptions::new().create(true).append(true).open(&output).unwrap();
+    let mut out = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&output)
+        .unwrap();
     let (mut n, mut timeouts) = (0u64, 0u64);
     for (idx, line) in reader.lines().enumerate() {
         if idx % shards != shard {
@@ -186,9 +209,15 @@ fn progfuzz() {
         let _ = writeln!(out, "{rec}");
         if n % 200 == 0 {
             out.flush().ok();
-            eprintln!("progfuzz {engine} shard {shard}: {n} cases, {timeouts} timeouts, {}s", started.elapsed().as_secs());
+            eprintln!(
+                "progfuzz {engine} shard {shard}: {n} cases, {timeouts} timeouts, {}s",
+                started.elapsed().as_secs()
+            );
         }
     }
     out.flush().ok();
-    println!("progfuzz {engine} shard {shard}/{shards}: {n} cases, {timeouts} timeouts, {:.0}s", started.elapsed().as_secs_f64());
+    println!(
+        "progfuzz {engine} shard {shard}/{shards}: {n} cases, {timeouts} timeouts, {:.0}s",
+        started.elapsed().as_secs_f64()
+    );
 }

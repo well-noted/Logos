@@ -9,6 +9,7 @@ import { useLandscapeState } from "./parts/state";
 import { useFirstChoices } from "./parts/choices";
 import { useModelReads } from "./parts/reads";
 import { useLandscapeDrawing } from "./parts/drawing";
+import { useLiveFrames } from "./parts/liveframes";
 import { useNameLabels } from "./parts/namelabels";
 import { useTurtleCards } from "./parts/turtlecards";
 import { useOverlayDrawing } from "./parts/overlays";
@@ -34,6 +35,7 @@ export function LandscapeTab() {
   const c5 = { ...c4, ...useTurtleCards(c4) };
   const c6 = { ...c5, ...useOverlayDrawing(c5) };
   useSceneLifecycle(c6);
+  useLiveFrames(c6);
   const c7 = { ...c6, ...useTimeline(c6) };
   const c8 = { ...c7, ...useReferenceRun(c7) };
   const c9 = { ...c8, ...useGisLayers(c8) };

@@ -285,9 +285,11 @@ final class Experiments {
 
     /**
      * Runs the experiment's pre-experiment or post-experiment commands in {@code ws}, as
-     * BehaviorSpace does in the first of its workspaces before the first run and after the last.
+     * BehaviorSpace does in the first of its workspaces before the first run and after the last,
+     * with plot updates as in its runs.
      */
-    Map<String, Object> command(HeadlessWorkspace ws, long id, String which) throws RpcException {
+    Map<String, Object> command(HeadlessWorkspace ws, long id, String which, boolean updatePlots)
+            throws RpcException {
         Loaded l = experiment(id);
         String source = switch (which) {
             case "preExperiment" -> l.protocol.preExperimentCommands();
@@ -302,9 +304,16 @@ final class Experiments {
             throw new RpcException(RpcException.COMPILER_ERROR, e.getMessage());
         }
         ws.clearLastLogoException();
-        ws.runCompiledCommands(
-                new SimpleJobOwner("BehaviorSpace", ws.world().mainRNG(), AgentKindJ.Observer()),
-                proc);
+        boolean plots = ws.shouldUpdatePlots();
+        ws.setShouldUpdatePlots(updatePlots);
+        try {
+            ws.runCompiledCommands(
+                    new SimpleJobOwner("BehaviorSpace", ws.world().mainRNG(),
+                            AgentKindJ.Observer()),
+                    proc);
+        } finally {
+            ws.setShouldUpdatePlots(plots);
+        }
         LogoException failure = ws.lastLogoException();
         Map<String, Object> out = new LinkedHashMap<>();
         if (failure != null) {

@@ -478,10 +478,8 @@ fn ask_concurrent_matches_netlogo() {
 
 /// The cases whose answers differ from NetLogo's, with the reason; checked to still differ,
 /// so a fix shows.
-const KNOWN: &[(&str, &str)] = &[
-    (
-        "probe-run-text",
-        "`run` given text: NetLogo takes turns inside the text's commands; the native engine \
+const KNOWN: &[(&str, &str)] = &[(
+    "probe-run-text",
+    "`run` given text: NetLogo takes turns inside the text's commands; the native engine \
          runs them in one go",
-    ),
-];
+)];

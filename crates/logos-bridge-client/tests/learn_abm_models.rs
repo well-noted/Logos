@@ -97,7 +97,12 @@ fn unit_6_rewiring_counts_and_measures() {
     let r = bridge
         .observe(
             ws,
-            &["count links", "rewired", "average-path-length", "average-clustering"],
+            &[
+                "count links",
+                "rewired",
+                "average-path-length",
+                "average-clustering",
+            ],
         )
         .unwrap();
     assert_eq!(number(&r.values[0]), 200.0);
@@ -115,14 +120,20 @@ fn unit_3_houses_match_the_slider_and_nobody_walks_on_water() {
     let ws = bridge.open(model(3, "footpaths")).unwrap().workspace;
     for n in [3, 6, 10] {
         bridge
-            .command(ws, &format!("set number-of-houses {n} set pond? true random-seed {n} setup"))
+            .command(
+                ws,
+                &format!("set number-of-houses {n} set pond? true random-seed {n} setup"),
+            )
             .unwrap();
         for _ in 0..30 {
             bridge.command(ws, "repeat 5 [ go ]").unwrap();
             let r = bridge
                 .observe(
                     ws,
-                    &["count houses", "count walkers with [ [ water? ] of patch-here ]"],
+                    &[
+                        "count houses",
+                        "count walkers with [ [ water? ] of patch-here ]",
+                    ],
                 )
                 .unwrap();
             assert_eq!(number(&r.values[0]), n as f64);

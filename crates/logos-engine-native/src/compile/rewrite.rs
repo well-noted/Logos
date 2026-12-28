@@ -18,7 +18,9 @@ use super::*;
 /// - `patches with [pxcor = v]` or `[pycor = v]`, where `v` is a number, a global or an input
 ///   of the procedure: the column from bottom to top, or the row from left to right;
 /// - `sum [v] of neighbors` or `neighbors4`, for a patch variable `v`: the neighbors' values
-///   added in the neighbors' order, with no shuffle.
+///   added in the neighbors' order, with no shuffle;
+/// - `<breeds>-on s`, where `s` is written as one of the sets in [`visits_each`]: a patch where
+///   several of the turtles of `s` are gives its turtles once for each of them.
 ///
 /// Parts are lowered first, so the replacements apply from the inside out, as NetLogo's do.
 /// NetLogo also drops the empty command block of `create-turtles` and the like, which the
@@ -36,6 +38,9 @@ pub(super) fn replacement(node: &Node, inputs: usize) -> Option<Node> {
     }
     let any_with = |inner: &[Node]| Node::Prim(Prim::AnyWith, inner.into());
     match (*prim, &args[..]) {
+        (Prim::TurtlesOn(breed), [set]) if breed != BreedId::TURTLES && visits_each(set) => {
+            Some(Node::Prim(Prim::TurtlesOnEach(breed), args.clone()))
+        }
         (Prim::OneOf, [Node::Prim(Prim::With, inner)]) => {
             Some(Node::Prim(Prim::OneOfWith, inner.clone()))
         }
@@ -84,6 +89,36 @@ pub(super) fn replacement(node: &Node, inputs: usize) -> Option<Node> {
             _ => None,
         },
         _ => None,
+    }
+}
+
+/// Whether `<breeds>-on` a set of turtles written this way has a patch's turtles once for each
+/// of the set's turtles on it, rather than once.
+///
+/// Only the way the set is written decides, not its members or where the reporter is: the same
+/// set from a variable, a procedure, a list, `turtle-set`, `n-of`, `with-max`, `at-points`,
+/// `turtles-on` or any other reporter gives them once, and `turtles-on` always does (NetLogo
+/// 7.0.4, measured as a black box, not from source). A set of patches has each patch once, so
+/// it is the same either way.
+fn visits_each(set: &Node) -> bool {
+    match set {
+        Node::Prim(Prim::TurtlesOn(breed), _) => *breed != BreedId::TURTLES,
+        Node::Prim(
+            Prim::Turtles
+            | Prim::BreedSet(_)
+            | Prim::With
+            | Prim::Other
+            | Prim::OtherWith
+            | Prim::TurtlesHere(_)
+            | Prim::TurtlesOnEach(_)
+            | Prim::InRadius
+            | Prim::InCone
+            | Prim::WhoAreNot
+            | Prim::LinkNeighbors(..)
+            | Prim::BothEnds,
+            _,
+        ) => true,
+        _ => false,
     }
 }
 

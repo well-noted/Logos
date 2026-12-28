@@ -11,7 +11,7 @@ use crate::eval::{Env, Error, Machine, Result};
 use crate::random;
 use crate::rng::Draws;
 use crate::strict;
-use crate::value::{Agent, AgentSet, Value};
+use crate::value::{Agent, AgentSet, LinkKey, Value, Who};
 use crate::world::World;
 
 use super::Prim;
@@ -53,7 +53,9 @@ pub(crate) fn message_number(n: f64) -> String {
         Some(rest) => ("-", rest),
         None => ("", text),
     };
-    let (whole, fraction) = text.split_once('.').map_or((text, None), |(w, f)| (w, Some(f)));
+    let (whole, fraction) = text
+        .split_once('.')
+        .map_or((text, None), |(w, f)| (w, Some(f)));
     let mut out = String::from(sign);
     for (i, c) in whole.chars().enumerate() {
         if i > 0 && (whole.len() - i) % 3 == 0 {
@@ -107,19 +109,62 @@ pub(crate) fn shade(c: f64) -> f64 {
 
 /// NetLogo's `round`: the nearest whole number, with halves going up.
 pub(crate) fn round(x: f64) -> f64 {
-    let f = x.floor();
+    let f = floor(x);
     // `round -0` is 0, not -0 (a whole number from a long).
     if x - f >= 0.5 { f + 1.0 } else { f + 0.0 }
 }
 
 /// `StrictMath.pow`: fdlibm's `e_pow.c` and Java's special cases ([`strict::pow`]).
 pub(crate) fn pow(x: f64, y: f64) -> f64 {
+    // A square is the product in fdlibm, for every number.
+    if y == 2.0 {
+        return x * x;
+    }
     // 2 to a whole power in the normal range is exact in fdlibm (a unit test below compares
     // every one), so it is built from its exponent bits instead of worked out.
-    if x == 2.0 && y == y.trunc() && (-1022.0..=1023.0).contains(&y) {
+    if x == 2.0 && y == trunc(y) && (-1022.0..=1023.0).contains(&y) {
         return f64::from_bits(((1023 + y as i64) as u64) << 52);
     }
-    strict::pow(x, y)
+    // fdlibm answers these with little work, less than looking for one kept.
+    if y == 0.5 || y == 1.0 || y == 0.0 || y == -1.0 {
+        return strict::pow(x, y);
+    }
+    // Every member of an `ask` often raises the same number to the same power (a rate worked out
+    // from sliders), or to one of a few (a chance that depends on how many neighbors it has), so
+    // the last powers are kept, each at a place its inputs give.
+    POWERS.with(|kept| {
+        let (of, to) = (x.to_bits(), y.to_bits());
+        let at = (of.rotate_left(32) ^ to).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 60;
+        let kept = &kept[at as usize];
+        if kept.of.get() == of && kept.to.get() == to {
+            return kept.power.get();
+        }
+        let power = strict::pow(x, y);
+        kept.of.set(of);
+        kept.to.set(to);
+        kept.power.set(power);
+        power
+    })
+}
+
+/// A power [`pow`] worked out: its inputs' bits and its result.
+struct Power {
+    of: std::cell::Cell<u64>,
+    to: std::cell::Cell<u64>,
+    power: std::cell::Cell<f64>,
+}
+
+thread_local! {
+    /// The powers [`pow`] keeps. A place not used yet holds 0 to the power 0.
+    static POWERS: [Power; 16] = const {
+        [const {
+            Power {
+                of: std::cell::Cell::new(0),
+                to: std::cell::Cell::new(0),
+                power: std::cell::Cell::new(1.0),
+            }
+        }; 16]
+    };
 }
 
 /// `precision`, as NetLogo 7.0.4 rounds (measured as a black box on 9,000 numbers from 10^-25
@@ -140,7 +185,10 @@ pub(crate) fn precision(x: f64, places: i32) -> f64 {
     if x == 0.0 {
         return 0.0;
     }
-    precision_in_doubles(x, places).unwrap_or_else(|| precision_exact(x, places)) + 0.0
+    precision_in_doubles(x, places)
+        .or_else(|| precision_in_integers(x, places))
+        .unwrap_or_else(|| precision_exact(x, places))
+        + 0.0
 }
 
 /// The exception NetLogo 7.0.4's `precision` throws for places far from the number's own scale.
@@ -181,7 +229,9 @@ pub(crate) fn precision_exception(x: f64, places: i32) -> Result<()> {
     } else {
         return Ok(());
     };
-    Err(Error::runtime(format!("java.lang.ArithmeticException: {message}")))
+    Err(Error::runtime(format!(
+        "java.lang.ArithmeticException: {message}"
+    )))
 }
 
 /// Powers of ten that doubles hold exactly.
@@ -210,7 +260,7 @@ fn precision_in_doubles(x: f64, places: i32) -> Option<f64> {
     if y.abs() >= TWO_51 {
         return None;
     }
-    let whole = y.floor();
+    let whole = floor(y);
     let fraction = y - whole;
     // 2^-49 of y is four times the bound above; 2^-52 covers the fraction's own rounding.
     let margin = y.abs() * (1.0 / 562_949_953_421_312.0) + f64::EPSILON;
@@ -221,6 +271,56 @@ fn precision_in_doubles(x: f64, places: i32) -> Option<f64> {
     // n is a whole number under 2^51; adding 0.0 turns -0.0 into 0.0, as reading "0e-p" gives.
     let n = n + 0.0;
     Some(if places >= 0 { n / ten } else { n * ten })
+}
+
+/// [`precision_exact`]'s result in integers, with no text, for about as many places as the number
+/// has digits; `None` where it isn't sure. `|x|` is `m / 2^k`, and the nearest decimal with `l`
+/// places reads back as `x` when it is within half of `2^-k` of it. With as many places as asked
+/// for, the shortest text has no more than that and `x` is its own rounding. Otherwise the first
+/// `l` past that whose nearest decimal reads back as `x` gives the shortest text, whose last
+/// digits are rounded off. Powers of two, whose neighbors are not equally far away, and numbers
+/// with a decimal exactly halfway stand aside.
+fn precision_in_integers(x: f64, places: i32) -> Option<f64> {
+    const TWO_53: i64 = 1 << 53;
+    let bits = x.to_bits();
+    let k = 1075 - ((bits >> 52) & 0x7ff) as i32;
+    let fraction = bits & ((1u64 << 52) - 1);
+    if !(0..=20).contains(&places)
+        || !(1..=120).contains(&k)
+        || fraction == 0
+        || !crate::dump::no_decimal_tie(x)
+    {
+        return None;
+    }
+    let m = u128::from(fraction | (1u64 << 52));
+    // The nearest whole number of `10^-l`, if it reads back as `x` (`Some(None)` when it
+    // doesn't); nothing for a tie.
+    let nearest = |l: i32| {
+        let ten = 10u128.pow(l as u32);
+        let (exact, half) = (m * ten, 1u128 << (k - 1));
+        let n = (exact + half) >> k;
+        let off = exact.abs_diff(n << k);
+        if off == half || 2 * off == ten {
+            return None;
+        }
+        Some((2 * off < ten).then_some(n))
+    };
+    if nearest(places)?.is_some() {
+        return Some(x);
+    }
+    for drop in 1..=2 {
+        let Some(n) = nearest(places + drop)? else {
+            continue;
+        };
+        let n = i64::try_from(n).ok()?;
+        let n = if x < 0.0 { -n } else { n };
+        let unit = 10i64.pow(drop as u32);
+        // Halves go up.
+        let n = (n.checked_mul(2)? + unit).div_euclid(2 * unit);
+        // One division of two numbers that doubles hold exactly.
+        return (n.abs() < TWO_53).then(|| n as f64 / EXACT_TENS[places as usize]);
+    }
+    None
 }
 
 /// `precision` worked out exactly from the shortest decimal text. The places are worked with in
@@ -330,7 +430,7 @@ pub(crate) fn number_op2(prim: Prim, a: f64, b: f64) -> Result<f64> {
             return Err(Error::runtime("Division by zero."));
         }
         Divide => a / b,
-        Mod => a - (a / b).floor() * b,
+        Mod => a - floor(a / b) * b,
         Remainder => a % b,
         Power => pow(a, b),
         Atan => heading_of(a, b)?,
@@ -374,7 +474,7 @@ pub(crate) fn number_op1(prim: Prim, a: f64) -> Result<f64> {
                 a
             }
         }
-        Floor => a.floor(),
+        Floor => floor(a),
         Ceiling => a.ceil(),
         Round => round(a),
         Int if a.abs() > 9_007_199_254_740_992.0 => {
@@ -383,7 +483,7 @@ pub(crate) fn number_op1(prim: Prim, a: f64) -> Result<f64> {
                 crate::dump::number(a)
             )));
         }
-        Int => a.trunc() + 0.0,
+        Int => trunc(a) + 0.0,
         Sqrt if a < 0.0 => {
             return Err(Error::runtime(format!(
                 "The square root of {} is an imaginary number.",
@@ -585,8 +685,14 @@ impl Machine<'_> {
 
     /// `max`, `min`, `mean`, `median`, `sum`, `variance` and `standard-deviation` of the
     /// numbers in a list; other items are ignored. Sums are taken in the list's order.
-    pub(crate) fn statistic(&self, prim: Prim, numbers: &[f64], items: &[Value]) -> Result<Value> {
-        self.statistic_with(prim, || numbers.iter().copied(), || items.to_vec())
+    /// `items` makes the whole list, for an error that shows it.
+    pub(crate) fn statistic(
+        &self,
+        prim: Prim,
+        numbers: &[f64],
+        items: impl Fn() -> Vec<Value>,
+    ) -> Result<Value> {
+        self.statistic_with(prim, || numbers.iter().copied(), items)
     }
 
     /// [`Machine::statistic`] of the items of `list` from `start` to before `end`, read where they
@@ -700,26 +806,40 @@ impl Machine<'_> {
 /// How two values compare for `<`, `>`, `<=` and `>=`: numbers, strings, or agents of one
 /// kind (turtles by who number, patches in patch order, links by their ends). `None` for
 /// values that can't be compared.
-pub(crate) fn compare(_world: &World, a: &Value, b: &Value) -> Option<Ordering> {
+pub(crate) fn compare(world: &World, a: &Value, b: &Value) -> Option<Ordering> {
+    // A dead turtle has no who number left and comes before every living one, and so does a
+    // link's end that has died (NetLogo 7.0.4, measured: `tests/measured.rs` in the native
+    // bridge).
+    let who = |w: Who| world.turtle_alive(w).then_some(w);
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => x.partial_cmp(y),
         (Value::String(x), Value::String(y)) => Some(x.cmp(y)),
-        (Value::Turtle(x), Value::Turtle(y)) => Some(x.cmp(y)),
+        (Value::Turtle(x), Value::Turtle(y)) => Some(who(*x).cmp(&who(*y))),
         (Value::Patch(x), Value::Patch(y)) => Some(x.cmp(y)),
-        (Value::Link(x), Value::Link(y)) => Some(x.cmp(y)),
+        (Value::Link(x), Value::Link(y)) => {
+            let ends = |k: &LinkKey| (who(k.end1), who(k.end2), k.breed);
+            Some(ends(x).cmp(&ends(y)))
+        }
         _ => None,
     }
 }
 
 /// A value as the message of a failed `<`, `>`, `<=` or `>=` names it: by its type for
-/// numbers, strings, booleans and lists ("a number", NetLogo 7.0.4, recorded), as
-/// [`crate::dump::describe`] words it otherwise.
+/// every kind of value, a dead agent by its kind too ("a number", NetLogo 7.0.4, measured:
+/// `tests/measured.rs` in the native bridge), as [`crate::dump::describe`] words `nobody`.
 fn comparison_type(world: &World, v: &Value) -> String {
     match v {
+        Value::Anonymous(c) if c.lambda.is_reporter() => "an anonymous reporter".to_owned(),
+        Value::Anonymous(_) => "an anonymous command".to_owned(),
         Value::Number(_) => "a number".to_owned(),
         Value::String(_) => "a string".to_owned(),
         Value::Boolean(_) => "a TRUE/FALSE".to_owned(),
         Value::List(_) => "a list".to_owned(),
+        Value::Turtle(_) => "a turtle".to_owned(),
+        Value::Patch(_) => "a patch".to_owned(),
+        Value::Link(_) => "a link".to_owned(),
+        Value::AgentSet(_) => "an agentset".to_owned(),
+        _ if v.is_null() => "a null".to_owned(),
         _ => crate::dump::describe(world, v),
     }
 }
@@ -748,9 +868,53 @@ pub(crate) fn ordered(world: &World, prim: Prim, a: &Value, b: &Value) -> Result
     })
 }
 
+/// The size from which every double is a whole number.
+const ALL_WHOLE: f64 = 4_503_599_627_370_496.0;
+
+/// `x.trunc()`, bit for bit, without the call to the C library it is where the processor's
+/// own rounding can't be counted on.
+#[inline(always)]
+pub(crate) fn trunc(x: f64) -> f64 {
+    if x.abs() < ALL_WHOLE {
+        (x as i64 as f64).copysign(x)
+    } else {
+        x.trunc()
+    }
+}
+
+/// `x.floor()` as [`trunc`] is `x.trunc()`.
+#[inline(always)]
+pub(crate) fn floor(x: f64) -> f64 {
+    if x.abs() < ALL_WHOLE {
+        let t = x as i64 as f64;
+        (if t > x { t - 1.0 } else { t }).copysign(x)
+    } else {
+        x.floor()
+    }
+}
+
 /// NetLogo's `=`: numbers by value, lists item by item, agents by identity (a dead turtle or
 /// link is `nobody`), agentsets by their members, anonymous procedures by identity.
+#[inline]
 pub(crate) fn equal(world: &World, a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x == y,
+        (Value::Boolean(x), Value::Boolean(y)) => x == y,
+        (Value::Nobody, Value::Nobody) => true,
+        (Value::Patch(x), Value::Patch(y)) => x == y,
+        // Two dead turtles are both `nobody`.
+        (Value::Turtle(x), Value::Turtle(y)) => {
+            x == y || (!world.turtle_alive(*x) && !world.turtle_alive(*y))
+        }
+        (Value::Nobody, Value::Turtle(w)) | (Value::Turtle(w), Value::Nobody) => {
+            !world.turtle_alive(*w)
+        }
+        _ => equal_others(world, a, b),
+    }
+}
+
+/// [`equal`] of the kinds of values it leaves.
+fn equal_others(world: &World, a: &Value, b: &Value) -> bool {
     let nobody = |v: &Value| match v {
         Value::Nobody => true,
         Value::Turtle(w) => !world.turtle_alive(*w),
@@ -758,8 +922,6 @@ pub(crate) fn equal(world: &World, a: &Value, b: &Value) -> bool {
         _ => false,
     };
     match (a, b) {
-        (Value::Number(x), Value::Number(y)) => x == y,
-        (Value::Boolean(x), Value::Boolean(y)) => x == y,
         (Value::String(x), Value::String(y)) => x == y,
         (Value::List(x), Value::List(y)) => {
             x.len() == y.len() && x.iter().zip(y.iter()).all(|(p, q)| equal(world, p, q))
@@ -770,9 +932,7 @@ pub(crate) fn equal(world: &World, a: &Value, b: &Value) -> bool {
         (Value::Ext(x), Value::Ext(y)) => x == y,
         (Value::Gis(x), Value::Gis(y)) => std::sync::Arc::ptr_eq(x, y),
         _ if nobody(a) || nobody(b) => nobody(a) && nobody(b),
-        (Value::Turtle(x), Value::Turtle(y)) => x == y,
-        (Value::Patch(x), Value::Patch(y)) => x == y,
-        (Value::Link(x), Value::Link(y)) => x == y,
+        (Value::Link(x), Value::Link(y)) => world.current_link(*x) == world.current_link(*y),
         _ => false,
     }
 }
@@ -816,6 +976,37 @@ fn same_members(world: &World, a: &AgentSet, b: &AgentSet) -> bool {
 mod tests {
     use super::*;
 
+    /// A power kept from an earlier call answers for the same inputs alone.
+    #[test]
+    fn a_power_kept_is_the_one_worked_out() {
+        let mut xs = vec![0.0, -0.0, 1.0, -1.0, 2.5, 2.0, 0.5, -3.0, 1e-200, 1e200];
+        xs.extend([std::f64::consts::E, f64::INFINITY, f64::NAN]);
+        xs.extend((0..40).map(|i| 0.1 + f64::from(i) * 0.37));
+        for x in xs.clone() {
+            for y in xs.clone() {
+                for (x, y) in [(x, y), (x, y), (y, x), (x, y), (x, -y)] {
+                    assert_eq!(
+                        pow(x, y).to_bits(),
+                        strict::pow(x, y).to_bits(),
+                        "{x} ^ {y}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn whole_parts_are_the_library_s() {
+        let mut xs = vec![0.0, 0.5, 1.0, 1.5, 2.999, 1e9 + 0.5, ALL_WHOLE - 0.5];
+        xs.extend([ALL_WHOLE, 1e300, f64::INFINITY, f64::NAN]);
+        xs.extend([f64::MIN_POSITIVE, 0.999_999_999_999_999_9]);
+        xs.extend((0..2000).map(|i| f64::from(i) * 0.37 - 1.0));
+        for x in xs.into_iter().flat_map(|x: f64| [x, -x]) {
+            assert_eq!(trunc(x).to_bits(), x.trunc().to_bits(), "{x}");
+            assert_eq!(floor(x).to_bits(), x.floor().to_bits(), "{x}");
+        }
+    }
+
     #[test]
     fn two_to_a_whole_power_is_what_fdlibm_gives() {
         for n in -1022..=1023 {
@@ -856,11 +1047,11 @@ mod tests {
             z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
             z ^ (z >> 31)
         };
-        let (mut taken, mut aside) = (0u32, 0u32);
+        let (mut taken, mut aside, mut in_integers) = (0u32, 0u32, 0u32);
         for i in 0..400_000u32 {
             let r = next();
             let places = (r % 31) as i32 - 6;
-            let x = match i % 4 {
+            let x = match i % 5 {
                 // Any bit pattern of a finite number.
                 // (An exponent field of 0 makes a subnormal, of either sign.)
                 0 => f64::from_bits(next() & !(0x7ffu64 << 52) | ((next() % 2047) << 52)),
@@ -874,12 +1065,25 @@ mod tests {
                     let nudge = (next() % 9) as i64 - 4;
                     f64::from_bits((base.to_bits() as i64 + nudge) as u64)
                 }
+                // Any number below one, as `random-float 1` gives.
+                4 => {
+                    let below = (next() >> 11) as f64 / (1u64 << 53) as f64;
+                    if next() % 2 == 0 { below } else { -below }
+                }
                 _ => unreachable!(),
             };
             if !x.is_finite() || x == 0.0 {
                 continue;
             }
             let want = precision_exact(x, places);
+            if let Some(got) = precision_in_integers(x, places) {
+                assert_eq!(
+                    got + 0.0,
+                    want + 0.0,
+                    "precision {x:e} {places} in integers"
+                );
+                in_integers += 1;
+            }
             match precision_in_doubles(x, places) {
                 Some(got) => {
                     assert_eq!(got.to_bits(), want.to_bits(), "precision {x:e} {places}");
@@ -889,8 +1093,8 @@ mod tests {
             }
         }
         assert!(
-            taken > 100_000 && aside > 10_000,
-            "taken {taken}, aside {aside}"
+            taken > 100_000 && aside > 10_000 && in_integers > 50_000,
+            "taken {taken}, aside {aside}, in integers {in_integers}"
         );
     }
 

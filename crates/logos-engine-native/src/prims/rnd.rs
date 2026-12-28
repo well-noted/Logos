@@ -9,7 +9,6 @@ use std::collections::BTreeSet;
 use crate::code::Node;
 use crate::dump::dump;
 use crate::eval::{Env, Error, Machine, Result, reporter};
-use crate::random;
 use crate::rng::Draws;
 use crate::value::{Agent, Value};
 
@@ -278,11 +277,10 @@ impl Machine<'_> {
             (items.to_vec(), None)
         } else {
             let set = self.agentset_arg(prim, args, at, env)?;
-            let members = self.world.members(&set);
-            if one && members.is_empty() {
+            if one && self.world.count(&set) == 0 {
                 return Ok(Value::Nobody);
             }
-            let order = random::shuffled(self.world.rng(), members);
+            let order = self.world.shuffled_members(&set);
             (
                 order.iter().map(|a| agent_value(*a)).collect(),
                 Some((set.kind(), order)),

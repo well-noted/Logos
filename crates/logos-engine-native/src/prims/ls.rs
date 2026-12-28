@@ -312,9 +312,18 @@ impl Machine<'_> {
         }
     }
 
+    /// Whether the children the code runs draw from copies of their generators: where the code
+    /// doesn't draw from the parent's own (`with-local-randomness`, a plot, a reading of the
+    /// model), as NetLogo's do (research into the extension's source; measured for plots and
+    /// readings, nested children too:
+    /// `crates/logos-experiment/tests/levelspace_readings.rs`).
+    fn children_draw_copies(&self) -> bool {
+        self.io.local_randomness > 0 || self.io.plotting || self.io.generator_copied
+    }
+
     /// Runs commands (or a reporter) in a child with inputs by name; its error as the extension
-    /// reports it. Under `with-local-randomness` in the parent, the child draws from a copy of
-    /// its generator, as NetLogo's does (research into the extension's source).
+    /// reports it. Where [`Machine::children_draw_copies`], the child draws from a copy of its
+    /// generator.
     fn ls_call(
         &mut self,
         id: i64,
@@ -322,7 +331,7 @@ impl Machine<'_> {
         reporter: bool,
         inputs: &[(&str, Value)],
     ) -> Result<Value> {
-        let local = self.io.local_randomness > 0;
+        let local = self.children_draw_copies();
         let child = self.ls_child(id);
         let name = child.name();
         let ran = child
@@ -399,13 +408,13 @@ impl Machine<'_> {
     }
 
     /// `ls:random-seed` and `ls:show-all` passed on to a child: in one that uses LevelSpace the
-    /// code runs; in another, a seed seeds its generator (not under local randomness, where
-    /// NetLogo seeds a copy) and the rest does nothing.
+    /// code runs; in another, a seed seeds its generator (not where the children draw from
+    /// copies, where NetLogo seeds a copy) and the rest does nothing.
     fn ls_pass_on(&mut self, id: i64, body: &str, inputs: &[(&str, Value)]) -> Result<()> {
         if self.ls_child(id).model.uses_extension("ls") {
             self.ls_call(id, body, false, inputs)?;
         } else if let Some((_, Value::Number(seed))) = inputs.first()
-            && self.io.local_randomness == 0
+            && !self.children_draw_copies()
         {
             let seed = *seed as i32 as u32;
             self.ls_child(id).model.world_mut().rng().set_seed(seed);

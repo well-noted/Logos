@@ -3,7 +3,7 @@ import { ticks } from "../../state";
 import { autoAdjust, autoStart } from "../logic";
 import { type S6 } from "./context";
 
-/** The timeline: a read for each tick of a run, and going back to one. */
+/** The timeline: a read for each tick of a run, and going back to one. Frames within a tick are liveframes.ts's. */
 export function useTimeline(c: Pick<S6,
   "size" | "follow" | "setFollow" | "setIndex" | "setCount" | "setShown" | "setCountLines" | "shownSnaps" | "readTimer" | "placing" |
   "setPlacing" | "picking" | "setPicking" | "scene" | "colorScale" | "history" | "step" | "lastTick" | "turtleSnaps" | "live" |

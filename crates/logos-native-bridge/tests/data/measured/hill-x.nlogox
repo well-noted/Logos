@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out r ]
+patches-own [ elev ]
+turtles-own [ seen ]
+to note [ k ]
+  set out lput (list r [ xcor ] of turtle 0 [ ycor ] of turtle 0 [ heading ] of turtle 0 [ (list xcor ycor heading) ] of turtle 1 random 1000) out
+end
+to try-all [ x y ]
+  foreach (list [ -> uphill elev ] [ -> uphill4 elev ] [ -> downhill elev ] [ -> downhill4 elev ]) [ act ->
+    foreach [ 1 2 3 ] [ s ->
+      ask turtle 0 [ setxy x y set heading 17 ask turtle 1 [ setxy 1.2 -0.7 set heading 80 ] ]
+      random-seed s
+      set r "ok"
+      carefully [ ask turtle 0 [ run act ] ] [ set r error-message ]
+      note 0
+    ]
+  ]
+end
+to everywhere
+  foreach [ [0.3 0.4] [-0.4 0.2] [2.7 0.3] [2.9 3.2] [-3.3 -3.4] [0 0] [1.25 -2.5] ] [ p -> try-all item 0 p item 1 p ]
+end
+to setup
+  clear-all
+  set out []
+  crt 2
+  ask turtle 0 [ create-link-to turtle 1 [ tie ] pen-down ]
+  everywhere
+  ask patches [ set elev 5 ] everywhere
+  ask patch 0 0 [ set elev 9 ] ask patch 3 0 [ set elev 1 ] everywhere
+  ask patches [ set elev random 3 ] everywhere
+  ask patches [ set elev (list 1) ] everywhere
+  ask patch 0 0 [ set elev 2 ] everywhere
+  ask patch 1 0 [ set elev 4 ] everywhere
+  ask patches [ set elev 1e300 * 1e8 ] everywhere
+  ask patches [ set elev pxcor * 1.0000000001 ] everywhere
+  ask patches [ set elev one-of [ true false "a" 3 ] ] everywhere
+  ask patches [ set elev -1e308 ] everywhere
+  reset-ticks
+end
+to go
+  ask turtle 0 [ uphill elev ]
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="false" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

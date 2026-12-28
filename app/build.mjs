@@ -3,7 +3,7 @@
 import * as esbuild from "esbuild";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 import { gzipSync, inflateSync } from "node:zlib";
 
 // KaTeX's stylesheet lists each font in three formats; the app's WebView reads WOFF2, so
@@ -74,8 +74,13 @@ const mobile = {
 // script and styles with their fonts inside, the engine's worker, the engine (logos-web built
 // for wasm32, gzip) and the view's label font. Built when the engine has been built
 // (`cargo build --release -p logos-web --target wasm32-unknown-unknown`, or LOGOS_WEB_WASM names
-// the file), or with `--web`, which needs it.
-const webWasm = process.env.LOGOS_WEB_WASM || "../target/wasm32-unknown-unknown/release/logos_web.wasm";
+// the file), or with `--web`, which needs it. Cargo writes to CARGO_TARGET_DIR when it is set
+// (a relative one is from the repository, where cargo runs), so the engine is looked for there
+// first.
+const wasmIn = (target) => resolve("..", target, "wasm32-unknown-unknown/release/logos_web.wasm");
+const wasmPlaces = process.env.LOGOS_WEB_WASM ? [process.env.LOGOS_WEB_WASM]
+  : [process.env.CARGO_TARGET_DIR, "target"].filter(Boolean).map(wasmIn);
+const webWasm = wasmPlaces.find((f) => existsSync(f));
 const page = {
   entryPoints: { page: "src/web/page.tsx" },
   outdir: "dist/web",
@@ -141,6 +146,7 @@ function woffToTtf(woff) {
 }
 
 async function buildWeb() {
+  if (!webWasm) throw new Error(`The web page template needs the engine, which isn't built: ${wasmPlaces.join(", ")}`);
   mkdirSync("dist/web", { recursive: true });
   await esbuild.build(page);
   await esbuild.build(worker);
@@ -170,6 +176,6 @@ if (watch) {
 } else {
   await esbuild.build(options);
   await esbuild.build(mobile);
-  if (existsSync(webWasm)) await buildWeb();
-  else console.log(`No web page template: ${webWasm} isn't built (File > Export > Web page needs it).`);
+  if (webWasm) await buildWeb();
+  else console.warn(`\nWARNING: no web page template, so File > Export as web page won't work in this build, and no release package can be made from it.\nThe engine isn't built: ${wasmPlaces.join(", ")}\nBuild it first: cargo build --release -p logos-web --target wasm32-unknown-unknown\n`);
 }

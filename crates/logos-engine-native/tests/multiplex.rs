@@ -20,12 +20,12 @@ use std::sync::{Arc, OnceLock};
 
 use logos_engine_native::prims::MultiplexOp;
 use logos_engine_native::{Interface, Model, Topology, Value};
+use logos_syntax::Language;
 use multiplex::edgelist::{EdgeList, LayerKey};
 use multiplex::{
     Cascade, Criterion, Direction, Edge, Experiment, MersenneTwister, Method, Multiplex, Targeting,
     Unit, alaska, corpus,
 };
-use logos_syntax::Language;
 
 // ---- What a reporter gave, in a form that compares numbers by their bits ----------------------
 

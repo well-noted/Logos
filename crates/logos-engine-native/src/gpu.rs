@@ -417,7 +417,11 @@ impl Gpu {
         let params = params(old.len(), u32::from(eight), amount, scale, groups.2);
         let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let state = guard.as_mut().ok_or_else(closed)?;
-        if state.buffers.as_ref().is_none_or(|b| b.topology != *topology) {
+        if state
+            .buffers
+            .as_ref()
+            .is_none_or(|b| b.topology != *topology)
+        {
             state.buffers = None;
             let neighbors = diffusion::neighbor_table(topology);
             state.buffers = Some(state.buffers(

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out r ]
+to log-all
+  set out lput (map [ t -> [ (list who xcor ycor heading) ] of t ] sort turtles) out
+end
+to make [ k ]
+  clear-turtles
+  random-seed k
+  crt 9 [ setxy (random-float 5 - 2.5) (random-float 5 - 2.5) set heading random 360 ]
+  foreach range 8 [ i -> ask turtle (i + 1) [ create-link-with turtle (random (i + 1)) [
+    let q random 3
+    if q = 0 [ tie ] if q = 1 [ set tie-mode "free" ] ] ] ]
+  if k mod 4 = 3 [ ask turtle 8 [ create-links-with n-of 2 turtles with [ who < 8 and not link-neighbor? myself ] [ tie ] ] ]
+end
+to try [ code ]
+  set r "ok"
+  carefully [ run code ] [ set r error-message ]
+  set out lput r out
+  log-all
+  set out lput random 100000 out
+end
+to setup
+  clear-all
+  set out []
+  foreach range 16 [ k ->
+    foreach (list "layout-spring turtles links 0.5 1 1" "layout-spring (turtles with [ who < 5 ]) links 1 0 3" "repeat 6 [ layout-spring turtles links 0.8 2 2 ]" "layout-spring turtles no-links 1 1 1") [ code -> make k try code ]
+  ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

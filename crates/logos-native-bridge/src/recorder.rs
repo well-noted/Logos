@@ -38,9 +38,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use logos_engine_native::eval::{AtDisplay, Perspective};
-use logos_engine_native::{Model, World};
+use logos_engine_native::{Model, MouseInput, World};
 use tiny_skia::Pixmap;
 
+use crate::click_pulse::ClickPulses;
 use crate::gif_out::{GifError, GifOptions, GifRecorder, PushStatus, Truncation};
 use crate::overlay_draw::{Bounds, Painter, Report};
 use crate::render::Renderer;
@@ -196,6 +197,8 @@ pub struct ViewRecorder {
     broken: bool,
     /// The model's view overlays, drawn into each frame ([`crate::overlay_draw`]).
     overlay: Option<Painter>,
+    /// Rings where the view was clicked, drawn into each frame ([`crate::click_pulse`]).
+    pulses: Option<ClickPulses>,
     error: Option<String>,
 }
 
@@ -276,6 +279,7 @@ impl ViewRecorder {
             writer: None,
             broken: false,
             overlay: None,
+            pulses: None,
             error: None,
         })
     }
@@ -299,6 +303,13 @@ impl ViewRecorder {
     /// calls [`ViewRecorder::sample_overlay`]; a model with no overlay costs nothing.
     pub fn with_overlay(mut self, code: &str) -> ViewRecorder {
         self.overlay = Painter::new(code);
+        self
+    }
+
+    /// Draws a ring that grows and fades where each click in the view was, from the presses
+    /// the host gives `mouse` from now on. The model never sees the rings.
+    pub fn with_click_pulses(mut self, mouse: Arc<MouseInput>) -> ViewRecorder {
+        self.pulses = Some(ClickPulses::new(mouse));
         self
     }
 
@@ -392,6 +403,16 @@ impl ViewRecorder {
         }
     }
 
+    /// How long a frame shows when the file plays: `1 / fps` for a GIF, and an MP4's fixed
+    /// rate whatever `fps` says, so a click's ring lasts the same time in either file.
+    fn seconds_a_frame_plays(&self) -> f64 {
+        #[cfg(feature = "video")]
+        if self.spec.is_mp4() {
+            return 1.0 / f64::from(logos_video::mp4::FRAME_RATE);
+        }
+        1.0 / self.spec.fps
+    }
+
     /// Draws the frame, and turns a panic in drawing into the end of the recording, so the
     /// run goes on as it would without one.
     fn frame(&mut self, world: &World, perspective: Perspective, tick: bool) {
@@ -412,6 +433,11 @@ impl ViewRecorder {
             let dt = 1.0 / self.spec.fps;
             let rgba = match self.overlay.as_mut() {
                 Some(p) => p.paint(rgba, width, height, dt),
+                None => rgba,
+            };
+            let shown_for = self.seconds_a_frame_plays();
+            let rgba = match self.pulses.as_mut() {
+                Some(p) => p.paint(rgba, width, height, Self::bounds_of(world), shown_for),
                 None => rgba,
             };
             (width, height, rgba)

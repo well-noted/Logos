@@ -1,0 +1,33 @@
+extensions [ nw table rnd array matrix time ]
+globals [ out log-out g gl g2 ]
+breed [ ants ant ]
+breed [ bees bee ]
+undirected-link-breed [ bonds bond ]
+directed-link-breed [ arcs arc ]
+turtles-own [ v ]
+links-own [ w ]
+to setup
+  clear-all
+  resize-world -3 3 -3 3
+  reset-ticks
+  set out 0
+  set gl [ ]
+  set log-out [ ]
+  people
+  join
+end
+to people
+  create-ants 3 [ setxy 0 0 ]
+  create-bees 3 [ setxy 0 0 ]
+  create-ants 2 [ setxy 1 0 ]
+  create-bees 3 [ setxy 1 0 ]
+  create-ants 1 [ setxy 2 2 ]
+  ask turtles [ set v who mod 4 ]
+end
+to join
+  ask turtle 0 [ create-bonds-with (turtle-set turtle 3 turtle 4 turtle 1) create-arcs-to (turtle-set turtle 4 turtle 5) create-arcs-from (turtle-set turtle 6 turtle 9) ]
+  ask turtle 3 [ create-bonds-with (turtle-set turtle 4 turtle 8) create-arc-to turtle 7 ]
+  ask links [ set w ([ who ] of end1 + 2 * [ who ] of end2) mod 5 ]
+end
+to-report rep [ x ] report x end
+to note [ x ] set log-out lput x log-out end

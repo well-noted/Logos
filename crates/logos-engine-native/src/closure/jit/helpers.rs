@@ -218,6 +218,36 @@ pub(super) unsafe extern "C" fn h_cmd(
     }
 }
 
+/// A `set` or `let` whose value's error of an empty string names the statement
+/// (`crate::code::names_the_statement`): the statement's name and its value.
+pub(super) struct Named {
+    pub name: &'static str,
+    pub value: crate::code::Node,
+}
+
+/// On the way out of a function that such a statement ended: renames the error in `out`
+/// as the statement's closure does (`crate::eval::name_the_statement`). Returns 0.
+pub(super) unsafe extern "C" fn h_name_statement(named: *const Named, out: *mut Ret) -> u32 {
+    // SAFETY: `named` is one of the code's parts, and `out` the compiled function's.
+    unsafe {
+        guarded(out, 0, || {
+            let (named, out) = (&*named, &mut *out);
+            if out.is_clear() {
+                return 0;
+            }
+            match out.take() {
+                Ended::Flow(Err(e)) => out.set(Ended::Flow(Err(crate::eval::name_the_statement(
+                    e,
+                    named.name,
+                    &named.value,
+                )))),
+                other => out.set(other),
+            }
+            0
+        })
+    }
+}
+
 /// A condition as its closure: 0 false, 1 true, 2 with its error in `out`.
 pub(super) unsafe extern "C" fn h_cond(
     m: *mut u8,
@@ -559,6 +589,15 @@ macro_rules! number_one {
     };
 }
 
+/// `dx` and `dy` of a turtle with this heading.
+pub(super) extern "C" fn h_dx(heading: f64) -> f64 {
+    crate::prims::turtles::look(heading).0
+}
+
+pub(super) extern "C" fn h_dy(heading: f64) -> f64 {
+    crate::prims::turtles::look(heading).1
+}
+
 number_one!(h_int, Int);
 number_one!(h_ln, Ln);
 number_one!(h_tan, Tan);
@@ -588,9 +627,433 @@ pub(super) unsafe extern "C" fn h_random(m: *mut u8, n: f64, out: *mut Ret) -> f
     unsafe { number_or_error(done, out) }
 }
 
+/// The commands that move or turn the turtle running them by numbers.
+#[derive(Clone, Copy)]
+pub(super) enum Step {
+    Forward,
+    Back,
+    Right,
+    Left,
+    SetXY,
+}
+
+/// A [`Step`] with its numbers worked out (`y` only for `setxy`), as its closure takes it: 0,
+/// or 1 with its error in `out`.
+///
+/// # Safety
+/// As [`h_cmd`]; `STEP` is a [`Step`] as a number.
+pub(super) unsafe extern "C" fn h_step<const STEP: u8>(
+    m: *mut u8,
+    env: *const u8,
+    x: f64,
+    y: f64,
+    out: *mut Ret,
+) -> u32 {
+    const FORWARD: u8 = Step::Forward as u8;
+    const BACK: u8 = Step::Back as u8;
+    const RIGHT: u8 = Step::Right as u8;
+    const LEFT: u8 = Step::Left as u8;
+    // SAFETY: as the caller says.
+    unsafe {
+        guarded(out, 1, || {
+            let (m, env) = given(m, env);
+            let Agent::Turtle(who) = env.agent else {
+                unreachable!("code made for a turtle")
+            };
+            let done = match STEP {
+                FORWARD => m.forward(who, x),
+                BACK => m.forward(who, -x),
+                RIGHT => m.turn_heading(who, x, true),
+                LEFT => m.turn_heading(who, x, false),
+                _ => m.set_xy(who, x, y),
+            };
+            match done {
+                Ok(()) => 0,
+                Err(e) => {
+                    end(out, Err(e));
+                    1
+                }
+            }
+        })
+    }
+}
+
+/// The primitives that find a patch from where the agent running them is, by numbers.
+#[derive(Clone, Copy)]
+pub(super) enum There {
+    At,
+    Ahead,
+    RightAndAhead,
+    LeftAndAhead,
+}
+
+/// The number of the patch a [`There`] finds with its numbers worked out (`y` only for those
+/// with two), or -1 when it finds none or fails, which its closure then does again.
+///
+/// # Safety
+/// As [`h_cmd`]; `THERE` is a [`There`] as a number.
+pub(super) unsafe extern "C" fn h_there<const THERE: u8>(
+    m: *mut u8,
+    env: *const u8,
+    x: f64,
+    y: f64,
+) -> i64 {
+    const AT: u8 = There::At as u8;
+    const AHEAD: u8 = There::Ahead as u8;
+    const RIGHT: u8 = There::RightAndAhead as u8;
+    // SAFETY: as the caller says.
+    let (m, env) = unsafe { given(m, env) };
+    let found = match (THERE, env.agent) {
+        (AT, _) => m.patch_at(Prim::PatchAt, *env, x, y),
+        (_, Agent::Turtle(w)) => m.heading(w).and_then(|h| match THERE {
+            AHEAD => m.ahead(w, h, x),
+            RIGHT => m.ahead(w, h + x, y),
+            _ => m.ahead(w, h - x, y),
+        }),
+        _ => return -1,
+    };
+    match found {
+        Ok(Some(p)) => i64::from(p.0),
+        _ => -1,
+    }
+}
+
+/// `one-of` a constant list of numbers, which has some: one draw among them.
+///
+/// # Safety
+/// `m` is the machine the compiled function was called with; `table` is a part it holds.
+pub(super) unsafe extern "C" fn h_table_one_of(m: *mut u8, table: *const Box<[f64]>) -> f64 {
+    // SAFETY: as the caller says.
+    let (m, table) = unsafe { (&mut *m.cast::<Machine<'_>>(), &*table) };
+    match crate::random::one_of(m.world.rng(), table.len()) {
+        Some(i) => table[i],
+        None => unreachable!("the list has items"),
+    }
+}
+
+/// An input's number when it is one that is read in place: 1 with the number in `x`, or 0.
+pub(super) unsafe extern "C" fn h_operand_try(
+    m: *mut u8,
+    env: *const u8,
+    read: *const Operand,
+    x: *mut f64,
+    out: *mut Ret,
+) -> u32 {
+    // SAFETY: as `h_cmd`; `read` is a part of the code, and `x` its place for a number.
+    unsafe {
+        guarded(out, 0, || {
+            let (m, env) = given(m, env);
+            match (*read).number(m, env) {
+                Some(v) => {
+                    *x = v;
+                    1
+                }
+                None => 0,
+            }
+        })
+    }
+}
+
+/// How far the agent is from the one `to` names where it is kept (`myself` when it names none):
+/// 1 with the number in `x`, or 0 when that isn't a living turtle or a patch.
+///
+/// # Safety
+/// `m` and `env` are those the compiled function was called with, `to` is a part of the code, and
+/// `x` its place for a number.
+pub(super) unsafe extern "C" fn h_distance_try(
+    m: *mut u8,
+    env: *const u8,
+    to: *const Option<Operand>,
+    x: *mut f64,
+    _out: *mut Ret,
+) -> u32 {
+    use crate::value::Agent;
+    // SAFETY: as the caller says.
+    let (m, env, to) = unsafe {
+        let (m, env) = given(m, env);
+        (&*m, env, &*to)
+    };
+    let place = |agent: Agent| match agent {
+        Agent::Turtle(who) => m.world.turtle_xy(who),
+        Agent::Patch(p) => {
+            let (x, y) = m.world.topology().patch_coords(p);
+            Some((f64::from(x), f64::from(y)))
+        }
+        _ => None,
+    };
+    let to = match to {
+        Some(to) => to.peek(m, env).and_then(Value::agent),
+        None => env.myself,
+    };
+    let (Some(from), Some(to)) = (place(env.agent), to.and_then(place)) else {
+        return 0;
+    };
+    let away = m.world.topology().distance(from, to);
+    if !away.is_finite() {
+        return 0;
+    }
+    // SAFETY: as the caller says.
+    unsafe { *x = away };
+    1
+}
+
+/// The sum of a variable (`sum`'s second part) of the patches around the agent's, all eight or
+/// four (its first): 1 with the number in `x`, or 0 when one of them holds something else, the
+/// agent isn't alive or the sum is no finite number.
+///
+/// # Safety
+/// `m` and `env` are those the compiled function was called with, `sum` is a part of the code,
+/// and `x` its place for a number.
+pub(super) unsafe extern "C" fn h_neighbor_sum_try(
+    m: *mut u8,
+    env: *const u8,
+    sum: *const (bool, crate::world::PatchVar),
+    x: *mut f64,
+    _out: *mut Ret,
+) -> u32 {
+    use crate::value::Agent;
+    // SAFETY: as the caller says.
+    let (m, env, (eight, var)) = unsafe {
+        let (m, env) = given(m, env);
+        (&*m, env, *sum)
+    };
+    let here = match env.agent {
+        Agent::Patch(p) => Some(p),
+        Agent::Turtle(who) => m.world.turtle_patch(who),
+        _ => None,
+    };
+    match here.and_then(|p| m.world.neighbor_sum(p, eight, var)) {
+        Some(sum) if sum.is_finite() => {
+            // SAFETY: as the caller says.
+            unsafe { *x = sum };
+            1
+        }
+        _ => 0,
+    }
+}
+
+/// What an operand reads where it is kept: 1 with its value in `place`, or 0 when it isn't there.
+///
+/// # Safety
+/// `m` and `env` are those the compiled function was called with, `read` is a part of the code,
+/// and `place` is room for a value, which holds none.
+pub(super) unsafe extern "C" fn h_read_kept(
+    m: *mut u8,
+    env: *const u8,
+    read: *const Operand,
+    place: *mut Value,
+) -> u32 {
+    // SAFETY: as the caller says.
+    let (m, env, read) = unsafe {
+        let (m, env) = given(m, env);
+        (m, env, &*read)
+    };
+    let found = match read.peek(m, env) {
+        Some(v) => v.clone(),
+        // A number in a column of numbers.
+        None => match read.number(m, env) {
+            Some(x) => Value::Number(x),
+            None => return 0,
+        },
+    };
+    // SAFETY: as the caller says.
+    unsafe { place.write(found) };
+    1
+}
+
+/// Whether two operands read where they are kept are equal: 1 or 0, or 2 when one isn't there.
+///
+/// # Safety
+/// `m` and `env` are those the compiled function was called with, and `sides` is a part of the
+/// code.
+pub(super) unsafe extern "C" fn h_equal(
+    m: *mut u8,
+    env: *const u8,
+    sides: *const [Operand; 2],
+) -> u32 {
+    // SAFETY: as the caller says.
+    let (m, env, [a, b]) = unsafe {
+        let (m, env) = given(m, env);
+        (&*m, env, &*sides)
+    };
+    let same = match (a.peek(m, env), b.peek(m, env)) {
+        (Some(x), Some(y)) => crate::prims::math::equal(m.world, x, y),
+        // A number in a column of numbers is no value to look at.
+        (x, y) => {
+            let number = |value: Option<&Value>, side: &Operand| match value {
+                Some(value) => Some(value.as_number()),
+                None => side.number(m, env).map(Some),
+            };
+            let (Some(x), Some(y)) = (number(x, a), number(y, b)) else {
+                return 2;
+            };
+            matches!((x, y), (Some(x), Some(y)) if x == y)
+        }
+    };
+    u32::from(same)
+}
+
+/// Whether a turtle is alive: 1 or 0.
+///
+/// # Safety
+/// `m` is the machine the compiled function was called with.
+pub(super) unsafe extern "C" fn h_turtle_alive(m: *mut u8, who: u32) -> u32 {
+    // SAFETY: as the caller says.
+    let m = unsafe { &*m.cast::<Machine<'_>>() };
+    u32::from(m.world.turtle_alive(crate::value::Who(who)))
+}
+
+/// `count` or `any?` of the turtles on the agent's patch: 1 with the number in `x`, or 0 with
+/// the error in `out`.
+pub(super) unsafe extern "C" fn h_count_here(
+    m: *mut u8,
+    env: *const u8,
+    here: *const near::Here,
+    x: *mut f64,
+    out: *mut Ret,
+) -> u32 {
+    // SAFETY: as `h_cmd`; `here` is a part of the code, and `x` its place for a number.
+    unsafe {
+        guarded(out, 0, || {
+            let (m, env) = given(m, env);
+            match (*here).count(m, env) {
+                Ok(n) => {
+                    *x = n as f64;
+                    1
+                }
+                Err(e) => {
+                    end(out, Err(e));
+                    0
+                }
+            }
+        })
+    }
+}
+
+/// `item` of a list kept in a local or a global, as a number: where the list is, and the
+/// primitive the number is an input of.
+pub(super) struct ListItem {
+    pub list: Leaf,
+    pub consumer: Prim,
+}
+
+/// The item at the index given in `x`: 1 with the number in `x`, or 0 with the error of `item`
+/// or of the primitive in `out`.
+pub(super) unsafe extern "C" fn h_list_item(
+    m: *mut u8,
+    env: *const u8,
+    site: *const ListItem,
+    x: *mut f64,
+    out: *mut Ret,
+) -> u32 {
+    // SAFETY: as `h_cmd`; `site` is a part of the code, and `x` its place for a number.
+    unsafe {
+        guarded(out, 0, || {
+            let (m, env) = given(m, env);
+            let site = &*site;
+            let n = *x;
+            let list = match site.list {
+                Leaf::Slot(i) => Some(&m.slots[m.base + i]),
+                Leaf::Global(i) => Some(m.world.global(i)),
+                Leaf::Var(_) | Leaf::Frame(_) => None,
+            };
+            // An index above -1 is cut to a whole number from 0, which `get` finds if it is
+            // inside the list.
+            if n > -1.0
+                && let Some(Value::List(items)) = list
+                && let Some(Value::Number(v)) = items.get(n as usize)
+            {
+                *x = *v;
+                return 1;
+            }
+            let item = site
+                .list
+                .get(m, env)
+                .and_then(|list| tree_with(m, Prim::Item, vec![Value::Number(n), list], env));
+            match item.and_then(|v| m.number_of(site.consumer, &v)) {
+                Ok(v) => {
+                    *x = v;
+                    1
+                }
+                Err(e) => {
+                    end(out, Err(e));
+                    0
+                }
+            }
+        })
+    }
+}
+
+/// `item` of a constant list for an index outside it, given in `x`: 0 with the tree's error in
+/// `out` (or 1 with a number in `x`, if it gave one).
+pub(super) unsafe extern "C" fn h_table_item(
+    m: *mut u8,
+    env: *const u8,
+    site: *const (Node, Prim),
+    x: *mut f64,
+    out: *mut Ret,
+) -> u32 {
+    // SAFETY: as `h_cmd`; `site` is a part of the code, and `x` its place for a number.
+    unsafe {
+        guarded(out, 0, || {
+            let (m, env) = given(m, env);
+            let (list, consumer) = &*site;
+            let index = Node::Const(Value::Number(*x));
+            let item = Node::Prim(Prim::Item, Box::new([index, list.clone()]));
+            match m.eval(&item, *env).and_then(|v| m.number_of(*consumer, &v)) {
+                Ok(v) => {
+                    *x = v;
+                    1
+                }
+                Err(e) => {
+                    end(out, Err(e));
+                    0
+                }
+            }
+        })
+    }
+}
+
 /// `x ^ y` and `exp x`, as the closures work them out (the result is checked where it is used).
 pub(super) extern "C" fn h_pow(x: f64, y: f64) -> f64 {
     crate::prims::math::pow(x, y)
+}
+
+/// How far `(x, y)` is from `(to_x, to_y)`, as the closures measure it.
+pub(super) unsafe extern "C" fn h_distance(
+    m: *mut u8,
+    x: f64,
+    y: f64,
+    to_x: f64,
+    to_y: f64,
+) -> f64 {
+    // SAFETY: `m` is the machine the compiled function was called with.
+    let m = unsafe { &*m.cast::<Machine<'_>>() };
+    m.world.topology().distance((x, y), (to_x, to_y))
+}
+
+/// Which side of the heading from `(x, y)` to `(to_x, to_y)` a heading is on: 0 when it is
+/// certainly less, 1 when it is certainly more, and 2 when only that heading worked out can say.
+///
+/// # Safety
+/// `m` is the machine the compiled function was called with.
+pub(super) unsafe extern "C" fn h_heading_side(
+    m: *mut u8,
+    heading: f64,
+    x: f64,
+    y: f64,
+    to_x: f64,
+    to_y: f64,
+) -> u32 {
+    use crate::prims::turtles::{Side, heading_side};
+    // SAFETY: as the caller says.
+    let m = unsafe { &*m.cast::<Machine<'_>>() };
+    let (dx, dy) = m.world.topology().towards_offsets((x, y), (to_x, to_y));
+    match heading_side(heading, dx, dy) {
+        Side::Below => 0,
+        Side::Above => 1,
+        Side::Unsure => 2,
+    }
 }
 
 pub(super) extern "C" fn h_exp(x: f64) -> f64 {
@@ -842,6 +1305,7 @@ impl LinkInput {
             end1: crate::value::Who(0),
             end2: crate::value::Who(0),
             breed: crate::value::BreedId(0),
+            again: 0,
         },
         slot: u32::MAX,
     };
@@ -1119,7 +1583,7 @@ pub(super) unsafe extern "C" fn h_report(value: *mut Value, out: *mut Ret) -> u3
 
 /// `trunc` for machines whose processors have no instruction for it.
 pub(super) extern "C" fn h_trunc(x: f64) -> f64 {
-    x.trunc()
+    crate::prims::math::trunc(x)
 }
 
 #[cfg(test)]

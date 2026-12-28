@@ -89,6 +89,15 @@ pub fn entries(model: &Nlogox) -> Vec<Entry> {
             },
         });
     }
+    // Experiments that run the same commands are one entry, naming them all.
+    let mut runs: Vec<(Kind, String, String, Vec<String>)> = Vec::new();
+    let mut add = |kind: Kind, code: String, tail: String, name: &str| match runs
+        .iter_mut()
+        .find(|r| r.0 == kind && r.1 == code && r.2 == tail)
+    {
+        Some(r) => r.3.push(name.to_owned()),
+        None => runs.push((kind, code, tail, vec![name.to_owned()])),
+    };
     for e in model.experiment_elements() {
         let name = model.attribute_value(e, "name").unwrap_or_default();
         let text = |tag: &str| {
@@ -97,13 +106,7 @@ pub fn entries(model: &Nlogox) -> Vec<Entry> {
                 .filter(|t| !t.trim().is_empty())
         };
         if let Some(code) = text("setup") {
-            out.push(Entry {
-                head: format!("Each run of experiment `{name}` starts with"),
-                tail: String::new(),
-                setup: true,
-                code,
-                kind: Kind::ExperimentSetup,
-            });
+            add(Kind::ExperimentSetup, code, String::new(), &name);
         }
         if let Some(code) = text("go") {
             let mut tail = String::new();
@@ -118,16 +121,34 @@ pub fn entries(model: &Nlogox) -> Vec<Entry> {
                 .and_then(|t| t.trim().parse::<u64>().ok())
                 .filter(|&t| t > 0);
             if let Some(l) = limit {
-                tail.push_str(&format!(", with a time limit of {l} ticks"));
+                let ticks = if l == 1 { "tick" } else { "ticks" };
+                tail.push_str(&format!(", with a time limit of {l} {ticks}"));
             }
-            out.push(Entry {
-                head: format!("Each run of experiment `{name}` then repeats"),
-                tail,
-                setup: false,
-                code,
-                kind: Kind::ExperimentGo,
-            });
+            add(Kind::ExperimentGo, code, tail, &name);
         }
+    }
+    for (kind, code, tail, names) in runs {
+        let mut who = names
+            .iter()
+            .map(|n| format!("`{n}`"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if names.len() > 1 {
+            who = format!("experiments {who}");
+        } else {
+            who = format!("experiment {who}");
+        }
+        let setup = kind == Kind::ExperimentSetup;
+        out.push(Entry {
+            head: format!(
+                "Each run of {who} {}",
+                if setup { "starts with" } else { "then repeats" }
+            ),
+            tail,
+            setup,
+            code,
+            kind,
+        });
     }
     out
 }
@@ -153,9 +174,16 @@ pub struct Listed {
     pub problems: Vec<(String, String)>,
 }
 
-pub fn list(half: &Half, entries: &[&Entry], interface_globals: &[String]) -> Listed {
+/// The procedures in `display` are named and not opened: they only change how the world looks.
+pub fn list(
+    half: &Half,
+    entries: &[&Entry],
+    interface_globals: &[String],
+    display: &HashSet<String>,
+) -> Listed {
     let mut w = Walker {
         half,
+        display,
         lines: Vec::new(),
         opened: HashMap::new(),
         called: Vec::new(),
@@ -229,11 +257,71 @@ enum Scope {
 
 struct Walker<'a> {
     half: &'a Half,
+    display: &'a HashSet<String>,
     lines: Vec<String>,
     /// Procedures whose steps were listed, and whether they had any.
     opened: HashMap<String, bool>,
     called: Vec<String>,
     kind: Kind,
+}
+
+/// A long run of steps that differ only in their condition and what they call (a chain of
+/// `if`s choosing by case or place) says little line by line, so Initialization gives it as one
+/// step that says how many there are and what they call. The code keeps the conditions.
+pub fn summarize_conditions(text: &str) -> String {
+    /// Shorter runs are read one by one.
+    const RUN: usize = 8;
+    /// Names given before the rest are counted.
+    const NAMES: usize = 12;
+    let lines: Vec<&str> = text.lines().collect();
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    // A conditional step with no steps of its own listed under it.
+    let conditional = |i: usize| {
+        let l = lines[i];
+        l.trim_start().starts_with("- `")
+            && l.contains(", if `")
+            && lines
+                .get(i + 1)
+                .is_none_or(|next| indent(next) <= indent(l))
+    };
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let mut j = i;
+        while j < lines.len() && conditional(j) && indent(lines[j]) == indent(lines[i]) {
+            j += 1;
+        }
+        if j - i < RUN {
+            out.push(lines[i].to_string());
+            i += 1;
+            continue;
+        }
+        let mut names: Vec<&str> = Vec::new();
+        for l in &lines[i..j] {
+            if let Some(name) = l.split('`').nth(1)
+                && !names.contains(&name)
+            {
+                names.push(name);
+            }
+        }
+        let mut called = names
+            .iter()
+            .take(NAMES)
+            .map(|n| format!("`{n}`"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if names.len() > NAMES {
+            called.push_str(&format!(" and {} more", names.len() - NAMES));
+        }
+        out.push(format!(
+            "{}- {} steps, each under its own condition, calling {called}. The first is: {}",
+            " ".repeat(indent(lines[i])),
+            j - i,
+            lines[i].trim_start().trim_start_matches("- "),
+        ));
+        i = j;
+    }
+    out.join("\n")
 }
 
 /// Runs of the same line made one line that says how many there are. (Code that lists no step,
@@ -611,6 +699,11 @@ impl Walker<'_> {
             self.lines.push(line);
             return;
         }
+        if self.display.contains(name) {
+            line.push_str(" (only changes how the world looks; not opened here)");
+            self.lines.push(line);
+            return;
+        }
         let reporters = self.reporters_in(p.file, p.body.as_ref());
         if !reporters.is_empty() {
             let shown: Vec<String> = reporters.iter().take(6).map(|r| format!("`{r}`")).collect();
@@ -741,4 +834,24 @@ pub fn globals_read(
         }
     }
     out.into_iter().collect()
+}
+
+#[cfg(test)]
+mod summarize_tests {
+    #[test]
+    fn a_long_chain_of_conditions_is_one_step() {
+        let mut text = String::from("The button runs `setup`:\n- `setup`");
+        for n in 0..9 {
+            text.push_str(&format!("\n  - `make-town`, if `place = {n}`"));
+        }
+        text.push_str("\n  - `finish`");
+        let out = super::summarize_conditions(&text);
+        assert_eq!(
+            out,
+            "The button runs `setup`:\n- `setup`\n  - 9 steps, each under its own condition, \
+             calling `make-town`. The first is: `make-town`, if `place = 0`\n  - `finish`"
+        );
+        let short = "- `a`, if `x`\n- `b`, if `y`";
+        assert_eq!(super::summarize_conditions(short), short);
+    }
 }

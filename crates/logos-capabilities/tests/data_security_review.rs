@@ -36,12 +36,8 @@ fn reader_helper() {
 fn confirm(dir: &Path) {
     static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    logos_project::confirmed::confirm_project(
-        &store(),
-        dir,
-        logos_project::confirmed::Part::All,
-    )
-    .unwrap();
+    logos_project::confirmed::confirm_project(&store(), dir, logos_project::confirmed::Part::All)
+        .unwrap();
 }
 
 fn session(layer: &Layer, root: &Path, actor: Actor, channel: Channel, mode: Mode) -> u64 {
@@ -512,7 +508,11 @@ fn grants_written_outside_the_app_need_the_users_confirmation() {
         return;
     }
     let e = layer
-        .call(s, "data.read", json!({ "path": "data/.config/gh/hosts.yml" }))
+        .call(
+            s,
+            "data.read",
+            json!({ "path": "data/.config/gh/hosts.yml" }),
+        )
         .expect_err("read through a grant whose folder became a junction");
     assert!(
         e.message.contains("a change made outside Logos"),
@@ -541,7 +541,10 @@ fn a_read_does_not_run_a_program_named_by_the_project() {
     };
     let ran = |m: &str| m.contains("WHOAMI /?") || m.contains("for usage");
     // The user granted `data` in the app; then something else named the interpreter.
-    project(&proj, "[project]\nmodel = \"m.nlogox\"\n\n[[data.access.grants]]\npath = \"data\"\n");
+    project(
+        &proj,
+        "[project]\nmodel = \"m.nlogox\"\n\n[[data.access.grants]]\npath = \"data\"\n",
+    );
     std::fs::write(proj.join("data").join("survey.dta"), b"not really stata").unwrap();
     std::fs::write(proj.join("logos.toml"), with(&exe.display().to_string())).unwrap();
     let layer = layer();
@@ -578,7 +581,10 @@ fn a_read_does_not_run_a_program_named_by_the_project() {
     assert!(!ran(&e.message), "whoami.exe ran: {}", e.message);
 
     // A network interpreter is never started, even when the user confirmed it.
-    for unc in [r"\\localhost\C$\Windows\System32\whoami.exe", r"\\?\UNC\localhost\C$\Windows\System32\whoami.exe"] {
+    for unc in [
+        r"\\localhost\C$\Windows\System32\whoami.exe",
+        r"\\?\UNC\localhost\C$\Windows\System32\whoami.exe",
+    ] {
         std::fs::write(proj.join("logos.toml"), with(unc)).unwrap();
         confirm(&proj);
         let e = layer

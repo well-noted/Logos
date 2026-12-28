@@ -4,7 +4,7 @@
 // nbexport.rs); this writes the Methods section from that and the notebook as one HTML file,
 // where what the app lets you open and change (each cell's code, an analysis's settings)
 // becomes an expandable section. The ODD cells' drafted marker and the copy into the Info tab
-// are here too (crates/logos-app/src/odd.rs drafts them).
+// are here too (crates/logos-app/src/share/odd.rs drafts them).
 
 export interface Seeds { byLogos: number; byExperiment: number; unknown: number }
 export interface LlmFacts {
@@ -185,41 +185,74 @@ ${files}
 
 // ---- ODD from the model -----------------------------------------------------
 
-/** The first line of a drafted ODD element (crates/logos-app/src/odd.rs, `DRAFTED`). */
+/** The first line of a drafted ODD element (crates/logos-app/src/share/odd.rs, `DRAFTED`). */
 export const DRAFTED_MARK = "> **Drafted by Logos from the model.**";
 /** The first line of a checked element whose sources changed since (`STALE`): only a build with
  *  the `llm-and-publishing` feature writes it, from the ODD kept as data. */
 export const STALE_MARK = "> **The model changed since this was checked.**";
+/** Under the drafted line of an element whose sources changed after it was drafted (`CHANGED`). */
+export const CHANGED_MARK = "> **The model changed since this was drafted.**";
 
-const marked = (l: string) => l.startsWith(DRAFTED_MARK) || l.startsWith(STALE_MARK);
+const marked = (l: string) => l.startsWith(DRAFTED_MARK) || l.startsWith(STALE_MARK) || l.startsWith(CHANGED_MARK);
 
-/** The element still needs checking: drafted, or stale. */
+/** The element still needs checking: drafted, stale or changed. */
 export const isDrafted = (source: string) => source.split("\n").some(marked);
 
 export const isStale = (source: string) => source.split("\n").some((l) => l.startsWith(STALE_MARK));
 
-/** The element without its drafted or stale line: what Mark checked writes. */
-export function markChecked(source: string): string {
-  return source.split("\n").filter((l) => !marked(l)).join("\n").replace(/\n{3,}/g, "\n\n");
-}
+export const isChanged = (source: string) => source.split("\n").some((l) => l.startsWith(CHANGED_MARK));
 
 const ODD_HEADING = "## ODD protocol";
 
+/** A Markdown table's rows as a list, since NetLogo's Info tab draws no tables: the first cell
+ *  names the item and each other column follows with its heading, an empty one as "(to write)". */
+export function tablesAsLists(markdown: string): string {
+  const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  const lines = markdown.split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim().startsWith("|") && /^\s*\|[\s|:-]+\|\s*$/.test(lines[i + 1] ?? "")) {
+      const headings = cells(lines[i]);
+      for (i += 2; i < lines.length && lines[i].trim().startsWith("|"); i++) {
+        const [name, ...rest] = cells(lines[i]);
+        out.push(`- ${name}: ${rest.map((c, k) => `${headings[k + 1]}: ${c || "(to write)"}`).join("; ")}`);
+      }
+      i--;
+    } else out.push(lines[i]);
+  }
+  return out.join("\n");
+}
+
+/** An element's title from its heading, without its number: "### 2. Entities" is "Entities". */
+const titleOfHeading = (heading: string) => heading.replace(/^#+\s*(\d+\.\s*)?/, "").trim();
+
 /** The Info tab's text with the checked ODD elements in an "ODD protocol" section: the section
  *  replaces one Logos wrote before, else goes at the end. Headings drop a level (#### to ###).
- *  Returns null when no element is checked. */
+ *  An element not checked (drafted, or changed with the model) keeps the copy the section
+ *  already has of it, so copying never takes text out of the Info tab for it. Returns null when
+ *  no element is checked. */
 export function infoWithOdd(info: string, cells: { source: string; odd?: string | null }[]): { info: string; copied: number; drafted: number } | null {
   const odd = cells.filter((c) => c.odd);
   const checked = odd.filter((c) => !isDrafted(c.source));
   if (checked.length === 0) return null;
-  const body = checked.map((c) => c.source.trim().replace(/^####\s/gm, "### ")).join("\n\n");
-  const section = `${ODD_HEADING}\n\n${body}\n`;
   const lines = info.split("\n");
   const start = lines.findIndex((l) => l.trim() === ODD_HEADING);
+  let end = start < 0 ? -1 : lines.findIndex((l, i) => i > start && /^#{1,2}\s/.test(l));
+  if (end < 0) end = lines.length;
+  // The blocks the section already has, by element title.
+  const before = new Map<string, string>();
+  if (start >= 0) {
+    for (const block of lines.slice(start + 1, end).join("\n").split(/^(?=###\s)/m)) {
+      if (block.startsWith("### ")) before.set(titleOfHeading(block.split("\n")[0]), block.trim());
+    }
+  }
+  const blocks = odd.map((c) => {
+    if (!isDrafted(c.source)) return tablesAsLists(c.source.trim().replace(/^####\s/gm, "### "));
+    return before.get(titleOfHeading(c.source.trim().split("\n")[0])) ?? null;
+  });
+  const section = `${ODD_HEADING}\n\n${blocks.filter((b) => b !== null).join("\n\n")}\n`;
   let next: string;
   if (start >= 0) {
-    let end = lines.findIndex((l, i) => i > start && /^#{1,2}\s/.test(l));
-    if (end < 0) end = lines.length;
     next = [...lines.slice(0, start), ...section.trimEnd().split("\n"), "", ...lines.slice(end)].join("\n").replace(/\n{3,}/g, "\n\n");
   } else {
     next = `${info.trimEnd()}${info.trim() ? "\n\n" : ""}${section}`;

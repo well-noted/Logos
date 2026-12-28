@@ -126,6 +126,7 @@ pub(crate) fn install(program: &mut Program) {
         // tree runs, so the procedure has none.
         procedure.closures = None;
         procedure.slotted = None;
+        procedure.steady = Default::default();
     }
 }
 

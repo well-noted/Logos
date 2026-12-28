@@ -25,7 +25,7 @@ fn language() -> Arc<Language> {
 }
 
 /// A model of the code in the 5 by 5 world of the recordings (it wraps), with the extensions' primitives.
-fn model(code: &str) -> Model {
+pub fn model(code: &str) -> Model {
     let interface = Interface {
         globals: Default::default(),
         plots: Vec::new(),

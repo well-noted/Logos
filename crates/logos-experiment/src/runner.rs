@@ -268,7 +268,8 @@ fn run_in<'b>(
     hooks.started(&experiment, &todo);
 
     // BehaviorSpace runs the pre-experiment commands in its first workspace before any run.
-    let pre = bridge.experiment_command(first, experiment.id, "preExperiment")?;
+    let pre =
+        bridge.experiment_command(first, experiment.id, "preExperiment", options.update_plots)?;
 
     let wanted = if bridges.len() > 1 {
         bridges.len()
@@ -385,7 +386,7 @@ fn run_in<'b>(
         .any(|r| r.result.reason == logos_bridge_client::protocol::LabRunEnd::Halted);
     let post = if not_started.is_empty() && !halted {
         bridge
-            .experiment_command(first, experiment.id, "postExperiment")?
+            .experiment_command(first, experiment.id, "postExperiment", options.update_plots)?
             .error
     } else {
         None

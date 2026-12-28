@@ -2515,12 +2515,7 @@ pub(crate) fn add_nls_include(code: &str, file: &str) -> String {
     }
 }
 
-pub fn ensure_breed_and_own(
-    code: &str,
-    breed: &str,
-    singular: &str,
-    vars: &[&str],
-) -> String {
+pub fn ensure_breed_and_own(code: &str, breed: &str, singular: &str, vars: &[&str]) -> String {
     let mut current = code.to_owned();
     let lower_breed = breed.to_ascii_lowercase();
     let is_builtin = matches!(lower_breed.as_str(), "turtles" | "patches" | "links");
@@ -2737,9 +2732,12 @@ pub fn write_files(
     };
     let nls_path = dir.join(nls_name);
     let nls_tmp = nls_path.with_extension("logos-tmp");
-    std::fs::write(&nls_tmp, nls_for_folder(dir, nls_name, generate_nls(&effective)))
-        .and_then(|_| std::fs::rename(&nls_tmp, &nls_path))
-        .map_err(|e| BehaviorError::Write(nls_path.display().to_string(), e))?;
+    std::fs::write(
+        &nls_tmp,
+        nls_for_folder(dir, nls_name, generate_nls(&effective)),
+    )
+    .and_then(|_| std::fs::rename(&nls_tmp, &nls_path))
+    .map_err(|e| BehaviorError::Write(nls_path.display().to_string(), e))?;
     out.push(AddedFile {
         name: nls_name.into(),
         wrote: true,

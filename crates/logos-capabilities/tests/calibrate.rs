@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use logos_capabilities::engine::{
-    ApplyResult, CommandResult, ExperimentProgress, Observed, RunRequest, RunResult,
+    Access, ApplyResult, CommandResult, ExperimentProgress, Observed, RunRequest, RunResult,
 };
 use logos_capabilities::{
     ActivityEntry, Actor, CallError, Channel, Engine, Host, Layer, Permissions,
@@ -84,10 +84,10 @@ impl Engine for WaveEngine {
     fn run(&self, _: &Path, _: &RunRequest, _: &str) -> Result<RunResult, CallError> {
         Err(unused())
     }
-    fn observe(&self, _: &Path, _: &[String]) -> Result<Vec<Observed>, CallError> {
+    fn observe(&self, _: &Path, _: &[String], _: Access) -> Result<Vec<Observed>, CallError> {
         Err(unused())
     }
-    fn snapshot(&self, _: &Path) -> Result<Vec<u8>, CallError> {
+    fn snapshot(&self, _: &Path, _: Access) -> Result<Vec<u8>, CallError> {
         Err(unused())
     }
     fn apply(&self, _: &Path, _: bool, _: &str) -> Result<ApplyResult, CallError> {
@@ -348,7 +348,10 @@ fn run_to_end(layer: &Layer, s: u64, spec: serde_json::Value) -> Vec<serde_json:
             json!({"action": "continue", "folder": folder}),
         ));
     }
-    panic!("the calibration did not finish: {}", answers.last().unwrap());
+    panic!(
+        "the calibration did not finish: {}",
+        answers.last().unwrap()
+    );
 }
 
 fn two_parameters() -> serde_json::Value {
@@ -373,8 +376,10 @@ fn simulated_annealing_and_differential_evolution_run_through_the_capability() {
     let sa = run_to_end(
         &layer,
         s,
-        spec(json!({"kind": "simulated-annealing", "iterations": 10, "initial_temperature": 1.0,
-                    "cooling_rate": 0.9, "step_size": 0.3})),
+        spec(
+            json!({"kind": "simulated-annealing", "iterations": 10, "initial_temperature": 1.0,
+                    "cooling_rate": 0.9, "step_size": 0.3}),
+        ),
     );
     let last = sa.last().unwrap();
     assert_eq!(last["result"]["method"], "simulated-annealing");
@@ -384,8 +389,10 @@ fn simulated_annealing_and_differential_evolution_run_through_the_capability() {
     let de = run_to_end(
         &layer,
         s,
-        spec(json!({"kind": "differential-evolution", "population": 6, "f": 0.7, "cr": 0.9,
-                    "generations": 3})),
+        spec(
+            json!({"kind": "differential-evolution", "population": 6, "f": 0.7, "cr": 0.9,
+                    "generations": 3}),
+        ),
     );
     let last = de.last().unwrap();
     assert_eq!(last["result"]["method"], "differential-evolution");
@@ -394,7 +401,10 @@ fn simulated_annealing_and_differential_evolution_run_through_the_capability() {
 
     // The capability says it offers both.
     let table = layer.table();
-    let c = table.iter().find(|c| c.name == "experiment.calibrate").unwrap();
+    let c = table
+        .iter()
+        .find(|c| c.name == "experiment.calibrate")
+        .unwrap();
     for word in ["simulated annealing", "differential evolution"] {
         assert!(c.description.contains(word), "{}", c.description);
     }
@@ -403,7 +413,11 @@ fn simulated_annealing_and_differential_evolution_run_through_the_capability() {
 }
 
 fn seeds_of(design: &Design) -> Vec<(Vec<f64>, f64)> {
-    let k = design.ranges.iter().position(|r| r.name == "random-seed").unwrap();
+    let k = design
+        .ranges
+        .iter()
+        .position(|r| r.name == "random-seed")
+        .unwrap();
     design
         .table
         .iter()
@@ -441,7 +455,10 @@ fn replicates_share_their_seeds_across_settings_and_grow_where_the_fit_is_uncert
     assert_eq!(first.len(), 15);
     let mut per_setting: Vec<Vec<f64>> = Vec::new();
     for chunk in first.chunks(3) {
-        assert!(chunk.iter().all(|(p, _)| *p == chunk[0].0), "a setting's rows are together");
+        assert!(
+            chunk.iter().all(|(p, _)| *p == chunk[0].0),
+            "a setting's rows are together"
+        );
         per_setting.push(chunk.iter().map(|(_, seed)| *seed).collect());
     }
     // Common random numbers: every setting ran with the same three seeds, all different.
@@ -450,7 +467,11 @@ fn replicates_share_their_seeds_across_settings_and_grow_where_the_fit_is_uncert
     // The second round continues the replicate numbers: new seeds, again shared.
     let second = seeds_of(&designs[1]);
     assert_eq!(second.len(), 15);
-    assert!(second.iter().all(|(_, seed)| !per_setting[0].contains(seed)));
+    assert!(
+        second
+            .iter()
+            .all(|(_, seed)| !per_setting[0].contains(seed))
+    );
 
     // A half-width everything meets: the first round settles the wave.
     let answers = run_to_end(&layer, s, spec(1e9));
@@ -482,7 +503,11 @@ fn read_design(out_dir: &Path) -> Design {
     Design {
         ranges: names
             .into_iter()
-            .map(|name| logos_experiment::design::VariableRange { name, min: 0.0, max: 1.0 })
+            .map(|name| logos_experiment::design::VariableRange {
+                name,
+                min: 0.0,
+                max: 1.0,
+            })
             .collect(),
         table,
         ..Design::default()
@@ -533,14 +558,23 @@ fn the_hybrid_evolutionary_method_calibrates_through_the_capability() {
     assert_eq!(last["state"], "finished");
     assert_eq!(last["result"]["method"], "hybrid-evolutionary");
     // 12 generations of 8, then the polish: the fit is close (the count is 180 at the truth).
-    assert!(last["result"]["bestDistance"].as_f64().unwrap() < 0.02, "{last}");
+    assert!(
+        last["result"]["bestDistance"].as_f64().unwrap() < 0.02,
+        "{last}"
+    );
     let best = last["result"]["best"].as_array().unwrap();
     assert!((best[1].as_f64().unwrap() - 0.2).abs() < 0.02, "{best:?}");
     // The same seed gives the same calibration, a different one a different path.
     let again = run_to_end(&layer, s, spec(5));
-    assert_eq!(again.last().unwrap()["result"]["best"], last["result"]["best"]);
+    assert_eq!(
+        again.last().unwrap()["result"]["best"],
+        last["result"]["best"]
+    );
     let other = run_to_end(&layer, s, spec(6));
-    assert_ne!(other.last().unwrap()["result"]["best"], last["result"]["best"]);
+    assert_ne!(
+        other.last().unwrap()["result"]["best"],
+        last["result"]["best"]
+    );
 }
 
 #[test]
@@ -566,7 +600,12 @@ fn morris_screening_fixes_the_parameter_the_model_does_not_use_then_fits_the_res
     assert_eq!(last["result"]["waves"], 7);
     assert_eq!(last["result"]["method"], "differential-evolution");
     let folder = last["folder"].as_str().unwrap();
-    let read = call(&layer, s, "experiment.calibration", json!({ "folder": folder }));
+    let read = call(
+        &layer,
+        s,
+        "experiment.calibration",
+        json!({ "folder": folder }),
+    );
     let screening = &read["result"]["screening"];
     assert_eq!(screening["kept"], json!([true, true, false]), "{screening}");
     assert!(screening["muStar"][1].as_f64().unwrap() > screening["muStar"][0].as_f64().unwrap());
@@ -582,8 +621,14 @@ fn morris_screening_fixes_the_parameter_the_model_does_not_use_then_fits_the_res
     }
     // And the first wave is the Morris design: 6 trajectories of 4 settings.
     assert_eq!(waves[0]["points"].as_array().unwrap().len(), 24);
-    assert!(last["result"]["bestDistance"].as_f64().unwrap() < 0.05, "{last}");
+    assert!(
+        last["result"]["bestDistance"].as_f64().unwrap() < 0.05,
+        "{last}"
+    );
     // The spec as saved narrows the held parameter to its value, and the report keeps the range.
-    assert_eq!(read["spec"]["parameters"][2]["min"], read["spec"]["parameters"][2]["max"]);
+    assert_eq!(
+        read["spec"]["parameters"][2]["min"],
+        read["spec"]["parameters"][2]["max"]
+    );
     assert_eq!(screening["original"][2]["max"], 1.0);
 }

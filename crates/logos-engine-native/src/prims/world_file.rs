@@ -26,7 +26,7 @@ use crate::dump::{dump, java_double, java_lowercase, number};
 use crate::eval::{Error, Machine, Perspective, Result};
 use crate::plots::{PlotState, Point, argb};
 use crate::rng::MersenneTwister;
-use crate::value::{Agent, AgentKind, AgentSet, BreedId, LinkKey, PatchId, Value, Who};
+use crate::value::{Agent, AgentKind, AgentSet, BreedId, PatchId, Value, Who};
 use crate::world::{DrawEvent, LINK_BUILTINS, TURTLE_BUILTINS, TurtleVar, World};
 
 /// The rows of a CSV file, each a list of fields: a field in double quotes may hold commas,
@@ -299,14 +299,9 @@ fn patch(world: &World, x: f64, y: f64) -> Value {
 
 fn link(world: &World, a: f64, b: f64, breed: BreedId) -> Value {
     match (who(a), who(b)) {
-        (Some(end1), Some(end2)) => {
-            let key = LinkKey { end1, end2, breed };
-            if world.link_alive(key) {
-                Value::Link(key)
-            } else {
-                Value::Nobody
-            }
-        }
+        (Some(end1), Some(end2)) => world
+            .link_named(end1, end2, breed)
+            .map_or(Value::Nobody, Value::Link),
         _ => Value::Nobody,
     }
 }
@@ -498,7 +493,7 @@ impl Machine<'_> {
                 };
                 if var == TurtleVar::Shape
                     && !matches!(&value, Value::String(s)
-                        if self.io.shapes.iter().any(|n| n.eq_ignore_ascii_case(s)))
+                        if self.io.shapes.has(s))
                 {
                     value = Value::string("default");
                 }

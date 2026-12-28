@@ -182,7 +182,7 @@ impl Topology {
         self.patch_id(x, y)
     }
 
-    /// A patch's neighbors in the order [`crate::eval::Machine::neighbors`] gives, written
+    /// A patch's neighbors in the order [`crate::eval::Machine::neighbors_into`] gives, written
     /// into `out`: how many there are.
     pub fn neighbors_into(&self, p: PatchId, eight: bool, out: &mut [PatchId; 8]) -> usize {
         let count = if eight { 8 } else { 4 };
@@ -284,6 +284,19 @@ impl Topology {
         shortest(y1, y2, f64::from(self.height()), self.wrap_y)
     }
 
+    /// The copy of the point `to`, inside the world or one world over, that is nearest to
+    /// `from` along each axis; `to` itself on a tie.
+    pub fn nearest_copy(&self, from: (f64, f64), to: (f64, f64)) -> (f64, f64) {
+        let nearest = |a: f64, b: f64, size: i32, wraps: bool| match wraps {
+            true => nearest_copy(a, b, f64::from(size)),
+            false => b,
+        };
+        (
+            nearest(from.0, to.0, self.width(), self.wrap_x),
+            nearest(from.1, to.1, self.height(), self.wrap_y),
+        )
+    }
+
     /// The distance between two points as NetLogo measures it: in a world that wraps, each
     /// axis takes the way around the edge when that is strictly shorter, measured as the
     /// world's size less the direct offset's size; the result is the shorter of that distance
@@ -322,11 +335,24 @@ impl Topology {
     #[inline]
     pub fn within(&self, (x1, y1): (f64, f64), (x2, y2): (f64, f64), r: f64) -> bool {
         let (dx, dy) = (x1 - x2, y1 - y2);
-        let direct = (dx * dx + dy * dy).sqrt();
-        if direct <= r {
+        // The squares settle all but a distance within a hair of `r`, with no square root: each
+        // is off by a few units in the last place at most, far less than the margin.
+        let (square, limit) = (dx * dx + dy * dy, r * r);
+        let settled = r > 0.0 && limit > 1e-200;
+        if settled && square < limit * (1.0 - 1e-12) {
             return true;
         }
-        if direct.is_nan() || (!self.wrap_x && !self.wrap_y) {
+        let farther = settled && square > limit * (1.0 + 1e-12);
+        if !farther {
+            let direct = square.sqrt();
+            if direct <= r {
+                return true;
+            }
+            if direct.is_nan() {
+                return false;
+            }
+        }
+        if !self.wrap_x && !self.wrap_y {
             return false;
         }
         let (half_w, half_h) = (
@@ -358,6 +384,7 @@ impl Topology {
 /// Wraps from the edge that was crossed: past the top, by the distance beyond it from the
 /// bottom; below the bottom, by the distance below it from the top. `min` is inclusive and
 /// `max` exclusive, so a result that rounds to `max` becomes `min`.
+#[inline(always)]
 fn wrap(pos: f64, min: f64, max: f64, wraps: bool) -> Option<f64> {
     if (min..max).contains(&pos) {
         return Some(pos);
@@ -387,29 +414,51 @@ fn wrap_whole(c: i32, min: i32, size: i32, wraps: bool) -> Option<i32> {
 
 /// The patch coordinate of a coordinate inside the world: the nearest whole number, with a
 /// half going up (patch 0 covers -0.5 up to 0.5).
+#[inline(always)]
 fn patch_coordinate(c: f64) -> i32 {
+    if c.abs() < 1e9 {
+        // SAFETY: neither is NaN, and both are within an `i32` with their fractions dropped.
+        let (above, whole) = unsafe {
+            (
+                (c + 0.5).to_int_unchecked::<i32>(),
+                c.to_int_unchecked::<i32>(),
+            )
+        };
+        let below = whole - i32::from(f64::from(whole) - c > 0.5);
+        // Both are worked out and one is taken: which side of 0 the turtles are on changes from
+        // one to the next, which a branch would guess wrong.
+        return std::hint::select_unpredictable(c > 0.0, above, below);
+    }
+    far_coordinate(c)
+}
+
+/// [`patch_coordinate`] of a number too large to be a coordinate, or NaN.
+#[cold]
+fn far_coordinate(c: f64) -> i32 {
     if c > 0.0 {
         (c + 0.5) as i32
     } else {
-        let whole = c.trunc();
-        if whole - c > 0.5 {
-            whole as i32 - 1
-        } else {
-            whole as i32
-        }
+        let whole = c as i32;
+        whole.saturating_sub(i32::from(f64::from(whole) - c > 0.5))
     }
 }
 
 fn shortest(a: f64, b: f64, size: f64, wraps: bool) -> f64 {
-    let direct = b - a;
-    if !wraps {
-        return direct;
-    }
-    let around = if a > b { b + size } else { b - size };
-    if direct.abs() > (around - a).abs() {
-        around - a
+    if wraps {
+        nearest_copy(a, b, size) - a
     } else {
-        direct
+        b - a
+    }
+}
+
+/// `b`, or the copy of it one `size` over on the other side of `a` when that is strictly
+/// nearer to `a`.
+fn nearest_copy(a: f64, b: f64, size: f64) -> f64 {
+    let around = if a > b { b + size } else { b - size };
+    if (b - a).abs() > (around - a).abs() {
+        around
+    } else {
+        b
     }
 }
 
@@ -419,6 +468,29 @@ mod tests {
 
     fn world(wrap: bool) -> Topology {
         Topology::new((-16, 16), (-10, 12), wrap, wrap).unwrap()
+    }
+
+    /// The nearest whole number, a half going up, on both sides of 0.
+    #[test]
+    fn patch_coordinates() {
+        for whole in -300..300 {
+            let c = f64::from(whole);
+            let nearly = |x: f64, by: i64| f64::from_bits((x.to_bits() as i64 + by) as u64);
+            assert_eq!(patch_coordinate(c), whole);
+            assert_eq!(patch_coordinate(c + 0.25), whole);
+            assert_eq!(patch_coordinate(c - 0.5), whole);
+            assert_eq!(patch_coordinate(c - 0.5000001), whole - 1);
+            if whole < 0 {
+                // One step farther from 0 than the half, and one nearer.
+                assert_eq!(patch_coordinate(nearly(c - 0.5, 1)), whole - 1);
+                assert_eq!(patch_coordinate(nearly(c - 0.5, -1)), whole);
+            }
+        }
+        assert_eq!(patch_coordinate(-0.0), 0);
+        assert_eq!(patch_coordinate(-0.5), 0);
+        assert_eq!(patch_coordinate(-1e300), i32::MIN);
+        assert_eq!(patch_coordinate(1e300), i32::MAX);
+        assert_eq!(patch_coordinate(f64::NAN), 0);
     }
 
     /// `within` gives `distance(..) <= r` for every input: random points and radii, and
@@ -545,6 +617,23 @@ mod tests {
                         let mut read = [PatchId(0); 8];
                         let k = table.neighbors_into(PatchId(id), eight, &mut read);
                         assert_eq!(read[..k], slow[..m], "table, patch {id} of {xs:?} {ys:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// `patch-at` with whole offsets finds by whole numbers the patch the point is on.
+    #[test]
+    fn a_whole_offset_is_the_point_that_far_away() {
+        for t in [world(true), world(false)] {
+            let offsets = [-1000, -67, -33, -23, -2, -1, 0, 1, 2, 11, 12, 23, 33, 999];
+            for id in 0..t.patch_count() as u32 {
+                let (x, y) = t.patch_coords(PatchId(id));
+                for dx in offsets {
+                    for dy in offsets {
+                        let point = t.patch_at_point(f64::from(x + dx), f64::from(y + dy));
+                        assert_eq!(t.patch_at_offset(PatchId(id), dx, dy), point);
                     }
                 }
             }

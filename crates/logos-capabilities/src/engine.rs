@@ -10,6 +10,25 @@ use serde_json::Value;
 
 use crate::{CallError, Capability, Category, Context, ErrorKind, Preview};
 
+/// What the caller of a read may do with the model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    /// Only read it: none of its code may run.
+    Read,
+    /// Run it, with or without asking the user first.
+    Run,
+}
+
+impl Access {
+    /// What `session` may do: a session that can't be allowed to run the model only reads.
+    fn of(session: &crate::Session) -> Access {
+        match crate::policy::decide(session, &[Category::Run]) {
+            crate::policy::Decision::Refuse => Access::Read,
+            crate::policy::Decision::Allow | crate::policy::Decision::Ask => Access::Run,
+        }
+    }
+}
+
 /// NetLogo, as the host provides it: the app's run bridge and interactive workspaces, or a
 /// bridge `logos serve` starts. Each model has one interactive workspace, opened on first use.
 pub trait Engine: Send + Sync {
@@ -22,11 +41,19 @@ pub trait Engine: Send + Sync {
     /// reports true, or until the model stops itself, and waits for the end.
     fn run(&self, model: &Path, request: &RunRequest, actor: &str) -> Result<RunResult, CallError>;
 
-    /// Evaluates reporters without changing the run.
-    fn observe(&self, model: &Path, reporters: &[String]) -> Result<Vec<Observed>, CallError>;
+    /// Evaluates reporters without changing the run. With [`Access::Read`] it runs none of the
+    /// model's code: `startup` doesn't run first, and only the reporters
+    /// [`crate::reading`] allows are asked.
+    fn observe(
+        &self,
+        model: &Path,
+        reporters: &[String],
+        access: Access,
+    ) -> Result<Vec<Observed>, CallError>;
 
-    /// The view as NetLogo draws it, as a PNG.
-    fn snapshot(&self, model: &Path) -> Result<Vec<u8>, CallError>;
+    /// The view as NetLogo draws it, as a PNG. With [`Access::Read`], `startup` doesn't run
+    /// first.
+    fn snapshot(&self, model: &Path, access: Access) -> Result<Vec<u8>, CallError>;
 
     /// Installs the model's current code in its workspace, as NetLogo's Check button does
     /// with `dry_run`, only says what would happen.
@@ -232,14 +259,14 @@ pub struct WorkspaceObserve;
 
 impl Capability for WorkspaceObserve {
     const NAME: &'static str = "workspace.observe";
-    const DESCRIPTION: &'static str = "Reports the values of NetLogo reporters in the model's interactive workspace without changing the run.";
+    const DESCRIPTION: &'static str = "Reports the values of NetLogo reporters in the model's interactive workspace without changing the run. A session that may only read can use the model's variables and breeds and the NetLogo reporters that only read, but not the model's procedures or extensions.";
     const CATEGORIES: &'static [Category] = &[Category::Read];
     type Params = ObserveParams;
     type Output = Vec<Observed>;
 
     fn call(cx: &Context, p: ObserveParams) -> Result<Vec<Observed>, CallError> {
         let model = cx.model(p.model.as_deref())?;
-        engine(cx)?.observe(&model, &p.reporters)
+        engine(cx)?.observe(&model, &p.reporters, Access::of(&cx.session))
     }
 }
 
@@ -261,7 +288,7 @@ impl Capability for WorkspaceSnapshot {
 
     fn call(cx: &Context, p: crate::read::ModelParams) -> Result<Snapshot, CallError> {
         let model = cx.model(p.model.as_deref())?;
-        let png = engine(cx)?.snapshot(&model)?;
+        let png = engine(cx)?.snapshot(&model, Access::of(&cx.session))?;
         Ok(Snapshot {
             png_base64: base64(&png),
         })

@@ -3554,7 +3554,7 @@ dependencies = [
 
 [[package]]
 name = "logos-app"
-version = "0.1.1"
+version = "0.1.3"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -3648,7 +3648,7 @@ dependencies = [
 
 [[package]]
 name = "logos-cli"
-version = "0.1.1"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "ctrlc",
@@ -3712,6 +3712,7 @@ dependencies = [
  "serde_json",
  "serial2",
  "sha2 0.10.9",
+ "smallvec",
  "tempfile",
  "thiserror 2.0.21",
  "toml 0.8.23",
@@ -8623,6 +8624,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "logos-bridge-client",
+ "logos-export",
  "logos-protected-data",
  "serde",
  "serde_json",

@@ -15,14 +15,18 @@ use super::math::modulo;
 /// through `StrictMath`. For a whole-number heading NetLogo takes them from a table in which
 /// values smaller than 3.2e-15 are 0, so the headings along the axes give exact steps (no
 /// turtle moving along an axis in the recordings picks up a small error in its other
-/// coordinate); other headings are computed as they are (as NetLogo 7.0.4 does).
+/// coordinate); other headings are computed as they are (as NetLogo 7.0.4 does). This is how
+/// turtles move; `dx`, `dy` and the patches ahead take [`look`].
 pub(crate) fn step(heading: f64) -> (f64, f64) {
     // A whole-number heading in a turtle's range is looked up in a table made by `step_exact`
     // itself, so what it gives is what that gives, bit for bit.
-    if (0.0..360.0).contains(&heading) && heading.fract() == 0.0 {
-        return whole_steps()[heading as usize];
+    if (0.0..360.0).contains(&heading) {
+        let whole = heading as usize;
+        if whole as f64 == heading {
+            return whole_steps()[whole];
+        }
     }
-    step_exact(heading)
+    crate::memo::step(heading)
 }
 
 /// [`step`] for the whole-number headings 0 to 359, made once.
@@ -36,12 +40,28 @@ pub(crate) fn step_exact(heading: f64) -> (f64, f64) {
     let r = strict::to_radians(heading);
     let (sin, cos) = strict::sin_cos(r);
     if heading.fract() == 0.0 {
-        const INFINITESIMAL: f64 = 3.2e-15;
-        let snap = |v: f64| if v.abs() < INFINITESIMAL { 0.0 } else { v };
         (snap(sin), snap(cos))
     } else {
         (sin, cos)
     }
+}
+
+/// 0 for a sine or cosine smaller than 3.2e-15, which itself stays.
+fn snap(v: f64) -> f64 {
+    if v.abs() < crate::world::INFINITESIMAL {
+        0.0
+    } else {
+        v
+    }
+}
+
+/// [`step`] as `dx`, `dy`, `can-move?`, `patch-ahead` and its kin take it: with parts smaller
+/// than 3.2e-15 as 0 at every heading, not only at whole ones, before the distance multiplies
+/// them. `forward`, `back` and `jump` don't round so (NetLogo 7.0.4, measured:
+/// `tests/measured.rs` in the native bridge).
+pub(crate) fn look(heading: f64) -> (f64, f64) {
+    let (dx, dy) = step(heading);
+    (snap(dx), snap(dy))
 }
 
 /// The heading `towards` reports for the offsets `(dx, dy)` from one point to another, or
@@ -59,6 +79,23 @@ pub(crate) fn towards_heading(dx: f64, dy: f64) -> Option<f64> {
         return Some(if dy > 0.0 { 0.0 } else { 180.0 });
     }
     Some(crate::memo::heading_off_axes(dx, dy))
+}
+
+/// The error of `towards` the agent itself (NetLogo 7.0.4, recorded).
+#[cold]
+pub(crate) fn no_heading_to_itself() -> Error {
+    Error::runtime("No heading is defined from an agent to itself.")
+}
+
+/// The error of `towardsxy` to the point the agent is on, and of `towards` another agent at
+/// the same place (NetLogo 7.0.4, recorded).
+#[cold]
+pub(crate) fn no_heading_to_the_point((x, y): (f64, f64)) -> Error {
+    Error::runtime(format!(
+        "No heading is defined from a point ({},{}) to that same point.",
+        super::math::message_number(x),
+        super::math::message_number(y)
+    ))
 }
 
 /// Which side of [`towards_heading`]`(dx, dy)` a heading `h` falls on, when that is clear
@@ -91,6 +128,56 @@ pub(crate) fn heading_side(h: f64, dx: f64, dy: f64) -> Side {
     if !(dx.is_finite() && dy.is_finite()) || dx == 0.0 || dy == 0.0 || !(0.0..360.0).contains(&h) {
         return Side::Unsure;
     }
+    // Which quarter the offsets are in is often enough, but for offsets so near straight up that
+    // their heading may come out as 0 or as 360.
+    let from = match (dx > 0.0, dy > 0.0) {
+        (true, true) => 0.0,
+        (true, false) => 90.0,
+        (false, false) => 180.0,
+        (false, true) => 270.0,
+    };
+    if dy < 0.0 || dx.abs() > 1e-3 * dy {
+        if h < from - SIDE_MARGIN {
+            return Side::Below;
+        }
+        if h > from + 90.0 + SIDE_MARGIN {
+            return Side::Above;
+        }
+    }
+    let heading = rough_heading(dx, dy);
+    if heading < SIDE_MARGIN || heading > 360.0 - SIDE_MARGIN {
+        Side::Unsure
+    } else if h < heading - SIDE_MARGIN {
+        Side::Below
+    } else if h > heading + SIDE_MARGIN {
+        Side::Above
+    } else {
+        Side::Unsure
+    }
+}
+
+/// Whether the heading to the offsets `(dx, dy)` is within `half` degrees of `heading`, either
+/// way around, as NetLogo's arithmetic has it; offsets of 0 are. The exact heading is worked
+/// out only when a rough one is within [`SIDE_MARGIN`] of the limit.
+#[inline]
+pub(crate) fn heading_within(dx: f64, dy: f64, heading: f64, half: f64) -> bool {
+    // Offsets of 0, or that aren't finite numbers, give a rough turn that isn't a number,
+    // which is neither below nor above.
+    let turn = |to: f64| super::math::subtract_headings(to, heading).abs();
+    let rough = turn(rough_heading(dx, dy));
+    if rough < half - SIDE_MARGIN {
+        return true;
+    }
+    if rough > half + SIDE_MARGIN {
+        return false;
+    }
+    towards_heading(dx, dy).is_none_or(|exact| turn(exact) <= half)
+}
+
+/// The heading to the offsets `(dx, dy)`, from 0 to 360, to within a third of
+/// [`SIDE_MARGIN`] (see [`Side`]).
+#[inline]
+fn rough_heading(dx: f64, dy: f64) -> f64 {
     let (ax, ay) = (dx.abs(), dy.abs());
     let t = if ay <= ax { ay / ax } else { ax / ay };
     let u = t * t;
@@ -106,23 +193,21 @@ pub(crate) fn heading_side(h: f64, dx: f64, dy: f64) -> Side {
     if dy > 0.0 {
         r = -r;
     }
-    let mut heading = 90.0 + r * (180.0 / std::f64::consts::PI);
+    let heading = 90.0 + r * (180.0 / std::f64::consts::PI);
     if heading < 0.0 {
-        heading += 360.0;
-    }
-    if heading < SIDE_MARGIN || heading > 360.0 - SIDE_MARGIN {
-        Side::Unsure
-    } else if h < heading - SIDE_MARGIN {
-        Side::Below
-    } else if h > heading + SIDE_MARGIN {
-        Side::Above
+        heading + 360.0
     } else {
-        Side::Unsure
+        heading
     }
 }
 
 impl Machine<'_> {
+    #[inline]
     pub(crate) fn heading(&self, who: Who) -> Result<f64> {
+        if let Some(h) = self.world.turtle_number(who, TurtleVar::Heading) {
+            return Ok(h);
+        }
+        // A dead turtle, for the error.
         match self.world.get_turtle(who, TurtleVar::Heading)? {
             Value::Number(h) => Ok(h),
             _ => unreachable!("headings are numbers"),
@@ -154,11 +239,7 @@ impl Machine<'_> {
     /// world that doesn't wrap, the turtle doesn't move. False if it didn't.
     pub(crate) fn jump(&mut self, who: Who, distance: f64) -> Result<bool> {
         if let Some(moved) = self.world.jump_turtle(who, distance) {
-            return match moved {
-                Ok(()) => Ok(true),
-                Err(WorldError::BeyondEdge) => Ok(false),
-                Err(e) => Err(e.into()),
-            };
+            return Ok(moved);
         }
         let (dx, dy) = step(self.heading(who)?);
         let (x, y) = self.xy(who)?;
@@ -179,8 +260,8 @@ impl Machine<'_> {
     /// moves it, `jump` moves it either way; Chaos in a Box). Each step's position is rounded, so this differs from one
     /// jump in the last places; Termites' `fd 20` matches its recording only this way.
     pub(crate) fn forward(&mut self, who: Who, distance: f64) -> Result<()> {
-        if let Some(moved) = self.world.forward_turtle(who, distance) {
-            return Ok(moved?);
+        if self.world.forward_turtle(who, distance) {
+            return Ok(());
         }
         let sign = if distance < 0.0 { -1.0 } else { 1.0 };
         let mut left = distance.abs();
@@ -337,11 +418,7 @@ impl Machine<'_> {
                 let w = self.turtle(prim, env)?;
                 let target = self.arg(args, 0, env)?;
                 let a = self.single_agent(prim, &target)?;
-                if matches!(a, Agent::Link(_)) {
-                    return Err(Error::runtime("you can't move-to a link"));
-                }
-                let (x, y) = self.position(prim, a)?;
-                self.world.move_turtle(w, x, y)?;
+                self.move_to_agent(w, a)?;
             }
             Face | FaceXY => {
                 let w = self.turtle(prim, env)?;
@@ -355,10 +432,7 @@ impl Machine<'_> {
                         self.number_arg(prim, args, 1, env)?,
                     )
                 };
-                // Facing the point the turtle is on leaves its heading alone.
-                if let Some(h) = self.towards_point(self.xy(w)?, to)? {
-                    self.set_heading(w, h)?;
-                }
+                self.face_point(w, to)?;
             }
             HideTurtle | ShowTurtle => {
                 let w = self.turtle(prim, env)?;
@@ -382,11 +456,27 @@ impl Machine<'_> {
         Ok(Flow::Next)
     }
 
-    /// The heading from one point to another, the shorter way around a wrapping world;
-    /// `None` when they are the same point.
+    /// `move-to`: the turtle goes where a living agent is.
+    pub(crate) fn move_to_agent(&mut self, w: Who, a: Agent) -> Result<()> {
+        if matches!(a, Agent::Link(_)) {
+            return Err(Error::runtime("you can't move-to a link"));
+        }
+        let (x, y) = self.position(Prim::MoveTo, a)?;
+        self.world.put_turtle(w, x, y)?;
+        Ok(())
+    }
+
+    /// `face` and `facexy`: the turtle turns to a point, or keeps its heading when it is there.
+    pub(crate) fn face_point(&mut self, w: Who, to: (f64, f64)) -> Result<()> {
+        if let Some(h) = self.towards_point(self.xy(w)?, to)? {
+            self.set_heading(w, h)?;
+        }
+        Ok(())
+    }
+
     /// `setxy`: the turtle moves to the point, or the error for a point beyond the edge.
     pub(crate) fn set_xy(&mut self, w: Who, x: f64, y: f64) -> Result<()> {
-        self.world.move_turtle(w, x, y).map_err(|e| match e {
+        self.world.put_turtle(w, x, y).map_err(|e| match e {
             WorldError::BeyondEdge => Error::runtime(format!(
                 "The point [ {} , {} ] is outside of the boundaries of the world and wrapping is not permitted in one or both directions.",
                 crate::dump::number((x * 1000.0).round() / 1000.0),
@@ -397,15 +487,20 @@ impl Machine<'_> {
         Ok(())
     }
 
+    /// The heading from one point to another, the shorter way around a wrapping world;
+    /// `None` when they are the same point. A point whole worlds away in a world that wraps
+    /// (`facexy (xcor + world-width) ycor`) is no way off but isn't the same point: NetLogo
+    /// 7.0.4 gives the heading to it as 270 (measured, `tests/measured.rs` in the native
+    /// bridge).
     pub(crate) fn towards_point(&self, from: (f64, f64), to: (f64, f64)) -> Result<Option<f64>> {
         let (dx, dy) = self.world.topology().towards_offsets(from, to);
-        Ok(towards_heading(dx, dy))
+        Ok(towards_heading(dx, dy).or_else(|| (from != to).then_some(270.0)))
     }
 
     /// The patch `distance` ahead of turtle `w`, whose heading is `h`, or none past an edge
     /// that doesn't wrap: for `patch-ahead` and `can-move?` once their input is worked out.
     pub(crate) fn ahead(&self, w: Who, h: f64, distance: f64) -> Result<Option<PatchId>> {
-        let (dx, dy) = step(modulo(h, 360.0));
+        let (dx, dy) = look(modulo(h, 360.0));
         let (x, y) = self.xy(w)?;
         Ok(self
             .world
@@ -416,7 +511,7 @@ impl Machine<'_> {
     /// `dx` or `dy` of the turtle running the code.
     pub(crate) fn dx_dy(&self, prim: Prim, env: Env) -> Result<f64> {
         let w = self.turtle(prim, env)?;
-        let (dx, dy) = step(self.heading(w)?);
+        let (dx, dy) = look(self.heading(w)?);
         Ok(if prim == Prim::Dx { dx } else { dy })
     }
 
@@ -438,7 +533,7 @@ impl Machine<'_> {
                 let heading = self.number_arg(prim, args, 0, env)?;
                 let distance = self.number_arg(prim, args, 1, env)?;
                 let (x, y) = self.position(prim, env.agent)?;
-                let (dx, dy) = step(modulo(heading, 360.0));
+                let (dx, dy) = look(modulo(heading, 360.0));
                 patch(
                     self.world
                         .topology()
@@ -476,7 +571,7 @@ impl Machine<'_> {
                         self.number_arg(prim, args, 1, env)?,
                     ),
                 };
-                let (dx, dy) = step(modulo(heading, 360.0));
+                let (dx, dy) = look(modulo(heading, 360.0));
                 let (x, y) = self.xy(w)?;
                 let p = self
                     .world
@@ -526,23 +621,9 @@ impl Machine<'_> {
                 match self.towards_point(from, to)? {
                     Some(h) => Value::Number(h),
                     None if prim == Towards && same_agent => {
-                        return Err(Error::runtime(
-                            "No heading is defined from an agent to itself.",
-                        ));
+                        return Err(no_heading_to_itself());
                     }
-                    // Another agent at the same place (NetLogo 7.0.4, recorded).
-                    None if prim == Towards => {
-                        return Err(Error::runtime(format!(
-                            "No heading is defined from a point ({},{}) to that same point.",
-                            super::math::message_number(from.0),
-                            super::math::message_number(from.1)
-                        )));
-                    }
-                    None => {
-                        return Err(Error::runtime(
-                            "No heading is defined from a point (or patch) to itself.",
-                        ));
-                    }
+                    None => return Err(no_heading_to_the_point(from)),
                 }
             }
             Dx | Dy => Value::Number(self.dx_dy(prim, env)?),
@@ -563,43 +644,69 @@ impl Machine<'_> {
                 prim.name()
             )));
         };
-        let var = *var;
+        self.climb_by(prim, *var, env)
+    }
+
+    /// [`Machine::climb`] by the variable `var`.
+    pub(crate) fn climb_by(
+        &mut self,
+        prim: Prim,
+        var: crate::world::PatchVar,
+        env: Env,
+    ) -> Result<()> {
         let w = self.turtle(prim, env)?;
         let here = self.here(prim, env)?;
         let up = matches!(prim, Prim::Uphill | Prim::Uphill4);
-        let value = |world: &crate::world::World, p| match world.get_patch(p, var) {
-            Value::Number(n) => Some(if up { n } else { -n }),
-            _ => None,
+        // A column that holds only numbers is read where it is.
+        let numbers = self.world.patch_numbers(var);
+        let value = |p: PatchId| {
+            let n = match numbers {
+                Some(numbers) => numbers[p.0 as usize],
+                None => self.world.get_patch(p, var).as_number()?,
+            };
+            Some(if up { n } else { -n })
         };
-        let mut best = value(self.world, here).unwrap_or(f64::NEG_INFINITY);
-        let mut winners: Vec<PatchId> = Vec::new();
+        let mut best = value(here).unwrap_or(f64::NEG_INFINITY);
+        let (mut winners, mut tied) = ([here; 8], 0);
         let eight = matches!(prim, Prim::Uphill | Prim::Downhill);
-        for n in self.neighbors(here, eight) {
-            if let Some(v) = value(self.world, n) {
+        let mut around = [here; 8];
+        let count = self.neighbors_into(here, eight, &mut around);
+        for &n in &around[..count] {
+            if let Some(v) = value(n) {
                 if v > best {
                     best = v;
-                    winners = vec![n];
-                } else if v == best && !winners.is_empty() {
-                    winners.push(n);
+                    winners[0] = n;
+                    tied = 1;
+                } else if v == best && tied > 0 {
+                    winners[tied] = n;
+                    tied += 1;
                 }
             }
         }
         // One of the winners is drawn even when there is one (NetLogo 7.0.4's draws agree),
         // and the turtle turns from its patch's center to the winner's.
-        let Some(i) = crate::random::one_of(self.world.rng(), winners.len()) else {
-            return Ok(());
-        };
-        let target = winners[i];
         let t = *self.world.topology();
         let center = |p| {
             let (x, y) = t.patch_coords(p);
             (f64::from(x), f64::from(y))
         };
+        // The turtle goes to the center of its own patch first, and stays there when no
+        // neighbor is better, with its heading as it was and no random number drawn (NetLogo
+        // 7.0.4, measured: `tests/measured.rs` in the native bridge).
+        // When it does go on, only its pen or the turtles tied to it can show that it was there.
+        if tied == 0 || !self.world.moves_alone(w)? {
+            let (x, y) = center(here);
+            self.world.put_turtle(w, x, y)?;
+        }
+        let Some(i) = crate::random::one_of(self.world.rng(), tied) else {
+            return Ok(());
+        };
+        let target = winners[i];
         let to = center(target);
         if let Some(h) = self.towards_point(center(here), to)? {
             self.set_heading(w, h)?;
         }
-        self.world.move_turtle(w, to.0, to.1)?;
+        self.world.put_turtle(w, to.0, to.1)?;
         Ok(())
     }
 
@@ -659,9 +766,9 @@ impl Machine<'_> {
             return Ok(());
         }
         for (i, (&new, &mine)) in new.iter().zip(&old).enumerate() {
-            if new != mine {
-                self.world
-                    .set_patch(PatchId(i as u32), var, Value::Number(new))?;
+            let p = PatchId(i as u32);
+            if new != mine && !self.world.set_patch_number(p, var, new) {
+                self.world.set_patch(p, var, Value::Number(new))?;
             }
         }
         Ok(())
@@ -715,6 +822,44 @@ mod side_tests {
 
         fn unit(&mut self) -> f64 {
             (self.next() >> 11) as f64 / (1u64 << 53) as f64
+        }
+    }
+
+    /// `heading_within` answers as the exact heading does: for offsets of every size, along the
+    /// axes too, and limits that are random, or at the exact turn or a few steps of the number
+    /// format from it.
+    #[test]
+    fn within_agrees_with_the_heading_towards_gives() {
+        let mut g = Generator(11);
+        for i in 0..2_000_000u64 {
+            let mut offset = || match i % 4 {
+                0 => g.unit() * 20.0 - 10.0,
+                1 => (g.unit() - 0.5) * 10f64.powi((g.next() % 40) as i32 - 20),
+                2 => f64::from(g.next() as i32 % 9),
+                _ => f64::from(g.next() as i32 % 500) / 2.0,
+            };
+            let (dx, dy) = (offset(), offset());
+            let heading = match g.next() % 3 {
+                0 => (g.next() % 360) as f64,
+                _ => g.unit() * 360.0,
+            };
+            let exact = towards_heading(dx, dy)
+                .map(|to| super::super::math::subtract_headings(to, heading).abs());
+            let near = exact.unwrap_or(0.0);
+            for half in [
+                g.unit() * 180.0,
+                (g.next() % 181) as f64,
+                near,
+                f64::from_bits(near.to_bits() + g.next() % 4),
+                f64::from_bits(near.to_bits().saturating_sub(g.next() % 4)),
+                near + (g.unit() - 0.5) * 0.01,
+            ] {
+                assert_eq!(
+                    heading_within(dx, dy, heading, half),
+                    exact.is_none_or(|turn| turn <= half),
+                    "{dx} {dy} {heading} {half}"
+                );
+            }
         }
     }
 

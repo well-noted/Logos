@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out r h ]
+to probe [ x y tx ty ]
+  ask turtle 0 [ setxy x y set heading 33
+    carefully [ facexy tx ty set r heading ] [ set r error-message ]
+    set out lput r out
+    set heading 33
+    carefully [ set r towardsxy tx ty ] [ set r error-message ]
+    set out lput r out
+    carefully [ set r distancexy tx ty ] [ set r error-message ]
+    set out lput r out
+    carefully [ set r heading < towardsxy tx ty ] [ set r error-message ]
+    set out lput r out
+    carefully [ set r heading >= towardsxy tx ty ] [ set r error-message ]
+    set out lput r out
+    carefully [ set r (towardsxy tx ty + 0) = 270 ] [ set r error-message ]
+    set out lput r out
+    set heading 270
+    carefully [ set r heading < towardsxy tx ty ] [ set r error-message ]
+    set out lput r out
+    carefully [ set r heading > towardsxy tx ty ] [ set r error-message ]
+    set out lput r out
+  ]
+  ask patch (round x) (round y) [
+    carefully [ set r towardsxy tx ty ] [ set r error-message ]
+    set out lput r out
+    carefully [ set r distancexy tx ty ] [ set r error-message ]
+    set out lput r out
+  ]
+end
+to setup
+  clear-all
+  set out []
+  crt 1
+  p0
+  p1
+  p2
+  p3
+  p4
+  p5
+  p6
+  reset-ticks
+end
+to p0
+  probe 0 0 (0 + -10) (0 + -10)
+  probe 0 0 (0 + -10) (0 + -5)
+  probe 0 0 (0 + -10) (0 + 0)
+  probe 0 0 (0 + -10) (0 + 5)
+  probe 0 0 (0 + -10) (0 + 10)
+  probe 0 0 (0 + -5) (0 + -10)
+  probe 0 0 (0 + -5) (0 + -5)
+  probe 0 0 (0 + -5) (0 + 0)
+  probe 0 0 (0 + -5) (0 + 5)
+  probe 0 0 (0 + -5) (0 + 10)
+  probe 0 0 (0 + 0) (0 + -10)
+  probe 0 0 (0 + 0) (0 + -5)
+  probe 0 0 (0 + 0) (0 + 0)
+  probe 0 0 (0 + 0) (0 + 5)
+  probe 0 0 (0 + 0) (0 + 10)
+  probe 0 0 (0 + 5) (0 + -10)
+  probe 0 0 (0 + 5) (0 + -5)
+  probe 0 0 (0 + 5) (0 + 0)
+  probe 0 0 (0 + 5) (0 + 5)
+  probe 0 0 (0 + 5) (0 + 10)
+  probe 0 0 (0 + 10) (0 + -10)
+  probe 0 0 (0 + 10) (0 + -5)
+  probe 0 0 (0 + 10) (0 + 0)
+  probe 0 0 (0 + 10) (0 + 5)
+  probe 0 0 (0 + 10) (0 + 10)
+  probe 0 0 (0 + 2.5) (0 + 0)
+  probe 0 0 (0 + 0) (0 + 2.5)
+  probe 0 0 (0 + 7.5) (0 + 0)
+  probe 0 0 (0 + -7.5) (0 + 0)
+  probe 0 0 (0 + 0) (0 + -7.5)
+end
+to p1
+  probe 0 0 (0 + 5) (0 + 1)
+  probe 0 0 (0 + 1) (0 + 5)
+  probe 0 0 (0 + -5) (0 + -0.5)
+  probe 0 0 (0 + 5.1) (0 + 0)
+  probe 0 0 (0 + 0) (0 + -4.9)
+  probe 0 4 (0 + -10) (4 + -10)
+  probe 0 4 (0 + -10) (4 + -5)
+  probe 0 4 (0 + -10) (4 + 0)
+  probe 0 4 (0 + -10) (4 + 5)
+  probe 0 4 (0 + -10) (4 + 10)
+  probe 0 4 (0 + -5) (4 + -10)
+  probe 0 4 (0 + -5) (4 + -5)
+  probe 0 4 (0 + -5) (4 + 0)
+  probe 0 4 (0 + -5) (4 + 5)
+  probe 0 4 (0 + -5) (4 + 10)
+  probe 0 4 (0 + 0) (4 + -10)
+  probe 0 4 (0 + 0) (4 + -5)
+  probe 0 4 (0 + 0) (4 + 0)
+  probe 0 4 (0 + 0) (4 + 5)
+  probe 0 4 (0 + 0) (4 + 10)
+  probe 0 4 (0 + 5) (4 + -10)
+  probe 0 4 (0 + 5) (4 + -5)
+  probe 0 4 (0 + 5) (4 + 0)
+  probe 0 4 (0 + 5) (4 + 5)
+  probe 0 4 (0 + 5) (4 + 10)
+  probe 0 4 (0 + 10) (4 + -10)
+  probe 0 4 (0 + 10) (4 + -5)
+  probe 0 4 (0 + 10) (4 + 0)
+  probe 0 4 (0 + 10) (4 + 5)
+  probe 0 4 (0 + 10) (4 + 10)
+end
+to p2
+  probe 0 4 (0 + 2.5) (4 + 0)
+  probe 0 4 (0 + 0) (4 + 2.5)
+  probe 0 4 (0 + 7.5) (4 + 0)
+  probe 0 4 (0 + -7.5) (4 + 0)
+  probe 0 4 (0 + 0) (4 + -7.5)
+  probe 0 4 (0 + 5) (4 + 1)
+  probe 0 4 (0 + 1) (4 + 5)
+  probe 0 4 (0 + -5) (4 + -0.5)
+  probe 0 4 (0 + 5.1) (4 + 0)
+  probe 0 4 (0 + 0) (4 + -4.9)
+  probe 0 0 (0 + -10) (0 + -10)
+  probe 0 0 (0 + -10) (0 + -5)
+  probe 0 0 (0 + -10) (0 + 0)
+  probe 0 0 (0 + -10) (0 + 5)
+  probe 0 0 (0 + -10) (0 + 10)
+  probe 0 0 (0 + -5) (0 + -10)
+  probe 0 0 (0 + -5) (0 + -5)
+  probe 0 0 (0 + -5) (0 + 0)
+  probe 0 0 (0 + -5) (0 + 5)
+  probe 0 0 (0 + -5) (0 + 10)
+  probe 0 0 (0 + 0) (0 + -10)
+  probe 0 0 (0 + 0) (0 + -5)
+  probe 0 0 (0 + 0) (0 + 0)
+  probe 0 0 (0 + 0) (0 + 5)
+  probe 0 0 (0 + 0) (0 + 10)
+  probe 0 0 (0 + 5) (0 + -10)
+  probe 0 0 (0 + 5) (0 + -5)
+  probe 0 0 (0 + 5) (0 + 0)
+  probe 0 0 (0 + 5) (0 + 5)
+  probe 0 0 (0 + 5) (0 + 10)
+end
+to p3
+  probe 0 0 (0 + 10) (0 + -10)
+  probe 0 0 (0 + 10) (0 + -5)
+  probe 0 0 (0 + 10) (0 + 0)
+  probe 0 0 (0 + 10) (0 + 5)
+  probe 0 0 (0 + 10) (0 + 10)
+  probe 0 0 (0 + 2.5) (0 + 0)
+  probe 0 0 (0 + 0) (0 + 2.5)
+  probe 0 0 (0 + 7.5) (0 + 0)
+  probe 0 0 (0 + -7.5) (0 + 0)
+  probe 0 0 (0 + 0) (0 + -7.5)
+  probe 0 0 (0 + 5) (0 + 1)
+  probe 0 0 (0 + 1) (0 + 5)
+  probe 0 0 (0 + -5) (0 + -0.5)
+  probe 0 0 (0 + 5.1) (0 + 0)
+  probe 0 0 (0 + 0) (0 + -4.9)
+  probe 0.5 0.25 (0.5 + -10) (0.25 + -10)
+  probe 0.5 0.25 (0.5 + -10) (0.25 + -5)
+  probe 0.5 0.25 (0.5 + -10) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + -10) (0.25 + 5)
+  probe 0.5 0.25 (0.5 + -10) (0.25 + 10)
+  probe 0.5 0.25 (0.5 + -5) (0.25 + -10)
+  probe 0.5 0.25 (0.5 + -5) (0.25 + -5)
+  probe 0.5 0.25 (0.5 + -5) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + -5) (0.25 + 5)
+  probe 0.5 0.25 (0.5 + -5) (0.25 + 10)
+  probe 0.5 0.25 (0.5 + 0) (0.25 + -10)
+  probe 0.5 0.25 (0.5 + 0) (0.25 + -5)
+  probe 0.5 0.25 (0.5 + 0) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + 0) (0.25 + 5)
+  probe 0.5 0.25 (0.5 + 0) (0.25 + 10)
+end
+to p4
+  probe 0.5 0.25 (0.5 + 5) (0.25 + -10)
+  probe 0.5 0.25 (0.5 + 5) (0.25 + -5)
+  probe 0.5 0.25 (0.5 + 5) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + 5) (0.25 + 5)
+  probe 0.5 0.25 (0.5 + 5) (0.25 + 10)
+  probe 0.5 0.25 (0.5 + 10) (0.25 + -10)
+  probe 0.5 0.25 (0.5 + 10) (0.25 + -5)
+  probe 0.5 0.25 (0.5 + 10) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + 10) (0.25 + 5)
+  probe 0.5 0.25 (0.5 + 10) (0.25 + 10)
+  probe 0.5 0.25 (0.5 + 2.5) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + 0) (0.25 + 2.5)
+  probe 0.5 0.25 (0.5 + 7.5) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + -7.5) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + 0) (0.25 + -7.5)
+  probe 0.5 0.25 (0.5 + 5) (0.25 + 1)
+  probe 0.5 0.25 (0.5 + 1) (0.25 + 5)
+  probe 0.5 0.25 (0.5 + -5) (0.25 + -0.5)
+  probe 0.5 0.25 (0.5 + 5.1) (0.25 + 0)
+  probe 0.5 0.25 (0.5 + 0) (0.25 + -4.9)
+  probe -0.5 -0.5 (-0.5 + -10) (-0.5 + -10)
+  probe -0.5 -0.5 (-0.5 + -10) (-0.5 + -5)
+  probe -0.5 -0.5 (-0.5 + -10) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + -10) (-0.5 + 5)
+  probe -0.5 -0.5 (-0.5 + -10) (-0.5 + 10)
+  probe -0.5 -0.5 (-0.5 + -5) (-0.5 + -10)
+  probe -0.5 -0.5 (-0.5 + -5) (-0.5 + -5)
+  probe -0.5 -0.5 (-0.5 + -5) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + -5) (-0.5 + 5)
+  probe -0.5 -0.5 (-0.5 + -5) (-0.5 + 10)
+end
+to p5
+  probe -0.5 -0.5 (-0.5 + 0) (-0.5 + -10)
+  probe -0.5 -0.5 (-0.5 + 0) (-0.5 + -5)
+  probe -0.5 -0.5 (-0.5 + 0) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + 0) (-0.5 + 5)
+  probe -0.5 -0.5 (-0.5 + 0) (-0.5 + 10)
+  probe -0.5 -0.5 (-0.5 + 5) (-0.5 + -10)
+  probe -0.5 -0.5 (-0.5 + 5) (-0.5 + -5)
+  probe -0.5 -0.5 (-0.5 + 5) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + 5) (-0.5 + 5)
+  probe -0.5 -0.5 (-0.5 + 5) (-0.5 + 10)
+  probe -0.5 -0.5 (-0.5 + 10) (-0.5 + -10)
+  probe -0.5 -0.5 (-0.5 + 10) (-0.5 + -5)
+  probe -0.5 -0.5 (-0.5 + 10) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + 10) (-0.5 + 5)
+  probe -0.5 -0.5 (-0.5 + 10) (-0.5 + 10)
+  probe -0.5 -0.5 (-0.5 + 2.5) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + 0) (-0.5 + 2.5)
+  probe -0.5 -0.5 (-0.5 + 7.5) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + -7.5) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + 0) (-0.5 + -7.5)
+  probe -0.5 -0.5 (-0.5 + 5) (-0.5 + 1)
+  probe -0.5 -0.5 (-0.5 + 1) (-0.5 + 5)
+  probe -0.5 -0.5 (-0.5 + -5) (-0.5 + -0.5)
+  probe -0.5 -0.5 (-0.5 + 5.1) (-0.5 + 0)
+  probe -0.5 -0.5 (-0.5 + 0) (-0.5 + -4.9)
+  probe 4.25 0 (4.25 + -10) (0 + -10)
+  probe 4.25 0 (4.25 + -10) (0 + -5)
+  probe 4.25 0 (4.25 + -10) (0 + 0)
+  probe 4.25 0 (4.25 + -10) (0 + 5)
+  probe 4.25 0 (4.25 + -10) (0 + 10)
+end
+to p6
+  probe 4.25 0 (4.25 + -5) (0 + -10)
+  probe 4.25 0 (4.25 + -5) (0 + -5)
+  probe 4.25 0 (4.25 + -5) (0 + 0)
+  probe 4.25 0 (4.25 + -5) (0 + 5)
+  probe 4.25 0 (4.25 + -5) (0 + 10)
+  probe 4.25 0 (4.25 + 0) (0 + -10)
+  probe 4.25 0 (4.25 + 0) (0 + -5)
+  probe 4.25 0 (4.25 + 0) (0 + 0)
+  probe 4.25 0 (4.25 + 0) (0 + 5)
+  probe 4.25 0 (4.25 + 0) (0 + 10)
+  probe 4.25 0 (4.25 + 5) (0 + -10)
+  probe 4.25 0 (4.25 + 5) (0 + -5)
+  probe 4.25 0 (4.25 + 5) (0 + 0)
+  probe 4.25 0 (4.25 + 5) (0 + 5)
+  probe 4.25 0 (4.25 + 5) (0 + 10)
+  probe 4.25 0 (4.25 + 10) (0 + -10)
+  probe 4.25 0 (4.25 + 10) (0 + -5)
+  probe 4.25 0 (4.25 + 10) (0 + 0)
+  probe 4.25 0 (4.25 + 10) (0 + 5)
+  probe 4.25 0 (4.25 + 10) (0 + 10)
+  probe 4.25 0 (4.25 + 2.5) (0 + 0)
+  probe 4.25 0 (4.25 + 0) (0 + 2.5)
+  probe 4.25 0 (4.25 + 7.5) (0 + 0)
+  probe 4.25 0 (4.25 + -7.5) (0 + 0)
+  probe 4.25 0 (4.25 + 0) (0 + -7.5)
+  probe 4.25 0 (4.25 + 5) (0 + 1)
+  probe 4.25 0 (4.25 + 1) (0 + 5)
+  probe 4.25 0 (4.25 + -5) (0 + -0.5)
+  probe 4.25 0 (4.25 + 5.1) (0 + 0)
+  probe 4.25 0 (4.25 + 0) (0 + -4.9)
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="0" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="false" width="200" tickCounterLabel="ticks" maxPycor="4" updateMode="1" maxPxcor="4" minPxcor="0"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

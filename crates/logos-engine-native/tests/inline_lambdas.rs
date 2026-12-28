@@ -198,6 +198,31 @@ to-report instances [ x lst ]
   report reduce [ [ a b ] -> a + ifelse-value b = x [ 1 ] [ 0 ] ] fput 0 lst
 end
 
+;; Counting with reduce: every way to write it, items and a total of each kind, one that isn't
+;; a number, one too large, and one where the other side changes with the total.
+to-report tallies [ lst ]
+  let two 2
+  set saved "b"
+  let who-lives nobody
+  let mixed-list (sentence lst "b" (list lst) nobody true (list patch 0 0 patch 0 0))
+  let r (list
+    reduce [ [ a b ] -> a + ifelse-value b = two [ 1 ] [ 0 ] ] fput 0 mixed-list
+    reduce [ [ a b ] -> a + ifelse-value two = b [ 0.1 ] [ 0.7 ] ] fput 0.3 mixed-list
+    reduce [ [ a b ] -> a + ifelse-value b != saved [ 1 ] [ -3 ] ] fput 5 mixed-list
+    reduce [ [ a b ] -> a + ifelse-value b = who-lives [ 1 ] [ 0 ] ] fput 0 mixed-list
+    reduce [ [ a b ] -> a + ifelse-value b = lst [ 1 ] [ 0 ] ] fput 0 mixed-list
+    reduce [ [ a b ] -> a + ifelse-value b = true [ 1 ] [ 0 ] ] fput 0 mixed-list
+    reduce [ [ a b ] -> a + ifelse-value b = a [ 1 ] [ 2 ] ] fput 0 lst
+    reduce [ [ a b ] -> b + ifelse-value b = two [ 1 ] [ 2 ] ] fput 0 lst
+    reduce [ [ a b ] -> a + ifelse-value b = two [ 1 ] [ 0 ] ] [ 7 ])
+  carefully [ set r lput reduce [ [ a b ] -> a + ifelse-value b = two [ 1 ] [ 0 ] ] fput "z" lst r ]
+    [ set r lput error-message r ]
+  carefully [ set r lput reduce [ [ a b ] -> a + ifelse-value b = two [ 1e308 ] [ 1 ] ] fput 1e308 lst r ]
+    [ set r lput error-message r ]
+  ask patch 1 1 [ set r lput reduce [ [ a b ] -> a + ifelse-value b = self [ 1 ] [ 0 ] ] fput 0 (list patch 1 1 2 self) r ]
+  report r
+end
+
 to-report normalize [ lst ]
   let total sum lst
   report map [ n -> n / total ] lst
@@ -258,6 +283,7 @@ const REPORTERS: &[&str] = &[
     "reps 2",
     "rand-reps",
     "instances 2 [ 1 2 2 3 ]",
+    "tallies [ 1 2 2 3 ]",
     "normalize [ 1 3 ]",
     "depth-sum 2",
     "rep-errors",

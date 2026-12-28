@@ -18,7 +18,74 @@ use crate::value::{Agent, AgentKind, AgentSet, BreedId, LinkKey, PatchId, Value,
 use super::Prim;
 use super::lists::agent_value;
 
-/// An agentset of these agents, all of one kind, in this order.
+/// A list whose items are kept on the stack while they are no more than `N`.
+pub(crate) struct Few<T, const N: usize> {
+    few: [T; N],
+    count: usize,
+    /// All the items, once there are more than `N`.
+    many: Vec<T>,
+}
+
+impl<T: Copy, const N: usize> Few<T, N> {
+    /// An empty list; `none` fills the places not taken.
+    #[inline(always)]
+    pub(crate) fn new(none: T) -> Few<T, N> {
+        Few {
+            few: [none; N],
+            count: 0,
+            many: Vec::new(),
+        }
+    }
+
+    #[inline(always)]
+    pub(crate) fn push(&mut self, item: T) {
+        if self.count < N {
+            self.few[self.count] = item;
+            self.count += 1;
+        } else {
+            self.push_many(item);
+        }
+    }
+
+    #[cold]
+    fn push_many(&mut self, item: T) {
+        if self.many.is_empty() {
+            self.many.reserve(4 * N);
+            self.many.extend_from_slice(&self.few);
+        }
+        self.many.push(item);
+    }
+}
+
+impl<T, const N: usize> std::ops::Deref for Few<T, N> {
+    type Target = [T];
+
+    #[inline(always)]
+    fn deref(&self) -> &[T] {
+        if self.many.is_empty() {
+            &self.few[..self.count]
+        } else {
+            &self.many
+        }
+    }
+}
+
+impl<const N: usize> From<Vec<PatchId>> for Few<PatchId, N> {
+    fn from(many: Vec<PatchId>) -> Few<PatchId, N> {
+        Few {
+            many,
+            ..Few::new(PatchId(0))
+        }
+    }
+}
+
+impl<T: Copy, const N: usize> From<Few<T, N>> for Arc<[T]> {
+    #[inline]
+    fn from(items: Few<T, N>) -> Arc<[T]> {
+        Arc::from(&*items)
+    }
+}
+
 /// The members an agentset of one kind keeps, gathered one by one into the list the set
 /// will hold, with room for `capacity` from the start.
 pub(crate) enum Kept {
@@ -63,6 +130,18 @@ impl Kept {
             Kept::Links(v) => AgentSet::LinkList(Arc::from(v)),
         }
     }
+}
+
+/// The number of agents `min-n-of` and `max-n-of` are asked for, or the error when it is
+/// negative.
+pub(crate) fn how_many(prim: Prim, n: f64) -> Result<usize> {
+    if n < 0.0 {
+        return Err(Error::runtime(format!(
+            "First input to {} can't be negative.",
+            prim.name()
+        )));
+    }
+    Ok(n as usize)
 }
 
 pub(crate) fn fixed_set(kind: AgentKind, agents: Vec<Agent>) -> AgentSet {
@@ -177,6 +256,14 @@ pub(crate) fn self_value(agent: Agent) -> Result<Value> {
     }
 }
 
+/// An offset in whole patches, when it is one and small enough for a patch's coordinates plus it
+/// to be exact.
+#[inline]
+fn whole_offset(d: f64) -> Option<i32> {
+    let whole = d as i32;
+    (f64::from(whole) == d && whole.unsigned_abs() < 1 << 24).then_some(whole)
+}
+
 impl Machine<'_> {
     /// Whether the agent of `env` passes the test; a value that isn't true or false is an
     /// error of `parent`, the primitive the test's value goes to, as it would be.
@@ -235,12 +322,12 @@ fn counts_with(args: &[Node]) -> bool {
 fn counts_here(args: &[Node]) -> bool {
     match args {
         [Node::Prim(Prim::TurtlesHere(_), inner)] => inner.is_empty(),
-        [Node::Prim(Prim::TurtlesOn(_), inner)] => inner.len() == 1,
+        [Node::Prim(Prim::TurtlesOn(_) | Prim::TurtlesOnEach(_), inner)] => inner.len() == 1,
         _ => false,
     }
 }
 
-fn breed_filter(world: &crate::world::World, breed: BreedId, who: Who) -> bool {
+pub(crate) fn breed_filter(world: &crate::world::World, breed: BreedId, who: Who) -> bool {
     breed == BreedId::TURTLES || world.turtle_breed(who) == Some(breed)
 }
 
@@ -359,7 +446,7 @@ impl Machine<'_> {
             WithMax | WithMin => self.with_max_or_min(prim, args, env)?,
             TurtlesHere(breed) => self.turtles_here(prim, breed, env)?,
             TurtlesAt(breed) => self.turtles_at(prim, breed, args, env)?,
-            TurtlesOn(breed) => {
+            TurtlesOn(breed) | TurtlesOnEach(breed) => {
                 let target = self.arg(args, 0, env)?;
                 let patches = self.patches_under(prim, &target)?;
                 let found = self.turtles_on_patches(&patches, breed);
@@ -374,9 +461,6 @@ impl Machine<'_> {
             InRadius => {
                 let set = self.agentset_arg(prim, args, 0, env)?;
                 let r = self.number_arg(prim, args, 1, env)?;
-                if r < 0.0 {
-                    return Err(Error::runtime("IN-RADIUS cannot take a negative radius."));
-                }
                 Value::AgentSet(self.in_radius(prim, &set, r, env)?)
             }
             TurtleSet | PatchSet => self.turtle_or_patch_set(prim, args, env)?,
@@ -385,7 +469,9 @@ impl Machine<'_> {
                 let v = self.arg(args, 0, env)?;
                 Value::Boolean(match v {
                     Value::Turtle(w) => self.world.turtle_breed(w) == Some(b),
-                    Value::Link(k) => k.breed == b && self.world.link_alive(k),
+                    Value::Link(k) => {
+                        self.world.link_alive(k) && self.world.current_link(k).breed == b
+                    }
                     _ => false,
                 })
             }
@@ -431,23 +517,29 @@ impl Machine<'_> {
 
     fn other_agents(&mut self, prim: Prim, args: &[Node], env: Env) -> Result<Value> {
         let set = self.agentset_arg(prim, args, 0, env)?;
+        Ok(self.others_in(&set, env.agent))
+    }
+
+    /// The members of a set but `asker`, for `other`.
+    pub(crate) fn others_in(&self, set: &AgentSet, asker: Agent) -> Value {
         // A list of turtles (`other turtles-here`) is filtered as it is, without
         // listing its members as agents first.
-        if let AgentSet::TurtleList(whos) = &set {
+        if let AgentSet::TurtleList(whos) = set {
             let kept: Vec<Who> = whos
                 .iter()
                 .copied()
-                .filter(|w| self.world.turtle_alive(*w) && Agent::Turtle(*w) != env.agent)
+                .filter(|w| self.world.turtle_alive(*w) && Agent::Turtle(*w) != asker)
                 .collect();
-            return Ok(Value::AgentSet(AgentSet::TurtleList(Arc::from(kept))));
+            return Value::AgentSet(AgentSet::TurtleList(Arc::from(kept)));
         }
+        let asker = self.world.current(asker);
         let members: Vec<Agent> = self
             .world
-            .members(&set)
+            .members(set)
             .into_iter()
-            .filter(|a| *a != env.agent)
+            .filter(|a| *a != asker)
             .collect();
-        Ok(Value::AgentSet(fixed_set(set.kind(), members)))
+        Value::AgentSet(fixed_set(set.kind(), members))
     }
 
     fn with_condition(&mut self, prim: Prim, args: &[Node], env: Env) -> Result<Value> {
@@ -589,7 +681,13 @@ impl Machine<'_> {
     }
 
     fn one_of(&mut self, prim: Prim, args: &[Node], env: Env) -> Result<Value> {
-        Ok(match self.arg(args, 0, env)? {
+        let v = self.arg(args, 0, env)?;
+        self.one_of_value(prim, v)
+    }
+
+    /// `one-of` a list or an agentset already worked out.
+    pub(crate) fn one_of_value(&mut self, prim: Prim, v: Value) -> Result<Value> {
+        Ok(match v {
             Value::List(items) => match random::one_of(self.world.rng(), items.len()) {
                 Some(i) => items[i].clone(),
                 None => return Err(Error::runtime("ONE-OF got an empty list as input.")),
@@ -628,6 +726,19 @@ impl Machine<'_> {
                             .get(i)
                             .map_or(Value::Nobody, |a| agent_value(*a)),
                     },
+                    None => Value::Nobody,
+                }
+            }
+            // A list of turtles: the living ones counted, and the one drawn found among them.
+            Value::AgentSet(AgentSet::TurtleList(whos)) => {
+                let n = self.world.living(&whos).count();
+                match random::one_of(self.world.rng(), n) {
+                    Some(i) if n == whos.len() => agent_value(Agent::Turtle(whos[i])),
+                    Some(i) => self
+                        .world
+                        .living(&whos)
+                        .nth(i)
+                        .map_or(Value::Nobody, |w| agent_value(Agent::Turtle(w))),
                     None => Value::Nobody,
                 }
             }
@@ -682,26 +793,33 @@ impl Machine<'_> {
                 Value::list(picked.into_iter().map(|i| items[i].clone()).collect())
             }
             Value::AgentSet(set) => {
-                let members = self.world.members(&set);
+                // All the turtles or patches are counted and picked from without being listed.
+                let members = match set {
+                    AgentSet::Turtles | AgentSet::Patches => None,
+                    _ => Some(self.world.members(&set)),
+                };
+                let len = members
+                    .as_ref()
+                    .map_or_else(|| self.world.count(&set), Vec::len);
                 // `up-to-n-of` of at least the agentset's count is the agentset itself
                 // (`up-to-n-of 9 turtles` prints `turtles`, and a turtle running `ask`
                 // over it is refused as over `turtles`), with no draws; `n-of` of all of
                 // it draws once per member and makes a new set, as any other n-of
                 // (NetLogo 7.0.4, measured).
-                if prim == UpToNOf && n >= members.len() {
+                if prim == UpToNOf && n >= len {
                     return Ok(Value::AgentSet(set));
                 }
-                if n > members.len() {
+                if n > len {
                     return Err(Error::runtime(format!(
-                        "Requested {n} random agents from a set of only {} agents.",
-                        members.len()
+                        "Requested {n} random agents from a set of only {len} agents."
                     )));
                 }
-                let picked = random::n_of_agents(self.world.rng(), n, members.len())?;
-                Value::AgentSet(fixed_set(
-                    set.kind(),
-                    picked.into_iter().map(|i| members[i]).collect(),
-                ))
+                let picked = random::n_of_agents(self.world.rng(), n, len)?;
+                let picked = match members {
+                    Some(members) => picked.into_iter().map(|i| members[i]).collect(),
+                    None => self.world.members_at(&set, &picked),
+                };
+                Value::AgentSet(fixed_set(set.kind(), picked))
             }
             // NetLogo 7.0.4's `up-to-n-of` reports the exception it should throw for a
             // second input that is neither (a number, `nobody`), as the object itself,
@@ -774,12 +892,12 @@ impl Machine<'_> {
         } else {
             AgentKind::Patches
         };
-        let mut found: Vec<Agent> = Vec::new();
+        let mut found = Distinct::default();
         for i in 0..args.len() {
             let v = self.arg(args, i, env)?;
             self.collect_agents(prim, kind, &v, &mut found)?;
         }
-        Ok(Value::AgentSet(fixed_set(kind, found)))
+        Ok(Value::AgentSet(fixed_set(kind, found.agents)))
     }
 
     fn at_points(&mut self, prim: Prim, args: &[Node], env: Env) -> Result<Value> {
@@ -838,44 +956,43 @@ impl Machine<'_> {
     }
 
     fn min_or_max_n_of(&mut self, prim: Prim, args: &[Node], env: Env) -> Result<Value> {
-        use Prim::*;
         let n = self.number_arg(prim, args, 0, env)?;
-        if n < 0.0 {
-            return Err(Error::runtime(format!(
-                "First input to {} can't be negative.",
-                prim.name()
-            )));
-        }
-        let n = n as usize;
+        let n = how_many(prim, n)?;
         let set = self.agentset_arg(prim, args, 1, env)?;
         let key = reporter(args, 2)?;
-        let members = self.world.members(&set);
-        if n > members.len() {
+        self.n_of_best(prim, n, &set, &|m, a| m.eval_as(a, key, env))
+    }
+
+    /// `min-n-of` and `max-n-of` with everything worked out but each member's value.
+    pub(crate) fn n_of_best(
+        &mut self,
+        prim: Prim,
+        n: usize,
+        set: &AgentSet,
+        key: &dyn Fn(&mut Machine<'_>, Agent) -> Result<Value>,
+    ) -> Result<Value> {
+        let living = self.world.count(set);
+        if n > living {
             return Err(Error::runtime(format!(
-                "Requested {n} random agents from a set of only {} agents.",
-                members.len()
+                "Requested {n} random agents from a set of only {living} agents."
             )));
         }
         // Each agent's value, in the shuffled order `of` uses; then the agents by
         // value, those with the same value in that order, until there are `n`.
-        let mut order = self.world.shuffle_start(members);
-        let mut groups: Vec<(f64, Vec<Agent>)> = Vec::new();
-        while let Some(agent) = self.world.shuffle_next(&mut order) {
-            if let Value::Number(v) = self.eval_as(agent, key, env)? {
-                match groups.binary_search_by(|(g, _)| g.total_cmp(&v)) {
-                    Ok(i) => groups[i].1.push(agent),
-                    Err(i) => groups.insert(i, (v, vec![agent])),
-                }
+        let mut walk = self.world.walk(set);
+        let mut found: Vec<(f64, Agent)> = Vec::new();
+        while let Some(agent) = self.world.walk_next(&mut walk) {
+            if let Value::Number(v) = key(self, agent)? {
+                found.push((v, agent));
             }
         }
-        if prim == MaxNOf {
-            groups.reverse();
+        // The sorts keep the order of those with the same value.
+        if prim == Prim::MaxNOf {
+            found.sort_by(|a, b| b.0.total_cmp(&a.0));
+        } else {
+            found.sort_by(|a, b| a.0.total_cmp(&b.0));
         }
-        let chosen: Vec<Agent> = groups
-            .into_iter()
-            .flat_map(|(_, agents)| agents)
-            .take(n)
-            .collect();
+        let chosen: Vec<Agent> = found.into_iter().take(n).map(|(_, a)| a).collect();
         Ok(Value::AgentSet(fixed_set(set.kind(), chosen)))
     }
 
@@ -949,21 +1066,29 @@ impl Machine<'_> {
         check: &dyn Fn(&mut Machine<'_>, &Env<'_>) -> Result<bool>,
         mut pass: impl FnMut(Agent) -> bool,
     ) -> Result<()> {
-        // Patches, all of them or a list, are visited in order without listing them first as
-        // agents: patches never die.
+        // Patches, all of them or a list, and lists of turtles and links are visited in order
+        // without listing them first as agents: the dead ones are passed over below.
         let listed = match set {
-            AgentSet::Patches | AgentSet::PatchList(_) => None,
+            AgentSet::Patches
+            | AgentSet::PatchList(_)
+            | AgentSet::TurtleList(_)
+            | AgentSet::LinkList(_) => None,
             _ => Some(self.world.members(set)),
         };
         let count = match (&listed, set) {
             (Some(members), _) => members.len(),
             (None, AgentSet::PatchList(ids)) => ids.len(),
+            (None, AgentSet::TurtleList(whos)) => whos.len(),
+            (None, AgentSet::LinkList(links)) => links.len(),
             (None, _) => self.world.patch_count(),
         };
+        let skip = skip.map(|a| self.world.current(a));
         for i in 0..count {
             let a = match (&listed, set) {
                 (Some(members), _) => members[i],
                 (None, AgentSet::PatchList(ids)) => Agent::Patch(ids[i]),
+                (None, AgentSet::TurtleList(whos)) => Agent::Turtle(whos[i]),
+                (None, AgentSet::LinkList(links)) => Agent::Link(self.world.current_link(links[i])),
                 (None, _) => Agent::Patch(PatchId(i as u32)),
             };
             if Some(a) == skip || !self.world.agent_alive(a) {
@@ -1011,11 +1136,19 @@ impl Machine<'_> {
     /// `ask` and `of` start): the patches near the agent ([`Machine::radius_patches`]), and
     /// on each patch its turtles in the order they arrived. Flocking matches its recording in
     /// this order; in the set's own order it does not.
-    fn in_radius(&mut self, prim: Prim, set: &AgentSet, r: f64, env: Env) -> Result<AgentSet> {
+    pub(crate) fn in_radius(
+        &mut self,
+        prim: Prim,
+        set: &AgentSet,
+        r: f64,
+        env: Env,
+    ) -> Result<AgentSet> {
+        if r < 0.0 {
+            return Err(Error::runtime("IN-RADIUS cannot take a negative radius."));
+        }
         let center = self.position(prim, env.agent)?;
         let here = self.here(prim, env)?;
         let candidates = self.radius_patches(center, here, r);
-        let t = *self.world.topology();
         match set {
             AgentSet::Turtles | AgentSet::TurtleBreed(_) | AgentSet::TurtleList(_) => {
                 // A short list is searched as it is; a long one is hashed once.
@@ -1025,17 +1158,9 @@ impl Machine<'_> {
                     }
                     _ => None,
                 };
-                // The few turtles of a small radius are kept on the stack and made into the
-                // set at once; more go to a list.
-                let mut near = [Who(0); 24];
-                let mut count = 0usize;
-                let mut found: Vec<Who> = Vec::new();
-                for p in candidates {
-                    for &w in self.world.turtles_on(p) {
-                        let (breed, xy) = self
-                            .world
-                            .turtle_breed_xy(w)
-                            .expect("a turtle on a patch is alive");
+                let mut near = Few::<Who, 24>::new(Who(0));
+                self.world
+                    .each_turtle_near(&candidates, center, r, |breed, w| {
                         let member = match set {
                             AgentSet::Turtles => true,
                             AgentSet::TurtleBreed(b) => breed == *b,
@@ -1045,24 +1170,11 @@ impl Machine<'_> {
                             },
                             _ => false,
                         };
-                        if member && t.within(xy, center, r) {
-                            if found.is_empty() && count < near.len() {
-                                near[count] = w;
-                                count += 1;
-                            } else {
-                                if found.is_empty() {
-                                    found.extend_from_slice(&near[..count]);
-                                }
-                                found.push(w);
-                            }
+                        if member {
+                            near.push(w);
                         }
-                    }
-                }
-                if found.is_empty() {
-                    Ok(AgentSet::TurtleList(Arc::from(&near[..count])))
-                } else {
-                    Ok(AgentSet::TurtleList(Arc::from(found)))
-                }
+                    });
+                Ok(AgentSet::TurtleList(near.into()))
             }
             AgentSet::Patches | AgentSet::PatchList(_) => {
                 let hashed: Option<Listed> = match set {
@@ -1071,8 +1183,9 @@ impl Machine<'_> {
                     }
                     _ => None,
                 };
+                let t = *self.world.topology();
                 let mut found: Vec<PatchId> = Vec::new();
-                for p in candidates {
+                for p in candidates.iter().copied() {
                     let listed = match set {
                         AgentSet::PatchList(ids) => match &hashed {
                             Some(h) => h.contains(p.0),
@@ -1091,6 +1204,35 @@ impl Machine<'_> {
             }
             _ => Err(crate::eval::unsupported("in-radius on links")),
         }
+    }
+
+    /// `turtles in-radius r`, or a breed's: the turtles that [`Machine::in_radius`] finds, but
+    /// `skip`, with no set made of them.
+    pub(crate) fn turtles_in_radius(
+        &self,
+        breed: BreedId,
+        r: f64,
+        env: Env,
+        skip: Option<Agent>,
+    ) -> Result<Few<Who, 24>> {
+        let prim = Prim::InRadius;
+        if r < 0.0 {
+            return Err(Error::runtime("IN-RADIUS cannot take a negative radius."));
+        }
+        let center = self.position(prim, env.agent)?;
+        let here = self.here(prim, env)?;
+        let candidates = self.radius_patches(center, here, r);
+        if self.world.breed_set(breed).kind() != AgentKind::Turtles {
+            return Err(crate::eval::unsupported("in-radius on links"));
+        }
+        let mut near = Few::<Who, 24>::new(Who(0));
+        let every = breed == BreedId::TURTLES;
+        self.world.each_turtle_near(&candidates, center, r, |b, w| {
+            if (every || b == breed) && skip != Some(Agent::Turtle(w)) {
+                near.push(w);
+            }
+        });
+        Ok(near)
     }
 
     /// `in-cone`: the members of `set` within `r` of the turtle and within half of `angle`
@@ -1119,23 +1261,29 @@ impl Machine<'_> {
         let t = *self.world.topology();
         let half = angle / 2.0;
         let (w, h) = (f64::from(t.width()), f64::from(t.height()));
-        let xs: &[f64] = if t.wrap_x { &[0.0, -1.0, 1.0] } else { &[0.0] };
-        let ys: &[f64] = if t.wrap_y { &[0.0, -1.0, 1.0] } else { &[0.0] };
+        // The world's copies to look in: this one, those beside it, and those beyond when `r`
+        // reaches past a whole world (NetLogo 7.0.4, measured: `tests/measured.rs` in the
+        // native bridge). The first is no copy away, then come one before, one after, two
+        // before.
+        let reach = |wraps: bool, size: f64| match wraps {
+            true => (r / size).ceil().clamp(1.0, 1e18) as i64,
+            false => 0,
+        };
+        let away = |i: i64| (if i % 2 == 1 { -(i + 1) / 2 } else { i / 2 }) as f64;
+        let (xs, ys) = (0..=2 * reach(t.wrap_x, w), 0..=2 * reach(t.wrap_y, h));
+        // An offset along one axis longer than `r` is too far whatever the other is; below the
+        // floor its square could be 0, so the distance decides.
+        let too_far = |d: f64| d.abs() > r.max(1e-100);
         let in_cone = |p: (f64, f64)| {
-            xs.iter().any(|kx| {
-                ys.iter().any(|ky| {
-                    let dx = p.0 + kx * w - center.0;
-                    let dy = p.1 + ky * h - center.1;
-                    if (dx * dx + dy * dy).sqrt() > r {
-                        return false;
-                    }
-                    match super::turtles::towards_heading(dx, dy) {
-                        None => true,
-                        Some(towards) => {
-                            super::math::subtract_headings(towards, heading).abs() <= half
-                        }
-                    }
-                })
+            xs.clone().map(away).any(|kx| {
+                let dx = p.0 + kx * w - center.0;
+                !too_far(dx)
+                    && ys.clone().map(away).any(|ky| {
+                        let dy = p.1 + ky * h - center.1;
+                        !too_far(dy)
+                            && (dx * dx + dy * dy).sqrt() <= r
+                            && super::turtles::heading_within(dx, dy, heading, half)
+                    })
             })
         };
         let mut found = Vec::new();
@@ -1145,7 +1293,7 @@ impl Machine<'_> {
                     AgentSet::TurtleList(whos) => Some(Listed::of(whos.iter().map(|w| w.0))),
                     _ => None,
                 };
-                for p in candidates {
+                for p in candidates.iter().copied() {
                     for &who in self.world.turtles_on(p) {
                         let member = match set {
                             AgentSet::Turtles => true,
@@ -1166,7 +1314,7 @@ impl Machine<'_> {
                     AgentSet::PatchList(ids) => Some(Listed::of(ids.iter().map(|p| p.0))),
                     _ => None,
                 };
-                for p in candidates {
+                for p in candidates.iter().copied() {
                     if listed.as_ref().is_none_or(|l| l.contains(p.0)) {
                         let (x, y) = t.patch_coords(p);
                         if in_cone((f64::from(x), f64::from(y))) {
@@ -1184,18 +1332,19 @@ impl Machine<'_> {
     /// radius 1, the agent's patch then its neighbors; up to 2, those then the sixteen around
     /// them, ring by ring as listed below (or, in a world narrower than 5 or near an edge that
     /// doesn't wrap, the agent's patch, its neighbors clockwise from the north, then the
-    /// neighbors of each of those nine in the same way, each patch once); beyond that,
+    /// neighbors of each of its neighbors in the same way, each patch once); beyond that,
     /// every patch of the square of half-width `trunc(r) + 1` around the agent's rounded
     /// position, in patch order.
-    fn radius_patches(&self, center: (f64, f64), here: PatchId, r: f64) -> Vec<PatchId> {
+    fn radius_patches(&self, center: (f64, f64), here: PatchId, r: f64) -> Few<PatchId, 25> {
         let t = *self.world.topology();
-        // One allocation for the nine patches (or the twenty-five of radius two), as `here`
-        // and its eight neighbors in the order `neighbors` gives them.
-        let mut around = [PatchId(0); 8];
-        let n = self.neighbors_into(here, true, &mut around);
-        let mut out = Vec::with_capacity(if r <= 1.0 { 9 } else { 25 });
-        out.push(here);
-        out.extend_from_slice(&around[..n]);
+        // `here` and its eight neighbors in the order `neighbors` gives them.
+        let mut out = Few::new(PatchId(0));
+        if r <= 2.0 {
+            let mut around = [PatchId(0); 8];
+            let n = self.neighbors_into(here, true, &mut around);
+            out.push(here);
+            around[..n].iter().for_each(|p| out.push(*p));
+        }
         if r <= 1.0 {
             return out;
         }
@@ -1205,9 +1354,13 @@ impl Machine<'_> {
             let near_edge = (!t.wrap_x && (x - t.min_pxcor < 2 || t.max_pxcor - x < 2))
                 || (!t.wrap_y && (y - t.min_pycor < 2 || t.max_pycor - y < 2));
             if narrow || near_edge {
-                // Here each patch's neighbors are taken clockwise from the north, the first
-                // nine's too (measured as a black box: the order a seeded `of` shuffles; Urban
-                // Suite - Tijuana Bordertowns, `tests/in_radius_edge.rs`).
+                // The agent's patch, its neighbors clockwise from the north, then the neighbors
+                // of each of those, clockwise too, with the eight taken in the order
+                // `neighbors` gives them (beside, then diagonal). `patches in-radius` shows
+                // only the clockwise order; the order of the eight shows through turtles
+                // standing on the corners two patches away (NetLogo 7.0.4, measured through the
+                // order a seeded `ask` shuffles: `tests/in_radius_edge.rs`,
+                // `tests/speed_risk.rs`, and `tests/measured.rs` in the native bridge).
                 const CLOCKWISE: [(i32, i32); 8] = [
                     (0, 1),
                     (1, 1),
@@ -1218,22 +1371,6 @@ impl Machine<'_> {
                     (-1, 0),
                     (-1, 1),
                 ];
-                let around = |p: PatchId| {
-                    CLOCKWISE
-                        .iter()
-                        .filter_map(move |(dx, dy)| t.patch_at_offset(p, *dx, *dy))
-                };
-                // A world a few patches across wraps onto itself, so the first nine hold each
-                // patch once, as the rest do.
-                let mut out = vec![here];
-                for n in around(here) {
-                    if !out.contains(&n) {
-                        out.push(n);
-                    }
-                }
-                // The neighbors of each of the first nine come in the order `neighbors` gives
-                // (NetLogo 7.0.4, measured through the order a seeded `of` shuffles, in worlds
-                // 4 and 5 patches wide and 2 high: `tests/speed_risk.rs`).
                 const NEIGHBORS: [(i32, i32); 8] = [
                     (0, 1),
                     (1, 0),
@@ -1244,14 +1381,22 @@ impl Machine<'_> {
                     (-1, -1),
                     (-1, 1),
                 ];
-                let first: Vec<PatchId> = out.clone();
-                for p in first {
-                    for (dx, dy) in NEIGHBORS {
+                // A world a few patches across wraps onto itself: each patch is taken once.
+                let mut out = Few::new(PatchId(0));
+                out.push(here);
+                let mut add_around = |p: PatchId| {
+                    for (dx, dy) in CLOCKWISE {
                         if let Some(n) = t.patch_at_offset(p, dx, dy)
                             && !out.contains(&n)
                         {
                             out.push(n);
                         }
+                    }
+                };
+                add_around(here);
+                for (dx, dy) in NEIGHBORS {
+                    if let Some(p) = t.patch_at_offset(here, dx, dy) {
+                        add_around(p);
                     }
                 }
                 return out;
@@ -1276,10 +1421,9 @@ impl Machine<'_> {
                 (-2, 2),
                 (-1, 2),
             ];
-            out.extend(
-                RING.iter()
-                    .filter_map(|(dx, dy)| t.patch_at_offset(here, *dx, *dy)),
-            );
+            RING.iter()
+                .filter_map(|(dx, dy)| t.patch_at_offset(here, *dx, *dy))
+                .for_each(|p| out.push(p));
             return out;
         }
         let reach = r.trunc() as i32 + 1;
@@ -1302,18 +1446,29 @@ impl Machine<'_> {
                 let first = row * width + (cx - reach - t.min_pxcor) as u32;
                 region.extend((first..first + side as u32).map(PatchId));
             }
-            return region;
+            return Few::from(region);
         }
-        square_patches(&t, cx, cy, reach)
+        Few::from(square_patches(&t, cx, cy, reach))
     }
 
     /// The turtles on these patches, patch by patch, each patch's in the order they arrived.
     /// The patches `turtles-on` (and `<breeds>-on`) looks at: a patch, the patch a turtle is
-    /// on, or those of an agentset's members, each once, in the members' order.
-    fn patches_under(&self, prim: Prim, target: &Value) -> Result<Vec<PatchId>> {
+    /// on, or those of an agentset's members, in the members' order: each once, or for
+    /// [`Prim::TurtlesOnEach`] once for each member.
+    pub(crate) fn patches_under(&self, prim: Prim, target: &Value) -> Result<Vec<PatchId>> {
         Ok(match target {
             Value::Patch(p) => vec![*p],
             Value::Turtle(w) => vec![self.turtle_patch(*w)?],
+            Value::AgentSet(set) if matches!(prim, Prim::TurtlesOnEach(_)) => self
+                .world
+                .members(set)
+                .into_iter()
+                .map(|a| match a {
+                    Agent::Patch(p) => Ok(p),
+                    Agent::Turtle(w) => self.turtle_patch(w),
+                    _ => Err(self.type_error(prim, "turtles or patches", target)),
+                })
+                .collect::<Result<_>>()?,
             Value::AgentSet(set) => {
                 // Each patch once, where it is first met: looked for among those met so far
                 // for a few members (as `neighbors` gives), noted in a table of the world's
@@ -1354,7 +1509,9 @@ impl Machine<'_> {
     fn count_here(&mut self, args: &[Node], env: Env, any: bool) -> Result<usize> {
         let (on, breed, inner) = match args.first() {
             Some(Node::Prim(p @ Prim::TurtlesHere(b), inner)) if inner.is_empty() => (*p, *b, None),
-            Some(Node::Prim(p @ Prim::TurtlesOn(b), inner)) if inner.len() == 1 => {
+            Some(Node::Prim(p @ (Prim::TurtlesOn(b) | Prim::TurtlesOnEach(b)), inner))
+                if inner.len() == 1 =>
+            {
                 (*p, *b, Some(inner))
             }
             _ => return Err(Error::runtime("expected turtles here or on")),
@@ -1416,13 +1573,8 @@ impl Machine<'_> {
     /// doesn't wrap there is none. The order is the only one of the 24 for `neighbors4` that
     /// matches Rumor Mill's recording, and of the twelve orders tried for `neighbors`, the one
     /// that matches Heatbugs' setup (`face one-of neighbors` for 100 bugs).
-    pub(crate) fn neighbors(&self, p: PatchId, eight: bool) -> Vec<PatchId> {
-        let mut around = [PatchId(0); 8];
-        let n = self.neighbors_into(p, eight, &mut around);
-        around[..n].to_vec()
-    }
-
-    /// [`Machine::neighbors`] written into `out`: how many there are.
+    ///
+    /// Writes them into `out` and gives how many there are.
     pub(crate) fn neighbors_into(&self, p: PatchId, eight: bool, out: &mut [PatchId; 8]) -> usize {
         self.world.neighbors_into(p, eight, out)
     }
@@ -1456,6 +1608,11 @@ impl Machine<'_> {
         dx: f64,
         dy: f64,
     ) -> Result<Option<PatchId>> {
+        if let Agent::Patch(p) = env.agent
+            && let (Some(dx), Some(dy)) = (whole_offset(dx), whole_offset(dy))
+        {
+            return Ok(self.world.topology().patch_at_offset(p, dx, dy));
+        }
         let (x, y) = self.position(prim, env.agent)?;
         Ok(self.world.topology().patch_at_point(x + dx, y + dy))
     }
@@ -1468,7 +1625,7 @@ impl Machine<'_> {
         prim: Prim,
         kind: AgentKind,
         v: &Value,
-        found: &mut Vec<Agent>,
+        found: &mut Distinct,
     ) -> Result<()> {
         self.collect_agents_in(prim, kind, v, None, found)
     }
@@ -1481,13 +1638,8 @@ impl Machine<'_> {
         kind: AgentKind,
         v: &Value,
         list: Option<&Value>,
-        found: &mut Vec<Agent>,
+        found: &mut Distinct,
     ) -> Result<()> {
-        let add = |a: Agent, found: &mut Vec<Agent>| {
-            if !found.contains(&a) {
-                found.push(a);
-            }
-        };
         match v {
             Value::Nobody => {}
             Value::List(items) => {
@@ -1497,19 +1649,16 @@ impl Machine<'_> {
             }
             Value::AgentSet(set) if set.kind() == kind => {
                 for a in self.world.members(set) {
-                    add(a, found);
+                    found.add(a);
                 }
             }
-            Value::Turtle(w) if kind == AgentKind::Turtles => {
-                if self.world.turtle_alive(*w) {
-                    add(Agent::Turtle(*w), found);
-                }
-            }
-            Value::Patch(p) if kind == AgentKind::Patches => add(Agent::Patch(*p), found),
+            // A dead turtle or link given by itself or in a list goes into the set, which has it
+            // as it has a member that dies later: it counts for nothing but is shuffled with the
+            // others. The dead of a set given stay out (NetLogo 7.0.4, measured).
+            Value::Turtle(w) if kind == AgentKind::Turtles => found.add(Agent::Turtle(*w)),
+            Value::Patch(p) if kind == AgentKind::Patches => found.add(Agent::Patch(*p)),
             Value::Link(k) if kind == AgentKind::Links => {
-                if self.world.link_alive(*k) {
-                    add(Agent::Link(*k), found);
-                }
+                found.add(Agent::Link(self.world.current_link(*k)));
             }
             other if list.is_some() => {
                 let word = match kind {
@@ -1537,6 +1686,58 @@ impl Machine<'_> {
             }
         }
         Ok(())
+    }
+}
+
+/// Agents of one kind, each once, in the order they first came: what `turtle-set` and its kin
+/// make.
+#[derive(Default)]
+pub(crate) struct Distinct {
+    pub(crate) agents: Vec<Agent>,
+    /// How many of `agents` are noted below, which none is while they are few.
+    noted: usize,
+    /// One bit for each who number or patch number below [`Distinct::BITS`].
+    bits: Vec<u64>,
+    /// The others.
+    others: std::collections::HashSet<Agent>,
+}
+
+impl Distinct {
+    /// No more than so many are looked through one by one.
+    const FEW: usize = 16;
+    const BITS: u32 = 1 << 18;
+
+    pub(crate) fn add(&mut self, agent: Agent) {
+        if self.agents.len() < Self::FEW {
+            if !self.agents.contains(&agent) {
+                self.agents.push(agent);
+            }
+            return;
+        }
+        while let Some(a) = self.agents.get(self.noted) {
+            let a = *a;
+            self.note(a);
+            self.noted += 1;
+        }
+        if self.note(agent) {
+            self.agents.push(agent);
+            self.noted += 1;
+        }
+    }
+
+    /// Notes an agent; false when it was noted before.
+    fn note(&mut self, agent: Agent) -> bool {
+        let id = match agent {
+            Agent::Turtle(Who(id)) | Agent::Patch(PatchId(id)) if id < Self::BITS => id as usize,
+            _ => return self.others.insert(agent),
+        };
+        if self.bits.len() <= id / 64 {
+            self.bits.resize((id / 64 + 1).next_power_of_two(), 0);
+        }
+        let (word, bit) = (&mut self.bits[id / 64], 1 << (id % 64));
+        let new = *word & bit == 0;
+        *word |= bit;
+        new
     }
 }
 

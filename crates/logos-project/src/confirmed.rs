@@ -107,7 +107,9 @@ fn norm(p: &str) -> String {
 }
 
 fn clean_interpreter(i: Option<&str>) -> Option<String> {
-    i.map(str::trim).filter(|i| !i.is_empty()).map(str::to_owned)
+    i.map(str::trim)
+        .filter(|i| !i.is_empty())
+        .map(str::to_owned)
 }
 
 /// Whether a program path names another computer (`\\server\share`, `//server/share`,
@@ -391,7 +393,11 @@ impl Held {
     pub fn sentence(&self) -> String {
         let mut what = Vec::new();
         if !self.grants.is_empty() {
-            let list: Vec<String> = self.grants.iter().map(|g| format!("`{}`", g.path)).collect();
+            let list: Vec<String> = self
+                .grants
+                .iter()
+                .map(|g| format!("`{}`", g.path))
+                .collect();
             what.push(format!("grants {}", list.join(", ")));
         }
         if let Some(i) = &self.interpreter {
@@ -617,7 +623,10 @@ mod tests {
         let mut wider = access(&[("data", true), ("C:/Users", true)]);
         wider.exclude = vec![];
         let s = standing(Some(&store), &proj, &wider, None);
-        assert_eq!(s.access.grants, a.grants, "the confirmed grant, as confirmed");
+        assert_eq!(
+            s.access.grants, a.grants,
+            "the confirmed grant, as confirmed"
+        );
         let held = s.held.unwrap();
         assert!(!held.first);
         let why: Vec<&str> = held.grants.iter().map(|g| g.why.as_str()).collect();
@@ -640,7 +649,10 @@ mod tests {
         let narrower = access(&[("data", false)]);
         let s = standing(Some(&store), &proj, &narrower, None);
         assert_eq!(s.access.grants, narrower.grants);
-        assert!(s.access.local_only, "local-only stays on until confirmed off");
+        assert!(
+            s.access.local_only,
+            "local-only stays on until confirmed off"
+        );
         assert_eq!(s.access.exclude, vec!["*.bak"]);
         let held = s.held.unwrap();
         assert!(held.grants.is_empty());
@@ -723,12 +735,30 @@ mod tests {
             s.interpreter,
             Interpreter::Held("C:/evil/python.exe".into())
         );
-        assert!(s.interpreter.program().unwrap_err().contains("won't start it"));
-        assert_eq!(s.held.unwrap().interpreter.as_deref(), Some("C:/evil/python.exe"));
+        assert!(
+            s.interpreter
+                .program()
+                .unwrap_err()
+                .contains("won't start it")
+        );
+        assert_eq!(
+            s.held.unwrap().interpreter.as_deref(),
+            Some("C:/evil/python.exe")
+        );
         // Set on the Project page: confirmed, and the grants stay as they were.
-        confirm(&store, &proj, &a, Some("C:/py/python.exe"), Part::Interpreter).unwrap();
+        confirm(
+            &store,
+            &proj,
+            &a,
+            Some("C:/py/python.exe"),
+            Part::Interpreter,
+        )
+        .unwrap();
         let s = standing(Some(&store), &proj, &a, Some("C:/py/python.exe"));
-        assert_eq!(s.interpreter, Interpreter::Confirmed("C:/py/python.exe".into()));
+        assert_eq!(
+            s.interpreter,
+            Interpreter::Confirmed("C:/py/python.exe".into())
+        );
         assert_eq!(s.held, None);
         // Changed again outside the app: held, while the grants still apply.
         let s = standing(Some(&store), &proj, &a, Some("C:/other/python.exe"));
@@ -749,7 +779,12 @@ mod tests {
             confirm(&store, &proj, &a, Some(i), Part::All).unwrap();
             let s = standing(Some(&store), &proj, &a, Some(i));
             assert_eq!(s.interpreter, Interpreter::Network(i.into()), "{i}");
-            assert!(s.interpreter.program().unwrap_err().contains("network path"));
+            assert!(
+                s.interpreter
+                    .program()
+                    .unwrap_err()
+                    .contains("network path")
+            );
         }
         assert!(!network_path("C:/Python312/python.exe"));
         assert!(!network_path("python"));
@@ -758,7 +793,14 @@ mod tests {
     #[test]
     fn a_record_edited_by_hand_is_ignored() {
         let (_t, store, proj) = folders();
-        confirm(&store, &proj, &access(&[("data", false)]), None, Part::Access).unwrap();
+        confirm(
+            &store,
+            &proj,
+            &access(&[("data", false)]),
+            None,
+            Part::Access,
+        )
+        .unwrap();
         let text = std::fs::read_to_string(store.join(FILE)).unwrap();
         std::fs::write(
             store.join(FILE),

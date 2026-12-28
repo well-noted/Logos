@@ -783,8 +783,8 @@ pub fn write_export(
             std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
         }
         // By bytes, through the writer guard, so a settings file among them never carries answer keys.
-        let bytes = std::fs::read(exported.source_dir.join(rel))
-            .map_err(|e| format!("{rel}: {e}"))?;
+        let bytes =
+            std::fs::read(exported.source_dir.join(rel)).map_err(|e| format!("{rel}: {e}"))?;
         let bytes = logos_nlogox::outbound::scrub(rel, &bytes)?;
         std::fs::write(&t.path, bytes).map_err(|e| format!("{}: {e}", t.path.display()))?;
     }
@@ -899,7 +899,7 @@ end
   <info></info>
 </model>
 "
-                        .to_owned(),
+                    .to_owned(),
                 )
             } else if p == dir.join("Patch Choice.experiments.toml") {
                 Some(settings.clone())
@@ -908,8 +908,13 @@ end
             }
         };
         let e = export_nlogox(&model, &read).unwrap();
-        let code = logos_nlogox::Nlogox::parse(e.nlogox.clone()).unwrap().code().unwrap();
-        let logos_project::carry::BlockRead::Intact(block) = logos_project::carry::read_block(&code) else {
+        let code = logos_nlogox::Nlogox::parse(e.nlogox.clone())
+            .unwrap()
+            .code()
+            .unwrap();
+        let logos_project::carry::BlockRead::Intact(block) =
+            logos_project::carry::read_block(&code)
+        else {
             panic!("the export has no intact block");
         };
         // The block is compressed, so the canary is looked for in what it holds, not in the file.
@@ -918,10 +923,16 @@ end
             .iter()
             .find(|f| f.name == "Patch Choice.experiments.toml")
             .expect("the settings travel");
-        assert!(carried.text.contains("[presets.\"Part A\"]"), "{}", carried.text);
+        assert!(
+            carried.text.contains("[presets.\"Part A\"]"),
+            "{}",
+            carried.text
+        );
         for f in &block.files {
             assert!(
-                !f.text.contains(CANARY) && !f.text.contains("expected") && !f.text.contains("keys"),
+                !f.text.contains(CANARY)
+                    && !f.text.contains("expected")
+                    && !f.text.contains("keys"),
                 "{}: {}",
                 f.name,
                 f.text

@@ -120,7 +120,10 @@ pub fn scrub_credentials(text: &str) -> String {
 
 fn run_git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let mut cmd = Command::new("git");
-    cmd.arg("-C")
+    // `git status` starts the program a repository's own `core.fsmonitor` names, and the panel
+    // asks for the status of any folder a model is opened from.
+    cmd.args(["-c", "core.fsmonitor=false"])
+        .arg("-C")
         .arg(dir)
         .args(args)
         // Never block waiting for a terminal password prompt; git's credential helpers still run.
@@ -168,6 +171,10 @@ pub fn file_at_head(dir: &Path, name: &str) -> Option<String> {
     git(dir, &["show", &format!("HEAD:./{name}")])
 }
 
+/// The changed files, read without refreshing the repository's index: writing it would run the
+/// repository's `post-index-change` hook.
+const STATUS: &[&str] = &["--no-optional-locks", "status", "--porcelain=v1", "-z"];
+
 /// The status of the repository containing `dir`, if it is in one.
 pub fn status(dir: &Path) -> Option<GitStatus> {
     // symbolic-ref also works on a branch with no commits yet; it fails when HEAD is detached.
@@ -177,7 +184,7 @@ pub fn status(dir: &Path) -> Option<GitStatus> {
             .trim()
             .to_string(),
     };
-    let porcelain = git(dir, &["status", "--porcelain=v1", "-z"])?;
+    let porcelain = git(dir, STATUS)?;
     Some(GitStatus {
         branch,
         changed: count_changed(&porcelain),
@@ -290,7 +297,7 @@ pub fn view(dir: &Path) -> AppResult<GitView> {
         .map(|s| s.trim().to_owned())
         .unwrap_or_default();
     let dir = &top(dir);
-    let porcelain = git(dir, &["status", "--porcelain=v1", "-z"]).unwrap_or_default();
+    let porcelain = git(dir, STATUS).unwrap_or_default();
     Ok(GitView {
         is_repo: true,
         branch,
@@ -679,6 +686,46 @@ mod tests {
         let s = status(dir).unwrap();
         assert_eq!(s.changed, 1);
         assert_eq!(s.branch, "main");
+    }
+
+    /// Looking at a repository runs neither the monitor its config names nor its hooks.
+    #[cfg(unix)]
+    #[test]
+    fn looking_at_a_repository_runs_none_of_its_programs() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        if !configure_repo(dir) {
+            return;
+        }
+        std::fs::write(dir.join("model.nlogox"), "x").unwrap();
+        run_git(dir, &["add", "-A"]).unwrap();
+        run_git(dir, &["commit", "-q", "-m", "first"]).unwrap();
+        let program = |path: &Path, marker: &str| {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let marker = tmp.path().join(".git").join(marker);
+            std::fs::write(
+                path,
+                format!("#!/bin/sh\necho ran > '{}'\n", marker.display()),
+            )
+            .unwrap();
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        let monitor = dir.join(".git/monitor.sh");
+        program(&monitor, "monitor-ran");
+        program(&dir.join(".git/hooks/post-index-change"), "hook-ran");
+        run_git(
+            dir,
+            &["config", "core.fsmonitor", &monitor.display().to_string()],
+        )
+        .unwrap();
+        // The same contents with a new time, which a status that refreshes the index records.
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        std::fs::write(dir.join("model.nlogox"), "x").unwrap();
+        assert_eq!(status(dir).unwrap().changed, 0);
+        view(dir).unwrap();
+        assert!(!dir.join(".git/monitor-ran").exists());
+        assert!(!dir.join(".git/hook-ran").exists());
     }
 
     /// On AA4 in a git repository, an interface edit shows as one widget change in

@@ -1375,7 +1375,9 @@ fn a_presets_answer_keys_are_in_no_package() {
         assert!(!text.contains(CANARY), "{name} holds the canary");
         if name.ends_with(".toml") || name.ends_with(".json") {
             assert!(
-                !text.contains("expected =") && !text.contains("\"expected\"") && !text.contains("keys = ["),
+                !text.contains("expected =")
+                    && !text.contains("\"expected\"")
+                    && !text.contains("keys = ["),
                 "{name} holds an answer key: {text}"
             );
         }
@@ -1388,7 +1390,10 @@ fn a_presets_answer_keys_are_in_no_package() {
             if f.path.ends_with("Commons.experiments.toml") {
                 settings += 1;
                 let t = String::from_utf8_lossy(&bytes).into_owned();
-                assert!(t.contains("[presets.\"Part A\"]") && t.contains("questions"), "{t}");
+                assert!(
+                    t.contains("[presets.\"Part A\"]") && t.contains("questions"),
+                    "{t}"
+                );
             }
             scan(&f.path, &bytes);
         }
@@ -1404,6 +1409,9 @@ fn a_presets_answer_keys_are_in_no_package() {
             scan(&name, &bytes);
         }
     }
-    assert!(settings >= 1, "the settings file is in a package, without its keys");
+    assert!(
+        settings >= 1,
+        "the settings file is in a package, without its keys"
+    );
     assert!(seen > 10, "{seen}");
 }

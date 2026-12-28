@@ -56,8 +56,8 @@ fn main() {
     // PROBE_WORK=conc: one thread adds while another diffuses on the same GPU, as the `gpu`
     // test's threads do; PROBE_WORK=seq: the same work one after the other.
     if let (Ok(work), Some(g)) = (std::env::var("PROBE_WORK"), opened.first()) {
-        let world = logos_engine_native::Topology::new((-50, 50), (-50, 50), true, true)
-            .expect("a world");
+        let world =
+            logos_engine_native::Topology::new((-50, 50), (-50, 50), true, true).expect("a world");
         let values: Vec<f64> = (0..world.patch_count()).map(|i| i as f64 * 0.37).collect();
         let add = {
             let g = g.clone();
@@ -146,5 +146,9 @@ fn busy_threads() {
             .unwrap_or(0);
         line.push(format!("{id}:{comm}:{}+{}", t0, t1.saturating_sub(t0)));
     }
-    println!("threads before the end ({}): {}", after.len(), line.join(" "));
+    println!(
+        "threads before the end ({}): {}",
+        after.len(),
+        line.join(" ")
+    );
 }

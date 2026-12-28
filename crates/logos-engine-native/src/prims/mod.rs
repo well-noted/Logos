@@ -17,7 +17,7 @@ mod colors;
 mod concurrent;
 pub(crate) mod control;
 mod csv_format;
-mod data;
+pub(crate) mod data;
 mod exchange;
 pub(crate) mod external;
 mod fetch;
@@ -44,7 +44,7 @@ pub(crate) mod math;
 mod matrix;
 mod multiplex;
 mod nw;
-mod palette;
+pub(crate) mod palette;
 mod plot;
 pub(crate) mod profiler;
 mod py;
@@ -63,6 +63,7 @@ mod world_file;
 
 pub use arduino::ArduinoOp;
 pub use bitmap::BitmapOp;
+pub(crate) use data::table_find;
 pub use data::{DataOp, ExtValue};
 pub use fetch::FetchOp;
 pub use files::Files;
@@ -267,8 +268,9 @@ pub enum Prim {
     MinPycor,
     MaxPycor,
     NetLogoWeb,
-    /// `mouse-down?`, `mouse-inside?`, `mouse-xcor` and `mouse-ycor`. The engine has no view,
-    /// so they report what NetLogo reports without one: false, false, 0 and 0.
+    /// `mouse-down?`, `mouse-inside?`, `mouse-xcor` and `mouse-ycor`: the host's view's mouse
+    /// (`crate::mouse`), or false, false, 0 and 0 without a view, as NetLogo reports them
+    /// headless.
     MouseDown,
     MouseInside,
     MouseXcor,
@@ -317,6 +319,9 @@ pub enum Prim {
     NeighborSum(PatchVar),
     /// The same for `neighbors4`.
     NeighborSum4(PatchVar),
+    /// The end of a reporter procedure that has reported nothing, which is an error: what a
+    /// call written out as an expression (`closure/calls.rs`) comes to when no case reports.
+    NothingReported,
     NOf,
     UpToNOf,
     MaxOneOf,
@@ -325,7 +330,12 @@ pub enum Prim {
     WithMin,
     /// `turtles-here` (for `turtles`) and `<breeds>-here`.
     TurtlesHere(BreedId),
+    /// `turtles-on` (for `turtles`) and `<breeds>-on`: each patch's turtles once.
     TurtlesOn(BreedId),
+    /// `<breeds>-on` a set of turtles written so that NetLogo visits a patch once for each of
+    /// the set's turtles on it ([`crate::compile`]): the breed's turtles there come that many
+    /// times.
+    TurtlesOnEach(BreedId),
     TurtlesAt(BreedId),
     PatchHere,
     PatchAt,
@@ -1212,6 +1222,9 @@ impl Prim {
         if let Prim::Multiplex(op) = self {
             return op.name();
         }
+        if let Prim::TurtlesOnEach(breed) = self {
+            return Prim::TurtlesOn(breed).name();
+        }
         NAMES
             .iter()
             .find(|(_, p)| *p == self)
@@ -1340,6 +1353,8 @@ impl Machine<'_> {
         use Prim::*;
         match prim {
             IfElseValue
+            | IfElse
+            | If
             | RunResult
             | CheckSyntax
             | ErrorMessage
@@ -1377,16 +1392,16 @@ impl Machine<'_> {
             | Timer
             | BehaviorspaceRunNumber
             | BehaviorspaceExperimentName => self.eval_control(prim, args, env),
+            NothingReported => Err(crate::eval::no_report()),
             PlotPenExists | AutoPlot | AutoPlotX | AutoPlotY => self.eval_plot(prim, args, env),
             Turtles | Patches | Links | BreedSet(_) | Turtle | BreedTurtle(_) | Patch
             | SelfAgent | Myself | ForAgents(_) | CheckAgent(_) | Other | With | Of | Count
             | Any | All | OneOf | OneOfWith | AnyWith | OtherWith | AnyOtherWith | PatchColumn
             | PatchRow | NeighborSum(_) | NeighborSum4(_) | NOf | UpToNOf | MaxOneOf | MinOneOf
-            | WithMax | WithMin | TurtlesHere(_) | TurtlesOn(_) | TurtlesAt(_) | Neighbors
-            | Neighbors4 | InRadius | NoTurtles | NoPatches | NoLinks | TurtleSet | PatchSet
-            | AtPoints | IsBreed(_) | MinNOf | MaxNOf | InCone | WhoAreNot => {
-                self.eval_agents(prim, args, env)
-            }
+            | WithMax | WithMin | TurtlesHere(_) | TurtlesOn(_) | TurtlesOnEach(_)
+            | TurtlesAt(_) | Neighbors | Neighbors4 | InRadius | NoTurtles | NoPatches
+            | NoLinks | TurtleSet | PatchSet | AtPoints | IsBreed(_) | MinNOf | MaxNOf | InCone
+            | WhoAreNot => self.eval_agents(prim, args, env),
             PatchHere
             | PatchAt
             | PatchAhead

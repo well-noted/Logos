@@ -1297,7 +1297,7 @@ fn run_study(
     let Some(out) = output.into_inner().unwrap() else {
         return Err(AppError::new("the results folder was not set up"));
     };
-    study_run.finish(&outcome, out, llm.as_ref(), replay.is_some())
+    study_run.finish(&outcome, out, llm.as_ref(), replay_runs.as_deref())
 }
 
 /// A results folder named in the request: one to resume or one to replay.
@@ -1602,7 +1602,7 @@ impl StudyRun<'_> {
         outcome: &logos_experiment::runner::ExperimentOutcome,
         out: StudyOutput,
         llm: Option<&Llm>,
-        replay: bool,
+        replay_runs: Option<&[u64]>,
     ) -> AppResult<String> {
         let study = self.study;
         drop(out.table);
@@ -1627,11 +1627,22 @@ impl StudyRun<'_> {
                 outcome.not_started.len()
             ));
         }
+        // A replay is identical only when every recorded run was replayed.
+        let incomplete = replay_runs.and_then(|recorded| {
+            let done: Vec<u64> = saved_now.iter().map(|r| r.run_number).collect();
+            logos_experiment::llm::incomplete_replay(
+                recorded,
+                &done,
+                outcome.stopped_because.as_deref(),
+            )
+        });
         if let Some(l) = llm
             && l.mode() == "replay"
         {
             let differing = l.differing.lock().unwrap().clone();
-            study.view.lock().unwrap().replay_result = Some(if differing.is_empty() {
+            study.view.lock().unwrap().replay_result = Some(if let Some(why) = &incomplete {
+                why.clone()
+            } else if differing.is_empty() {
                 "identical".into()
             } else {
                 format!(
@@ -1647,7 +1658,10 @@ impl StudyRun<'_> {
         if !extra.is_empty() {
             study.view.lock().unwrap().error = Some(extra.join("\n"));
         }
-        if replay {
+        if let Some(why) = incomplete {
+            return Err(AppError::new(why));
+        }
+        if replay_runs.is_some() {
             // A replay of the recorded runs: no Parquet of the whole experiment unless all ran.
             if saved_now.len() < outcome.experiment.runs.len() {
                 return Ok("finished".into());

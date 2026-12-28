@@ -9,6 +9,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Lattice, buildMesh, colorTexels, compositeTexels, mixSize, type Background, heightAt, textureCoords, valueRange, type ColorScale, type Markers, drawAsShape, type TurtleStyle } from "./logic";
 import { applyOverlay, heightBilinear, paintPolygons, rgbOf, segmentsOf, totalLength, type PatchGeometry } from "./gislayerslogic";
 import { isNoData } from "./logic";
+import { layLinks, type LinkMarks } from "./links";
+import { patchColorTexels } from "./patchcolors";
 import { PointGrid, cellFor } from "../view2d/pickgrid";
 import { distToSegment } from "../view2d/linkpick";
 import { arrowShapes, buildRibbons, rippleShapes, smoothCanal, streakShapes, type Canal, type FlowStreaks } from "./water";
@@ -76,6 +78,9 @@ export class LandscapeScene {
   private drawn = { shapes: 0, spheres: 0 };
   private layoutDirty = false;
   private terrain: { heights: Float32Array; w: number; h: number; low: number; factor: number } | null = null;
+  private links: LinkMarks | null = null;
+  private linkLines: THREE.LineSegments | null = null;
+  private linkFaces: THREE.Mesh | null = null;
   private raycaster = new THREE.Raycaster();
   private look: SceneColors = { background: "#ffffff", noData: [200, 200, 200], dark: false };
   /** Extent of the terrain in world units (the larger side, in patches). */
@@ -187,6 +192,7 @@ export class LandscapeScene {
     this.scene.add(this.mesh);
     if (this.gis.length) this.applyGis();
     if (this.canals.length) this.drawCanals();
+    this.drawLinks();
     if (!this.fitted) this.fit();
     this.requestRender();
     return m.cells;
@@ -212,7 +218,18 @@ export class LandscapeScene {
   setColors(values: Float32Array, scale: ColorScale | null): void {
     if (!this.texture || values.length !== this.texW * this.texH) return;
     colorTexels(values, scale, this.look.noData, this.texels);
-    this.texture.needsUpdate = true;
+    this.showTexels();
+  }
+
+  /** Paints the terrain in the patches' own colors (patchcolors.ts). Call after `setTerrain`. */
+  setPatchColors(values: Float32Array): void {
+    if (!this.texture || values.length !== this.texW * this.texH) return;
+    patchColorTexels(values, this.look.noData, this.texels);
+    this.showTexels();
+  }
+
+  private showTexels(): void {
+    this.texture!.needsUpdate = true;
     this.mix();
     this.requestRender();
   }
@@ -658,7 +675,7 @@ export class LandscapeScene {
   }
 
   /**
-   * Draws the turtles standing on the terrain, or none for null. Which are drawn as shapes and
+   * Draws the turtles standing on the terrain and the links between them, or none for null. Which are drawn as shapes and
    * which as spheres depends on how far each is from the camera, and is decided again when the
    * camera moves.
    */
@@ -667,7 +684,47 @@ export class LandscapeScene {
     this.pickGrid = null;
     this.layoutDirty = true;
     if (!this.markers) this.layoutTurtles();
+    this.links = m?.links ?? null;
+    this.drawLinks();
     this.requestRender();
+  }
+
+  /** How many links are drawn now, for the checks. */
+  linkCount(): number {
+    return this.linkLines ? this.links?.count ?? 0 : 0;
+  }
+
+  /** Lays the links over the terrain as it is now (links.ts); called again when either changes. */
+  private drawLinks(): void {
+    this.disposeLinks();
+    const l = this.links, t = this.terrain;
+    if (!l || !t) return;
+    const shapes = layLinks(l, t, Math.max(0.15, this.extent * 0.0015));
+    const c = new THREE.Color();
+    const geometry = (positions: Float32Array, owner: Uint32Array) => {
+      const colors = new Float32Array(positions.length);
+      owner.forEach((i, k) => c.setRGB(l.rgb[i * 3] / 255, l.rgb[i * 3 + 1] / 255, l.rgb[i * 3 + 2] / 255, THREE.SRGBColorSpace).toArray(colors, k * 3));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      return g;
+    };
+    this.linkLines = new THREE.LineSegments(geometry(shapes.lines, shapes.lineLink), new THREE.LineBasicMaterial({ vertexColors: true }));
+    this.scene.add(this.linkLines);
+    if (shapes.faces.length) {
+      this.linkFaces = new THREE.Mesh(geometry(shapes.faces, shapes.faceLink), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      this.scene.add(this.linkFaces);
+    }
+  }
+
+  private disposeLinks(): void {
+    for (const o of [this.linkLines, this.linkFaces]) {
+      if (!o) continue;
+      this.scene.remove(o);
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
+    this.linkLines = this.linkFaces = null;
   }
 
   private solidsOf(i: number): { marked: THREE.BufferGeometry | null; fixed: THREE.BufferGeometry | null; height: number; upright: boolean } | null {
@@ -971,6 +1028,7 @@ export class LandscapeScene {
       this.natural?.dispose();
       for (const l of this.gisLines) { l.geometry.dispose(); (l.material as THREE.Material).dispose(); }
       this.disposeStreaks();
+      this.disposeLinks();
       this.disposeShapeMeshes();
       for (const c of this.shapeSolids) { c?.marked?.dispose(); c?.fixed?.dispose(); }
       this.texture?.dispose();

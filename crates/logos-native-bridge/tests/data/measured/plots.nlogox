@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out ]
+to setup
+  clear-all
+  set out []
+  random-seed 4
+  crt 3
+  set out lput "before" out
+  reset-ticks
+  set out lput (word "after " random 1000) out
+end
+to go
+  set out lput (word "go " ticks " " random 1000) out
+  tick
+  set out lput (word "after tick " ticks " " random 1000) out
+  if ticks = 2 [ tick-advance 0.5 set out lput "advance" out update-plots set out lput random 1000 out setup-plots set out lput random 1000 out ]
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+    <plot x="450" y="10" height="120" width="200" xAxis="" yAxis="" display="B" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="false">
+      <setup>set out lput (word &quot;B setup &quot; ticks) out</setup>
+      <update>set out lput (word &quot;B update &quot; random 1000) out</update>
+      <pen interval="1.0" mode="0" display="p" color="-16777216" legend="true">
+        <setup>set out lput (word &quot;B.p setup &quot; ticks) out</setup>
+        <update>set out lput (word &quot;B.p update &quot; random 1000) out</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="q" color="-16777216" legend="true">
+        <setup>set out lput (word &quot;B.q setup &quot; random 1000) out</setup>
+        <update>plot random 10 set out lput (word &quot;B.q update &quot; ticks) out</update>
+      </pen>
+    </plot>
+    <plot x="450" y="140" height="120" width="200" xAxis="" yAxis="" display="A" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="false">
+      <setup>set out lput (word &quot;A setup &quot; random 1000) out</setup>
+      <update>set out lput (word &quot;A update &quot; ticks) out</update>
+      <pen interval="1.0" mode="0" display="p" color="-16777216" legend="true">
+        <setup>set out lput (word &quot;A.p setup &quot; ticks) out</setup>
+        <update>plot count turtles set out lput (word &quot;A.p update &quot; ticks) out</update>
+      </pen>
+    </plot>
+  </widgets>
+  <info></info>
+</model>

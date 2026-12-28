@@ -17,9 +17,45 @@ pub fn push_number(out: &mut String, n: f64) {
     const LIMIT: f64 = 9_007_199_254_740_992.0;
     if n.fract() == 0.0 && n.abs() <= LIMIT {
         push_whole(out, n as i64);
-    } else {
-        out.push_str(&java_double(n));
+    } else if !push_short(out, n) {
+        out.push_str(&java_double_by_digits(n));
     }
+}
+
+/// Writes a number of at most three decimal places from 0.001 up to 10 million, as
+/// [`java_double`] does, and says whether it was one that isn't whole.
+///
+/// `thousandths / 1000` rounded to the nearest double is what the decimal reads back as, and no
+/// other decimal of at most 15 digits reads back as the same double, so when that is `n` its
+/// digits, without the zeros at the end, are the fewest that do.
+fn push_short(out: &mut String, n: f64) -> bool {
+    let abs = n.abs();
+    if !(1e-3..1e7).contains(&abs) {
+        return false;
+    }
+    let thousandths = (abs * 1000.0).round();
+    if thousandths / 1000.0 != abs {
+        return false;
+    }
+    let thousandths = thousandths as i64;
+    let (whole, part) = (thousandths / 1000, (thousandths % 1000) as u32);
+    if part == 0 {
+        return false;
+    }
+    if n < 0.0 {
+        out.push('-');
+    }
+    push_whole(out, whole);
+    out.push('.');
+    let digit = |d: u32| char::from(b'0' + d as u8);
+    out.push(digit(part / 100));
+    if part % 100 != 0 {
+        out.push(digit(part / 10 % 10));
+        if part % 10 != 0 {
+            out.push(digit(part % 10));
+        }
+    }
+    true
 }
 
 /// A whole number's decimal digits, with `-` before a negative one, as `{}` writes an `i64`.
@@ -45,6 +81,16 @@ fn push_whole(out: &mut String, n: i64) {
 /// (`1.0E10`, `1.5E-5`) outside that, with at least one digit after the point. The digits are
 /// those of NetLogo 7.0.4's Java (measured on 40,000 numbers as a black box, `java_digits`).
 pub fn java_double(d: f64) -> String {
+    let mut out = String::new();
+    if push_short(&mut out, d) {
+        out
+    } else {
+        java_double_by_digits(d)
+    }
+}
+
+/// [`java_double`] from the digits [`java_digits`] finds.
+fn java_double_by_digits(d: f64) -> String {
     if d.is_nan() {
         return "NaN".into();
     }
@@ -263,7 +309,7 @@ fn shortest_parts(shortest: &str) -> (String, i32) {
 /// more than 18 significant digits. `x = m × 2^-k` with `m` odd is `m × 5^k / 10^k`, whose
 /// significant digits are those of `m × 5^k` (odd, and no multiple of 5 when k is 0, so no
 /// trailing zeros). Whole numbers (k ≤ 0) answer false and take the general way.
-fn no_decimal_tie(x: f64) -> bool {
+pub(crate) fn no_decimal_tie(x: f64) -> bool {
     let bits = x.to_bits();
     let m = (bits & ((1u64 << 52) - 1)) | (1u64 << 52);
     let k = 1075 - ((bits >> 52) & 0x7ff) as i32 - m.trailing_zeros() as i32;
@@ -508,6 +554,7 @@ pub fn dump(world: &World, v: &Value, readable: bool) -> String {
             if !world.link_alive(*k) {
                 return "nobody".into();
             }
+            let k = world.current_link(*k);
             let breed = world.layout().breed(k.breed).singular.to_lowercase();
             format!("({breed} {} {})", k.end1.0, k.end2.0)
         }
@@ -597,6 +644,32 @@ pub fn describe(world: &World, v: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A short decimal, and the doubles beside it, are written as the general way writes them.
+    #[test]
+    fn short_decimals_are_written_as_by_digits() {
+        let mut short = 0;
+        let mut same = |x: f64| {
+            let mut out = String::new();
+            if push_short(&mut out, x) {
+                short += 1;
+                assert_eq!(out, java_double_by_digits(x));
+            }
+            assert_eq!(java_double(x), java_double_by_digits(x));
+        };
+        let thousandths = (0..60_000_i64).chain((0..60_000).map(|i| 9_999_999_999 - i * 166_661));
+        for i in thousandths {
+            let x = i as f64 / 1000.0;
+            same(x);
+            same(-x);
+            same(x.next_up());
+            same(x.next_down());
+        }
+        for power in -12..26 {
+            same(2f64.powi(power));
+        }
+        assert!(short > 200_000, "{short} were short");
+    }
 
     #[test]
     fn numbers_print_as_netlogo_prints_them() {

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[breed [ foxes fox ]
+directed-link-breed [ arcs arc ]
+undirected-link-breed [ bonds bond ]
+globals [ out r ]
+to setup
+  clear-all
+  set out []
+  foreach range 6 [ k ->
+    foreach (list "create-links-with other turtles" "create-links-to other turtles" "create-links-with turtles" "create-links-to turtles" "create-links-from turtles" "create-link-with self" "create-links-with (turtle-set self)"
+      "create-arcs-to turtles" "create-bonds-with turtles [ set thickness random 3 ]" "create-links-with no-turtles" "create-links-with turtles with [ who > 3 ]" "create-arcs-to no-turtles" "create-bonds-with no-turtles" "create-bonds-with turtles with [ who < 2 ] create-arcs-from turtles with [ who < 2 ]" "carefully [ create-links-with (turtle-set self) ] [ ] create-link-to turtle 0" "create-links-with no-turtles create-link-to turtle 0" "create-links-with (turtles with [ who > 2 ]) [ die ]") [ code ->
+      foreach [ 0 1 2 3 ] [ before ->
+        clear-turtles clear-all-but crt 7
+        carefully [ ask turtle 5 [ if before = 1 [ create-link-to turtle 6 ] if before = 2 [ create-link-with turtle 6 ] if before = 3 [ create-link-with turtle 6 ask links [ die ] ] ] ] [ set out lput error-message out ]
+        random-seed k
+        set r "ok"
+        ask turtle 3 [ carefully [ run code ] [ set r error-message ] ]
+        set out lput (list code before r (map [ l -> [ (word self) ] of l ] sort links) random 100000) out
+      ]
+    ]
+  ]
+  reset-ticks
+end
+to clear-all-but
+  let o out clear-all set out o
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

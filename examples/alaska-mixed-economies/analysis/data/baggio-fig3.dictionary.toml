@@ -10,17 +10,17 @@ indigenous = true
 
 [[column]]
 name = "community"
-type = "text"
+type = "string"
 description = "Wainwright, Kaktovik or Venetie."
 
 [[column]]
 name = "unit"
-type = "text"
+type = "string"
 description = "What is removed: households, relations, resources (the figure's word for species), or a category of species: terrestrial, marine or riverine."
 
 [[column]]
 name = "targeting"
-type = "text"
+type = "string"
 description = "targeted (most productive households first; relations and species with the most households taking part first) or random (mean of 100 realizations)."
 
 [[column]]
@@ -35,5 +35,5 @@ description = "Relative interconnectedness left (0 to 1), the figure's y axis."
 
 [[column]]
 name = "note"
-type = "text"
+type = "string"
 description = "Empty, or where the replication does not reproduce this curve."

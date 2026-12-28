@@ -12,7 +12,6 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::hash::BuildHasherDefault;
-use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
 use logos_protocol::NlValue;
@@ -272,17 +271,52 @@ impl Layout {
             .map(|i| LinkVar::BreedOwn(b.own_start + i))
     }
 
-    fn own_range(&self, id: BreedId) -> Range<usize> {
-        let b = self.breed(id);
-        b.own_start..b.own_start + b.owns.len()
-    }
-
     fn breed_columns(&self, is_link: bool) -> usize {
         self.breeds
             .iter()
             .filter(|b| b.is_link == is_link)
             .map(|b| b.owns.len())
             .sum()
+    }
+}
+
+/// For each breed of one kind and each of that kind's breed variable columns, the column that
+/// holds the variable for an agent of the breed. Code names a breed's variable by the column of
+/// the first breed that declares it; breeds may declare the same name (AA4-Combined's settlements
+/// and water points both own `sarg`), and an agent of another breed that declares it too uses its
+/// own column.
+#[derive(Debug, Clone)]
+struct OwnColumns {
+    /// By breed number, then by column: [`OwnColumns::NONE`] for a variable the breed doesn't have.
+    at: Arc<Vec<u32>>,
+    /// How many columns there are.
+    width: usize,
+}
+
+impl OwnColumns {
+    const NONE: u32 = u32::MAX;
+
+    fn new(layout: &Layout, is_link: bool) -> OwnColumns {
+        let of_kind = || layout.breeds.iter().filter(|b| b.is_link == is_link);
+        let names: Vec<&String> = of_kind().flat_map(|b| &b.owns).collect();
+        let mut at = Vec::with_capacity(names.len() * layout.breeds.len());
+        for b in &layout.breeds {
+            let column = |name: &String| match b.owns.iter().position(|own| own == name) {
+                Some(i) if b.is_link == is_link => (b.own_start + i) as u32,
+                _ => OwnColumns::NONE,
+            };
+            at.extend(names.iter().map(|name| column(name)));
+        }
+        OwnColumns {
+            at: Arc::new(at),
+            width: names.len(),
+        }
+    }
+
+    #[inline(always)]
+    fn of(&self, breed: BreedId, column: usize) -> Option<usize> {
+        let found = self.at[usize::from(breed.0) * self.width + column];
+        (found != OwnColumns::NONE).then_some(found as usize)
     }
 }
 
@@ -520,6 +554,11 @@ impl<T> From<T> for Shared<T> {
     }
 }
 
+/// The turtles on one patch. The first few are kept in place: most patches never hold more, and a
+/// turtle that moves is then taken off one patch and put on another without memory of theirs
+/// being looked up.
+type Here = smallvec::SmallVec<[Who; 4]>;
+
 /// One variable of every agent of a kind.
 type Column<T> = Shared<Vec<T>>;
 
@@ -717,6 +756,28 @@ impl Vars {
         (0..count).map(|_| Vars::zeros(len)).collect()
     }
 
+    /// Hands `each` the value at each place `next` gives: a number, or another value where it
+    /// is kept.
+    #[inline(always)]
+    fn each(
+        &self,
+        mut next: impl FnMut() -> Option<usize>,
+        mut each: impl FnMut(Result<f64, &Value>),
+    ) {
+        match self {
+            Vars::Numbers(c) => {
+                while let Some(i) = next() {
+                    each(Ok(c[i]));
+                }
+            }
+            Vars::Values(c) => {
+                while let Some(i) = next() {
+                    each(c[i].as_number().ok_or(&c[i]));
+                }
+            }
+        }
+    }
+
     /// The value when it is a number.
     #[inline(always)]
     fn number(&self, i: usize) -> Option<f64> {
@@ -806,6 +867,8 @@ fn retain<T>(column: &mut Vec<T>, keep: &[bool]) {
 pub struct World {
     topology: Topology,
     layout: Arc<Layout>,
+    turtle_columns: OwnColumns,
+    link_columns: OwnColumns,
     rng: Generator,
     /// A second generator, for code whose draws must not change the model's own: plots run
     /// on it, as NetLogo's do (Ants' plot code shuffles patches with `of`, and Ants still
@@ -828,7 +891,7 @@ pub struct World {
     /// The turtles on each patch, in the order they arrived there, which is the order of
     /// `turtles-here` and `turtles-on` (as NetLogo 7.0.4 does). Traffic Basic, Virus
     /// and Wolf Sheep Predation match their recordings only in this order, not in who order.
-    patch_turtles: Shared<Vec<Vec<Who>>>,
+    patch_turtles: Shared<Vec<Here>>,
     links: Links,
     empty: Arc<str>,
     default_shape: Arc<str>,
@@ -852,6 +915,8 @@ pub struct World {
     /// given: code that still names one by its old key, such as the `ask` that changed it,
     /// reaches it ([`World::resolve_link`]).
     renamed_links: BTreeMap<LinkKey, LinkKey>,
+    /// Which links were made again after they died ([`LinkKey::again`]).
+    remade: Remade,
     /// The tables the `table` extension made since `clear-all`, for `export-world`
     /// ([`TableIds`]).
     pub(crate) tables: TableIds,
@@ -1033,12 +1098,14 @@ impl World {
                 ..Turtles::default()
             },
             patches: Patches::new(topology.patch_count(), layout.patches_own.len(), &empty),
-            patch_turtles: vec![Vec::new(); topology.patch_count()].into(),
+            patch_turtles: vec![Here::new(); topology.patch_count()].into(),
             links: Links {
                 own: Vars::columns(layout.links_own.len(), 0),
                 breed_own: Vars::columns(link_columns, 0),
                 ..Links::default()
             },
+            turtle_columns: OwnColumns::new(&layout, false),
+            link_columns: OwnColumns::new(&layout, true),
             layout: Arc::new(layout),
             empty,
             default_shape: Arc::from("default"),
@@ -1049,6 +1116,7 @@ impl World {
             patch_size: 13.0,
             unbreeded_links: 0,
             renamed_links: BTreeMap::new(),
+            remade: Remade::default(),
             tables: TableIds::default(),
             arrays: ArrayIds::default(),
             link_found: LinkFound::default(),
@@ -1104,8 +1172,12 @@ impl World {
     }
 
     /// The line a turtle's pen draws as it moves from its place to (`x`, `y`), before that
-    /// point is wrapped into the world.
-    fn pen_line(&mut self, slot: usize, x: f64, y: f64) {
+    /// point is wrapped into the world. Steps along the heading (`ahead`) and moves to a point
+    /// inside the world draw straight to it. A move to a point past a wrapping edge draws a
+    /// line as long as the way there, but toward where the turtle lands by the shorter way
+    /// around, or toward 270 when that is where it is (NetLogo 7.0.4, measured:
+    /// `tests/pen_across_edges.rs`).
+    fn pen_line(&mut self, slot: usize, x: f64, y: f64, ahead: bool) {
         if self.drawing.is_none() {
             return;
         }
@@ -1121,9 +1193,21 @@ impl World {
         if (t.xcor[slot], t.ycor[slot]) == (x, y) {
             return;
         }
+        let from = (t.xcor[slot], t.ycor[slot]);
+        let inside = || self.topology.wrap_x(x) == Some(x) && self.topology.wrap_y(y) == Some(y);
+        let to = if ahead || inside() {
+            (x, y)
+        } else {
+            let (dx, dy) = self.topology.towards_offsets(from, (x, y));
+            let heading = crate::prims::turtles::towards_heading(dx, dy).unwrap_or(270.0);
+            let (sin, cos) = crate::prims::turtles::step(heading);
+            let (dx, dy) = (x - from.0, y - from.1);
+            let length = (dx * dx + dy * dy).sqrt();
+            (from.0 + length * sin, from.1 + length * cos)
+        };
         let event = DrawEvent::Line {
-            from: (t.xcor[slot], t.ycor[slot]),
-            to: (x, y),
+            from,
+            to,
             color: t.color.get(slot),
             width: t.pen_size[slot],
             erase,
@@ -1180,6 +1264,15 @@ impl World {
         &mut self.rng
     }
 
+    /// `random-seed`: starts the model's generator and the plots' ([`World::swap_generators`])
+    /// from the same seed (NetLogo 7.0.4, measured: after `random-seed 1`, the first number a
+    /// plot's code draws is the first the model draws, `tests/measured.rs` in the native
+    /// bridge).
+    pub fn seed(&mut self, seed: u32) {
+        self.rng.set_seed(seed);
+        self.aux_rng.set_seed(seed);
+    }
+
     /// The generator's state as a world file keeps it ([`Generator::saved`]).
     pub fn saved_rng(&self) -> String {
         self.rng.saved()
@@ -1213,16 +1306,6 @@ impl World {
         order.next(&mut self.rng, |a| live.alive(a))
     }
 
-    /// The whole shuffled order at once, for code that runs nothing between the members.
-    pub fn shuffle_order(&mut self, members: Vec<Agent>) -> Vec<Agent> {
-        let mut order = self.shuffle_start(members);
-        let mut out = Vec::new();
-        while let Some(a) = self.shuffle_next(&mut order) {
-            out.push(a);
-        }
-        out
-    }
-
     // --- The observer -------------------------------------------------------------------
 
     pub fn global_index(&self, name: &str) -> Option<usize> {
@@ -1235,6 +1318,11 @@ impl World {
 
     pub fn set_global(&mut self, index: usize, value: Value) {
         self.globals[index] = value;
+    }
+
+    /// Global `index`'s value, leaving 0 in its place until [`World::set_global`] puts one back.
+    pub(crate) fn take_global(&mut self, index: usize) -> Value {
+        std::mem::replace(&mut self.globals[index], Value::ZERO)
     }
 
     /// The tick counter; `None` until `reset-ticks`.
@@ -1295,10 +1383,13 @@ impl World {
             }
             Value::Nobody => NlValue::Nobody,
             Value::Turtle(w) if self.turtle_alive(*w) => NlValue::Turtle(w.0 as i64),
-            Value::Link(k) if self.link_alive(*k) => NlValue::Link {
-                ends: (k.end1.0 as i64, k.end2.0 as i64),
-                breed: self.layout.breed(k.breed).name.to_lowercase(),
-            },
+            Value::Link(k) if self.link_alive(*k) => {
+                let k = self.current_link(*k);
+                NlValue::Link {
+                    ends: (k.end1.0 as i64, k.end2.0 as i64),
+                    breed: self.layout.breed(k.breed).name.to_lowercase(),
+                }
+            }
             Value::Turtle(_) | Value::Link(_) => NlValue::Nobody,
             Value::Patch(p) => {
                 let (x, y) = self.topology.patch_coords(*p);
@@ -1364,7 +1455,7 @@ fn string<'v>(variable: &str, value: &'v Value) -> Result<&'v str, WorldError> {
 /// messages for a list are NetLogo 7.0.4's (`tests/primitives.rs` in the native bridge).
 fn color(variable: &str, value: Value) -> Result<Value, WorldError> {
     match &value {
-        Value::Number(c) => Ok(Value::Number(modulo(*c, 140.0))),
+        Value::Number(c) => Ok(Value::Number(wrapped_color(*c))),
         Value::List(items) => {
             // No vector made: this runs for every `set color [r g b]`.
             let numbers = || items.iter().filter_map(Value::as_number);
@@ -1382,6 +1473,15 @@ fn color(variable: &str, value: Value) -> Result<Value, WorldError> {
     }
 }
 
+/// A color given as a number, brought into 0 up to [`COLORS`].
+#[inline(always)]
+fn wrapped_color(c: f64) -> f64 {
+    modulo(c, COLORS)
+}
+
+/// Where the numbers for colors start again from 0.
+pub(crate) const COLORS: f64 = 140.0;
+
 /// A heading brought into 0 up to 360.
 fn heading(h: f64) -> f64 {
     modulo(h, 360.0)
@@ -1389,6 +1489,7 @@ fn heading(h: f64) -> f64 {
 
 /// `x` brought into 0 up to `m`. Values already in range are unchanged; others are reduced
 /// twice so a small negative value can't round up to `m` itself.
+#[inline(always)]
 fn modulo(x: f64, m: f64) -> f64 {
     if (0.0..m).contains(&x) {
         x
@@ -1402,8 +1503,15 @@ fn modulo(x: f64, m: f64) -> f64 {
         let r = x + m;
         if r < m { r } else { 0.0 }
     } else {
-        ((x % m) + m) % m
+        reduced(x, m)
     }
+}
+
+/// [`modulo`] of a number far from its range.
+#[cold]
+#[inline(never)]
+fn reduced(x: f64, m: f64) -> f64 {
+    ((x % m) + m) % m
 }
 
 /// Where machine code (`closure/jit.rs`) reads and sets agents' variables in place, in bytes.
@@ -1427,10 +1535,23 @@ pub(crate) mod raw {
     /// `Vec<Vars>`.
     pub(crate) const TURTLE_COLOR: usize = offset_of!(World, turtles) + offset_of!(Turtles, color);
     pub(crate) const TURTLE_OWN: usize = offset_of!(World, turtles) + offset_of!(Turtles, own);
+    /// From a `World` to its turtles' and links' breeds' own variables, each a `Vec<Vars>`, and to
+    /// the [`OwnColumns`] that say which of them an agent of a breed has.
+    pub(crate) const TURTLE_BREED_OWN: usize =
+        offset_of!(World, turtles) + offset_of!(Turtles, breed_own);
+    pub(crate) const LINK_BREED_OWN: usize =
+        offset_of!(World, links) + offset_of!(Links, breed_own);
+    pub(crate) const TURTLE_COLUMNS: usize = offset_of!(World, turtle_columns);
+    pub(crate) const LINK_COLUMNS: usize = offset_of!(World, link_columns);
+    pub(crate) const COLUMNS_AT: usize = offset_of!(OwnColumns, at);
+    pub(crate) const COLUMNS_WIDTH: usize = offset_of!(OwnColumns, width);
+    pub(crate) const NO_COLUMN: u32 = OwnColumns::NONE;
     /// From a `World` to the turtles' other columns, each a [`Shared`] vector: who numbers
-    /// (`u32`), whether alive (a byte), the patch each is on (`u32`), and numbers.
+    /// (`u32`), whether alive (a byte), the breed (`u16`), the patch each is on (`u32`), and
+    /// numbers.
     pub(crate) const WHO: usize = offset_of!(World, turtles) + offset_of!(Turtles, who);
     pub(crate) const ALIVE: usize = offset_of!(World, turtles) + offset_of!(Turtles, alive);
+    pub(crate) const BREED: usize = offset_of!(World, turtles) + offset_of!(Turtles, breed);
     pub(crate) const TURTLE_PATCH: usize = offset_of!(World, turtles) + offset_of!(Turtles, patch);
     pub(crate) const HEADING: usize = offset_of!(World, turtles) + offset_of!(Turtles, heading);
     pub(crate) const XCOR: usize = offset_of!(World, turtles) + offset_of!(Turtles, xcor);
@@ -1446,6 +1567,12 @@ pub(crate) mod raw {
     pub(crate) const KEY_END1: usize = offset_of!(LinkKey, end1);
     pub(crate) const KEY_END2: usize = offset_of!(LinkKey, end2);
     pub(crate) const KEY_BREED: usize = offset_of!(LinkKey, breed);
+    const _: () = assert!(
+        KEY_SIZE == 12
+            && KEY_END2 == KEY_END1 + 4
+            && KEY_BREED == KEY_END1 + 8
+            && offset_of!(LinkKey, again) == KEY_BREED + 2
+    );
 
     /// A [`Vars`]: its size, its tag's place and values, and from its start to the `Arc` its
     /// column is behind and to the flag that says this copy is the column's only owner.
@@ -1470,6 +1597,7 @@ pub(crate) mod raw {
         assert!(offset_of!(Column<f64>, part) == offset_of!(Column<bool>, part));
         assert!(offset_of!(Column<f64>, part) == offset_of!(Column<PatchId>, part));
         assert!(offset_of!(Column<f64>, part) == offset_of!(Column<LinkKey>, part));
+        assert!(offset_of!(Column<f64>, part) == offset_of!(Column<BreedId>, part));
         assert!(size_of::<BreedId>() == 2);
         assert!(size_of::<std::sync::atomic::AtomicBool>() == 1);
         assert!(size_of::<Who>() == 4 && size_of::<PatchId>() == 4 && size_of::<bool>() == 1);
@@ -1541,6 +1669,12 @@ pub(crate) mod raw {
                             .enumerate()
                             .all(|(i, v)| vars(items + i * lay.vars_size as usize, v))
                 };
+                let columns = |at: i32, columns: &OwnColumns| {
+                    let from = w + at as usize;
+                    let items = word(from, lay.columns_at);
+                    word(items, lay.columns_items) == columns.at.as_ptr() as usize
+                        && word(from, lay.columns_width) == columns.width
+                };
                 let edge = |at: i32| *((w + at as usize) as *const i32);
                 let t = &self.turtles;
                 col(lay.who, t.who.as_ptr() as usize, t.who.len())
@@ -1556,8 +1690,14 @@ pub(crate) mod raw {
                     && vars(w + lay.turtle_color as usize, &t.color)
                     && own(lay.patch_own, &self.patches.own)
                     && own(lay.turtle_own, &t.own)
+                    && col(lay.breed, t.breed.as_ptr() as usize, t.breed.len())
+                    && own(lay.turtle_breed_own, &t.breed_own)
+                    && own(lay.link_breed_own, &self.links.breed_own)
+                    && columns(lay.turtle_columns, &self.turtle_columns)
+                    && columns(lay.link_columns, &self.link_columns)
                     && edge(lay.min_pxcor) == self.topology.min_pxcor
                     && edge(lay.max_pxcor) == self.topology.max_pxcor
+                    && edge(lay.min_pycor) == self.topology.min_pycor
                     && edge(lay.max_pycor) == self.topology.max_pycor
                     && self.links_laid_out_as(lay)
             }
@@ -1603,7 +1743,7 @@ mod patches;
 mod topology;
 mod turtles;
 
-use links::{LinkFound, Links};
+use links::{LinkFound, Links, Remade};
 use patches::Patches;
 use turtles::Turtles;
 

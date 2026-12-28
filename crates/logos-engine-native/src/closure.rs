@@ -25,9 +25,10 @@ use crate::prims::math::{checked, equal, number_op1, number_op2, ordered};
 use crate::value::Value;
 
 pub(crate) type Cmd = Box<dyn Fn(&mut Machine<'_>, &Env<'_>) -> Exec + Send + Sync>;
-pub(crate) type Val = Box<dyn Fn(&mut Machine<'_>, &Env<'_>) -> Result<Value> + Send + Sync>;
-type Num = Box<dyn Fn(&mut Machine<'_>, &Env<'_>) -> Result<f64> + Send + Sync>;
-type Cond = Box<dyn Fn(&mut Machine<'_>, &Env<'_>) -> Result<bool> + Send + Sync>;
+type Code<T> = Box<dyn Fn(&mut Machine<'_>, &Env<'_>) -> Result<T> + Send + Sync>;
+pub(crate) type Val = Code<Value>;
+type Num = Code<f64>;
+type Cond = Code<bool>;
 /// `of` given its target already worked out.
 type OfValue = Box<dyn Fn(&mut Machine<'_>, &Env<'_>, Value) -> Result<Value> + Send + Sync>;
 
@@ -191,8 +192,32 @@ pub(crate) fn compile_slotted(block: &crate::code::Block, whole: Whole) -> Optio
 
 /// An anonymous procedure's body compiled, with its locals in the frames it runs in.
 pub(crate) enum LambdaCode {
-    Reporter(Val),
+    Reporter(ReporterCode),
     Commands(Body),
+}
+
+/// An anonymous reporter's expression compiled: one that is always a number (or an error) gives
+/// it without making a value of it.
+pub(crate) enum ReporterCode {
+    Value(Val),
+    Number(Num),
+}
+
+impl ReporterCode {
+    fn of(cx: &Ctx, node: &Node) -> ReporterCode {
+        match number_consumer(node) {
+            Some(prim) => ReporterCode::Number(num(cx, node, prim)),
+            None => ReporterCode::Value(val(cx, node)),
+        }
+    }
+
+    #[inline(always)]
+    pub(crate) fn report(&self, m: &mut Machine<'_>, env: &Env<'_>) -> Result<Value> {
+        match self {
+            ReporterCode::Value(f) => f(m, env),
+            ReporterCode::Number(f) => Ok(Value::Number(f(m, env)?)),
+        }
+    }
 }
 
 impl fmt::Debug for LambdaCode {
@@ -213,7 +238,9 @@ pub(crate) fn compile_lambda(body: &crate::code::LambdaBody) -> LambdaCode {
         walk: std::cell::Cell::new(false),
     };
     match body {
-        crate::code::LambdaBody::Reporter(node) => LambdaCode::Reporter(val(&cx, node)),
+        crate::code::LambdaBody::Reporter(node) => {
+            LambdaCode::Reporter(ReporterCode::of(&cx, node))
+        }
         crate::code::LambdaBody::Commands(block) => LambdaCode::Commands(body_in(&cx, block)),
     }
 }
@@ -232,15 +259,21 @@ pub(crate) fn compile_lambda_slotted(
         walk: std::cell::Cell::new(false),
     };
     let code = match body {
-        crate::code::LambdaBody::Reporter(node) => LambdaCode::Reporter(val(&cx, node)),
+        crate::code::LambdaBody::Reporter(node) => {
+            LambdaCode::Reporter(ReporterCode::of(&cx, node))
+        }
         crate::code::LambdaBody::Commands(block) => LambdaCode::Commands(body_in(&cx, block)),
     };
     (!cx.failed.get()).then_some(code)
 }
 
 mod agents;
+mod calls;
 mod inline;
 mod lists;
+mod members;
+mod near;
+mod steady;
 
 /// An anonymous procedure that runs in its procedure's slots, compiled (`closure/inline.rs`):
 /// how many inputs it takes, and the first of its slots.
@@ -248,6 +281,58 @@ pub(crate) struct Inline {
     params: usize,
     first: usize,
     code: LambdaCode,
+    /// What it does as the reporter of `reduce`, when that is to count.
+    tally: Option<Tally>,
+}
+
+/// The reporter `[ [ a b ] -> a + ifelse-value (b = x) [ 1 ] [ 0 ] ]` of a `reduce`, `x` a
+/// constant, a global or another local, with any two numbers: it adds one of them for an item
+/// that equals `x` and the other for one that doesn't. Nothing in it changes `x`, so `reduce`
+/// goes through the list with a number.
+struct Tally {
+    x: Operand,
+    equal: f64,
+    other: f64,
+}
+
+impl Tally {
+    /// `node` as such a reporter, its inputs in the slots `first` and `first + 1`.
+    fn of(cx: &Ctx, node: &Node, first: usize) -> Option<Tally> {
+        let slot = |n: &Node| match n {
+            Node::Local(s) if s.level == 0 => Some(usize::from(s.index)),
+            _ => None,
+        };
+        let (a, b) = (Some(first), Some(first + 1));
+        let Node::Prim(Prim::Plus, args) = node else {
+            return None;
+        };
+        let [so_far, choice] = &args[..] else {
+            return None;
+        };
+        let choice = Choice::of(choice).filter(|_| slot(so_far) == a)?;
+        let [(Node::Prim(prim @ (Prim::Eq | Prim::Ne), sides), holds)] = &choice.branches[..]
+        else {
+            return None;
+        };
+        let (Node::Const(Value::Number(holds)), Node::Const(Value::Number(fails))) =
+            (holds, choice.otherwise)
+        else {
+            return None;
+        };
+        let x = match &sides[..] {
+            [item, x] | [x, item] if slot(item) == b && slot(x) != a && slot(x) != b => x,
+            _ => return None,
+        };
+        if !matches!(x, Node::Const(_) | Node::Global(_) | Node::Local(_)) {
+            return None;
+        }
+        let (equal, other) = match prim {
+            Prim::Eq => (*holds, *fails),
+            _ => (*fails, *holds),
+        };
+        let x = operand(cx, x);
+        Some(Tally { x, equal, other })
+    }
 }
 
 impl Inline {
@@ -268,40 +353,60 @@ impl Inline {
         };
         let first = usize::from(l.inline?);
         let code = match &l.body {
-            crate::code::LambdaBody::Reporter(node) => LambdaCode::Reporter(val(cx, node)),
+            crate::code::LambdaBody::Reporter(node) => {
+                LambdaCode::Reporter(ReporterCode::of(cx, node))
+            }
             crate::code::LambdaBody::Commands(block) => LambdaCode::Commands(body_in(cx, block)),
+        };
+        let tally = match &l.body {
+            crate::code::LambdaBody::Reporter(node) if l.params == 2 => Tally::of(cx, node, first),
+            _ => None,
         };
         Some(Inline {
             params: l.params,
             first,
             code,
+            tally,
         })
     }
 
     /// Writes a call's inputs into the slots, after the error for too few, as
-    /// [`Machine::run_closure`] and [`Machine::report_closure`] give it; extra inputs are
-    /// ignored.
+    /// [`Machine::report_closure`] gives it; extra inputs are ignored.
     #[inline(always)]
     fn enter(&self, m: &mut Machine<'_>, args: &[Value]) -> Result<()> {
         if args.len() < self.params {
             return Err(crate::eval::too_few_inputs(self.params, args.len()));
         }
         let at = m.base + self.first;
-        m.slots[at..at + self.params].clone_from_slice(&args[..self.params]);
+        for (slot, v) in m.slots[at..at + self.params].iter_mut().zip(args) {
+            v.copy_to(slot);
+        }
         Ok(())
     }
 
-    /// Runs it as commands, as [`Machine::run_closure`] runs an anonymous command: a `stop`
-    /// or `report` in it is given back to the primitive.
-    pub(crate) fn run(&self, m: &mut Machine<'_>, args: &[Value], env: Env) -> Exec {
+    /// `foreach` of `lists`: runs it as commands with each place's items in turn, as
+    /// [`Machine::foreach_items`] runs an anonymous command, the items going straight into the
+    /// slots. A `stop` or `report` in it ends the `foreach`.
+    fn foreach(&self, m: &mut Machine<'_>, lists: &[crate::value::List], env: &Env<'_>) -> Exec {
         let LambdaCode::Commands(body) = &self.code else {
             unreachable!("only anonymous commands are rewritten for commands")
         };
-        self.enter(m, args)?;
-        match m.run_body(body, &env) {
-            Err(Error::StopRun) => Ok(Flow::Next),
-            other => other,
+        let len = crate::prims::control::foreach_length(lists)?;
+        let at = m.base + self.first;
+        for i in 0..len {
+            m.frame_turn();
+            if lists.len() < self.params {
+                return Err(crate::eval::too_few_inputs(self.params, lists.len()));
+            }
+            for (slot, list) in m.slots[at..at + self.params].iter_mut().zip(lists) {
+                list[i].copy_to(slot);
+            }
+            match m.run_body(body, env) {
+                Ok(Flow::Next) | Err(Error::StopRun) => {}
+                other => return other,
+            }
         }
+        Ok(Flow::Next)
     }
 
     /// Runs it as a reporter, as [`Machine::report_closure`] runs an anonymous reporter:
@@ -311,7 +416,111 @@ impl Inline {
             unreachable!("only anonymous reporters are rewritten for reporters")
         };
         self.enter(m, args)?;
-        m.exclusively(|m| f(m, &env))
+        m.exclusively(|m| f.report(m, &env))
+    }
+
+    /// `map` of lists of one length: [`Inline::report`] with each place's items in turn.
+    pub(crate) fn map(
+        &self,
+        m: &mut Machine<'_>,
+        lists: &[crate::value::List],
+        len: usize,
+        env: Env,
+    ) -> Result<Value> {
+        let LambdaCode::Reporter(f) = &self.code else {
+            unreachable!("only anonymous reporters are rewritten for reporters")
+        };
+        if len > 0 && lists.len() < self.params {
+            return Err(crate::eval::too_few_inputs(self.params, lists.len()));
+        }
+        let at = m.base + self.first;
+        let mut items = Vec::with_capacity(len);
+        m.exclusively(|m| {
+            for i in 0..len {
+                for (slot, list) in m.slots[at..at + self.params].iter_mut().zip(lists) {
+                    list[i].copy_to(slot);
+                }
+                items.push(f.report(m, &env)?);
+            }
+            Ok(Value::list(items))
+        })
+    }
+
+    /// `reduce` of the list `first` begins and `rest` goes on with: [`Inline::report`] with what
+    /// it reported last and the next item.
+    pub(crate) fn reduce<'v>(
+        &self,
+        m: &mut Machine<'_>,
+        first: &Value,
+        rest: impl Iterator<Item = &'v Value>,
+        env: Env,
+    ) -> Result<Value> {
+        let LambdaCode::Reporter(f) = &self.code else {
+            unreachable!("only anonymous reporters are rewritten for reporters")
+        };
+        if let (Some(tally), Value::Number(n)) = (&self.tally, first)
+            && let Some(x) = tally.x.peek(m, &env)
+        {
+            let mut n = *n;
+            for item in rest {
+                let more = if equal(m.world, item, x) {
+                    tally.equal
+                } else {
+                    tally.other
+                };
+                n = checked(n + more)?;
+            }
+            return Ok(Value::Number(n));
+        }
+        let at = m.base + self.first;
+        let mut so_far = first.clone();
+        m.exclusively(|m| {
+            for item in rest {
+                if self.params > 2 {
+                    return Err(crate::eval::too_few_inputs(self.params, 2));
+                }
+                if self.params > 0 {
+                    m.slots[at] = so_far;
+                }
+                if self.params > 1 {
+                    item.copy_to(&mut m.slots[at + 1]);
+                }
+                so_far = f.report(m, &env)?;
+            }
+            Ok(so_far)
+        })
+    }
+
+    /// [`Inline::report`] with the items at `i` and `j` of `items` as its two inputs, lent:
+    /// each is swapped into its input slot for the call and swapped back after it, whatever
+    /// the call gives, so neither is copied. A reporter can't change its inputs (it has no
+    /// `set`, and code given as text keeps a body out of the slots), so what comes back is
+    /// what was lent. One that takes more than two inputs fails as [`Inline::enter`] fails.
+    pub(crate) fn report_lent(
+        &self,
+        m: &mut Machine<'_>,
+        items: &mut [Value],
+        i: usize,
+        j: usize,
+        env: Env,
+    ) -> Result<Value> {
+        let LambdaCode::Reporter(f) = &self.code else {
+            unreachable!("only anonymous reporters are rewritten for reporters")
+        };
+        if self.params > 2 {
+            return Err(crate::eval::too_few_inputs(self.params, 2));
+        }
+        let at = m.base + self.first;
+        let lent = [(at, i), (at + 1, j)];
+        let lent = &lent[..self.params];
+        for &(slot, item) in lent {
+            std::mem::swap(&mut m.slots[slot], &mut items[item]);
+        }
+        let r = m.exclusively(|m| f.report(m, &env));
+        for &(slot, item) in lent {
+            std::mem::swap(&mut m.slots[slot], &mut items[item]);
+        }
+        r
     }
 }
 
@@ -343,6 +552,7 @@ fn body_in(cx: &Ctx, block: &[Stmt]) -> Body {
 
 #[cfg(feature = "jit")]
 mod jit;
+pub(crate) use calls::write_out as write_out_calls;
 #[cfg(feature = "jit")]
 pub(crate) use jit::{
     Col, HaltFlag, Lay, Scope as JitScope, Store as JitStore, Want as JitWant, vec_words,
@@ -352,6 +562,8 @@ pub use jit::{
     Stats as JitStats, available as jit_available, enabled as jit_enabled,
     fallbacks as jit_fallbacks, stats as jit_stats, wait_idle as jit_wait_idle,
 };
+pub use steady::Steady;
+pub(crate) use steady::mark as mark_steady;
 
 /// An `ask`'s block: its closures, with the `jit` feature the machine code that runs in
 /// their place once the block has run a few times (`closure/jit.rs`).
@@ -390,6 +602,71 @@ fn place_locals(p: &Place) -> bool {
         Place::Many(inner) => inner.iter().any(place_locals),
         _ => false,
     }
+}
+
+/// The inputs of a procedure with this body that nothing in it sets, as
+/// [`crate::code::Procedure::kept_inputs`] has them: bit `k` for input `k` among the first 64.
+/// A `set` or `let` of an input anywhere in the body (in a block, or in an anonymous procedure,
+/// which names the procedure's locals at their level, 0) takes its bit away; text given to `run`
+/// or `runresult` with the locals takes them all.
+pub(crate) fn kept_inputs(block: &[Stmt], inputs: usize) -> u64 {
+    fn node(n: &Node, kept: &mut u64) {
+        match n {
+            Node::Call(_, args) | Node::Prim(_, args) => args.iter().for_each(|a| node(a, kept)),
+            Node::Commands(b) => b.iter().for_each(|st| stmt(st, kept)),
+            Node::Reporter(r) => node(r, kept),
+            Node::Lambda(lambda) => match &lambda.body {
+                crate::code::LambdaBody::Reporter(r) => node(r, kept),
+                crate::code::LambdaBody::Commands(b) => b.iter().for_each(|st| stmt(st, kept)),
+            },
+            Node::Scope(_) => *kept = 0,
+            Node::Compiled(c) => node(&c.node, kept),
+            Node::Const(_) | Node::Local(_) | Node::Global(_) | Node::Var(_) => {}
+            Node::Unsupported(_) => {}
+        }
+    }
+    fn set(slot: Slot, kept: &mut u64) {
+        if slot.level == 0 && slot.index < 64 {
+            *kept &= !(1u64 << slot.index);
+        }
+    }
+    fn pattern(p: &crate::code::Pattern, kept: &mut u64) {
+        match p {
+            crate::code::Pattern::One(slot) => set(*slot, kept),
+            crate::code::Pattern::Many(inner) => inner.iter().for_each(|p| pattern(p, kept)),
+        }
+    }
+    fn place(p: &Place, kept: &mut u64) {
+        match p {
+            Place::Local(slot) => set(*slot, kept),
+            Place::Many(inner) => inner.iter().for_each(|p| place(p, kept)),
+            Place::Global(_) | Place::Var(_) => {}
+        }
+    }
+    fn stmt(st: &Stmt, kept: &mut u64) {
+        match &st.kind {
+            StmtKind::Let(p, v) => {
+                pattern(p, kept);
+                node(v, kept);
+            }
+            StmtKind::Set(p, v) => {
+                place(p, kept);
+                node(v, kept);
+            }
+            StmtKind::Call(_, args) | StmtKind::Prim(_, args) => {
+                args.iter().for_each(|a| node(a, kept));
+            }
+            StmtKind::Compiled(c) => stmt(&c.stmt, kept),
+            StmtKind::Unsupported(_) => {}
+        }
+    }
+    let mut kept = if inputs >= 64 {
+        u64::MAX
+    } else {
+        (1u64 << inputs) - 1
+    };
+    block.iter().for_each(|st| stmt(st, &mut kept));
+    kept
 }
 
 /// Where `run` and `runresult` text in this code read the locals they are given
@@ -449,7 +726,8 @@ fn tree_arg(cx: &Ctx, parent: Prim, node: &Node) -> Node {
             | Prim::Neighbors4
             | Prim::With
             | Prim::TurtlesHere(_)
-            | Prim::TurtlesOn(_)),
+            | Prim::TurtlesOn(_)
+            | Prim::TurtlesOnEach(_)),
             args,
         ) if matches!(parent, Prim::Count | Prim::Any | Prim::OneOf) => {
             Node::Prim(*p, tree_args(cx, *p, args))
@@ -488,7 +766,8 @@ fn compiled(cx: &Ctx, node: &Node) -> Node {
     }))
 }
 
-/// Whether `set L v` is `set L lput x L`, `set L fput x L` or `set L replace-item n L x`: [`cmd`]
+/// Whether `set L v` is `set L lput x L`, `set L fput x L`, `set L sentence L x` or
+/// `set L replace-item n L x`: [`cmd`]
 /// changes such a list in place when `L` is in the slots, so the JIT leaves the statement to that
 /// closure instead of working the value out itself.
 #[cfg(feature = "jit")]
@@ -496,6 +775,7 @@ fn in_place_list_set(slot: &crate::code::Slot, value: &Node) -> bool {
     let same = |n: &Node| matches!(n, Node::Local(s) if s == slot);
     match value {
         Node::Prim(Prim::Lput | Prim::Fput, args) => args.len() == 2 && same(&args[1]),
+        Node::Prim(Prim::Sentence, args) => args.len() == 2 && same(&args[0]),
         Node::Prim(Prim::ReplaceItem, args) => args.len() == 3 && same(&args[1]),
         _ => false,
     }
@@ -557,6 +837,27 @@ fn command(cx: &Ctx, stmt: &Stmt) -> Cmd {
                 }
             })
         }
+        // `set L sentence L x` for a local in the slots: `x` can't change the local (see above), so
+        // the list is taken from the slot after it and is added to in place where it can be
+        // ([`crate::value::List::append`]).
+        StmtKind::Set(Place::Local(slot), Node::Prim(Prim::Sentence, args))
+            if cx.slots
+                && slot.level == cx.own
+                && args.len() == 2
+                && matches!(&args[0], Node::Local(s) if s == slot) =>
+        {
+            let (i, next) = (usize::from(slot.index), val(cx, &args[1]));
+            Box::new(move |m, env| {
+                let next = next(m, env)?;
+                let at = m.base + i;
+                let items = match std::mem::replace(&mut m.slots[at], Value::ZERO) {
+                    Value::List(items) => items,
+                    other => crate::prims::lists::join(crate::value::List::new(), other),
+                };
+                m.slots[at] = Value::List(crate::prims::lists::join(items, next));
+                Ok(Flow::Next)
+            })
+        }
         // `set L replace-item n L v` for a local in the slots: the index, the list, then the value,
         // as `prims/lists.rs` works them out. The value may read the local (`item n L + 1`) but
         // can't change it (see above), so an index inside the list replaces the item in place in
@@ -610,6 +911,18 @@ fn command(cx: &Ctx, stmt: &Stmt) -> Cmd {
             Box::new(move |m, env| {
                 let v = value(m, env)?;
                 m.set_local(slot, v, *env);
+                Ok(Flow::Next)
+            })
+        }
+        // `set G lput x G` and `set G fput x G` on a global: the item, then the list in place
+        // ([`Machine::put_on_global`]).
+        StmtKind::Set(Place::Global(g), value @ Node::Prim(prim, args))
+            if crate::prims::lists::puts_on_global(*g, value) =>
+        {
+            let (prim, g, item) = (*prim, *g, val(cx, &args[0]));
+            Box::new(move |m, env| {
+                let v = item(m, env)?;
+                m.put_on_global(prim, g, v)?;
                 Ok(Flow::Next)
             })
         }
@@ -667,9 +980,9 @@ fn command(cx: &Ctx, stmt: &Stmt) -> Cmd {
             })
         }
         StmtKind::Call(i, args) => {
-            let (i, args) = (*i, vals(cx, args));
+            let (i, lent, args) = (*i, lent_locals(cx, args), vals(cx, args));
             Box::new(move |m, env| {
-                m.call_command_with(i, &args, env)?;
+                m.call_command_with(i, &args, &lent, env)?;
                 Ok(Flow::Next)
             })
         }
@@ -687,6 +1000,7 @@ fn prim_cmd(cx: &Ctx, prim: Prim, args: &[Node]) -> Option<Cmd> {
         _ => None,
     };
     Some(match (prim, args) {
+        (Prim::Data(crate::prims::DataOp::TablePut), [_, _, _]) => lists::table_put(cx, args),
         // `foreach` with an anonymous command that runs in the slots (`closure/inline.rs`): the
         // lists worked out in turn, then the commands run for each place, as
         // `prims/control.rs` runs them.
@@ -694,7 +1008,7 @@ fn prim_cmd(cx: &Ctx, prim: Prim, args: &[Node]) -> Option<Cmd> {
             let (f, lists) = (Inline::of(cx, f)?, vals(cx, lists));
             Box::new(move |m, env| {
                 let items = list_inputs(m, env, Prim::Foreach, &lists)?;
-                m.foreach_items(&items, crate::eval::Callee::Inline(&f), *env)
+                f.foreach(m, &items, env)
             })
         }
         // `run` given the locals its text can read ([`Node::Scope`]): as `Prim::RunResult`
@@ -707,6 +1021,15 @@ fn prim_cmd(cx: &Ctx, prim: Prim, args: &[Node]) -> Option<Cmd> {
                 let v = first(m, env)?;
                 let more = |m: &mut Machine<'_>, i: usize| rest[i](m, env);
                 m.run_value(Prim::Run, v, rest.len(), more, &scope, own, *env)
+            })
+        }
+        // `run` of text or of an anonymous command kept in a variable, where there are no locals.
+        (Prim::Run, [first, rest @ ..]) if !matches!(first, Node::Lambda(_)) => {
+            let (first, rest) = (val(cx, first), vals(cx, rest));
+            Box::new(move |m, env| {
+                let v = first(m, env)?;
+                let more = |m: &mut Machine<'_>, i: usize| rest[i](m, env);
+                m.run_value(Prim::Run, v, rest.len(), more, &[], None, *env)
             })
         }
         (Prim::If, [c, b]) => {
@@ -752,6 +1075,7 @@ fn prim_cmd(cx: &Ctx, prim: Prim, args: &[Node]) -> Option<Cmd> {
                     if m.io.halted() {
                         return Err(Error::Halted);
                     }
+                    m.frame_turn();
                     match m.run_body(&b, env)? {
                         Flow::Next => {}
                         other => return Ok(other),
@@ -768,6 +1092,7 @@ fn prim_cmd(cx: &Ctx, prim: Prim, args: &[Node]) -> Option<Cmd> {
                     if m.io.halted() {
                         return Err(Error::Halted);
                     }
+                    m.frame_turn();
                     match m.run_body(&b, env)? {
                         Flow::Next => {}
                         other => return Ok(other),
@@ -798,6 +1123,40 @@ fn prim_cmd(cx: &Ctx, prim: Prim, args: &[Node]) -> Option<Cmd> {
                 let x = x.get(m, env, prim)?;
                 let y = y.get(m, env, prim)?;
                 m.set_xy(w, x, y)?;
+                Ok(Flow::Next)
+            })
+        }
+        (
+            Prim::Uphill | Prim::Uphill4 | Prim::Downhill | Prim::Downhill4,
+            [Node::Var(AgentVar::Patch(var))],
+        ) => {
+            let var = *var;
+            Box::new(move |m, env| {
+                m.climb_by(prim, var, *env)?;
+                Ok(Flow::Next)
+            })
+        }
+        (Prim::MoveTo | Prim::Face, [to]) => {
+            let to = val(cx, to);
+            Box::new(move |m, env| {
+                let w = m.turtle(prim, *env)?;
+                let to = to(m, env)?;
+                let to = m.single_agent(prim, &to)?;
+                if prim == Prim::Face {
+                    let to = m.position(prim, to)?;
+                    m.face_point(w, to)?;
+                } else {
+                    m.move_to_agent(w, to)?;
+                }
+                Ok(Flow::Next)
+            })
+        }
+        (Prim::FaceXY, [x, y]) => {
+            let (x, y) = (num_operand(cx, x, prim), num_operand(cx, y, prim));
+            Box::new(move |m, env| {
+                let w = m.turtle(prim, *env)?;
+                let to = (x.get(m, env, prim)?, y.get(m, env, prim)?);
+                m.face_point(w, to)?;
                 Ok(Flow::Next)
             })
         }
@@ -839,12 +1198,99 @@ fn number_consumer(node: &Node) -> Option<Prim> {
         Node::Prim(p, args) if args.len() == 1 && math_one(*p) => Some(*p),
         Node::Prim(p, args) if args.len() == 2 && math_two(*p) => Some(*p),
         Node::Prim(p, args) if world_number(*p, args.len()) => Some(*p),
-        _ => None,
+        // It gives no value, so none that isn't a number.
+        Node::Prim(Prim::NothingReported, _) => Some(Prim::Plus),
+        n if count_of_all(n).is_some() || near::counted(n) => Some(Prim::Count),
+        _ => {
+            let number = |n: &Node| {
+                matches!(n, Node::Const(Value::Number(_))) || number_consumer(n).is_some()
+            };
+            let choice = Choice::of(node)?;
+            (number(choice.otherwise) && choice.branches.iter().all(|(_, value)| number(value)))
+                .then_some(Prim::Plus)
+        }
+    }
+}
+
+/// `ifelse-value` with a value for every case, or an `if` or `ifelse` that reports in every case
+/// of a call written out (`closure/calls.rs`).
+struct Choice<'a> {
+    /// The primitive the conditions' type errors name.
+    prim: Prim,
+    /// Each condition with its value, in the order they are tried.
+    branches: Vec<(&'a Node, &'a Node)>,
+    otherwise: &'a Node,
+}
+
+impl Choice<'_> {
+    fn of(node: &Node) -> Option<Choice<'_>> {
+        let Node::Prim(prim @ (Prim::IfElseValue | Prim::IfElse | Prim::If), args) = node else {
+            return None;
+        };
+        let (Node::Reporter(otherwise), cases) = args.split_last()? else {
+            return None;
+        };
+        let (cases, []) = cases.as_chunks::<2>() else {
+            return None;
+        };
+        let branches = cases.iter().map(|[c, value]| match value {
+            Node::Reporter(value) => Some((c, &**value)),
+            _ => None,
+        });
+        Some(Choice {
+            prim: *prim,
+            branches: branches.collect::<Option<_>>()?,
+            otherwise,
+        })
+    }
+
+    /// Code that finds the case and gives what `code` makes of its value.
+    fn code<T: 'static>(&self, cx: &Ctx, code: impl Fn(&Node) -> Code<T>) -> Code<T> {
+        let otherwise = code(self.otherwise);
+        let mut branches: Vec<_> = self
+            .branches
+            .iter()
+            .map(|(c, value)| (cond(cx, c, self.prim), code(value)))
+            .collect();
+        if branches.len() == 1 {
+            let (c, value) = branches.remove(0);
+            return Box::new(move |m, env| match c(m, env)? {
+                true => value(m, env),
+                false => otherwise(m, env),
+            });
+        }
+        Box::new(move |m, env| {
+            for (c, value) in &branches {
+                if c(m, env)? {
+                    return value(m, env);
+                }
+            }
+            otherwise(m, env)
+        })
     }
 }
 
 fn vals(cx: &Ctx, nodes: &[Node]) -> Box<[Val]> {
     nodes.iter().map(|n| val(cx, n)).collect()
+}
+
+/// For each input of a procedure call, the caller's local in the slots it is, when it is only
+/// that, and the first input that is: a callee that keeps that input
+/// ([`crate::code::Procedure::kept_inputs`]) is lent the local for the call instead of a copy
+/// (`Machine::call_slotted`). Empty when the caller's locals aren't in the slots.
+fn lent_locals(cx: &Ctx, nodes: &[Node]) -> Box<[Option<u16>]> {
+    if !cx.slots {
+        return Box::new([]);
+    }
+    let mut lent: Vec<Option<u16>> = Vec::with_capacity(nodes.len());
+    for n in nodes {
+        let local = match n {
+            Node::Local(slot) if slot.level == cx.own => Some(slot.index),
+            _ => None,
+        };
+        lent.push(local.filter(|i| !lent.contains(&Some(*i))));
+    }
+    lent.into_boxed_slice()
 }
 
 /// The tree's evaluator works the value out, a primitive's with its inputs compiled.
@@ -857,6 +1303,32 @@ fn tree_val(cx: &Ctx, node: &Node) -> Val {
         cx.failed.set(true);
     }
     Box::new(move |m, env| m.eval(&node, *env))
+}
+
+/// `palette:scale-scheme` with the scheme and its size written in the code: the scheme is looked
+/// up once, and every agent given one of its colors shares that color's list. `None` for a
+/// scheme there isn't, whose error comes after the inputs'.
+fn scale_scheme(cx: &Ctx, args: &[Node]) -> Option<Val> {
+    use crate::prims::PaletteOp;
+    use crate::prims::palette::{scheme_index, scheme_values};
+    let [
+        Node::Const(Value::String(kind)),
+        Node::Const(Value::String(name)),
+        Node::Const(Value::Number(size)),
+        value,
+        low,
+        high,
+    ] = args
+    else {
+        return None;
+    };
+    let colors = scheme_values(kind, name, *size)?;
+    let [value, low, high] =
+        [value, low, high].map(|a| num(cx, a, Prim::Palette(PaletteOp::ScaleScheme)));
+    Some(Box::new(move |m, env| {
+        let (value, low, high) = (value(m, env)?, low(m, env)?, high(m, env)?);
+        Ok(colors[scheme_index(colors.len(), value, low, high)].clone())
+    }))
 }
 
 fn val(cx: &Ctx, node: &Node) -> Val {
@@ -886,8 +1358,8 @@ fn val(cx: &Ctx, node: &Node) -> Val {
             Box::new(move |m, env| var_value(m, var, env.agent))
         }
         Node::Call(i, args) => {
-            let (i, args) = (*i, vals(cx, args));
-            Box::new(move |m, env| m.call_reporter_with(i, &args, env))
+            let (i, lent, args) = (*i, lent_locals(cx, args), vals(cx, args));
+            Box::new(move |m, env| m.call_reporter_with(i, &args, &lent, env))
         }
         // `runresult` given the locals its text can read ([`Node::Scope`]): its first input
         // worked out, then what the tree does with it (`Machine::run_result_value`), the
@@ -899,6 +1371,9 @@ fn val(cx: &Ctx, node: &Node) -> Val {
             };
             let own = text_scope(cx, scope);
             let scope = scope.clone();
+            if let (Node::Prim(Prim::Word, parts), []) = (first, rest) {
+                return lists::run_result_of_word(cx, parts, scope, own);
+            }
             let (first, rest) = (val(cx, first), vals(cx, rest));
             Box::new(move |m, env| {
                 let v = first(m, env)?;
@@ -943,7 +1418,10 @@ fn val(cx: &Ctx, node: &Node) -> Val {
             let c = cond(cx, node, Prim::CanMove);
             Box::new(move |m, env| Ok(Value::Boolean(c(m, env)?)))
         }
-        Node::Prim(Prim::IfElseValue, args) => ifelse_value(cx, node, args),
+        Node::Prim(Prim::IfElseValue | Prim::IfElse | Prim::If, args) => match Choice::of(node) {
+            Some(choice) => choice.code(cx, |value| val(cx, value)),
+            None => ifelse_value(cx, node, args),
+        },
         Node::Prim(
             prim @ (Prim::With | Prim::OtherWith | Prim::AnyWith | Prim::AnyOtherWith),
             args,
@@ -962,14 +1440,57 @@ fn val(cx: &Ctx, node: &Node) -> Val {
         Node::Prim(Prim::NValues, args) if args.len() == 2 && Inline::is(cx, &args[1]) => {
             lists::n_values_inline(cx, args)
         }
+        Node::Prim(Prim::Empty, args) if args.len() == 1 => lists::empty_of(cx, args),
+        // The agents a block is given to, refused when it isn't for them.
+        Node::Prim(Prim::ForAgents(who), args) if args.len() == 1 => {
+            let (who, given) = (*who, val(cx, &args[0]));
+            Box::new(move |m, env| {
+                let value = given(m, env)?;
+                crate::eval::refuse_agent(&value, who)?;
+                Ok(value)
+            })
+        }
+        Node::Prim(Prim::Member, args) if args.len() == 2 => lists::member_of(cx, args),
+        Node::Prim(
+            Prim::Data(
+                op @ (crate::prims::DataOp::TableGetOrDefault | crate::prims::DataOp::TableHasKey),
+            ),
+            args,
+        ) if args.len() == 2 + usize::from(*op == crate::prims::DataOp::TableGetOrDefault) => {
+            lists::table_read(cx, *op, args)
+        }
         Node::Prim(Prim::Sum, args) if args.len() == 1 && slotted_map(&args[0]).is_some() => {
             lists::sum_of_map(cx, args)
         }
-        Node::Prim(Prim::Sum, args) if args.len() == 1 && agents::of_computed(&args[0]) => {
+        Node::Prim(prim @ (Prim::Sum | Prim::Mean), args)
+            if args.len() == 1
+                && agents::of_computed(&args[0])
+                && (*prim == Prim::Sum || agents::of_numbers(&args[0])) =>
+        {
             let Node::Prim(Prim::Of, of) = &args[0] else {
                 unreachable!("matched above")
             };
-            agents::sum_of_reporter(cx, of)
+            agents::sum_or_mean_of_reporter(cx, *prim, of)
+        }
+        Node::Prim(
+            prim @ (Prim::Sum
+            | Prim::Mean
+            | Prim::Median
+            | Prim::Variance
+            | Prim::StandardDeviation),
+            args,
+        ) if args.len() == 1 && agents::of_variable(&args[0]).is_some() => {
+            let (var, of) = agents::of_variable(&args[0]).expect("matched above");
+            agents::sum_or_mean_of_variable(cx, *prim, var, of)
+        }
+        Node::Prim(prim @ (Prim::Min | Prim::Max), args)
+            if matches!(&args[..], [Node::Prim(Prim::Of, of)]
+                if matches!(&of[..], [Node::Reporter(_), _])) =>
+        {
+            let Node::Prim(Prim::Of, of) = &args[0] else {
+                unreachable!("matched above")
+            };
+            agents::least_or_most(cx, *prim, of).unwrap_or_else(|| tree_val(cx, node))
         }
         Node::Prim(Prim::Reduce, args) if args.len() == 2 && sentence_of_inputs(&args[0]) => {
             lists::reduce_sentence(cx, args)
@@ -1018,12 +1539,16 @@ fn val(cx: &Ctx, node: &Node) -> Val {
             let d = distance_code(cx, args);
             Box::new(move |m, env| Ok(Value::Number(d.get(m, env)?)))
         }
-        Node::Prim(Prim::DistanceXY, args) if args.len() == 2 => agents::distance_xy(cx, args),
+        Node::Prim(Prim::InRadius, args) if args.len() == 2 => {
+            near::set(cx, node).unwrap_or_else(|| agents::in_radius(cx, args))
+        }
+        Node::Prim(prim @ (Prim::MinNOf | Prim::MaxNOf), args)
+            if matches!(&args[..], [_, _, Node::Reporter(_)]) =>
+        {
+            agents::min_or_max_n_of(cx, *prim, args)
+        }
         Node::Prim(Prim::OneOf, args) if matches!(&args[..], [a] if around(a).is_some()) => {
             agents::one_of_neighbors(args)
-        }
-        Node::Prim(prim @ (Prim::NeighborSum(var) | Prim::NeighborSum4(var)), _) => {
-            agents::neighbor_sum(cx, node, prim, var)
         }
         Node::Prim(prim @ (Prim::MaxOneOf | Prim::MinOneOf), args)
             if matches!(&args[..], [_, Node::Reporter(_)]) =>
@@ -1040,6 +1565,10 @@ fn val(cx: &Ctx, node: &Node) -> Val {
                 if (1..=8).contains(&items.len())) =>
         {
             lists::max_or_min_of_list(cx, prim, args)
+        }
+        n if count_of_all(n).is_some() || near::counted(n) => {
+            let n = num(cx, node, Prim::Count);
+            Box::new(move |m, env| Ok(Value::Number(n(m, env)?)))
         }
         Node::Prim(prim @ (Prim::Count | Prim::Any), args)
             if matches!(&args[..], [Node::Prim(Prim::Neighbors | Prim::Neighbors4, none)]
@@ -1062,15 +1591,65 @@ fn val(cx: &Ctx, node: &Node) -> Val {
         Node::Prim(Prim::Of, args) if matches!(&args[..], [Node::Reporter(_), _]) => {
             agents::of_reporter(cx, args)
         }
-        Node::Prim(Prim::List, items) => lists::list_of(cx, items),
+        Node::Prim(Prim::List, items) => lists::list_of(cx, items.iter()),
+        Node::Prim(Prim::Word, parts) => lists::word_of(cx, parts),
+        Node::Prim(Prim::Palette(crate::prims::PaletteOp::ScaleScheme), args) => {
+            scale_scheme(cx, args).unwrap_or_else(|| tree_val(cx, node))
+        }
+        Node::Prim(
+            Prim::TurtlesHere(_)
+            | Prim::TurtlesOn(_)
+            | Prim::TurtlesOnEach(_)
+            | Prim::TurtlesAt(_)
+            | Prim::Other,
+            _,
+        ) if let Some(set) = near::set(cx, node) => set,
+        Node::Prim(prim @ (Prim::Count | Prim::Any | Prim::OneOf | Prim::Other), args)
+            if args.len() == 1 =>
+        {
+            near::of_set(cx, *prim, &args[0])
+        }
         _ => reporter_code(cx, node).unwrap_or_else(|| tree_val(cx, node)),
+    }
+}
+
+/// The set a primitive without inputs names: `turtles`, `patches`, `links` or a breed.
+fn whole_set(world: &crate::world::World, prim: Prim) -> crate::value::AgentSet {
+    use crate::value::AgentSet;
+    match prim {
+        Prim::Turtles => AgentSet::Turtles,
+        Prim::Patches => AgentSet::Patches,
+        Prim::Links => AgentSet::Links,
+        Prim::BreedSet(breed) => world.breed_set(breed),
+        _ => unreachable!("{prim:?} doesn't name every agent of a kind"),
+    }
+}
+
+/// Whether a primitive without inputs is one [`whole_set`] knows.
+fn names_a_set(prim: Prim) -> bool {
+    matches!(
+        prim,
+        Prim::Turtles | Prim::Patches | Prim::Links | Prim::BreedSet(_)
+    )
+}
+
+/// `count` of a [`whole_set`], which the world keeps or counts without listing the members:
+/// the set's primitive.
+fn count_of_all(node: &Node) -> Option<Prim> {
+    match node {
+        Node::Prim(Prim::Count, args) => match &args[..] {
+            [Node::Prim(set, none)] if none.is_empty() && names_a_set(*set) => Some(*set),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
 /// The reporters worked out here with what `prims/` does for them and the tree's order of
 /// steps, in place of a round trip through `Machine::eval` with every input boxed: `self`,
-/// `patch-here`, `patch`, `patch-ahead`, `fput`, `lput`, `replace-item`, `word`, `links`, and
-/// the link reporters that take nothing. `None` for any other form.
+/// `patch-here`, `patch`, `patch-ahead`, `fput`, `lput`, `replace-item`, `word`, the sets of
+/// every agent of a kind or breed, and the link reporters that take nothing. `None` for any
+/// other form.
 fn reporter_code(cx: &Ctx, node: &Node) -> Option<Val> {
     let Node::Prim(prim, args) = node else {
         return None;
@@ -1081,7 +1660,9 @@ fn reporter_code(cx: &Ctx, node: &Node) -> Option<Val> {
         (Prim::PatchHere, 0) => {
             Box::new(move |m, env| Ok(Value::Patch(m.here(Prim::PatchHere, *env)?)))
         }
-        (Prim::Links, 0) => Box::new(|_, _| Ok(Value::AgentSet(crate::value::AgentSet::Links))),
+        (Prim::Turtles | Prim::Patches | Prim::Links | Prim::BreedSet(_), 0) => {
+            Box::new(move |m, _| Ok(Value::AgentSet(whole_set(m.world, prim))))
+        }
         (Prim::LinkNeighbors(breed, way), 0) => {
             Box::new(move |m, env| m.link_neighbors_of(prim, breed, way, *env))
         }
@@ -1114,17 +1695,32 @@ fn reporter_code(cx: &Ctx, node: &Node) -> Option<Val> {
                 })
             })
         }
+        // Before the items of a `list`: one list made whole, with the items worked out in the
+        // same order.
+        (Prim::Fput, 2) if matches!(&args[1], Node::Prim(Prim::List, _)) => {
+            let Node::Prim(_, items) = &args[1] else {
+                unreachable!("matched above")
+            };
+            lists::list_of(cx, std::iter::once(&args[0]).chain(items.iter()))
+        }
         (Prim::Fput | Prim::Lput, 2) => {
             let (item, list) = (val(cx, &args[0]), val(cx, &args[1]));
             Box::new(move |m, env| {
                 let item = item(m, env)?;
                 match list(m, env)? {
-                    Value::List(items) => Ok(Value::List(match prim {
-                        Prim::Fput => items.with_first(item),
-                        _ => items.with_last(item),
-                    })),
+                    Value::List(items) => Ok(crate::prims::lists::fput_lput(prim, item, items)),
                     other => Err(m.type_error(prim, "a list", &other)),
                 }
+            })
+        }
+        (Prim::Sentence, _) => {
+            let inputs: Vec<Val> = args.iter().map(|a| val(cx, a)).collect();
+            Box::new(move |m, env| {
+                let mut items = crate::value::List::new();
+                for input in &inputs {
+                    items = crate::prims::lists::join(items, input(m, env)?);
+                }
+                Ok(Value::List(items))
             })
         }
         (Prim::ReplaceItem, 3) => {
@@ -1193,7 +1789,8 @@ fn math_one(p: Prim) -> bool {
 }
 
 /// The number primitives that need the machine or the world, worked out unboxed with the
-/// same code the tree runs: `scale-color`, `random` and its kin, `towardsxy`, `link-heading`.
+/// same code the tree runs: `scale-color`, `random` and its kin, `towardsxy`, `distancexy`,
+/// `link-heading`, `sum [ v ] of neighbors`.
 fn world_number(p: Prim, inputs: usize) -> bool {
     matches!(
         (p, inputs),
@@ -1203,8 +1800,10 @@ fn world_number(p: Prim, inputs: usize) -> bool {
                 Prim::RandomXcor | Prim::RandomYcor | Prim::RandomPxcor | Prim::RandomPycor,
                 0
             )
-            | (Prim::TowardsXY, 2)
+            | (Prim::Towards, 1)
+            | (Prim::TowardsXY | Prim::DistanceXY, 2)
             | (Prim::LinkHeading, 0)
+            | (Prim::NeighborSum(_) | Prim::NeighborSum4(_), 0)
     )
 }
 
@@ -1266,9 +1865,9 @@ fn table_number_code(cx: &Ctx, node: &Node, consumer: Prim) -> Num {
     })
 }
 
-/// The reporters that read the world's bounds or the heading of the turtle running the code,
-/// as numbers made without a value or a trip through the tree: `world-width` and its kin,
-/// `dx` and `dy`. (Not in [`world_number`], which machine code also reads.)
+/// The reporters that read the world's bounds, the heading of the turtle running the code or
+/// the mouse, as numbers made without a value or a trip through the tree: `world-width` and its
+/// kin, `dx` and `dy`, `mouse-xcor` and `mouse-ycor`. (Not in [`world_number`], which machine code also reads.)
 fn light_number(p: Prim, inputs: usize) -> bool {
     inputs == 0
         && matches!(
@@ -1281,6 +1880,8 @@ fn light_number(p: Prim, inputs: usize) -> bool {
                 | Prim::MaxPycor
                 | Prim::Dx
                 | Prim::Dy
+                | Prim::MouseXcor
+                | Prim::MouseYcor
         )
 }
 
@@ -1288,6 +1889,8 @@ fn light_number(p: Prim, inputs: usize) -> bool {
 fn light_number_code(prim: Prim) -> Num {
     match prim {
         Prim::Dx | Prim::Dy => Box::new(move |m, env| m.dx_dy(prim, *env)),
+        Prim::MouseXcor => Box::new(|m, _| Ok(m.io.mouse.read().0.x)),
+        Prim::MouseYcor => Box::new(|m, _| Ok(m.io.mouse.read().0.y)),
         _ => Box::new(move |m, _| Ok(crate::prims::control::world_bound(prim, m.world.topology()))),
     }
 }
@@ -1438,13 +2041,14 @@ enum Mapped {
     Whole(Value),
 }
 
-/// Runs a slotted `map`, giving each item it makes to `each` in order.
+/// Runs a slotted `map`: `each` runs the reporter for each item in order, whose inputs are in
+/// the slots.
 fn map_slotted(
     m: &mut Machine<'_>,
     env: &Env<'_>,
     lambda: &crate::code::Lambda,
     lists: &[ListArg],
-    mut each: impl FnMut(Value),
+    mut each: impl FnMut(&mut Machine<'_>, &ReporterCode) -> Result<()>,
 ) -> Result<Mapped> {
     let Some(LambdaCode::Reporter(f)) = &lambda.slotted else {
         unreachable!("matched when compiled")
@@ -1466,31 +2070,42 @@ fn map_slotted(
     if len > 0 && given.len() < params {
         // Too few lists for its inputs: the error `in_slots_of` gives.
         let first: Vec<Value> = given.iter().map(|l| l.item(0).clone()).collect();
-        let v = m.in_slots_of(lambda, &first, *env, env.frames, |m, inner| f(m, &inner))?;
+        let v = m.in_slots_of(lambda, &first, *env, env.frames, |m, inner| {
+            f.report(m, &inner)
+        })?;
         return Ok(Mapped::Whole(v));
     }
-    // Each item's inputs are put straight into the slots, as `in_slots_of` puts them.
-    for i in 0..len {
-        let base = m.slots.len();
-        m.slots
-            .extend(given[..params].iter().map(|l| l.item(i).clone()));
-        fill_zero(&mut m.slots, base + lambda.frame_size);
-        let outer = std::mem::replace(&mut m.base, base);
-        let v = m.exclusively(|m| f(m, env));
-        m.base = outer;
-        m.slots.truncate(base);
-        each(v?);
-    }
-    Ok(Mapped::Each)
+    // Each item's inputs are put straight into the slots, which are the same for every item: a
+    // reporter writes any other local of its frame before it reads it.
+    let base = m.slots.len();
+    fill_zero(&mut m.slots, base + lambda.frame_size.max(params));
+    let outer = std::mem::replace(&mut m.base, base);
+    let ran = m.exclusively(|m| {
+        for i in 0..len {
+            for (slot, list) in m.slots[base..base + params].iter_mut().zip(&given) {
+                list.item(i).copy_to(slot);
+            }
+            each(m, f)?;
+        }
+        Ok(())
+    });
+    m.base = outer;
+    m.slots.truncate(base);
+    ran.map(|()| Mapped::Each)
 }
 
 /// `sum` of a worked-out input, as `prims/math.rs` adds it: the numbers of a list in its
 /// order, other items passed over; anything but a list is left to the primitive.
 fn sum_of(m: &mut Machine<'_>, v: Value, env: &Env<'_>) -> Result<Value> {
+    statistic_of(m, Prim::Sum, v, env)
+}
+
+/// `sum`, `mean` and their kin of a worked-out input.
+fn statistic_of(m: &mut Machine<'_>, prim: Prim, v: Value, env: &Env<'_>) -> Result<Value> {
     if let Value::List(items) = &v {
-        return m.statistic_range(Prim::Sum, items, 0, items.len());
+        return m.statistic_range(prim, items, 0, items.len());
     }
-    tree_with(m, Prim::Sum, vec![v], env)
+    tree_with(m, prim, vec![v], env)
 }
 
 /// What a reduction over a range reads: a list kept where it can be read in place, or a part
@@ -1683,12 +2298,20 @@ fn reads_only_own(lambda: &crate::code::Lambda) -> bool {
 /// any machine.
 static WALKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
+/// How many numbers a machine takes for its walks at a time.
+const WALKS_AT_ONCE: u64 = 1 << 12;
+
 /// Runs a walk of `with`, the parts of its condition that are the same for every member
 /// keeping their value until it ends ([`walk_constant`]).
 #[inline]
 fn walking<T>(m: &mut Machine<'_>, run: impl FnOnce(&mut Machine<'_>) -> T) -> T {
     let outer = m.walk;
-    m.walk = WALKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if m.walks.is_empty() {
+        let first = WALKS.fetch_add(WALKS_AT_ONCE, std::sync::atomic::Ordering::Relaxed);
+        m.walks = first..first + WALKS_AT_ONCE;
+    }
+    m.walk = m.walks.start;
+    m.walks.start += 1;
     let ran = run(m);
     m.walk = outer;
     ran
@@ -1811,6 +2434,25 @@ fn kept_value(kept: std::sync::Arc<Kept>, inner: Val) -> Val {
     })
 }
 
+/// Whether an expression changes no agent: it is made of primitives alone that read the world
+/// and work out numbers, though it may draw them.
+fn changes_no_agent(node: &Node) -> bool {
+    match node {
+        Node::Const(_) | Node::Global(_) | Node::Local(_) | Node::Var(_) => true,
+        Node::Reporter(r) => changes_no_agent(r),
+        Node::Prim(p, args) => {
+            (pure_prim(*p)
+                || unary_number(*p)
+                || math_one(*p)
+                || math_two(*p)
+                || world_number(*p, args.len())
+                || light_number(*p, args.len()))
+                && args.iter().all(changes_no_agent)
+        }
+        _ => false,
+    }
+}
+
 /// Whether a condition has no effects: it reads variables and works out arithmetic,
 /// comparisons and logic, and calls no procedure, so nothing changes during the walk.
 fn without_effects(node: &Node) -> bool {
@@ -1851,6 +2493,8 @@ fn pure_prim(p: Prim) -> bool {
             | Prim::MinPycor
             | Prim::WorldWidth
             | Prim::WorldHeight
+            | Prim::MouseXcor
+            | Prim::MouseYcor
     )
 }
 
@@ -1887,7 +2531,9 @@ fn same_for_every_member(node: &Node) -> bool {
             | Prim::MaxPycor
             | Prim::MinPycor
             | Prim::WorldWidth
-            | Prim::WorldHeight,
+            | Prim::WorldHeight
+            | Prim::MouseXcor
+            | Prim::MouseYcor,
             args,
         ) => args.iter().all(same_for_every_member),
         _ => false,
@@ -1966,6 +2612,15 @@ enum Operand {
     /// A part of a `with` condition kept for the walk ([`walk_constant`]), read in place once
     /// it is kept.
     Kept(std::sync::Arc<Kept>, Val),
+    /// `item` of a list with both inputs read in place ([`Operand::in_place`]): the item read
+    /// where it is in the list when the index finds one, and otherwise the code, which works
+    /// both inputs out again in NetLogo's order and gives `item`'s errors.
+    Item(Box<(Operand, Operand)>, Val),
+    /// `first` or `last` of a list so read, as [`Operand::Item`].
+    End(Box<(End, Operand)>, Val),
+    /// `[ v ] of` an agent that is read in place, `v` one variable: the variable read where it is
+    /// kept while the agent has it, and otherwise the code, with `of`'s errors.
+    Of(Box<(Operand, crate::code::AgentVar)>, Val),
     Code(Val),
 }
 
@@ -1979,16 +2634,22 @@ enum DistanceCode {
     /// it is, so its place is read without making a value of it and taking it apart again; any
     /// other `myself` goes the way a distance goes.
     Myself(Val),
+    /// `distance` of an agent read in place.
+    Read(Operand),
     Other(Val),
 }
 
 fn distance_code(cx: &Ctx, args: &[Node]) -> DistanceCode {
-    let target = val(cx, &args[0]);
     let myself = matches!(args, [Node::Prim(Prim::Myself, none)] if none.is_empty());
     match (myself, myself && cx.walk.get()) {
-        (true, true) => DistanceCode::MyselfInWalk(target, Kept::default(), Kept::default()),
-        (true, false) => DistanceCode::Myself(target),
-        _ => DistanceCode::Other(target),
+        (true, true) => {
+            DistanceCode::MyselfInWalk(val(cx, &args[0]), Kept::default(), Kept::default())
+        }
+        (true, false) => DistanceCode::Myself(val(cx, &args[0])),
+        _ => match operand(cx, &args[0]) {
+            Operand::Code(target) => DistanceCode::Other(target),
+            read => DistanceCode::Read(read),
+        },
     }
 }
 
@@ -2028,6 +2689,16 @@ impl DistanceCode {
                     }
                 }
             }
+            DistanceCode::Read(target) => {
+                let a = match target.peek(m, env).and_then(Value::agent) {
+                    Some(a) if !matches!(a, crate::value::Agent::Link(_)) => a,
+                    _ => {
+                        let v = target.get(m, env)?;
+                        m.single_agent(Prim::Distance, &v)?
+                    }
+                };
+                m.position(Prim::Distance, a)?
+            }
             DistanceCode::Other(target) => {
                 let v = target(m, env)?;
                 let a = m.single_agent(Prim::Distance, &v)?;
@@ -2054,6 +2725,29 @@ fn number_node(node: &Node) -> Option<Prim> {
     }
 }
 
+/// `[ v ] of a`, `v` one variable and `a` a variable or a local: the parts. The check that refuses
+/// agents the variable isn't for ([`Prim::ForAgents`]) is passed over: there is no reading `v` of
+/// one of them in place either. A link's `end1` and `end2` are not kept as values, so neither is
+/// read in place.
+fn of_read_in_place(node: &Node) -> Option<(crate::code::AgentVar, &Node)> {
+    let Node::Prim(Prim::Of, args) = node else {
+        return None;
+    };
+    let [Node::Reporter(what), agent] = &args[..] else {
+        return None;
+    };
+    let agent = match agent {
+        Node::Prim(Prim::ForAgents(_), inner) => inner.first()?,
+        agent => agent,
+    };
+    use crate::world::LinkVar;
+    match (&**what, agent) {
+        (_, Node::Var(AgentVar::Link(LinkVar::End1 | LinkVar::End2))) => None,
+        (Node::Var(var), Node::Var(_) | Node::Local(_) | Node::Global(_)) => Some((*var, agent)),
+        _ => None,
+    }
+}
+
 fn operand(cx: &Ctx, node: &Node) -> Operand {
     match node {
         Node::Const(v) => Operand::Const(v.clone()),
@@ -2066,12 +2760,130 @@ fn operand(cx: &Ctx, node: &Node) -> Operand {
         Node::Var(v) => Operand::Var(*v),
         _ => match walk_constant(cx, node) {
             Some((kept, inner)) => Operand::Kept(kept.clone(), kept_value(kept, inner)),
-            None => Operand::Code(val(cx, node)),
+            None => match node {
+                Node::Prim(Prim::Item, args) if args.len() == 2 => {
+                    let (index, list) = (operand(cx, &args[0]), operand(cx, &args[1]));
+                    if index.in_place() && (list.in_place() || matches!(list, Operand::Item(..))) {
+                        Operand::Item(Box::new((index, list)), val(cx, node))
+                    } else {
+                        Operand::Code(val(cx, node))
+                    }
+                }
+                Node::Prim(prim @ (Prim::First | Prim::Last), args) if args.len() == 1 => {
+                    let list = operand(cx, &args[0]);
+                    if list.in_place() || matches!(list, Operand::Item(..)) {
+                        let end = if *prim == Prim::First {
+                            End::First
+                        } else {
+                            End::Last
+                        };
+                        Operand::End(Box::new((end, list)), val(cx, node))
+                    } else {
+                        Operand::Code(val(cx, node))
+                    }
+                }
+                _ => match of_read_in_place(node) {
+                    Some((var, agent)) => match operand(cx, agent) {
+                        agent if agent.in_place() => {
+                            Operand::Of(Box::new((agent, var)), val(cx, node))
+                        }
+                        _ => Operand::Code(val(cx, node)),
+                    },
+                    None => Operand::Code(val(cx, node)),
+                },
+            },
         },
     }
 }
 
+/// The end of a list `first` or `last` reads.
+#[derive(Clone, Copy)]
+enum End {
+    First,
+    Last,
+}
+
+/// What [`Operand::item_read`] finds.
+enum ItemRead<'a> {
+    /// An item of a list, where it is.
+    Value(&'a Value),
+    /// A character of a string, as the one-character string `item` makes of it.
+    Char(&'a str),
+    /// Neither: the code works both inputs out and gives `item`'s errors.
+    Miss,
+}
+
 impl Operand {
+    /// Whether the input is read where it is, with no effect: a constant, a slot, a global or an
+    /// agent's own variable.
+    fn in_place(&self) -> bool {
+        matches!(
+            self,
+            Operand::Const(_) | Operand::Slot(_) | Operand::Global(_) | Operand::Var(_)
+        )
+    }
+
+    /// What `item` takes, read where it is: an item of a list, or a character of a string of
+    /// ASCII characters. An index from 0 to the length less one once it is cut to a whole number
+    /// is one above -1 that the cast cuts and the part found by it; anything else is a miss.
+    #[inline]
+    fn item_read<'a>(
+        parts: &'a (Operand, Operand),
+        m: &'a Machine<'_>,
+        env: &Env<'_>,
+    ) -> ItemRead<'a> {
+        let Some(n) = parts.0.number(m, env) else {
+            return ItemRead::Miss;
+        };
+        // Not a number (NaN) is above nothing, and is left to the code with the rest.
+        if n > -1.0 {
+            match parts.1.peek(m, env) {
+                Some(Value::List(items)) => {
+                    if let Some(v) = items.get(n as usize) {
+                        return ItemRead::Value(v);
+                    }
+                }
+                Some(Value::String(s)) => {
+                    let i = n as usize;
+                    if i < s.len() && s.is_ascii() {
+                        return ItemRead::Char(&s[i..=i]);
+                    }
+                }
+                _ => {}
+            }
+        }
+        ItemRead::Miss
+    }
+
+    /// The item of a list `first` or `last` takes, read where it is in the list.
+    #[inline]
+    fn end_in_place<'a>(
+        parts: &'a (End, Operand),
+        m: &'a Machine<'_>,
+        env: &Env<'_>,
+    ) -> Option<&'a Value> {
+        let Some(Value::List(items)) = parts.1.peek(m, env) else {
+            return None;
+        };
+        match parts.0 {
+            End::First => items.get(0),
+            End::Last => items.get(items.len().checked_sub(1)?),
+        }
+    }
+
+    /// The item of a list `item` takes, read where it is in the list.
+    #[inline]
+    fn item_in_place<'a>(
+        parts: &'a (Operand, Operand),
+        m: &'a Machine<'_>,
+        env: &Env<'_>,
+    ) -> Option<&'a Value> {
+        match Operand::item_read(parts, m, env) {
+            ItemRead::Value(v) => Some(v),
+            _ => None,
+        }
+    }
+
     /// The input as a number, read without making a value, when it is one and reading it has
     /// no effect: `None` for compiled code, which is evaluated once, through [`Operand::get`].
     #[inline(always)]
@@ -2082,12 +2894,15 @@ impl Operand {
             Operand::Slot(i) => m.slots[m.base + i].as_number(),
             Operand::Global(i) => m.world.global(*i).as_number(),
             Operand::Kept(kept, _) => kept.read(m),
+            Operand::Item(parts, _) => Operand::item_in_place(parts, m, env)?.as_number(),
+            Operand::End(parts, _) => Operand::end_in_place(parts, m, env)?.as_number(),
+            Operand::Of(parts, _) => m.number_var(parts.1, parts.0.peek(m, env)?.agent()?),
             _ => None,
         }
     }
 
     /// The input in place, when reading it has no effect and needs no copy: a constant, a
-    /// global, a slot, or an agent's own variable that holds a value.
+    /// global, a slot, an agent's own variable that holds a value, or an item of a list read so.
     #[inline(always)]
     fn peek<'a>(&'a self, m: &'a Machine<'_>, env: &Env<'_>) -> Option<&'a Value> {
         match self {
@@ -2095,6 +2910,9 @@ impl Operand {
             Operand::Global(i) => Some(m.world.global(*i)),
             Operand::Slot(i) => Some(&m.slots[m.base + i]),
             Operand::Var(v) => m.var_ref(*v, env.agent),
+            Operand::Item(parts, _) => Operand::item_in_place(parts, m, env),
+            Operand::End(parts, _) => Operand::end_in_place(parts, m, env),
+            Operand::Of(parts, _) => m.var_ref(parts.1, parts.0.peek(m, env)?.agent()?),
             _ => None,
         }
     }
@@ -2107,7 +2925,16 @@ impl Operand {
             Operand::Slot(i) => Ok(m.slots[m.base + i].clone()),
             Operand::Global(i) => Ok(m.world.global(*i).clone()),
             Operand::Var(v) => m.get_var(*v, env.agent),
-            Operand::Kept(_, f) | Operand::Code(f) => f(m, env),
+            Operand::Item(parts, f) => match Operand::item_read(parts, m, env) {
+                ItemRead::Value(v) => Ok(v.clone()),
+                ItemRead::Char(c) => Ok(Value::string(c)),
+                ItemRead::Miss => f(m, env),
+            },
+            Operand::End(parts, f) => match Operand::end_in_place(parts, m, env) {
+                Some(v) => Ok(v.clone()),
+                None => f(m, env),
+            },
+            Operand::Of(_, f) | Operand::Kept(_, f) | Operand::Code(f) => f(m, env),
         }
     }
 }
@@ -2141,7 +2968,9 @@ fn num_operand(cx: &Ctx, node: &Node, consumer: Prim) -> NumOperand {
         Node::Prim(p, args) if light_number(*p, args.len()) => {
             NumOperand::Code(num(cx, node, consumer))
         }
-        n if table_number(n) => NumOperand::Code(num(cx, node, consumer)),
+        n if table_number(n) || count_of_all(n).is_some() || near::counted(n) => {
+            NumOperand::Code(num(cx, node, consumer))
+        }
         Node::Prim(Prim::Distance, args) if args.len() == 1 => {
             NumOperand::Code(num(cx, node, consumer))
         }
@@ -2200,6 +3029,9 @@ fn num(cx: &Ctx, node: &Node, consumer: Prim) -> Num {
             kept.keep(m, x);
             Ok(x)
         });
+    }
+    if let Some(choice) = Choice::of(node) {
+        return choice.code(cx, |value| num(cx, value, consumer));
     }
     match node {
         Node::Const(Value::Number(x)) => {
@@ -2296,6 +3128,13 @@ fn num(cx: &Ctx, node: &Node, consumer: Prim) -> Num {
         Node::Prim(p, args) if world_number(*p, args.len()) => world_number_code(cx, *p, args),
         Node::Prim(p, args) if light_number(*p, args.len()) => light_number_code(*p),
         n if table_number(n) => table_number_code(cx, n, consumer),
+        n if count_of_all(n).is_some() => {
+            let set = count_of_all(n).expect("checked above");
+            Box::new(move |m, _| Ok(m.world.count(&whole_set(m.world, set)) as f64))
+        }
+        Node::Prim(Prim::Count, args) if near::counted(node) => {
+            near::count(cx, &args[0]).expect("checked above")
+        }
         Node::Prim(Prim::Distance, args) if args.len() == 1 => {
             let d = distance_code(cx, args);
             Box::new(move |m, env| d.get(m, env))
@@ -2360,6 +3199,7 @@ fn num(cx: &Ctx, node: &Node, consumer: Prim) -> Num {
 fn world_number_code(cx: &Ctx, prim: Prim, args: &[Node]) -> Num {
     use crate::rng::Draws;
     match prim {
+        Prim::NeighborSum(var) | Prim::NeighborSum4(var) => agents::neighbor_sum(cx, prim, var),
         Prim::ScaleColor => {
             let ops = [
                 num_operand(cx, &args[0], prim),
@@ -2401,6 +3241,32 @@ fn world_number_code(cx: &Ctx, prim: Prim, args: &[Node]) -> Num {
             };
             Ok(f64::from(min + m.world.rng().next_int(size)))
         }),
+        Prim::Towards => {
+            use crate::value::Agent;
+            let to_myself = matches!(&args[0], Node::Prim(Prim::Myself, none) if none.is_empty());
+            let target = operand(cx, &args[0]);
+            Box::new(move |m, env| {
+                let from = m.position(prim, env.agent)?;
+                let asker = env.myself.filter(|a| {
+                    to_myself
+                        && matches!(a, Agent::Turtle(_) | Agent::Patch(_))
+                        && m.world.agent_alive(*a)
+                });
+                let a = match asker {
+                    Some(a) => a,
+                    None => {
+                        let v = target.get(m, env)?;
+                        m.single_agent(prim, &v)?
+                    }
+                };
+                let to = m.position(prim, a)?;
+                match m.towards_point(from, to)? {
+                    Some(h) => Ok(h),
+                    None if a == env.agent => Err(crate::prims::turtles::no_heading_to_itself()),
+                    None => Err(crate::prims::turtles::no_heading_to_the_point(from)),
+                }
+            })
+        }
         Prim::TowardsXY => {
             let (x, y) = (
                 num_operand(cx, &args[0], prim),
@@ -2412,10 +3278,20 @@ fn world_number_code(cx: &Ctx, prim: Prim, args: &[Node]) -> Num {
                 let y = y.get(m, env, prim)?;
                 match m.towards_point(from, (x, y))? {
                     Some(h) => Ok(h),
-                    None => Err(Error::runtime(
-                        "No heading is defined from a point (or patch) to itself.",
-                    )),
+                    None => Err(crate::prims::turtles::no_heading_to_the_point(from)),
                 }
+            })
+        }
+        Prim::DistanceXY => {
+            let (x, y) = (
+                num_operand(cx, &args[0], prim),
+                num_operand(cx, &args[1], prim),
+            );
+            Box::new(move |m, env| {
+                let from = m.position(prim, env.agent)?;
+                let to = (x.get(m, env, prim)?, y.get(m, env, prim)?);
+                // Infinity is refused, as in `prims/turtles.rs`.
+                crate::prims::math::checked(m.world.topology().distance(from, to))
             })
         }
         _ => Box::new(move |m, env| m.link_heading(prim, *env)),
@@ -2425,6 +3301,9 @@ fn world_number_code(cx: &Ctx, prim: Prim, args: &[Node]) -> Num {
 /// True or false for `consumer`: a value that is neither is `consumer`'s type error, as
 /// `Machine::bool_arg` gives it.
 fn cond(cx: &Ctx, node: &Node, consumer: Prim) -> Cond {
+    if let Some(choice) = Choice::of(node) {
+        return choice.code(cx, |value| cond(cx, value, consumer));
+    }
     match node {
         Node::Const(Value::Boolean(b)) => {
             let b = *b;
@@ -2437,6 +3316,9 @@ fn cond(cx: &Ctx, node: &Node, consumer: Prim) -> Cond {
             let general = compare(cx, *prim, args);
             if let (Prim::Eq | Prim::Ne, Some((var, k))) = (prim, var_against_string(args)) {
                 return against_string(var, k, *prim == Prim::Ne, general);
+            }
+            if let (Prim::Eq | Prim::Ne, Some(breed)) = (prim, breed_against_set(args)) {
+                return against_breed(breed, *prim == Prim::Ne, general);
             }
             match var_against_number(args) {
                 Some((var, k, var_first)) => against_number(var, k, *prim, var_first, general),
@@ -2455,6 +3337,13 @@ fn cond(cx: &Ctx, node: &Node, consumer: Prim) -> Cond {
             let a = cond(cx, &args[0], Prim::Not);
             Box::new(move |m, env| Ok(!a(m, env)?))
         }
+        // Reads of the mouse, counted as `prims/control.rs` counts them.
+        Node::Prim(Prim::MouseDown, args) if args.is_empty() => {
+            Box::new(|m, _| Ok(m.io.mouse.read().0.down))
+        }
+        Node::Prim(Prim::MouseInside, args) if args.is_empty() => {
+            Box::new(|m, _| Ok(m.io.mouse.read().0.inside))
+        }
         // `shade-of?`, as `prims/math.rs` compares the two colors' shades.
         Node::Prim(Prim::ShadeOf, args) if args.len() == 2 => {
             let prim = Prim::ShadeOf;
@@ -2467,6 +3356,15 @@ fn cond(cx: &Ctx, node: &Node, consumer: Prim) -> Cond {
                 let x = a.get(m, env, prim)?;
                 let y = b.get(m, env, prim)?;
                 Ok(shade(x) == shade(y))
+            })
+        }
+        Node::Prim(Prim::Any, args) if args.len() == 1 => {
+            near::any(cx, &args[0]).unwrap_or_else(|| {
+                let v = val(cx, node);
+                Box::new(move |m, env| {
+                    let x = v(m, env)?;
+                    m.bool_cond(consumer, &x, env.agent)
+                })
             })
         }
         // `can-move?`, as `prims/turtles.rs` has it: the turtle, its heading, then the distance.
@@ -2487,6 +3385,31 @@ fn cond(cx: &Ctx, node: &Node, consumer: Prim) -> Cond {
             Box::new(move |m, env| {
                 if let Some(Value::Boolean(b)) = m.var_ref(var, env.agent) {
                     return Ok(*b);
+                }
+                let x = v(m, env)?;
+                m.bool_cond(consumer, &x, env.agent)
+            })
+        }
+        // A condition of one living agent in a variable, `[ size > 1 ] of target`: worked out as
+        // a condition, with no value made. Anything else goes the general way.
+        Node::Prim(Prim::Of, args)
+            if matches!(
+                &args[..],
+                [Node::Reporter(of), Node::Var(_) | Node::Local(_) | Node::Global(_)]
+                    if calls::is_truth(of)
+            ) =>
+        {
+            let Node::Reporter(of) = &args[0] else {
+                unreachable!("matched above")
+            };
+            let (agent, of) = (operand(cx, &args[1]), cond(cx, of, consumer));
+            let v = val(cx, node);
+            Box::new(move |m, env| {
+                if let Some(a) = agent.peek(m, env).and_then(Value::agent)
+                    && a != crate::value::Agent::Observer
+                    && m.world.agent_alive(a)
+                {
+                    return of(m, &env.with_agent(a));
                 }
                 let x = v(m, env)?;
                 m.bool_cond(consumer, &x, env.agent)
@@ -2547,10 +3470,8 @@ fn heading_against_towards(cx: &Ctx, prim: Prim, args: &[Node], general: Cond) -
             crate::prims::turtles::Side::Above => return Ok(matches!(prim, Prim::Gt | Prim::Ge)),
             crate::prims::turtles::Side::Unsure => {}
         }
-        let Some(q) = crate::prims::turtles::towards_heading(dx, dy) else {
-            return Err(Error::runtime(
-                "No heading is defined from a point (or patch) to itself.",
-            ));
+        let Some(q) = m.towards_point(from, (x, y))? else {
+            return Err(crate::prims::turtles::no_heading_to_the_point(from));
         };
         // As Java's doubles compare: with NaN every comparison is false.
         Ok(match prim {
@@ -2567,6 +3488,35 @@ fn compare_general(cx: &Ctx, prim: Prim, args: &[Node]) -> Cond {
         return compare_worked_out(cx, prim, args);
     }
     match prim {
+        // Two lists of up to four inputs written in place: neither is made; all the inputs are
+        // worked out left to right and compared item by item.
+        Prim::Eq | Prim::Ne
+            if args
+                .iter()
+                .all(|n| matches!(n, Node::Prim(Prim::List, items) if items.len() <= 4)) =>
+        {
+            let both: Vec<Box<[Val]>> = args
+                .iter()
+                .map(|n| match n {
+                    Node::Prim(Prim::List, items) => vals(cx, items),
+                    _ => unreachable!("matched above"),
+                })
+                .collect();
+            let ne = prim == Prim::Ne;
+            Box::new(move |m, env| {
+                let nothing = || std::array::from_fn::<Value, 4, _>(|_| Value::Nobody);
+                let mut found = [nothing(), nothing()];
+                for (found, items) in found.iter_mut().zip(&both) {
+                    for (slot, item) in found.iter_mut().zip(items.iter()) {
+                        *slot = item(m, env)?;
+                    }
+                }
+                let [a, b] = &found;
+                let len = both[0].len();
+                let same = len == both[1].len() && (0..len).all(|i| equal(m.world, &a[i], &b[i]));
+                Ok(same != ne)
+            })
+        }
         // A value against `list a b ...` of up to four inputs: the list is not made, its inputs are
         // worked out left to right after the first side, into an array and compared item by item.
         // Anything but a list of that length is not equal to it.
@@ -2587,6 +3537,77 @@ fn compare_general(cx: &Ctx, prim: Prim, args: &[Node]) -> Cond {
                         l.iter().zip(buf.iter()).all(|(p, q)| equal(m.world, p, q))
                     }
                     _ => false,
+                };
+                Ok(same != ne)
+            })
+        }
+        // `patch-at ... != nobody`: whether the world has such a patch.
+        Prim::Eq | Prim::Ne
+            if matches!(args, [Node::Prim(Prim::PatchAt, at), Node::Const(Value::Nobody)]
+                if at.len() == 2) =>
+        {
+            let Node::Prim(at, offsets) = &args[0] else {
+                unreachable!("matched above")
+            };
+            let (at, ne) = (*at, prim == Prim::Ne);
+            let (dx, dy) = (
+                num_operand(cx, &offsets[0], at),
+                num_operand(cx, &offsets[1], at),
+            );
+            Box::new(move |m, env| {
+                let x = dx.get(m, env, at)?;
+                let y = dy.get(m, env, at)?;
+                Ok(m.patch_at(at, *env, x, y)?.is_some() == ne)
+            })
+        }
+        // A variable, a global or a local against a string written in the code: only the same
+        // string is equal to it.
+        Prim::Eq | Prim::Ne
+            if matches!(
+                args,
+                [
+                    Node::Var(_) | Node::Global(_) | Node::Local(_),
+                    Node::Const(Value::String(_))
+                ]
+            ) =>
+        {
+            let Node::Const(Value::String(text)) = &args[1] else {
+                unreachable!("matched above")
+            };
+            let (ne, a, text) = (prim == Prim::Ne, operand(cx, &args[0]), text.clone());
+            let same = move |x: &Value| matches!(x, Value::String(s) if *s == text);
+            Box::new(move |m, env| {
+                if let Some(x) = a.peek(m, env) {
+                    return Ok(same(x) != ne);
+                }
+                Ok(same(&a.get(m, env)?) != ne)
+            })
+        }
+        // What a reporter gives against `myself`: the same living agent is found without making a
+        // value of it.
+        Prim::Eq | Prim::Ne
+            if matches!(
+                args,
+                [
+                    Node::Call(..) | Node::Prim(Prim::MinOneOf | Prim::MaxOneOf | Prim::OneOf, _),
+                    Node::Prim(Prim::Myself, _)
+                ]
+            ) =>
+        {
+            let (ne, a, b) = (prim == Prim::Ne, val(cx, &args[0]), val(cx, &args[1]));
+            Box::new(move |m, env| {
+                use crate::value::Agent;
+                let x = a(m, env)?;
+                let same = match (&x, env.myself) {
+                    // Two dead turtles are both `nobody`.
+                    (Value::Turtle(x), Some(Agent::Turtle(me))) => {
+                        *x == me || (!m.world.turtle_alive(*x) && !m.world.turtle_alive(me))
+                    }
+                    (Value::Patch(x), Some(Agent::Patch(me))) => *x == me,
+                    _ => {
+                        let y = b(m, env)?;
+                        equal(m.world, &x, &y)
+                    }
                 };
                 Ok(same != ne)
             })
@@ -2614,6 +3635,40 @@ fn compare_general(cx: &Ctx, prim: Prim, args: &[Node]) -> Cond {
                 _ => None,
             };
             Box::new(move |m, env| {
+                // An item read in place is looked up once: a number or a value is compared where
+                // it is, and a character of a string with the other side's string, without making
+                // either. A miss goes the general way, which works it out.
+                if let Operand::Item(parts, code) = &a {
+                    match Operand::item_read(parts, m, env) {
+                        ItemRead::Value(x) => {
+                            if let Value::Number(p) = x
+                                && let Some(q) = b.number(m, env)
+                            {
+                                return Ok((*p == q) != ne);
+                            }
+                            if let Some(y) = b.peek(m, env) {
+                                return Ok(equal(m.world, x, y) != ne);
+                            }
+                        }
+                        ItemRead::Char(c) => {
+                            if let Some(y) = b.peek(m, env) {
+                                let same = matches!(y, Value::String(t) if **t == *c);
+                                return Ok(same != ne);
+                            }
+                        }
+                        ItemRead::Miss => {
+                            let x = code(m, env)?;
+                            if let Some(y) = b.peek(m, env) {
+                                return Ok(equal(m.world, &x, y) != ne);
+                            }
+                            if let (Value::Number(p), Some(q)) = (&x, b.number(m, env)) {
+                                return Ok((*p == q) != ne);
+                            }
+                            let y = b.get(m, env)?;
+                            return Ok(equal(m.world, &x, &y) != ne);
+                        }
+                    }
+                }
                 // Two numbers read as numbers; anything else, read again, as values.
                 if let Some(x) = a.number(m, env) {
                     if let Some(y) = b.number(m, env) {
@@ -2807,9 +3862,47 @@ fn against_string(
     })
 }
 
+/// `breed` and the name of a breed, in either order: `breed = wolves`. Not `turtles` or
+/// `links`, which are equal to a breed that has every one of them.
+fn breed_against_set(args: &[Node]) -> Option<crate::value::BreedId> {
+    use crate::value::BreedId;
+    use crate::world::{LinkVar, TurtleVar};
+    match args {
+        [Node::Var(v), Node::Prim(Prim::BreedSet(b), none)]
+        | [Node::Prim(Prim::BreedSet(b), none), Node::Var(v)]
+            if none.is_empty()
+                && *b != BreedId::TURTLES
+                && *b != BreedId::LINKS
+                && *v == AgentVar::TurtleOrLink(TurtleVar::Breed, LinkVar::Breed) =>
+        {
+            Some(*b)
+        }
+        _ => None,
+    }
+}
+
+/// An agent's breed compared with a breed by which breed they are. The sets are equal when
+/// they have the same members, but an agent alive to ask is a member of its own breed and of
+/// no other, so its breed's set is equal to that breed's alone. A dead agent, or one with no
+/// breed, goes to `general`, for its error.
+fn against_breed(breed: crate::value::BreedId, ne: bool, general: Cond) -> Cond {
+    use crate::value::Agent;
+    Box::new(move |m, env| {
+        let own = match env.agent {
+            Agent::Turtle(who) => m.world.turtle_breed(who),
+            Agent::Link(key) if m.world.link_alive(key) => Some(key.breed),
+            _ => None,
+        };
+        match own {
+            Some(own) => Ok((own == breed) != ne),
+            None => general(m, env),
+        }
+    })
+}
+
 /// An agent variable and a number written in place, in either order, and whether the variable
 /// comes first: `with`'s commonest condition, as `pcolor = red` or `energy > 0`.
-fn var_against_number(args: &[Node]) -> Option<(crate::code::AgentVar, f64, bool)> {
+pub(crate) fn var_against_number(args: &[Node]) -> Option<(crate::code::AgentVar, f64, bool)> {
     match args {
         [Node::Var(v), Node::Const(Value::Number(k))] => Some((*v, *k, true)),
         [Node::Const(Value::Number(k)), Node::Var(v)] => Some((*v, *k, false)),
@@ -2919,6 +4012,7 @@ impl Machine<'_> {
                         // The walk fetches each member before the one before it runs, which
                         // may kill it, so each is looked for again when its turn comes.
                         crate::world::walk_each!(self.world, walk, |agent| {
+                            self.frame_turn();
                             self.run_body_as(agent, body, env)?;
                         });
                     }
@@ -2974,12 +4068,18 @@ impl Machine<'_> {
     }
 
     /// A command procedure's call with compiled arguments, as `Machine::call_command`.
-    fn call_command_with(&mut self, index: usize, args: &[Val], env: &Env) -> Result<bool> {
+    fn call_command_with(
+        &mut self,
+        index: usize,
+        args: &[Val],
+        lent: &[Option<u16>],
+        env: &Env,
+    ) -> Result<bool> {
         let program = self.program;
         if let Some(body) = &program.procedures[index].slotted
             && self.io.parallel.is_none()
         {
-            return match self.call_slotted(index, body, args, *env)? {
+            return match self.call_slotted(index, body, args, lent, *env)? {
                 Flow::Next => Ok(false),
                 Flow::Stop => Ok(true),
                 Flow::Report(_) => Err(crate::eval::report_outside()),
@@ -2990,12 +4090,18 @@ impl Machine<'_> {
     }
 
     /// A reporter procedure's call with compiled arguments, as `Machine::call_reporter`.
-    fn call_reporter_with(&mut self, index: usize, args: &[Val], env: &Env) -> Result<Value> {
+    fn call_reporter_with(
+        &mut self,
+        index: usize,
+        args: &[Val],
+        lent: &[Option<u16>],
+        env: &Env,
+    ) -> Result<Value> {
         let program = self.program;
         if let Some(body) = &program.procedures[index].slotted
             && self.io.parallel.is_none()
         {
-            return match self.call_slotted(index, body, args, *env) {
+            return match self.call_slotted(index, body, args, lent, *env) {
                 Ok(Flow::Report(v)) => Ok(v),
                 Ok(_) => Err(crate::eval::no_report()),
                 Err(Error::Died | Error::StopRun) => {
@@ -3026,15 +4132,7 @@ fn column_test(cx: &Ctx, node: &Node) -> Option<ColumnPlan> {
         (other, Node::Var(v)) if walk_number(other) => (*v, other, false),
         _ => return None,
     };
-    let op = match (prim, var_first) {
-        (Prim::Eq, _) => Op::Eq,
-        (Prim::Ne, _) => Op::Ne,
-        (Prim::Lt, true) | (Prim::Gt, false) => Op::Lt,
-        (Prim::Gt, true) | (Prim::Lt, false) => Op::Gt,
-        (Prim::Le, true) | (Prim::Ge, false) => Op::Le,
-        (Prim::Ge, true) | (Prim::Le, false) => Op::Ge,
-        _ => return None,
-    };
+    let op = Op::of(*prim, var_first)?;
     let (k, code) = match other {
         Node::Const(Value::Number(k)) => (*k, None),
         _ => (0.0, Some(num(cx, other, *prim))),
@@ -3043,6 +4141,388 @@ fn column_test(cx: &Ctx, node: &Node) -> Option<ColumnPlan> {
         test: crate::columns::ColumnTest { var, k, op },
         k: code,
     })
+}
+
+/// `with`'s condition when [`crate::columns`] tests it from one variable's column.
+enum ColumnWalk {
+    /// The variable compared with a number ([`column_test`]).
+    One(ColumnPlan),
+    /// The variable equal to any of some numbers: `v = 1 or v = 2 or v = 3`.
+    Among(crate::code::AgentVar, Box<[f64]>),
+}
+
+impl ColumnWalk {
+    fn of(cx: &Ctx, node: &Node) -> Option<ColumnWalk> {
+        fn among(node: &Node, values: &mut Vec<f64>) -> Option<crate::code::AgentVar> {
+            let Node::Prim(prim, args) = node else {
+                return None;
+            };
+            match (prim, &args[..]) {
+                (Prim::Or, [a, b]) => {
+                    let var = among(a, values)?;
+                    (among(b, values)? == var).then_some(var)
+                }
+                (Prim::Eq, [Node::Var(v), Node::Const(Value::Number(k))])
+                | (Prim::Eq, [Node::Const(Value::Number(k)), Node::Var(v)]) => {
+                    values.push(*k);
+                    Some(*v)
+                }
+                _ => None,
+            }
+        }
+        if let Some(plan) = column_test(cx, node) {
+            return Some(ColumnWalk::One(plan));
+        }
+        let mut values = Vec::new();
+        let var = among(node, &mut values)?;
+        Some(ColumnWalk::Among(var, values.into()))
+    }
+
+    /// The walk's result; `None` when the members aren't walked from the column.
+    fn run(
+        &self,
+        m: &mut Machine<'_>,
+        env: &Env<'_>,
+        set: crate::columns::Source<'_>,
+        skip: Option<crate::value::Agent>,
+        want: crate::columns::Want,
+        general: crate::columns::General<'_>,
+    ) -> Result<Option<Value>> {
+        match self {
+            ColumnWalk::One(plan) => match plan.at(m, env) {
+                Some(test) => test.run(m, env, set, skip, want, general),
+                None => Ok(None),
+            },
+            ColumnWalk::Among(var, values) => crate::columns::ColumnTest::run_among(
+                *var, values, m, env, set, skip, want, general,
+            ),
+        }
+    }
+}
+
+/// `with`'s condition when it is comparisons of the member's variables joined by `and`, for
+/// [`crate::columns::every`], which tests them all in one walk of a whole set.
+struct ColumnPlans(Vec<MemberPlan>);
+
+/// A comparison that [`crate::columns::Test`] makes, with the code for what it compares with.
+enum MemberPlan {
+    Number(ColumnPlan),
+    Same {
+        var: crate::code::AgentVar,
+        value: Val,
+        ne: bool,
+    },
+    Itself {
+        var: crate::code::AgentVar,
+        ne: bool,
+    },
+    /// The variable itself, true or false, or with `not`.
+    Truth {
+        var: crate::code::AgentVar,
+        is: bool,
+    },
+    /// `self > myself` and its kin.
+    Order(crate::columns::Op),
+    /// How far the member is from a place, compared with a number (`k`).
+    Away {
+        from: Spot,
+        k: Num,
+        op: crate::columns::Op,
+    },
+    /// `shade-of?` the variable and a color that is the same for every member.
+    Shade {
+        var: crate::code::AgentVar,
+        color: Num,
+    },
+    /// Any of some comparisons, joined by `or`.
+    Any(Box<[MemberPlan]>),
+}
+
+/// `with`'s condition when it is `shade-of?` a variable and a color that is the same for every
+/// member ([`walk_number`]), either way round.
+fn shade_test(cx: &Ctx, node: &Node) -> Option<MemberPlan> {
+    let Node::Prim(Prim::ShadeOf, args) = node else {
+        return None;
+    };
+    let (var, color) = match &args[..] {
+        [Node::Var(v), color] | [color, Node::Var(v)] if walk_number(color) => (*v, color),
+        _ => return None,
+    };
+    Some(MemberPlan::Shade {
+        var,
+        color: num(cx, color, Prim::ShadeOf),
+    })
+}
+
+/// A place that is the same for every member of a walk: the inputs of `distancexy`, or the
+/// agent given to `distance`.
+enum Spot {
+    At(Num, Num),
+    /// `distance myself`.
+    Myself,
+    Agent(Val),
+}
+
+impl Spot {
+    /// Where it is, `env` being a member's; `None` when it can't be worked out, or is so far away
+    /// that a distance to it may be too large for a number: an error, which the general way gives.
+    fn find(&self, m: &mut Machine<'_>, env: &Env<'_>) -> Option<(f64, f64)> {
+        let at = match self {
+            Spot::At(x, y) => (x(m, env).ok()?, y(m, env).ok()?),
+            Spot::Myself => m.position(Prim::Distance, env.myself?).ok()?,
+            Spot::Agent(a) => {
+                let a = a(m, env).ok()?;
+                let a = m.single_agent(Prim::Distance, &a).ok()?;
+                m.position(Prim::Distance, a).ok()?
+            }
+        };
+        (at.0.abs() < 1e100 && at.1.abs() < 1e100).then_some(at)
+    }
+}
+
+/// The place `distance` or `distancexy` measures from the member to, when it is the same for
+/// every member.
+fn away_from(cx: &Ctx, node: &Node) -> Option<Spot> {
+    let same = |node: &Node| same_for_every_member(node) && without_effects(node);
+    match node {
+        Node::Prim(p @ Prim::DistanceXY, args) if args.len() == 2 && args.iter().all(same) => {
+            Some(Spot::At(num(cx, &args[0], *p), num(cx, &args[1], *p)))
+        }
+        Node::Prim(Prim::Distance, args) if args.len() == 1 && same(&args[0]) => {
+            Some(match &args[0] {
+                Node::Prim(Prim::Myself, _) => Spot::Myself,
+                other => Spot::Agent(val(cx, other)),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// `with [ distance myself < 3 ]` and `with [ distancexy x y < 3 ]`, the place and the number
+/// the same for every member.
+fn away_test(cx: &Ctx, node: &Node) -> Option<MemberPlan> {
+    let same = |node: &Node| same_for_every_member(node) && without_effects(node);
+    let Node::Prim(prim, args) = node else {
+        return None;
+    };
+    let [a, b] = &args[..] else {
+        return None;
+    };
+    let (from, k, first) = match (away_from(cx, a), away_from(cx, b)) {
+        (Some(from), None) if same(b) => (from, b, true),
+        (None, Some(from)) if same(a) => (from, a, false),
+        _ => return None,
+    };
+    Some(MemberPlan::Away {
+        from,
+        op: crate::columns::Op::of(*prim, first)?,
+        k: num(cx, k, *prim),
+    })
+}
+
+/// `with [ infected? ]` and `with [ not infected? ]`: a member's variable alone.
+fn truth_test(node: &Node) -> Option<MemberPlan> {
+    match node {
+        Node::Var(var) => Some(MemberPlan::Truth {
+            var: *var,
+            is: true,
+        }),
+        Node::Prim(Prim::Not, args) => match &args[..] {
+            [Node::Var(var)] => Some(MemberPlan::Truth {
+                var: *var,
+                is: false,
+            }),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// `=` or `!=` between a member's variable and the member (`self`) or a value that is the same
+/// for every member (`nobody`, `[ leader ] of myself`).
+fn same_test(cx: &Ctx, node: &Node) -> Option<MemberPlan> {
+    let Node::Prim(prim @ (Prim::Eq | Prim::Ne), args) = node else {
+        return None;
+    };
+    let ne = *prim == Prim::Ne;
+    let (var, other) = match &args[..] {
+        [Node::Var(v), other] => (*v, other),
+        [other, Node::Var(v)] => (*v, other),
+        _ => return None,
+    };
+    if matches!(other, Node::Prim(Prim::SelfAgent, none) if none.is_empty()) {
+        return Some(MemberPlan::Itself { var, ne });
+    }
+    (same_for_every_member(other) && without_effects(other)).then(|| MemberPlan::Same {
+        var,
+        value: val(cx, other),
+        ne,
+    })
+}
+
+/// `<`, `>`, `<=` or `>=` between the member (`self`) and the agent that asks (`myself`), in
+/// either order, `self` first in the comparison found.
+fn order_test(node: &Node) -> Option<MemberPlan> {
+    let Node::Prim(prim @ (Prim::Lt | Prim::Gt | Prim::Le | Prim::Ge), args) = node else {
+        return None;
+    };
+    let is =
+        |node: &Node, p: Prim| matches!(node, Node::Prim(q, none) if *q == p && none.is_empty());
+    let first = match &args[..] {
+        [a, b] if is(a, Prim::SelfAgent) && is(b, Prim::Myself) => true,
+        [a, b] if is(a, Prim::Myself) && is(b, Prim::SelfAgent) => false,
+        _ => return None,
+    };
+    Some(MemberPlan::Order(crate::columns::Op::of(*prim, first)?))
+}
+
+impl ColumnPlans {
+    fn of(cx: &Ctx, node: &Node) -> Option<ColumnPlans> {
+        // The comparisons joined by `prim`; one side of `and` may be some joined by `or`.
+        fn gather(cx: &Ctx, prim: Prim, node: &Node, plans: &mut Vec<MemberPlan>) -> Option<()> {
+            match node {
+                Node::Prim(p, args) if *p == prim => {
+                    return args.iter().try_for_each(|a| gather(cx, prim, a, plans));
+                }
+                Node::Prim(Prim::Or, _) => {
+                    let mut any = Vec::new();
+                    gather(cx, Prim::Or, node, &mut any)?;
+                    plans.push(MemberPlan::Any(any.into()));
+                    return Some(());
+                }
+                _ => {}
+            }
+            plans.push(
+                match same_test(cx, node)
+                    .or_else(|| truth_test(node))
+                    .or_else(|| order_test(node))
+                    .or_else(|| away_test(cx, node))
+                    .or_else(|| shade_test(cx, node))
+                {
+                    Some(plan) => plan,
+                    None => MemberPlan::Number(column_test(cx, node)?),
+                },
+            );
+            Some(())
+        }
+        // A variable equal to any of some numbers written in the code has a walk of its own.
+        if matches!(ColumnWalk::of(cx, node), Some(ColumnWalk::Among(..))) {
+            return None;
+        }
+        let mut plans = Vec::new();
+        gather(cx, Prim::And, node, &mut plans)?;
+        Some(ColumnPlans(plans))
+    }
+
+    /// How many of `set` pass, or `None` when that is found the general way.
+    fn count(
+        &self,
+        m: &mut Machine<'_>,
+        env: &Env<'_>,
+        set: &crate::value::AgentSet,
+    ) -> Option<usize> {
+        let tests: Option<Vec<_>> = self.0.iter().map(|t| t.test(m, env)).collect();
+        match crate::columns::every(m.world, set, &tests?, None, crate::columns::Want::Count)? {
+            Value::Number(n) => Some(n as usize),
+            _ => None,
+        }
+    }
+
+    /// What the walk of `set` gives, or `None` when it goes the general way.
+    #[inline]
+    fn walk(
+        &self,
+        m: &mut Machine<'_>,
+        env: &Env<'_>,
+        set: &crate::value::AgentSet,
+        skip: Option<crate::value::Agent>,
+        want: crate::columns::Want,
+    ) -> Option<Value> {
+        use crate::code::AgentVar;
+        use crate::columns::{Test, every};
+        use crate::value::{AgentKind, AgentSet};
+        use crate::world::PatchVar;
+        if !matches!(set, AgentSet::Patches) && set.kind() != AgentKind::Turtles {
+            return None;
+        }
+        // One or two tests, the commonest, are made without a list.
+        match &self.0[..] {
+            [one] => {
+                let one = one.test(m, env)?;
+                // One number of all the patches is walked faster by itself, unless it is a
+                // coordinate, which few rows or columns pass.
+                if let (AgentSet::Patches, Test::Number(t)) = (set, &one)
+                    && !matches!(t.var, AgentVar::Patch(PatchVar::Pxcor | PatchVar::Pycor))
+                {
+                    return None;
+                }
+                every(m.world, set, &[one], skip, want)
+            }
+            [one, two] => {
+                let tests = [one.test(m, env)?, two.test(m, env)?];
+                every(m.world, set, &tests, skip, want)
+            }
+            more => {
+                let tests: Option<Vec<_>> = more.iter().map(|t| t.test(m, env)).collect();
+                every(m.world, set, &tests?, skip, want)
+            }
+        }
+    }
+}
+
+impl MemberPlan {
+    /// The test for one walk; `None` when what it compares with can't be worked out.
+    #[inline]
+    fn test(&self, m: &mut Machine<'_>, env: &Env<'_>) -> Option<crate::columns::Test> {
+        use crate::columns::{ColumnTest, Op, Test};
+        Some(match self {
+            MemberPlan::Number(plan) => Test::Number(plan.at(m, env)?),
+            // Worked out as a member would, for whom the agent that asks is `myself`.
+            MemberPlan::Same { var, value, ne } => {
+                match value(m, &env.with_agent(env.agent)).ok()? {
+                    Value::Number(k) => Test::Number(ColumnTest {
+                        var: *var,
+                        k,
+                        op: if *ne { Op::Ne } else { Op::Eq },
+                    }),
+                    value => Test::Same {
+                        var: *var,
+                        value,
+                        ne: *ne,
+                    },
+                }
+            }
+            MemberPlan::Itself { var, ne } => Test::Itself { var: *var, ne: *ne },
+            MemberPlan::Truth { var, is } => Test::Truth { var: *var, is: *is },
+            // Living turtles come in the order of their who numbers, and a member is alive.
+            MemberPlan::Order(op) => match env.agent {
+                crate::value::Agent::Turtle(who) if m.world.turtle_alive(who) => {
+                    Test::Number(ColumnTest {
+                        var: AgentVar::Turtle(crate::world::TurtleVar::Who),
+                        k: f64::from(who.0),
+                        op: *op,
+                    })
+                }
+                _ => return None,
+            },
+            MemberPlan::Away { from, k, op } => {
+                let env = &env.with_agent(env.agent);
+                Test::Away {
+                    from: from.find(m, env)?,
+                    k: k(m, env).ok()?,
+                    op: *op,
+                }
+            }
+            MemberPlan::Shade { var, color } => Test::Shade {
+                var: *var,
+                shade: crate::prims::math::shade(color(m, &env.with_agent(env.agent)).ok()?),
+            },
+            MemberPlan::Any(plans) => {
+                let tests: Option<Vec<_>> = plans.iter().map(|t| t.test(m, env)).collect();
+                Test::Any(tests?.into())
+            }
+        })
+    }
 }
 
 /// A column test with the number it compares with: written in place, or worked out for each
@@ -3059,7 +4539,8 @@ impl ColumnPlan {
     fn at(&self, m: &mut Machine<'_>, env: &Env<'_>) -> Option<crate::columns::ColumnTest> {
         match &self.k {
             None => Some(self.test),
-            Some(f) => f(m, env)
+            // Worked out as a member would, for whom the agent that asks is `myself`.
+            Some(f) => f(m, &env.with_agent(env.agent))
                 .ok()
                 .map(|k| crate::columns::ColumnTest { k, ..self.test }),
         }
@@ -3067,11 +4548,15 @@ impl ColumnPlan {
 }
 
 /// Whether a part of a `with` condition is a number the same for every member, with no
-/// effects: constants, globals, locals, arithmetic on them and the world's bounds.
+/// effects: constants, globals, locals, variables of `myself`, arithmetic on them and the
+/// world's bounds.
 fn walk_number(node: &Node) -> bool {
     match node {
         Node::Const(v) => matches!(v, Value::Number(_)),
         Node::Global(_) | Node::Local(_) => true,
+        Node::Prim(Prim::Of, args) => matches!(&args[..],
+            [Node::Reporter(of), Node::Prim(Prim::Myself, none)]
+                if none.is_empty() && matches!(**of, Node::Var(_))),
         Node::Prim(
             Prim::Plus
             | Prim::Minus

@@ -895,7 +895,6 @@ mod tests {
         assert_eq!(other.models.len(), first.models.len() + 1);
     }
 
-
     #[test]
     fn every_listed_models_pictures_resolve_as_the_app_reads_them() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
@@ -922,7 +921,11 @@ mod tests {
             }
         }
         assert!(seen > 0, "no pictures were checked");
-        assert!(bad.is_empty(), "pictures that don't resolve:\n{}", bad.join("\n"));
+        assert!(
+            bad.is_empty(),
+            "pictures that don't resolve:\n{}",
+            bad.join("\n")
+        );
     }
 
     #[test]
@@ -1133,8 +1136,13 @@ SPDX-License-Identifier: CC-BY-NC-4.0
                 m.file
             );
         }
-        // THIRD-PARTY-NOTICES.md lists each model with the license its folder states, or says
-        // it states none.
+        // THIRD-PARTY-NOTICES.md lists each published model with the license its folder states,
+        // or says it states none. The published tree has its own library.toml, which this tree
+        // keeps among its publishing overlays; without that folder, this is the published tree.
+        let published = match manifest(&dir.join("..").join("publish").join("overlays")) {
+            Ok((_, models)) => models,
+            Err(_) => manifest(&dir).unwrap().1,
+        };
         let notices = std::fs::read_to_string(dir.join("../THIRD-PARTY-NOTICES.md")).unwrap();
         let section = notices
             .split(
@@ -1151,7 +1159,8 @@ SPDX-License-Identifier: CC-BY-NC-4.0
                 .next()
             })
             .expect("THIRD-PARTY-NOTICES.md has a section on Logos's own models");
-        for m in &listed {
+        assert!(!published.is_empty());
+        for m in &published {
             if held_back(&m.file) {
                 continue;
             }

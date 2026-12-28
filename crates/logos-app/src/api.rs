@@ -20,9 +20,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use logos_capabilities::engine::{
-    ApplyResult, CommandResult, ExperimentProgress, Observed, RunRequest, RunResult,
+    Access, ApplyResult, CommandResult, ExperimentProgress, Observed, RunRequest, RunResult,
 };
 use logos_capabilities::host::{ModelEdit, edit_file};
+use logos_capabilities::reading;
 use logos_capabilities::{
     ActivityEntry, AiSettings, Approval, ApprovalRequest, CallError, Category, Change, Engine,
     ErrorKind, Host, Layer, Mode, Permissions,
@@ -621,34 +622,47 @@ impl Engine for AppHost {
         })
     }
 
-    fn observe(&self, model: &Path, reporters: &[String]) -> Result<Vec<Observed>, CallError> {
+    fn observe(
+        &self,
+        model: &Path,
+        reporters: &[String],
+        access: Access,
+    ) -> Result<Vec<Observed>, CallError> {
         let sessions = self.sessions()?;
         let id = self.open_id(model)?;
-        let ws = sessions.get(id).map_err(app_error)?.workspace();
-        let names: Vec<&str> = reporters.iter().map(String::as_str).collect();
-        let r = sessions
-            .bridge_of(ws)
-            .observe(ws, &names)
-            .map_err(engine_error)?;
-        Ok(reporters
-            .iter()
-            .zip(r.values)
-            .map(|(reporter, v)| match v {
-                Ok(v) => Observed {
-                    reporter: reporter.clone(),
-                    value: Some(logos_protocol::display::display(&v, None)),
-                    error: None,
-                },
-                Err(e) => Observed {
-                    reporter: reporter.clone(),
-                    value: None,
-                    error: Some(e.message),
-                },
-            })
-            .collect())
+        let session = sessions.get(id).map_err(app_error)?;
+        let ws = session.workspace();
+        let ask = |reporters: &[String]| {
+            let names: Vec<&str> = reporters.iter().map(String::as_str).collect();
+            let r = sessions
+                .bridge_of(ws)
+                .observe(ws, &names)
+                .map_err(engine_error)?;
+            Ok(reporters
+                .iter()
+                .zip(r.values)
+                .map(|(reporter, v)| match v {
+                    Ok(v) => Observed {
+                        reporter: reporter.clone(),
+                        value: Some(logos_protocol::display::display(&v, None)),
+                        error: None,
+                    },
+                    Err(e) => Observed {
+                        reporter: reporter.clone(),
+                        value: None,
+                        error: Some(e.message),
+                    },
+                })
+                .collect())
+        };
+        match access {
+            Access::Run => ask(reporters),
+            Access::Read => reading::observe(reporters, &session.names(), ask),
+        }
     }
 
-    fn snapshot(&self, model: &Path) -> Result<Vec<u8>, CallError> {
+    fn snapshot(&self, model: &Path, _access: Access) -> Result<Vec<u8>, CallError> {
+        // The model is open in the app, so its `startup` ran when the user opened it.
         // NetLogo's own PNG of its own drawing; `export-view` draws no random numbers.
         let sessions = self.sessions()?;
         let id = self.open_id(model)?;

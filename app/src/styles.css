@@ -1095,6 +1095,8 @@ pre.log { max-height: 160px; overflow: auto; font-size: 11px; background: var(--
 .context-menu button:hover, .context-menu button:focus { background: var(--bg-hover); outline: none; }
 .context-menu button:disabled { color: var(--text-muted); cursor: default; }
 .context-menu .sep { height: 1px; background: var(--border); margin: 4px 0; }
+.context-menu .has-sub { position: relative; }
+.context-menu .submenu { position: absolute; left: 100%; top: -4px; }
 
 /* Interface: placing and snapping */
 .interface.placing, .interface.placing * { cursor: crosshair !important; }

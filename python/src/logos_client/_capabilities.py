@@ -4048,7 +4048,7 @@ class Capabilities:
         return self._call("workspace.run", _params(command=command, model=model, ticks=ticks, until=until))
 
     def workspace_observe(self, reporters: list[str], *, model: str | None = None) -> list[Observed]:
-        """Reports the values of NetLogo reporters in the model's interactive workspace without changing the run.
+        """Reports the values of NetLogo reporters in the model's interactive workspace without changing the run. A session that may only read can use the model's variables and breeds and the NetLogo reporters that only read, but not the model's procedures or extensions.
 
         Capability `workspace.observe`; categories: read.
 

@@ -30,10 +30,12 @@ pub struct ExperimentRunParams {
 
 /// Params of `experiment.command`.
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ExperimentCommandParams<'a> {
     pub workspace: WorkspaceId,
     pub experiment: u64,
     pub which: &'a str,
+    pub update_plots: bool,
 }
 
 /// Params of `experiment.close`.
@@ -326,6 +328,16 @@ mod tests {
             ..p
         };
         assert_eq!(serde_json::to_value(&seeded).unwrap()["seed"], -7);
+        let c = ExperimentCommandParams {
+            workspace: WorkspaceId(2),
+            experiment: 1,
+            which: "preExperiment",
+            update_plots: true,
+        };
+        assert_eq!(
+            serde_json::to_value(&c).unwrap(),
+            json!({"workspace": 2, "experiment": 1, "which": "preExperiment", "updatePlots": true})
+        );
         let l = ExperimentLoadParams {
             workspace: WorkspaceId(2),
             name: "E1",

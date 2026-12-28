@@ -139,11 +139,7 @@ fn ranges_read_in_place_give_what_the_part_made_first_gives() {
                     }
                 }
             };
-            each(
-                format!("own-whole-{i}"),
-                format!("gen-whole-{i}"),
-                "whole",
-            );
+            each(format!("own-whole-{i}"), format!("gen-whole-{i}"), "whole");
             each(
                 format!("own-first-{i}"),
                 format!("gen-first-{i}"),
@@ -172,16 +168,18 @@ fn ranges_read_in_place_give_what_the_part_made_first_gives() {
 #[test]
 fn sums_are_taken_in_list_order() {
     let mut m = blank(&code());
-    m.run("set yes true set xs [ 1e16 1 1 1 1 1 1 1 1 1 -1e16 0.5 ]").unwrap();
+    m.run("set yes true set xs [ 1e16 1 1 1 1 1 1 1 1 1 -1e16 0.5 ]")
+        .unwrap();
     for _ in 0..4 {
         let part = shown(m.report("own-1 0 12"));
         let whole = shown(m.report("sum xs"));
-        let by_hand = shown(m.report(
-            "reduce [ [s x] -> s + x ] fput 0 xs",
-        ));
+        let by_hand = shown(m.report("reduce [ [s x] -> s + x ] fput 0 xs"));
         assert_eq!(part, whole);
         assert_eq!(part, by_hand);
         let part = shown(m.report("own-1 0 11"));
-        assert_eq!(part, shown(m.report("reduce [ [s x] -> s + x ] fput 0 sublist xs 0 11")));
+        assert_eq!(
+            part,
+            shown(m.report("reduce [ [s x] -> s + x ] fput 0 sublist xs 0 11"))
+        );
     }
 }

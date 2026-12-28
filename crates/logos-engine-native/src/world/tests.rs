@@ -374,8 +374,9 @@ fn a_value_within_one_turn_is_brought_round_as_the_general_remainder_brings_it()
 #[test]
 fn turtles_are_found_after_packing_in_the_index_and_below_it() {
     // Every who number, living or not, against what the columns hold, after packs with
-    // the who numbers close together (the index), spread out (a search below it), and a
-    // block of old turtles kept below the rest (a run of its own).
+    // the who numbers close together (the index), with one old turtle or a block of them
+    // kept far below the rest and others here and there (the pages), and with one so far
+    // below that it is searched for.
     let check = |w: &World, made: u32| {
         for i in 0..made + 3 {
             let who = Who(i);
@@ -384,21 +385,24 @@ fn turtles_are_found_after_packing_in_the_index_and_below_it() {
             assert_eq!(w.turtles.slot(who), expected, "turtle {i}");
         }
     };
-    for case in 0..3 {
+    for case in 0..5 {
         let mut w = world_from(WOLF_SHEEP, &[]);
         let mut made = 0;
         for round in 0..6 {
-            for _ in 0..400 {
+            for _ in 0..if case == 4 { 4000 } else { 400 } {
                 w.create_turtle(BreedId::TURTLES, Value::ZERO, 0.0, (0.0, 0.0));
                 made += 1;
             }
             // Close together: most turtles die, those left are near one another. Spread
             // out: one old turtle stays far below the rest. A block: the first 100 stay.
+            // Here and there: one in 50 stays.
             for i in 0..made {
                 let keep = match case {
                     0 => i % 5 == round,
-                    1 => i == 0 || i + 40 >= made,
-                    _ => i < 100 || i + 40 >= made,
+                    1 => i == 1 || i + 40 >= made,
+                    4 => i == 1 || (18_000..18_010).contains(&i) || i + 40 >= made,
+                    2 => (5..105).contains(&i) || i + 40 >= made,
+                    _ => i % 50 == 7 || i + 40 >= made,
                 };
                 if !keep {
                     w.kill_turtle(Who(i));
@@ -407,8 +411,16 @@ fn turtles_are_found_after_packing_in_the_index_and_below_it() {
             check(&w, made);
         }
         assert!(!w.turtles.index.is_empty());
-        assert_eq!(w.turtles.index_from > 0, case == 1);
-        assert_eq!(w.turtles.lower.is_empty(), case != 2);
+        assert_eq!(w.turtles.index_from > 0, case == 4);
+        assert_eq!(w.turtles.pages.is_empty(), case == 0);
+        // All of them gone, and new ones made.
+        for i in 0..made {
+            w.kill_turtle(Who(i));
+        }
+        for _ in 0..200 {
+            w.create_turtle(BreedId::TURTLES, Value::ZERO, 0.0, (0.0, 0.0));
+        }
+        check(&w, made + 200);
     }
 }
 

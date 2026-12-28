@@ -1,8 +1,9 @@
-; Dust Bowl on a real place: what the real-place model adds to Dust-Bowl-fixed. The land is a 12-mile square of Morton County, Kansas, in
-; patches of a quarter of a quarter section (1/4 mile, 402.336 m); its soils, elevation and
-; survey grid are read from data/ at setup; homesteads claim whole quarter sections; and the
-; wind takes and lays down soil by the Revised Wind Erosion Equation carried along the wind
-; (wind-erosion-exp.nls), with every kilogram accounted for.
+; Dust Bowl on a real place: the place, the claiming of quarter sections and the wind.
+; The land is a 12-mile square of Morton County, Kansas, in patches of a quarter of a quarter
+; section (1/4 mile, 402.336 m); its soils, elevation and survey grid are read from data/ at
+; setup; homesteads claim whole quarter sections; and the wind takes and lays down soil by the
+; Revised Wind Erosion Equation carried along the wind (wind-erosion-exp.nls), with every
+; kilogram accounted for.
 ;
 ; What is data and what is assumed is said at each procedure and in the Info tab. The farms
 ; are drawn to fit the county's census, not copied from deeds: no family, farm or owner here is
@@ -10,9 +11,14 @@
 
 ; ---- the place -----------------------------------------------------------------------------------
 
+; soil-drying-formula (formerly soil-drying): a chooser for how fast soil dries after rain: RWEQ's
+; evaporation coefficient (equation 5), either "ten times faster (0.0162)", as every printing but
+; one gives it (the start), or "as printed (0.00162)", as Fryrear, Chen and Lester (2001) print it
+; (ODD.md, "Soil drying").
+
 to read-place  ; observer procedure
-  ; The asks below shuffle the patches and so draw random numbers; with local randomness the
-  ; stream is left where the plain model's read-place (which draws none) leaves it.
+  ; Read the place (read-place-body). Its asks shuffle the patches and so draw random numbers;
+  ; with local randomness the model's own random stream is left as it was.
   with-local-randomness [ read-place-body ]
 end
 
@@ -57,10 +63,10 @@ to read-place-body  ; observer procedure
   set wind-means map [ row -> item 1 row ] wind-rows
   set wind-shapes map [ row -> item 2 row ] wind-rows
   set wind-roses map [ row -> sublist row 3 11 ] wind-rows
-  ; How fast soil dries after rain (soil-drying): RWEQ's evaporation coefficient as Fryrear,
+  ; How fast soil dries after rain (soil-drying-formula): RWEQ's evaporation coefficient as Fryrear,
   ; Chen and Lester (2001) print their equation 5, 0.00162, or ten times that, which may be
   ; what was meant.
-  set evaporation-coefficient ifelse-value soil-drying = "ten times faster (0.0162)" [ 0.0162 ] [ 0.00162 ]
+  set evaporation-coefficient ifelse-value soil-drying-formula = "ten times faster (0.0162)" [ 0.0162 ] [ 0.00162 ]
   ; The mean days with rain in each calendar month, 1900 to 1929, and each month of the 1930s
   ; (data/rain-days.csv, counted from the model's own daily weather files).
   let rain-rows but-first csv:from-file "data/rain-days.csv"
@@ -183,7 +189,7 @@ to-report month-wind-speed  ; observer reporter
   ; windiness to compare with, and blows at the data's mean.)
   let m month - 1
   let windy ifelse-value wind > 0 [ wind ] [ this-wind ]
-  let usual windiness-of m
+  let usual item m normal-wind / mean normal-wind
   report item m wind-means * ifelse-value usual > 0 [ windy / usual ] [ 1 ]
 end
 
@@ -197,10 +203,14 @@ to-report month-rain  ; observer reporter
   report (list ((sum normal-rain / 12) * precipitation) min (list 30 (item (month - 1) normal-rain-days * last recent-rain)))
 end
 
+; dust-share (formerly suspension-share): the share of the soil the wind moves that rises into the
+; air as dust, percent, 0 to 80 (starts at 30). Source: RWEQ gives the soil moved, not this split,
+; so the value is an assumption (the slider's units say so).
+
 to wind-erosion [ days speed bins rose ]  ; observer procedure
   ; Each `ask patches` below shuffles the patches and so draws random numbers; with local
   ; randomness the spell takes none from the model's own stream, so the same numbers follow
-  ; whatever draws the spell makes (the engine's own wind step makes none).
+  ; whatever draws the spell makes (so that the spell's code does not change which numbers the model draws next).
   if days <= 0 or speed <= 0 [ stop ]
   ; The data's shares are rounded to five decimals and sum to 0.99999 or 1.00001; the spell
   ; wants a rose that sums to 1, so each share is taken over their sum.
@@ -220,7 +230,7 @@ to wind-erosion-spell [ days speed bins rose ]  ; observer procedure
   ; wind-deposit and wind-dust (kg/m2); the account is added to wind-account.
   if days <= 0 or speed <= 0 [ stop ]
   let rain month-rain
-  set wind-account (map + wind-account (landscape-wind-spell days speed bins rose cell-meters roughness-length listing-across evaporation-coefficient (item 0 rain) (item 1 rain) month-temperature (item (month - 1) solar-by-month) [ i -> soil-now i ] [ -> shelter ] [ -> listing-height * ridge ] [ -> cover ] [ -> suspension-share / 100 ] [ -> topsoil * soil-mass ] [ [ loss deposit dust ] -> set wind-loss wind-loss + loss set wind-dust wind-dust + dust set wind-deposit wind-deposit + deposit ]))
+  set wind-account (map + wind-account (landscape-wind-spell days speed bins rose cell-meters roughness-length listing-across evaporation-coefficient (item 0 rain) (item 1 rain) month-temperature (item (month - 1) solar-by-month) [ i -> soil-now i ] [ -> shelter ] [ -> listing-height * ridge ] [ -> cover ] [ -> dust-share / 100 ] [ -> topsoil * soil-mass ] [ [ loss deposit dust ] -> set wind-loss wind-loss + loss set wind-dust wind-dust + dust set wind-deposit wind-deposit + deposit ]))
 end
 
 to-report month-temperature  ; observer reporter

@@ -21,7 +21,7 @@ This model puts fire on the real ground of both places, 100 m to a patch, and le
 
 - Its fuel is the type of the Canadian Fire Behavior Prediction (FBP) System, from a national fuel grid of Natural Resources Canada. The `fuel-source` setting chooses the grid:
 
-  - **`2026 grid`** (the setting it starts on) is the 2026 national grid, 30 m cells averaged to the patch. It already shows the land after the 2021 fire.
+  - **`2026 grid`** (the setting it starts on) is the 2026 national grid; each patch takes the commonest of the 30 m cells inside it. It already shows the land after the 2021 fire.
   - **`2014b pre-fire grid (internal)`** is the Canadian Forest Service's national grid, version 2014b, 250 m cells, made from satellite land cover of about 2011 and forest inventories. It predates the 2021 Lytton Creek fire, so it shows the fuels that burned.
 
   The 2014b grid comes with an end-user agreement that allows internal use only, so **it is not distributed with this model.** The model reads it from the folder named in `internal-data-folder` if you have the grid and have prepared it. With no file there, the model reads the 2026 grid, and `fuel-source-used` says so.
@@ -169,7 +169,7 @@ The picture below shows that on the simplest ground: one start, flat land, one f
 
 Every claim was fixed in advance, and each is reported as it came out, pass or fail.
 
-- **The spread code** reproduces the specification's worked grids exactly, and the FBP System's published examples to the last printed digit.
+- **The spread code** reproduces exactly the 18 test grids of a separate reference program (six small cases at 8, 16, and 32 directions), and 15 published test cases of the FBP System (net wind, buildup effect, and rate of spread) to the printed digits.
 
 **North Shore, the 1941 lightning** (22 starts, 20 seeds, 1 to 20, with `fixed-seed?` on):
 
@@ -203,7 +203,7 @@ Every claim was fixed in advance, and each is reported as it came out, pass or f
 <tr><td style="background-color:#f4f4f4;color:#1a1a1a;padding:4px 10px">2014b pre-fire</td><td style="background-color:#f4f4f4;color:#1a1a1a;padding:4px 10px">148,504 ha, 1.78 times the mapped 83,607 ha</td><td style="background-color:#f4f4f4;color:#1a1a1a;padding:4px 10px">71,297 ha of the mapped perimeter burned (85%); the overlap with it is 0.61; the fire reached the village 1.4 hours after the start</td></tr>
 </table>
 
-- **On the 2026 grid,** the fuels inside the perimeter are mostly mapped as ground that no longer burns, so this test can't succeed. It is reported, not tuned.
+- **On the 2026 grid,** the run does not come close to the mapped fire. About 27% of the ground inside the perimeter, including the fire's origin, is mapped as ground that no longer burns. Most of the perimeter is still mapped as fuel, and why the run stays so small on it has not been established. It is reported, not tuned.
 
 - **On the 2014b grid,** the run overshoots the perimeter, and ERA5's weather there runs about 7 degrees cold. One run on one grid.
 
@@ -229,7 +229,7 @@ On the North Shore, ERA5's 1941 fire weather stays above 2021's for five days af
 
 **Stand-ins:**
 
-- **Today's fuels stand in for 1941's.** Both grids are from after 1941. The 2026 national grid already shows the land after the 2021 fire: inside the Lytton Creek perimeter much of it is mapped as ground that doesn't burn, including the fire's own origin. On it, the model starts that fire on the nearest ground that can burn (300 m away), and its 2021 hindcast can't match the mapped fire.
+- **Today's fuels stand in for 1941's.** Both grids are from after 1941. The 2026 national grid already shows the land after the 2021 fire: inside the Lytton Creek perimeter about 27% of it is mapped as ground that doesn't burn, including the fire's own origin. On it, the model starts that fire on the nearest ground that can burn (300 m away), and its 2021 hindcast does not match the mapped fire.
 
   The 2014b grid predates that fire, but it is coarser (250 m) and has no slash and no C-6.
 
@@ -247,13 +247,15 @@ On the North Shore, ERA5's 1941 fire weather stays above 2021's for five days af
 
 - the firefighting settings, `attack-hours` and `catch-ha`;
 
-- the mixedwood class of the 2014b grid, run as 50% conifer.
+- the mixedwood class of the 2014b grid, run as green (M-2) mixedwood with 50% conifer.
 
 ## Limits
 
 - No crown fire, spotting or fire-made wind. The FBP System's surface spread only.
 
-- Rates never reach exactly zero, so a fire "stops" when it grows less than a patch in a day.
+- With `grass-curing` above 0, rates never reach exactly zero, so a fire "stops" when it grows less than a patch in a day.
+
+- Set `grass-curing` to 5 or more. At 0, grass has no rate of spread, and the run stops with a "Division by zero" error when fire reaches grass.
 
 - The fire weather is the same over the whole window.
 

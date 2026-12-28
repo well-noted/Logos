@@ -2365,7 +2365,10 @@ fn a_series_reports_the_value_of_a_year_and_a_missing_month_is_an_error_not_a_ze
         Value::Number(84.0)
     );
     let message = error(&mut model, "show landscape:series-total \"rain\" 1991");
-    assert!(message.contains("1991-05 has no value recorded"), "{message}");
+    assert!(
+        message.contains("1991-05 has no value recorded"),
+        "{message}"
+    );
     let message = error(&mut model, "show landscape:series-total \"rain\" 1989");
     assert!(message.contains("covers 1990 to 1991"), "{message}");
 }
@@ -2379,7 +2382,10 @@ fn a_model_runs_five_years_on_the_fetched_rain() {
     let mut csv = String::from("date,value\n");
     for year in 1990..=1994 {
         for month in 1..=12 {
-            csv.push_str(&format!("{year}-{month:02},{}\n", (year - 1980) * 10 + month));
+            csv.push_str(&format!(
+                "{year}-{month:02},{}\n",
+                (year - 1980) * 10 + month
+            ));
         }
     }
     std::fs::write(folder.join("data/series/rain-monthly.csv"), csv).unwrap();

@@ -5,6 +5,7 @@
 
 use logos_native_bridge::shapes::{Piece, Shape, Shapes};
 use logos_nlogox::Nlogox;
+use logos_protocol::binary::LinkColumns;
 use logos_protocol::{AgentFrame, NlValue, RpcError, TurtleColumns};
 use serde_json::{Value as Json, json};
 
@@ -76,21 +77,23 @@ pub fn encode(ticks: Option<f64>, values: &[Result<NlValue, RpcError>]) -> Vec<u
     out
 }
 
-/// The turtles of the latest agent frame, without its patch colors (which the 3D view reads
-/// another way) so keeping it costs a few bytes a turtle.
+/// The turtles and links of the latest agent frame, without its patch colors (which the 3D
+/// view reads another way) so keeping it costs a few bytes an agent.
 #[derive(Debug, Clone)]
 pub struct AgentsLite {
     pub sequence: u64,
     pub ticks: Option<f64>,
     pub turtles: TurtleColumns,
+    pub links: LinkColumns,
 }
 
 impl AgentsLite {
-    pub fn of(a: &AgentFrame) -> AgentsLite {
+    pub fn of(a: AgentFrame) -> AgentsLite {
         AgentsLite {
             sequence: a.sequence,
             ticks: a.ticks,
-            turtles: a.turtles.clone(),
+            turtles: a.turtles,
+            links: a.links,
         }
     }
 }
@@ -100,7 +103,9 @@ impl AgentsLite {
 /// "sequence": number}`, padded with spaces to a multiple of 8 bytes), then the columns:
 /// `who`, `xcor`, `ycor` (f64 each), `heading`, `size` (f32 each), `color` (4 bytes a turtle: R, G,
 /// B, A), `shape`, `breed` (u16 each, as in the agent frame) and `hidden` (u8). Every column
-/// has `n` entries; the 4-byte and 2-byte columns are not padded.
+/// has `n` entries; the 4-byte and 2-byte columns are not padded. Then the links: their count
+/// (u32) and the columns `end1`, `end2` (f64 each, the ends' `who`), `thickness` (f32), `color`
+/// (4 bytes a link), `hidden` and `directed` (u8 each), not padded either.
 pub fn encode_agents(a: &AgentsLite) -> Vec<u8> {
     let t = &a.turtles;
     let n = t.len();
@@ -109,7 +114,8 @@ pub fn encode_agents(a: &AgentsLite) -> Vec<u8> {
     while !desc.len().is_multiple_of(8) {
         desc.push(b' ');
     }
-    let mut out = Vec::with_capacity(8 + desc.len() + n * 41);
+    let l = &a.links;
+    let mut out = Vec::with_capacity(12 + desc.len() + n * 41 + l.len() * 26);
     out.extend_from_slice(&(desc.len() as u32).to_le_bytes());
     out.extend_from_slice(&(n as u32).to_le_bytes());
     out.extend_from_slice(&desc);
@@ -132,6 +138,21 @@ pub fn encode_agents(a: &AgentsLite) -> Vec<u8> {
         }
     }
     out.extend(t.hidden.iter().map(|&h| u8::from(h)));
+    out.extend_from_slice(&(l.len() as u32).to_le_bytes());
+    for col in [&l.end1, &l.end2] {
+        for v in col {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+    }
+    for v in &l.thickness {
+        out.extend_from_slice(&(*v as f32).to_le_bytes());
+    }
+    for c in &l.color {
+        out.extend_from_slice(c);
+    }
+    for col in [&l.hidden, &l.directed] {
+        out.extend(col.iter().map(|&b| u8::from(b)));
+    }
     out
 }
 
@@ -310,6 +331,16 @@ mod tests {
             sequence: 9,
             ticks: Some(4.0),
             turtles: t,
+            links: LinkColumns {
+                end1: vec![3.0],
+                end2: vec![17_000_000.0],
+                color: vec![[7, 8, 9, 255]],
+                thickness: vec![0.5],
+                shape: vec![0],
+                breed: vec![0],
+                hidden: vec![false],
+                directed: vec![true],
+            },
         });
         let r32 = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize;
         let (desc, n) = (r32(0), r32(4));
@@ -336,8 +367,15 @@ mod tests {
             u16::from_le_bytes(b[shape + 2..shape + 4].try_into().unwrap()),
             2
         );
-        assert_eq!(b.len(), at + 2 * 41);
-        assert_eq!(b[b.len() - 1], 1); // the second turtle is hidden
+        let links = at + 2 * 41;
+        assert_eq!(b[links - 1], 1); // the second turtle is hidden
+        assert_eq!(r32(links), 1);
+        assert_eq!((f64at(links + 4), f64at(links + 12)), (3.0, 17_000_000.0));
+        assert_eq!(
+            f32::from_le_bytes(b[links + 20..links + 24].try_into().unwrap()),
+            0.5
+        );
+        assert_eq!(&b[links + 24..], &[7, 8, 9, 255, 0, 1]);
     }
 
     fn model(shapes: &str) -> Nlogox {

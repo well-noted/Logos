@@ -153,7 +153,10 @@ pub fn with_block(code: &str, block: &Block) -> String {
         .filter_map(|f| {
             logos_nlogox::outbound::scrub_text(&f.name, &f.text)
                 .ok()
-                .map(|text| CarriedFile { name: f.name.clone(), text })
+                .map(|text| CarriedFile {
+                    name: f.name.clone(),
+                    text,
+                })
         })
         .collect();
     let payload = Payload {

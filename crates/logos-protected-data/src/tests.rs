@@ -85,16 +85,12 @@ fn the_tree_check_counts_only_distinctive_values_outside_data_files() {
     );
     assert!(!distinctive_number("5000000") && !distinctive_number("500000"));
     assert!(distinctive_number("123456") && distinctive_number("3712345.1"));
-    assert!(
-        is_no_data_marker("9999") && !is_no_data_marker("9998") && !is_no_data_marker("99")
-    );
+    assert!(is_no_data_marker("9999") && !is_no_data_marker("9998") && !is_no_data_marker("99"));
     assert!(!distinctive_text("canalside") && !distinctive_text("featurecollection"));
     assert!(distinctive_text("ridgeline settlement") && distinctive_text("site 12"));
     assert!(is_data_file("a/b/out.CSV") && is_data_file("x/dustbowl-data/f.txt"));
     assert!(
-        !is_data_file("docs/a.md")
-            && !is_data_file("src/data.rs")
-            && !is_data_file("docs/f.txt")
+        !is_data_file("docs/a.md") && !is_data_file("src/data.rs") && !is_data_file("docs/f.txt")
     );
 }
 
@@ -1256,8 +1252,7 @@ fn r5_a_received_package_in_the_output_folder_is_read() {
     record_own_package(d.path(), &at2).unwrap();
     record_own_package(d.path(), &at).unwrap();
     assert!(own_package(d.path(), &at) && own_package(d.path(), &at2));
-    let ledger =
-        std::fs::read_to_string(d.path().join(OWN_LEDGER_DIR).join(OWN_LEDGER)).unwrap();
+    let ledger = std::fs::read_to_string(d.path().join(OWN_LEDGER_DIR).join(OWN_LEDGER)).unwrap();
     assert_eq!(ledger.lines().count(), 2, "{ledger}");
 }
 
@@ -1510,8 +1505,7 @@ fn r5_a_foreign_provenance_list_counts_without_dictionaries() {
     assert_eq!(sets.len(), 1);
     assert_eq!(sets[0].file, "data/other-study/model/a.csv");
     // Withdrawn.
-    let (names, protected, ..) =
-        run(&entry("").replace("withdrawn = false", "withdrawn = true"));
+    let (names, protected, ..) = run(&entry("").replace("withdrawn = false", "withdrawn = true"));
     assert_eq!(names, [rules::WITHDRAWN]);
     assert!(protected);
     // Indigenous: no refusal here, the acknowledgement text is required.

@@ -6,7 +6,7 @@ error = "None: saved model output, not measured or digitized. The same seed give
 
 [[column]]
 name = "mechanism"
-type = "text"
+type = "string"
 description = "Narrowing mechanism of the run: takeover, out-migration or drift; takeover-adorn is takeover with adorn-daughters? on."
 
 [[column]]

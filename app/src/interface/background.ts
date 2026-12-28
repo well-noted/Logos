@@ -61,6 +61,14 @@ export function backgroundStyle(color: string | null): { backgroundColor: string
   return color ? { backgroundColor: color } : undefined;
 }
 
+/** A note widget's own background for the theme, from NetLogo's ARGB integers; nothing when it
+ * has none or it is fully transparent. */
+export function noteBackground(d: { backgroundLight?: number | null; backgroundDark?: number | null }, dark: boolean): string | undefined {
+  const c = dark ? d.backgroundDark : d.backgroundLight;
+  if (c == null || c >>> 24 === 0) return undefined;
+  return `rgba(${(c >>> 16) & 255},${(c >>> 8) & 255},${c & 255},${(c >>> 24) / 255})`;
+}
+
 /** Near-black or near-white, whichever reads better on `color`: the text color for plain text
  * set directly on the background (the phone's Interface). */
 export function textOn(color: string): string {

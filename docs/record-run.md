@@ -56,6 +56,8 @@ engines (see [On NetLogo](#on-netlogo) for the differences).
    it holds and how big it is, and says so if a limit ended the recording early. Closing the
    model also ends and saves it.
 
+Settings, Running models, Clicks in recordings can draw a fading ring where each click in the view was into the frames (`docs/mouse-input.md`). On the native engine the run's journal goes beside the file, as `<file>.run.json`: Run, Replay a recorded run... makes the run again from it, clicks included, and says whether it was exactly the same run (`docs/mouse-input.md`).
+
 Starting a new recording while one is under way ends the first and saves it. Errors (a folder
 that can't be written, say) are shown in the same message. As on the command line, recording
 only reads the world and draws no random number, so the same seed gives the same numbers with

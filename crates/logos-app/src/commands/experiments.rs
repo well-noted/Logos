@@ -407,13 +407,19 @@ pub(crate) async fn submission_rerun(
         let model = s.get(id)?.path.clone();
         let text = s.text_of(&model).unwrap_or_default();
         // On `engine` when a snapshot names the one it was taken on, else as the settings ask.
-        let run = |m: &Path, experiment: &str, out: &Path, engine: Option<&str>| -> AppResult<()> {
+        let run = |m: &Path,
+                   experiment: &str,
+                   out: &Path,
+                   engine: Option<&str>,
+                   update_plots: bool|
+         -> AppResult<()> {
             let store = core.store.load();
             let req = experiments::StartRequest {
                 model: m.to_owned(),
                 experiment: experiment.to_owned(),
                 settings: experiments::LogosSettings {
                     workers: 1,
+                    update_plots,
                     ..Default::default()
                 },
                 resume: None,

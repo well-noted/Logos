@@ -34,8 +34,15 @@ pub fn run(args: &[&str]) -> Result<(), String> {
     match args {
         ["--list"] => {
             for c in layer.table() {
-                if c.name.strip_prefix("analysis.").is_some_and(|n| logos_capabilities::analysis::NAMES.contains(&n)) {
-                    println!("{}\n  {}", c.name.trim_start_matches("analysis."), c.description);
+                if c.name
+                    .strip_prefix("analysis.")
+                    .is_some_and(|n| logos_capabilities::analysis::NAMES.contains(&n))
+                {
+                    println!(
+                        "{}\n  {}",
+                        c.name.trim_start_matches("analysis."),
+                        c.description
+                    );
                     if let Some(props) = c.params.get("properties").and_then(Value::as_object) {
                         let names: Vec<&str> = props.keys().map(String::as_str).collect();
                         println!("  takes: {}", names.join(", "));
@@ -58,10 +65,12 @@ pub fn run(args: &[&str]) -> Result<(), String> {
                         .map_err(|e| e.to_string())?;
                     s
                 }
-                ["--file", f] => {
-                    std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?
+                ["--file", f] => std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?,
+                _ => {
+                    return Err(format!(
+                        "give the parameters with --json or --file\n\n{USAGE}"
+                    ));
                 }
-                _ => return Err(format!("give the parameters with --json or --file\n\n{USAGE}")),
             };
             let params: Value =
                 serde_json::from_str(&text).map_err(|e| format!("the parameters: {e}"))?;

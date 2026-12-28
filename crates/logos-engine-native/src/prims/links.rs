@@ -44,12 +44,12 @@ impl Machine<'_> {
             CreateLink(breed, way) | CreateLinks(breed, way) => {
                 let me = self.turtle(prim, env)?;
                 let target = self.arg(args, 0, env)?;
-                let others: Vec<Agent> = match (prim, &target) {
+                let others: AgentSet = match (prim, &target) {
                     (CreateLink(..), Value::Turtle(w)) if self.world.turtle_alive(*w) => {
-                        vec![Agent::Turtle(*w)]
+                        AgentSet::TurtleList(std::sync::Arc::from([*w]))
                     }
                     (CreateLinks(..), Value::AgentSet(set)) if set.kind() == AgentKind::Turtles => {
-                        self.world.members(set)
+                        set.clone()
                     }
                     (CreateLink(..), Value::Turtle(w)) => {
                         return Err(crate::eval::dead(&self.world.dead_turtle_word(*w)));
@@ -68,12 +68,12 @@ impl Machine<'_> {
                 // recording only with both shuffles; without the first, or the second, it
                 // differs from iteration 1. NetLogo's compiler drops an empty block here, as it
                 // does after `create-turtles`, and the second shuffle with it (below).
-                let others = self.world.shuffle_order(others);
-                if others.is_empty() && breed == BreedId::LINKS && self.world.link_count() == 0 {
-                    self.world.declare_links_directed(way != Way::Any)?;
-                }
-                let mut made = Vec::with_capacity(others.len());
-                for other in others.into_iter().filter_map(turtle) {
+                self.world.declare_links(breed, way != Way::Any)?;
+                let mut walk = self.world.walk(&others);
+                let mut made = Vec::with_capacity(walk.len());
+                // Each turtle is drawn as the one before it is linked, so a turtle that can't
+                // link to itself leaves the rest undrawn.
+                while let Some(other) = self.world.walk_next(&mut walk).and_then(turtle) {
                     let (from, to) = if way == Way::In {
                         (other, me)
                     } else {
@@ -131,8 +131,25 @@ impl Machine<'_> {
         // then each turtle once, where it first comes (a set of those seen once there
         // are many).
         if breed != BreedId::LINKS || !self.world.links_breeded() {
-            let found: Vec<Who> = self.followed(me, breed, way).map(|(_, w)| w).collect();
-            return Ok(Value::AgentSet(AgentSet::TurtleList(found.into())));
+            // A few are kept on the stack and made into the set at once.
+            let mut few = [Who(0); 24];
+            let mut count = 0;
+            let mut ends = self.followed(me, breed, way).map(|(_, w)| w);
+            for (slot, w) in few.iter_mut().zip(&mut ends) {
+                *slot = w;
+                count += 1;
+            }
+            let few = &few[..count];
+            let found: std::sync::Arc<[Who]> = match ends.next() {
+                None => few.into(),
+                Some(w) => {
+                    let mut found = few.to_vec();
+                    found.push(w);
+                    found.extend(ends);
+                    found.into()
+                }
+            };
+            return Ok(Value::AgentSet(AgentSet::TurtleList(found)));
         }
         let mut found: Vec<Who> = Vec::new();
         let mut seen: HashSet<Who> = HashSet::new();
@@ -150,6 +167,31 @@ impl Machine<'_> {
             }
         }
         Ok(Value::AgentSet(AgentSet::TurtleList(found.into())))
+    }
+
+    /// `one-of` what [`Machine::link_neighbors_of`] gives a living turtle, with the same draw and
+    /// no set made; `None` for a dead one, and where a turtle may be linked more than once.
+    pub(crate) fn one_link_neighbor(&mut self, me: Who, breed: BreedId, way: Way) -> Option<Value> {
+        if (breed == BreedId::LINKS && self.world.links_breeded()) || !self.world.turtle_alive(me) {
+            return None;
+        }
+        let mut few = [Who(0); 24];
+        let mut count = 0;
+        let mut ends = self.followed(me, breed, way).map(|(_, w)| w);
+        for (slot, w) in few.iter_mut().zip(&mut ends) {
+            *slot = w;
+            count += 1;
+        }
+        let n = count + ends.count();
+        let Some(i) = crate::random::one_of(self.world.rng(), n) else {
+            return Some(Value::Nobody);
+        };
+        let one = if i < count {
+            few[i]
+        } else {
+            self.followed(me, breed, way).nth(i)?.1
+        };
+        Some(Value::Turtle(one))
     }
 
     /// `my-links` and its kin.
@@ -213,14 +255,15 @@ impl Machine<'_> {
                 let (Some(a), Some(b)) = (a, b) else {
                     return Ok(Value::Nobody);
                 };
-                let key = |end1, end2| LinkKey { end1, end2, breed };
-                if self.world.link_alive(key(a, b)) {
-                    Value::Link(key(a, b))
-                } else if self.world.link_alive(key(b, a)) && !self.world.link_directed(key(b, a)) {
-                    Value::Link(key(b, a))
-                } else {
-                    Value::Nobody
-                }
+                let world = &self.world;
+                world
+                    .link_named(a, b, breed)
+                    .or_else(|| {
+                        world
+                            .link_named(b, a, breed)
+                            .filter(|k| !world.link_directed(*k))
+                    })
+                    .map_or(Value::Nobody, Value::Link)
             }
             BothEnds => {
                 let k = self.link(prim, env)?;
@@ -241,19 +284,21 @@ impl Machine<'_> {
                 Value::Turtle(end)
             }
             LinkSet => {
-                let mut found: Vec<Agent> = Vec::new();
+                let mut found = super::agents::Distinct::default();
                 for i in 0..args.len() {
                     let v = self.arg(args, i, env)?;
                     self.collect_agents(prim, AgentKind::Links, &v, &mut found)?;
                 }
-                Value::AgentSet(fixed_set(AgentKind::Links, found))
+                Value::AgentSet(fixed_set(AgentKind::Links, found.agents))
             }
             LinkLength => Value::Number(self.link_length(prim, env)?),
             LinkHeading => Value::Number(self.link_heading(prim, env)?),
             IsDirectedLink | IsUndirectedLink => {
                 let v = self.arg(args, 0, env)?;
                 Value::Boolean(match v {
-                    Value::Link(k) if self.world.link_alive(k) => {
+                    // A dead link is still of one kind or the other (NetLogo 7.0.4, measured).
+                    Value::Link(k) => {
+                        let k = self.world.last_key(k);
                         self.world.link_directed(k) == (prim == IsDirectedLink)
                     }
                     _ => false,
@@ -266,7 +311,7 @@ impl Machine<'_> {
     /// The links of a turtle's that a primitive follows, of the breed (every breed for
     /// [`BreedId::LINKS`]) and the way, in the order they were made at the turtle, each with
     /// the turtle at its other end.
-    fn followed(
+    pub(crate) fn followed(
         &self,
         me: Who,
         breed: BreedId,
@@ -347,33 +392,58 @@ impl Machine<'_> {
     fn layout_circle(&mut self, prim: Prim, args: &[Node], env: Env) -> Result<()> {
         let first = self.arg(args, 0, env)?;
         let radius = self.number_arg(prim, args, 1, env)?;
-        let turtles: Vec<Who> = match &first {
+        match &first {
+            // Each turtle is drawn as the one before it is placed, so a place past an edge
+            // leaves the rest undrawn.
             Value::AgentSet(set) if set.kind() == AgentKind::Turtles => {
-                let members = self.world.members(set);
-                self.world
-                    .shuffle_order(members)
-                    .into_iter()
-                    .filter_map(turtle)
-                    .collect()
+                let n = self.world.count(set);
+                let mut walk = self.world.walk(set);
+                self.place_on_circle(n, radius, |m| m.world.walk_next(&mut walk).and_then(turtle))
             }
-            Value::List(items) => items
-                .iter()
-                .filter_map(|v| match v {
-                    Value::Turtle(w) if self.world.turtle_alive(*w) => Some(*w),
-                    _ => None,
-                })
-                .collect(),
-            other => return Err(self.type_error(prim, "a turtle agentset or list", other)),
-        };
+            Value::List(items) => {
+                let turtles: Vec<Who> = items
+                    .iter()
+                    .filter_map(|v| match v {
+                        Value::Turtle(w) if self.world.turtle_alive(*w) => Some(*w),
+                        _ => None,
+                    })
+                    .collect();
+                let mut order = turtles.iter().copied();
+                self.place_on_circle(turtles.len(), radius, |_| order.next())
+            }
+            other => Err(self.type_error(prim, "a turtle agentset or list", other)),
+        }
+    }
+
+    /// The `n` turtles that `next` gives, spread around a circle about the center patch: each
+    /// goes to the center, turns and jumps `radius`, taking the turtles tied to it along each
+    /// time. A place past an edge that doesn't wrap is an error before its turtle moves; the
+    /// turtles before it stay where they were put (NetLogo 7.0.4, measured: `tests/measured.rs`
+    /// in the native bridge).
+    fn place_on_circle(
+        &mut self,
+        n: usize,
+        radius: f64,
+        mut next: impl FnMut(&mut Self) -> Option<Who>,
+    ) -> Result<()> {
         let t = *self.world.topology();
         let center = (
             f64::from(t.min_pxcor + t.width() / 2),
             f64::from(t.min_pycor + t.height() / 2),
         );
-        let n = turtles.len() as f64;
-        for (i, w) in turtles.into_iter().enumerate() {
+        let mut i = 0;
+        while let Some(w) = next(self) {
+            let heading = f64::from(i) * 360.0 / n as f64;
+            i += 1;
+            let (dx, dy) = super::turtles::step(heading);
+            let (x, y) = (center.0 + radius * dx, center.1 + radius * dy);
+            if t.wrap_x(x).is_none() || t.wrap_y(y).is_none() {
+                return Err(Error::runtime(
+                    "Cannot access patches beyond the limits of current world.",
+                ));
+            }
             self.world.move_turtle(w, center.0, center.1)?;
-            self.set_heading(w, i as f64 * 360.0 / n)?;
+            self.set_heading(w, heading)?;
             self.jump(w, radius)?;
         }
         Ok(())
@@ -408,17 +478,16 @@ impl Machine<'_> {
         if links.kind() != AgentKind::Links {
             return Err(self.type_error(prim, "a link agentset", &Value::AgentSet(links)));
         }
-        let members = self.world.members(&nodes);
+        if self.world.count(&nodes) == 0 {
+            return Ok(());
+        }
         let order: Vec<Who> = self
             .world
-            .shuffle_order(members)
+            .shuffled_members(&nodes)
             .into_iter()
             .filter_map(turtle)
             .collect();
         let n = order.len();
-        if n == 0 {
-            return Ok(());
-        }
         let place: HashMap<Who, usize> = order.iter().enumerate().map(|(i, w)| (*w, i)).collect();
         let xy = |w: Who| {
             self.world
@@ -474,26 +543,50 @@ impl Machine<'_> {
                 ay[j] -= fy;
             }
         }
+        // Every two turtles push each other apart. For each turtle, the pushes of those after it
+        // are worked out side by side, then added in their order.
+        let degree: Vec<f64> = degree.into_iter().map(f64::from).collect();
+        let (xs, ys): (Vec<f64>, Vec<f64>) = at.into_iter().unzip();
+        let (mut fx, mut fy) = (vec![0.0f64; n], vec![0.0f64; n]);
         for i in 0..n {
-            for j in i + 1..n {
-                let div = (f64::from(degree[i] + degree[j]) / 2.0).max(1.0);
-                let (p, q) = (at[i], at[j]);
-                let (fx, fy) = if p == q {
+            let (x, y, d) = (xs[i], ys[i], degree[i]);
+            let rest = i + 1..n;
+            let share = |other: f64| {
+                let div = (d + other) / 2.0;
+                if div > 1.0 { div } else { 1.0 }
+            };
+            let others = xs[rest.clone()].iter().zip(&ys[rest.clone()]);
+            let pushes = fx[rest.clone()].iter_mut().zip(&mut fy[rest.clone()]);
+            let each = others.zip(&degree[rest.clone()]).zip(pushes);
+            let mut same_place = false;
+            for (((xj, yj), dj), (fx, fy)) in each {
+                same_place |= (*xj == x) & (*yj == y);
+                let (dx, dy) = (xj - x, yj - y);
+                let dist = (dx * dx + dy * dy).sqrt();
+                let f = repulsion / (dist * dist) / share(*dj);
+                *fx = -(f * dx / dist);
+                *fy = -(f * dy / dist);
+            }
+            if same_place {
+                // Two in the same place part in a direction drawn at random.
+                for j in rest.clone().filter(|&j| xs[j] == x && ys[j] == y) {
                     let angle = strict::to_radians(360.0 * self.world.rng().next_double());
-                    (
-                        -(repulsion / div * strict::sin(angle)),
-                        -(repulsion / div * strict::cos(angle)),
-                    )
-                } else {
-                    let (dx, dy) = (q.0 - p.0, q.1 - p.1);
-                    let dist = (dx * dx + dy * dy).sqrt();
-                    let f = repulsion / (dist * dist) / div;
-                    (-(f * dx / dist), -(f * dy / dist))
-                };
-                ax[i] += fx;
-                ay[i] += fy;
-                ax[j] -= fx;
-                ay[j] -= fy;
+                    let push = repulsion / share(degree[j]);
+                    fx[j] = -(push * strict::sin(angle));
+                    fy[j] = -(push * strict::cos(angle));
+                }
+            }
+            let (mut sum_x, mut sum_y) = (ax[i], ay[i]);
+            for (fx, fy) in fx[rest.clone()].iter().zip(&fy[rest.clone()]) {
+                sum_x += fx;
+                sum_y += fy;
+            }
+            (ax[i], ay[i]) = (sum_x, sum_y);
+            for (a, f) in ax[rest.clone()].iter_mut().zip(&fx[rest.clone()]) {
+                *a -= f;
+            }
+            for (a, f) in ay[rest.clone()].iter_mut().zip(&fy[rest]) {
+                *a -= f;
             }
         }
         let (width, height) = (f64::from(t.width()), f64::from(t.height()));
@@ -515,8 +608,14 @@ impl Machine<'_> {
         for (i, w) in order.into_iter().enumerate() {
             let fx = bound(ax[i], -limit, limit);
             let fy = bound(ay[i], -limit, limit);
-            let x = bound(at[i].0 + fx, f64::from(t.min_pxcor), f64::from(t.max_pxcor));
-            let y = bound(at[i].1 + fy, f64::from(t.min_pycor), f64::from(t.max_pycor));
+            // From where the turtle is now: one tied to a turtle moved before it has come along
+            // (NetLogo 7.0.4, measured: `tests/measured.rs` in the native bridge).
+            let (x, y) = self
+                .world
+                .turtle_xy(w)
+                .ok_or_else(|| crate::eval::dead("turtle"))?;
+            let x = bound(x + fx, f64::from(t.min_pxcor), f64::from(t.max_pxcor));
+            let y = bound(y + fy, f64::from(t.min_pycor), f64::from(t.max_pycor));
             self.world.move_turtle(w, x, y)?;
         }
         Ok(())
@@ -656,23 +755,14 @@ impl Machine<'_> {
             }
         }
         let t = *self.world.topology();
-        let center = (
-            f64::from(t.min_pxcor + t.width() / 2),
-            f64::from(t.min_pycor + t.height() / 2),
-        );
-        let n = anchors.len() as f64;
-        for (i, w) in anchors.into_iter().enumerate() {
-            self.world.move_turtle(w, center.0, center.1)?;
-            self.set_heading(w, i as f64 * 360.0 / n)?;
-            self.jump(w, radius)?;
-        }
-        let order = self.world.shuffle_order(members);
+        let mut order = anchors.iter().copied();
+        self.place_on_circle(anchors.len(), radius, |_| order.next())?;
+        let order = self.world.shuffled_members(&nodes);
         let mut places = Vec::with_capacity(order.len());
         for a in order {
             let Some(node) = turtle(a) else { continue };
-            let all = self.world.members(&AgentSet::Links);
             let (mut sx, mut sy, mut degree) = (0.0, 0.0, 0usize);
-            for l in self.world.shuffle_order(all) {
+            for l in self.world.shuffled_members(&AgentSet::Links) {
                 let Agent::Link(k) = l else { continue };
                 if !in_links.contains(&k) {
                     continue;

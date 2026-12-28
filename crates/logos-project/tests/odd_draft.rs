@@ -100,7 +100,7 @@ fn fire_and_wolf_sheep_facts() {
     );
     assert!(e.contains("- `density`: a slider from 0.0 to 99.0"), "{e}");
     assert!(e.contains("251 × 251 patches"), "{e}");
-    assert!(e.contains("with closed edges"), "{e}");
+    assert!(e.contains("not wrapping at any edge"), "{e}");
     assert!(of(&f, "input").contains("Logos found no primitive that reads a file"));
     let (_, _, w) = drafted(WOLF_SHEEP);
     let p = of(&w, "process");

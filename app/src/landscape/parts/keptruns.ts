@@ -5,6 +5,7 @@ import { runSeed, ticks } from "../../state";
 import { recordedMarkers, type RecordedRun } from "../compare";
 import { defaultName, readEntry } from "../runlibrary";
 import { countText } from "../publicview";
+import { isPatchColor } from "../patchcolors";
 import { $t } from "../../i18n";
 import { type S10 } from "./context";
 
@@ -47,7 +48,7 @@ export function useKeptRuns(c: Pick<S10,
   /** Puts every step of a recorded run on the timeline: the colors, the worn soil and dust, the houses and the title's words. */
   function fillFromRun(r: RecordedRun) {
     const f = r.frames;
-    if (!f || !size) return;
+    if (!f || !size || (!live.current.natural && isPatchColor(live.current.colorVar))) return; // a recording has color numbers, not the colors shown
     const cv = (live.current.colorVar ?? "").toLowerCase();
     const colors = f.grids.get(cv);
     if (!colors) return;

@@ -12,9 +12,7 @@
 //! puts the links of a snapshot back with every variable they had.
 
 use multiplex::edgelist::EdgeList;
-use multiplex::{
-    Cascade, Criterion, Direction, Edge, Layer, Method, Multiplex, Targeting, Unit,
-};
+use multiplex::{Cascade, Criterion, Direction, Edge, Layer, Method, Multiplex, Targeting, Unit};
 
 use crate::code::Node;
 use crate::eval::{Env, Error, Exec, Flow, Machine, Result};
@@ -560,24 +558,31 @@ impl Machine<'_> {
                 // The links the layers have now and the snapshot doesn't go; those it has come
                 // back, each with the variables it had. A link whose end has died since can't.
                 let (now, _) = links_now(self.world, &ctx.who, &ctx.breeds, &weight)?;
-                let kept: std::collections::HashSet<LinkKey> =
-                    saved.iter().map(|link| link.key).collect();
+                let ends = |k: LinkKey| (k.end1, k.end2, k.breed);
+                let kept: std::collections::HashSet<(Who, Who, BreedId)> =
+                    saved.iter().map(|link| ends(link.key)).collect();
                 for key in now.into_iter().flatten() {
-                    if !kept.contains(&key) {
+                    if !kept.contains(&ends(key)) {
                         self.world.kill_link(key);
                     }
                 }
                 for link in saved {
                     let SavedLink { key, values } = link;
-                    if !self.world.link_alive(key) {
-                        if !self.world.turtle_alive(key.end1) || !self.world.turtle_alive(key.end2)
-                        {
-                            continue;
+                    let (end1, end2, breed) = ends(key);
+                    // The link there now, which may have been made again since the snapshot.
+                    let key = match self.world.link_named(end1, end2, breed) {
+                        Some(key) => key,
+                        None => {
+                            if !self.world.turtle_alive(end1) || !self.world.turtle_alive(end2) {
+                                continue;
+                            }
+                            let directed = self.world.layout().breed(breed).directed;
+                            let made =
+                                self.world.create_loaded_link(end1, end2, breed, directed)?;
+                            let Some(key) = made else { continue };
+                            key
                         }
-                        let directed = self.world.layout().breed(key.breed).directed;
-                        self.world
-                            .create_loaded_link(key.end1, key.end2, key.breed, directed)?;
-                    }
+                    };
                     for (variable, value) in values {
                         self.world.set_link(key, variable, value)?;
                     }
@@ -749,8 +754,7 @@ impl Machine<'_> {
                     let Some(variable) = variable else { continue };
                     let key = [(a, b), (b, a)]
                         .into_iter()
-                        .map(|(end1, end2)| LinkKey { end1, end2, breed })
-                        .find(|&key| self.world.link_alive(key));
+                        .find_map(|(end1, end2)| self.world.link_named(end1, end2, breed));
                     let Some(key) = key else { continue };
                     match self.world.get_link(key, variable)? {
                         Value::Number(n) => {

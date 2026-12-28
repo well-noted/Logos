@@ -798,6 +798,7 @@ impl Package {
         if out.join(EXPERIMENT_FILE).exists() {
             return Err(format!("{} already holds results", out.display()));
         }
+        self.complete()?;
         let mut meta: RunMeta = serde_json::from_slice(
             self.files
                 .get(EXPERIMENT_FILE)
@@ -834,6 +835,41 @@ impl Package {
         // It opens as any results folder does.
         ResultsDir::open(out).map_err(|e| e.to_string())?;
         Ok(out.to_owned())
+    }
+
+    /// Refuses a file that doesn't hold every run and call its manifest lists.
+    fn complete(&self) -> Result<(), String> {
+        let lines = |name: String| {
+            self.files.get(&name).map_or(0, |bytes| {
+                bytes
+                    .split(|&b| b == b'\n')
+                    .filter(|l| !l.trim_ascii().is_empty())
+                    .count() as u64
+            })
+        };
+        for r in &self.manifest.runs {
+            let n = r.run;
+            if !self.files.contains_key(&format!("{RUNS_DIR}/{n:06}.json")) {
+                return Err(format!(
+                    "the file is incomplete: it lists run {n} and has no record of it"
+                ));
+            }
+            let held = lines(format!("{CALLS_DIR}/run-{n:06}.jsonl"));
+            if held != r.calls {
+                return Err(format!(
+                    "the file is incomplete: it lists {} call(s) for run {n} and holds {held}",
+                    r.calls
+                ));
+            }
+        }
+        let held = lines(format!("{CALLS_DIR}/outside-runs.jsonl"));
+        if held != self.manifest.outside_runs {
+            return Err(format!(
+                "the file is incomplete: it lists {} call(s) outside runs and holds {held}",
+                self.manifest.outside_runs
+            ));
+        }
+        Ok(())
     }
 
     /// A run's recorded measurements, for comparing a replay with.

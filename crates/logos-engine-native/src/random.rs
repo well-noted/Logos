@@ -63,7 +63,7 @@ pub fn random_bound(n: f64) -> Result<i64, RandomError> {
     if n.abs() > TWO_53 {
         return Err(RandomError::TooLarge(crate::dump::number(n)));
     }
-    let whole = n.trunc();
+    let whole = crate::prims::math::trunc(n);
     let mut bound = whole as i64;
     if n != whole {
         bound += if n > 0.0 { 1 } else { -1 };
@@ -482,6 +482,13 @@ impl<T: Copy> ShuffledOrder<T> {
             self.position += 1;
             self.fetched = Some(self.members[i]);
         }
+    }
+}
+
+/// The draws of a [`ShuffledOrder`] of `n` members that visits them all, with no order made.
+pub fn pass_over(rng: &mut impl Draws, n: usize) {
+    for left in (2..=n).rev() {
+        rng.next_int(bound(left));
     }
 }
 

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out ]
+to-report at-patch [ p ]
+  if p = nobody [ report nobody ]
+  report (list [ pxcor ] of p [ pycor ] of p)
+end
+to setup
+  clear-all
+  set out []
+  crt 1 [
+    foreach [ 0 90 180 270 360 ] [ a -> foreach [ -4e-13 -1.7e-13 -6e-14 3e-14 1.7e-13 2e-13 ] [ off ->
+      let hh a + off
+      foreach [ 0.1 1 3 -2 ] [ d -> foreach [ 0.5 -2.5 ] [ b -> foreach [ 0 2.5e-15 -2.5e-15 ] [ s ->
+        carefully [
+          setxy (b + s) (b + s)
+          set heading hh
+          set out lput (list hh d xcor can-move? d
+            at-patch patch-ahead d at-patch patch-left-and-ahead 0 d at-patch patch-right-and-ahead 90 d
+            at-patch patch-at-heading-and-distance hh d
+            at-patch [ patch-at-heading-and-distance hh d ] of patch-here) out
+        ] [ set out lput error-message out ]
+      ] ] ]
+    ] ]
+  ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="false" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

@@ -134,6 +134,8 @@ impl Server {
             "workspace.userReply" => self.user_reply(id, &params),
             // Watch the flow's pause: the workspace's thread may be the one pausing.
             "workspace.flowPause" => self.flow_pause(id, &params),
+            // The view's mouse: the workspace's thread may be in code waiting on it.
+            "workspace.mouse" => self.mouse(id, &params),
             m if m.starts_with("workspace.") => self.forward(id, m, params),
             m if m.starts_with("experiment.") => self.out.error(
                 Some(id),
@@ -253,6 +255,29 @@ impl Server {
         let (lock, ready) = &*handle.replies;
         lock.lock().unwrap().push((request, params.clone()));
         ready.notify_all();
+        self.out.result(id, json!({}));
+    }
+
+    /// Sets a workspace's view's mouse (`workspace.mouse`), at once: `inside` (the pointer is
+    /// over the view), `down` (the button is held), and `x`, `y` in world coordinates.
+    fn mouse(&mut self, id: u64, params: &Json) {
+        let Some(handle) = params["workspace"]
+            .as_u64()
+            .and_then(|ws| self.workspaces.get(&ws))
+        else {
+            self.out.error(
+                Some(id),
+                code::NO_SUCH_WORKSPACE,
+                "the request names no open workspace",
+                None,
+            );
+            return;
+        };
+        let inside = params["inside"].as_bool().unwrap_or(false);
+        let down = params["down"].as_bool().unwrap_or(false);
+        let x = params["x"].as_f64().unwrap_or(f64::NAN);
+        let y = params["y"].as_f64().unwrap_or(f64::NAN);
+        handle.mouse.set(down, inside, x, y);
         self.out.result(id, json!({}));
     }
 

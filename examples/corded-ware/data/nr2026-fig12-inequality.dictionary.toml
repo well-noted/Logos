@@ -7,12 +7,12 @@ digitizing = "Read from the figure's vector drawing in the PDF (marker centers a
 
 [[column]]
 name = "region"
-type = "text"
+type = "string"
 description = "Bohemia or Moravia."
 
 [[column]]
 name = "phase"
-type = "text"
+type = "string"
 description = "early, middle or late."
 
 [[column]]

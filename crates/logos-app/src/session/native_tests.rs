@@ -853,10 +853,15 @@ to go set g random 1000 display tick end";
         sessions.command(id, "setup").unwrap();
         let gif = dir.path().join("run.gif");
         if recording {
-            let e = sessions.record_start(id, &dir.path().join("run.txt"), None);
+            let e = sessions.record_start(id, &dir.path().join("run.txt"), None, false);
             assert!(e.unwrap_err().message.contains(".gif or .mp4"));
-            assert!(sessions.record_start(id, &gif, Some(0)).is_err());
-            assert!(sessions.record_start(id, &gif, None).unwrap().is_none());
+            assert!(sessions.record_start(id, &gif, Some(0), false).is_err());
+            assert!(
+                sessions
+                    .record_start(id, &gif, None, false)
+                    .unwrap()
+                    .is_none()
+            );
         }
         sessions.run_steps(id, "go", Some(5), "").unwrap();
         wait_for(&events, |n, p| n == "model-run" && p["running"] == false);
@@ -1156,12 +1161,17 @@ to go set g random 1000 ask turtles [ rt random 90 fd 1 ] display tick end";
         sessions.command(id, "setup").unwrap();
         let gif = dir.path().join("run.gif");
         if recording {
-            let e = sessions.record_start(id, &dir.path().join("run.txt"), None);
+            let e = sessions.record_start(id, &dir.path().join("run.txt"), None, false);
             assert!(e.unwrap_err().message.contains(".gif or .mp4"));
-            assert!(sessions.record_start(id, &gif, Some(0)).is_err());
+            assert!(sessions.record_start(id, &gif, Some(0), false).is_err());
             let missing = dir.path().join("no-such-folder").join("run.gif");
-            assert!(sessions.record_start(id, &missing, None).is_err());
-            assert!(sessions.record_start(id, &gif, None).unwrap().is_none());
+            assert!(sessions.record_start(id, &missing, None, false).is_err());
+            assert!(
+                sessions
+                    .record_start(id, &gif, None, false)
+                    .unwrap()
+                    .is_none()
+            );
         }
         sessions.run_steps(id, "go", Some(5), "").unwrap();
         wait_for(&events, |n, p| n == "model-run" && p["running"] == false);
@@ -1181,9 +1191,9 @@ to go set g random 1000 ask turtles [ rt random 90 fd 1 ] display tick end";
             // the last.
             let first = dir.path().join("first.gif");
             let second = dir.path().join("second.mp4");
-            sessions.record_start(id, &first, Some(1)).unwrap();
+            sessions.record_start(id, &first, Some(1), false).unwrap();
             sessions.command(id, "go").unwrap();
-            let ended = sessions.record_start(id, &second, None).unwrap();
+            let ended = sessions.record_start(id, &second, None, false).unwrap();
             let ended = ended.expect("the first recording's summary");
             assert_eq!(ended["frames"], 2, "{ended}");
             assert!(std::fs::read(&first).unwrap().starts_with(b"GIF8"));
@@ -1325,4 +1335,241 @@ fn a_seed_from_the_run_strip_gives_the_run_random_seed_typed_in_the_model_gives(
         assert!(runs.len() > 1, "{name}: four seeds all gave the same run");
     }
     sessions.shutdown();
+}
+
+/// A phone that may only look gets the model's variables from the open model, while it runs
+/// too, and can't run its code: by a procedure's name, or by a reporter a variable holds.
+fn a_phone_that_only_looks_runs_none_of_the_model(sessions: Arc<Sessions>) {
+    use logos_capabilities::{Actor, Category, Channel, Permissions};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("m.nlogox");
+    let model = NEW_MODEL.replace(
+        "<code></code>",
+        "<code><![CDATA[globals [ total rule ]
+to setup
+  clear-all
+  set total 3
+  set rule [ -> leave 1 ]
+  reset-ticks
+end
+to go
+  wait 0.02
+  tick
+end
+to-report leave [ n ]
+  file-open \"ran.txt\"
+  file-print n
+  file-close
+  report n
+end]]></code>",
+    );
+    assert_ne!(model, NEW_MODEL);
+    std::fs::write(&path, model).unwrap();
+    let ran = dir.path().join("ran.txt");
+    let settings = tempfile::tempdir().unwrap();
+    let core = Arc::new(crate::state::Core::new(
+        settings.path().to_owned(),
+        Arc::new(|_: &str, _: Json| {}),
+    ));
+    *core.sessions.lock().unwrap() = Some(sessions.clone());
+    let layer = crate::api::new_layer(core);
+    let phone = |granted: &[Category]| {
+        let id = layer.open_session(Actor::User, Channel::Companion, Some(dir.path().to_owned()));
+        layer.set_permissions(
+            id,
+            Permissions {
+                granted: Some(granted.to_vec()),
+                ..Permissions::default()
+            },
+        );
+        id
+    };
+    let ask = |phone: u64, reporter: &str| -> String {
+        let v = layer
+            .call(
+                phone,
+                "workspace.observe",
+                json!({ "model": "m.nlogox", "reporters": [reporter] }),
+            )
+            .unwrap();
+        v[0]["value"]
+            .as_str()
+            .or(v[0]["error"].as_str())
+            .unwrap()
+            .to_owned()
+    };
+    let view = sessions.open(&path).unwrap();
+    assert!(view.compiled, "{:?}", view.errors);
+    sessions.command(view.id, "setup").unwrap();
+    let looks = phone(&[Category::Read]);
+    let check = |when: &str| {
+        assert_eq!(ask(looks, "total"), "3", "{when}");
+        for reporter in ["leave 1", "map rule [ 1 2 ]", "runresult rule"] {
+            let said = ask(looks, reporter);
+            assert!(
+                said.contains("may only read the model"),
+                "{when}: {reporter}: {said}"
+            );
+        }
+        assert!(!ran.exists(), "{when}");
+    };
+    check("at rest");
+    std::thread::scope(|scope| {
+        let run = scope.spawn(|| sessions.run_for(view.id, "go", Some(150), None));
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while ask(looks, "ticks").parse::<f64>().unwrap() < 2.0 {
+            assert!(Instant::now() < deadline, "the run never started");
+        }
+        check("in a run");
+        let ticks: f64 = ask(looks, "ticks").parse().unwrap();
+        assert!(ticks < 150.0, "the run was over");
+        run.join().unwrap().unwrap();
+    });
+    // One that may run the model can.
+    assert_eq!(ask(phone(&[Category::Read, Category::Run]), "leave 1"), "1");
+    assert!(ran.exists());
+}
+
+#[test]
+fn a_phone_that_only_looks_runs_none_of_the_model_on_the_native_engine() {
+    a_phone_that_only_looks_runs_none_of_the_model(native_sessions().0);
+}
+
+#[test]
+#[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
+fn a_phone_that_only_looks_runs_none_of_the_model_on_netlogo() {
+    let home = logos_bridge_client::find_netlogo_home("7.0.4").expect("NetLogo 7.0.4");
+    let jar = logos_bridge_client::find_bridge_jar().expect("the bridge jar");
+    let config = logos_bridge_client::BridgeConfig::new(home, "7.0.4", jar);
+    let netlogo = Arc::new(Bridge::spawn(&config).expect("NetLogo starts"));
+    a_phone_that_only_looks_runs_none_of_the_model(Sessions::new(
+        Arc::new(logos_native_bridge::start().expect("the native bridge")),
+        Some(netlogo),
+        Arc::new(|_: &Path| EngineKind::NetLogo),
+        Arc::new(|| Err("NetLogo isn't running".into())),
+        Arc::new(|_: &str, _: Json| {}),
+    ));
+}
+
+/// A tick that draws itself with `display`: walkers and links made, moved and gone before the
+/// tick ends, and patch colors as RGB lists.
+const WITHIN_A_TICK: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[patches-own [ tint land ]
+to setup
+  clear-all
+  ask patches [ set pcolor [30 60 90] ]
+  ask patch 0 0 [ set pcolor red ]
+  reset-ticks
+end
+to go
+  ask patches with [ pxcor > 0 ] [ set tint [10 20 30] ]
+  create-turtles 2 [ setxy 0 who ]
+  ask turtle 0 [ create-link-to turtle 1 [ set thickness 0.5 set color [1 2 3] ] ]
+  repeat 40 [ ask turtles [ set xcor xcor + 0.1 ] display wait 0.02 ]
+  clear-turtles
+  tick
+end]]></code>
+  <widgets>
+    <view x="0" y="0" width="110" height="110" patchSize="10.0" minPxcor="-5" maxPxcor="5" minPycor="-5" maxPycor="5" wrappingAllowedX="true" wrappingAllowedY="true" updateMode="1" frameRate="30.0"></view>
+    <button x="1" y="1" height="40" width="90" disableUntilTicks="false" forever="false" kind="Observer">setup</button>
+    <button x="1" y="50" height="40" width="90" disableUntilTicks="false" forever="true" kind="Observer">go</button>
+  </widgets>
+  <info></info>
+</model>
+"#;
+
+/// What moves within a tick reaches the page at `display`, several frames a tick: the 3D view
+/// draws them as they come and asks the model nothing.
+#[test]
+fn the_page_gets_the_motion_within_a_tick() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("within.nlogox");
+    std::fs::write(&path, WITHIN_A_TICK).unwrap();
+    let (sessions, events) = native_sessions();
+    let view = sessions.open(&path).unwrap();
+    assert!(view.compiled, "{:?}", view.errors);
+    sessions
+        .press_button(view.id, button(&view, false))
+        .unwrap();
+    let seen: Arc<Mutex<Vec<f64>>> = Arc::default();
+    let sink = seen.clone();
+    let frames: FrameSink = Arc::new(move |b: Vec<u8>| {
+        // An agent frame (kind 2) of the first tick with turtles: header 32, bounds and count 24,
+        // 11 x 11 patches of 4 bytes padded to 8, then `who` and `xcor`.
+        let at = 32 + 24 + (11 * 11 * 4_usize).next_multiple_of(8);
+        let n = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize;
+        let f = |i: usize| f64::from_le_bytes(b[i..i + 8].try_into().unwrap());
+        if b[0] == 2 && f(16) == 0.0 && n(48) == 2 {
+            sink.lock().unwrap().push(f(at + 2 * 8));
+        }
+    });
+    sessions.attach_view(view.id, frames).unwrap();
+    sessions.set_pause_when(view.id, "ticks >= 1").unwrap();
+    sessions.press_button(view.id, button(&view, true)).unwrap();
+    wait_for(&events, |n, p| n == "model-run" && p["running"] == false);
+    let xs = seen.lock().unwrap().clone();
+    assert!(xs.len() >= 4, "{xs:?}");
+    assert!(xs.windows(2).all(|w| w[1] > w[0]), "{xs:?}");
+}
+
+/// The 3D view's reads of a model whose patches hold RGB lists, with the reporters the page
+/// sends (app/src/landscape), and the links in the agent state.
+#[test]
+fn patch_colors_and_links_are_read_for_the_3d_view() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("within.nlogox");
+    std::fs::write(&path, WITHIN_A_TICK).unwrap();
+    let (sessions, _events) = native_sessions();
+    let view = sessions.open(&path).unwrap();
+    sessions
+        .press_button(view.id, button(&view, false))
+        .unwrap();
+
+    let page = include_str!("../../../../app/src/landscape/patchcolors.ts");
+    let reporter = page
+        .split_once("PATCH_COLOR_REPORTER =\n  \"")
+        .and_then(|(_, rest)| rest.split_once("\";"))
+        .unwrap()
+        .0;
+    let bytes = sessions
+        .patch_grid(view.id, &[reporter.to_owned()])
+        .unwrap();
+    let column = &bytes[bytes.len() - 121 * 4..];
+    let color = |i: usize| f32::from_le_bytes(column[i * 4..i * 4 + 4].try_into().unwrap()) as u32;
+    assert_eq!(color(0), (30 << 16) + (60 << 8) + 90);
+    assert_eq!(color(60), (215 << 16) + (50 << 8) + 41); // NetLogo's red, a color number
+
+    let page = include_str!("../../../../app/src/landscape/logic.ts");
+    let unfit = page
+        .split_once("unfitReporter = (name: string): string =>\n  `")
+        .and_then(|(_, rest)| rest.split_once("`;"))
+        .unwrap()
+        .0;
+    let ask = |name: &str| {
+        let r = sessions
+            .observe(view.id, &[unfit.replace("${name}", name)])
+            .unwrap();
+        r["values"][0]["text"].as_str().unwrap().to_owned()
+    };
+    assert_eq!((ask("tint"), ask("land")), ("false".into(), "false".into()));
+    sessions
+        .command(
+            view.id,
+            "ask patch 1 1 [ set tint [1 2 3] ] ask patches [ set land \"wood\" ]",
+        )
+        .unwrap();
+    assert_eq!((ask("tint"), ask("land")), ("true".into(), "true".into()));
+
+    sessions
+        .command(
+            view.id,
+            "create-turtles 2 ask turtle 0 [ create-link-to turtle 1 ]",
+        )
+        .unwrap();
+    let agents = sessions.agent_state(view.id).unwrap();
+    let u32_at = |i: usize| u32::from_le_bytes(agents[i..i + 4].try_into().unwrap()) as usize;
+    let links = 8 + u32_at(0) + u32_at(4) * 41;
+    assert_eq!((u32_at(4), u32_at(links)), (2, 1));
+    assert_eq!(agents.len(), links + 4 + 26);
 }

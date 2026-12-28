@@ -71,6 +71,9 @@ rustup target add wasm32-unknown-unknown
 cargo build --release -p logos-web --target wasm32-unknown-unknown
 ```
 
+Build it before the front end, and the front end before the app: without it `npm run build` prints
+a warning, and that build of the app can't export web pages.
+
 ### The JVM bridge and NetLogo
 
 Only the NetLogo engine needs these; the native engine does not. Install NetLogo 7.0.4 and a JDK

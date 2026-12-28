@@ -338,7 +338,9 @@ function answer(req: Request): unknown {
       return null;
     }
     case "speed": slider = Number(req.speed); return null;
-    case "viewUpdates": onTicks = !!req.onTicks; return null;
+    // The page's engine runs an iteration to its end on this thread, with nothing to stop it
+    // part way, so "continuous" draws after each iteration, as "iteration" does.
+    case "viewUpdates": onTicks = req.updates ? req.updates === "ticks" : !!req.onTicks; return null;
     case "observe": return call({ op: "observe", reporters: req.reporters });
     default: throw { message: `no request ${req.op}` };
   }

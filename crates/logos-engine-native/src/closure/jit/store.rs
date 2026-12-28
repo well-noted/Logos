@@ -136,13 +136,15 @@ impl Store {
 
     /// Notes the procedures of the program compiled for this store, in their order, once
     /// they are as they will run: the store's number, which the program carries from then
-    /// on (`Program::jit`).
+    /// on (`Program::jit`). A reporter that keeps what it calls, or is kept, has none here: the
+    /// engine makes each call of it (`Machine::call_steady`).
     pub(crate) fn bind(&self, procedures: &[Procedure]) -> u64 {
         let units = procedures
             .iter()
             .map(|p| {
                 p.slotted
                     .as_ref()
+                    .filter(|_| !p.steady.any())
                     .and_then(|body| body.unit.as_ref())
                     .map_or_else(Weak::new, Arc::downgrade)
             })

@@ -13,7 +13,8 @@
 use std::path::Path;
 
 use logos_nlogox::Nlogox;
-use logos_project::odd::Source;
+use logos_project::odd::{Source, differing};
+use serde_json::{Value, json};
 
 /// The line a drafted element starts with. Removing it (the cell's Mark checked) marks the
 /// element checked.
@@ -49,6 +50,10 @@ pub enum Mark {
 /// The line a checked element whose sources changed starts with (with the `llm-and-publishing` feature),
 /// followed by what changed. Mark checked removes it, as it removes [`DRAFTED`].
 pub const STALE: &str = "> **The model changed since this was checked.**";
+
+/// The line a drafted element gets when the model changed after it was drafted: under
+/// [`DRAFTED`], until the researcher marks it checked.
+pub const CHANGED: &str = "> **The model changed since this was drafted.**";
 
 /// Drafts the ODD elements from the model, what [`logos_project::odd_draft::gather`] read
 /// beside it, and its experiments: (name, metrics). Every sentence of the draft is read from
@@ -164,17 +169,196 @@ pub fn follow_save_as(old: &Path, new: &Path) -> Result<(), String> {
     })
 }
 
+fn is_mark(line: &str) -> bool {
+    line.starts_with(DRAFTED) || line.starts_with(STALE) || line.starts_with(CHANGED)
+}
+
 /// An element's text from its notebook cell: without the `#### n. Title` heading and the
-/// drafted or stale line.
-#[cfg(feature = "llm-and-publishing")]
+/// drafted, stale or changed lines.
 pub fn text_of_cell(source: &str) -> String {
     let source = source.replace("\r\n", "\n");
     let mut lines: Vec<&str> = source.lines().collect();
     if lines.first().is_some_and(|l| l.starts_with("#### ")) {
         lines.remove(0);
     }
-    lines.retain(|l| !l.starts_with(DRAFTED) && !l.starts_with(STALE));
+    lines.retain(|l| !is_mark(l));
     lines.join("\n").trim().to_owned()
+}
+
+/// The cell `source` with `marks` under its heading in place of the marks it had.
+fn with_marks(source: &str, marks: &[String]) -> String {
+    let source = source.replace("\r\n", "\n");
+    let heading = source.lines().next().filter(|l| l.starts_with("#### "));
+    let mut parts: Vec<String> = heading.map(str::to_owned).into_iter().collect();
+    parts.extend(marks.iter().cloned());
+    parts.push(text_of_cell(&source));
+    parts.retain(|p| !p.is_empty());
+    parts.join("\n\n")
+}
+
+fn stale_line(changed: &[String]) -> String {
+    format!(
+        "{STALE} Its sources changed: {}. Check it against the model, edit it, and mark it \
+         checked again.",
+        changed.join(", ")
+    )
+}
+
+fn changed_line(changed: &[String], redrafted: bool) -> String {
+    let what = if redrafted {
+        "Logos drafted it again."
+    } else {
+        "Your edits are kept; compare them with the model."
+    };
+    format!(
+        "{CHANGED} {what} Its sources changed: {}.",
+        changed.join(", ")
+    )
+}
+
+/// What the ODD kept beside the model records of an element.
+pub struct Recorded {
+    pub checked: bool,
+    pub text: String,
+    pub sources: Vec<Source>,
+    pub changed: Vec<String>,
+}
+
+#[cfg(feature = "llm-and-publishing")]
+impl Recorded {
+    pub fn of(e: &logos_project::odd::Element) -> Recorded {
+        Recorded {
+            checked: e.state == logos_project::odd::State::Checked,
+            text: e.text.clone(),
+            sources: e.sources.clone(),
+            changed: e.changed.clone(),
+        }
+    }
+}
+
+fn draft_hash(text: &str) -> String {
+    Source::of("draft", text.trim()).hash
+}
+
+/// What a new ODD cell keeps in its `logos` metadata: its element, what its text was drafted
+/// from, and a fingerprint of the drafted text, which tells whether the researcher edited it.
+pub fn cell_metadata(e: &Element) -> Value {
+    json!({
+        "odd": e.id,
+        "oddSources": e.sources,
+        "oddDraft": draft_hash(&e.markdown),
+    })
+}
+
+/// A notebook cell's text, which `.ipynb` keeps as a string or a list of lines.
+pub fn cell_source(cell: &Value) -> String {
+    match &cell["source"] {
+        Value::String(s) => s.clone(),
+        Value::Array(a) => a.iter().filter_map(Value::as_str).collect(),
+        _ => String::new(),
+    }
+}
+
+fn set_cell_source(cell: &mut Value, source: &str) {
+    cell["source"] = source.split_inclusive('\n').collect();
+}
+
+/// Whether the cell still asks to be checked: drafted, stale or changed.
+#[cfg(feature = "llm-and-publishing")]
+pub fn is_marked(source: &str) -> bool {
+    source.lines().any(is_mark)
+}
+
+/// Sets what the cell's text was written from to `now`'s sources.
+fn set_basis(cell: &mut Value, now: &Element) {
+    cell["metadata"]["logos"]["oddSources"] = json!(now.sources);
+    cell["metadata"]["logos"]["oddDraft"] = json!(draft_hash(&now.markdown));
+}
+
+/// Marks the cell checked against the model as `now` drafts it.
+pub fn check_cell(cell: &mut Value, now: &Element) {
+    let source = with_marks(&cell_source(cell), &[]);
+    set_cell_source(cell, &source);
+    set_basis(cell, now);
+}
+
+/// Brings an ODD cell of an existing notebook up to the model, from `now`, the draft of its
+/// element, and `recorded`, what the ODD beside the model says of it. The researcher's words
+/// are never removed: a checked element whose sources changed gets the [`STALE`] line; a
+/// drafted one is drafted again if it wasn't edited, and otherwise gets the [`CHANGED`]
+/// line. Returns whether the cell changed.
+pub fn refresh_cell(cell: &mut Value, now: &Element, recorded: Option<&Recorded>) -> bool {
+    let source = cell_source(cell).replace("\r\n", "\n");
+    let body = text_of_cell(&source);
+    let metadata = &cell["metadata"]["logos"];
+    let basis: Option<Vec<Source>> = serde_json::from_value(metadata["oddSources"].clone()).ok();
+    let drafted_hash = metadata["oddDraft"].as_str().map(str::to_owned);
+    let stale = source.lines().any(|l| l.starts_with(STALE));
+    let noted = source.lines().any(|l| l.starts_with(CHANGED));
+    // Text the researcher reviewed: checked, or checked and since found stale.
+    let reviewed = stale || (!noted && !source.lines().any(|l| l.starts_with(DRAFTED)));
+
+    // What the text was written from: the sources the check recorded, else the cell's own.
+    let from = match recorded {
+        Some(r) if r.checked && reviewed => Some(r.sources.clone()),
+        _ => basis
+            .clone()
+            .or_else(|| recorded.map(|r| r.sources.clone())),
+    };
+    let Some(from) = from else {
+        return false;
+    };
+    let mut changed = differing(&from, &now.sources);
+    // A notebook made before cells kept their sources: the record of a drafted element has
+    // been drafted again since, so a different text may be an older draft.
+    if let Some(r) = recorded
+        && basis.is_none()
+        && !r.checked
+        && changed.is_empty()
+        && body != now.markdown.trim()
+    {
+        changed.clone_from(&r.changed);
+    }
+
+    let new = if reviewed {
+        if changed.is_empty() {
+            if !stale {
+                return false;
+            }
+            with_marks(&source, &[])
+        } else {
+            with_marks(&source, &[stale_line(&changed)])
+        }
+    } else {
+        if changed.is_empty() {
+            return false;
+        }
+        let untouched = drafted_hash.as_deref() == Some(draft_hash(&body).as_str())
+            || (drafted_hash.is_none() && recorded.is_some_and(|r| r.text.trim() == body))
+            || body == now.markdown.trim();
+        if untouched {
+            set_basis(cell, now);
+            if body == now.markdown.trim() {
+                return true;
+            }
+            let heading = source.lines().next().filter(|l| l.starts_with("#### "));
+            let mut parts: Vec<String> = heading.map(str::to_owned).into_iter().collect();
+            parts.push(DRAFTED.to_owned());
+            parts.push(changed_line(&changed, true));
+            parts.push(now.markdown.trim().to_owned());
+            parts.join("\n\n")
+        } else {
+            with_marks(
+                &source,
+                &[DRAFTED.to_owned(), changed_line(&changed, false)],
+            )
+        }
+    };
+    if new == source {
+        return false;
+    }
+    set_cell_source(cell, &new);
+    true
 }
 
 #[cfg(test)]

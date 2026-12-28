@@ -15,8 +15,14 @@ import { closeInspectors } from "./panelclose";
 const TURTLE_VARS = ["who", "color", "heading", "xcor", "ycor", "shape", "label", "label-color", "breed", "hidden?", "size", "pen-size", "pen-mode"];
 const PATCH_VARS = ["pxcor", "pycor", "pcolor", "plabel", "plabel-color"];
 
-function declared(kind: "turtle" | "patch"): string[] {
+function declared(kind: "turtle" | "patch" | "globals"): string[] {
   const out: string[] = [];
+  if (kind === "globals") {
+    // The code's globals, then the interface's (sliders, switches, choosers, inputs), as NetLogo's globals inspector lists them.
+    for (const e of outline.value) if (e.kind === "variables" && e.group === "globals") out.push(e.name);
+    for (const w of model.value?.widgets ?? []) if ("variable" in w.data && w.data.variable) out.push(w.data.variable);
+    return [...new Set(out.filter(Boolean))];
+  }
   for (const e of outline.value) {
     if (e.kind !== "variables" || !e.group) continue;
     const kw = e.group;
@@ -67,24 +73,27 @@ function AgentInspector() {
   const m = model.value;
   const [rows, setRows] = useState<{ name: string; text: string; ok: boolean }[]>([]);
   const [editing, setEditing] = useState<{ name: string; text: string } | null>(null);
-  const who = target?.kind === "turtle" ? `turtle ${target.who}` : target ? `patch ${target.x} ${target.y}` : "";
-  const names = target?.kind === "turtle" ? [...TURTLE_VARS, ...declared("turtle")] : target ? [...PATCH_VARS, ...declared("patch")] : [];
+  const who = target?.kind === "turtle" ? `turtle ${target.who}` : target?.kind === "patch" ? `patch ${target.x} ${target.y}` : target ? "globals" : "";
+  const names = target?.kind === "turtle" ? [...TURTLE_VARS, ...declared("turtle")]
+    : target?.kind === "patch" ? [...PATCH_VARS, ...declared("patch")] : target ? declared("globals") : [];
+  /** The reporter for a variable of the agent inspected (a global is read by its name). */
+  const read = (n: string) => (target?.kind === "globals" ? n : `[${n}] of ${who}`);
   const pulse = monitors.value;
   const t = ticks.value;
   useEffect(() => {
     if (!m || !target) return;
     let cancelled = false;
-    ipc.observe(m.id, names.map((n) => `[${n}] of ${who}`)).then((r) => {
+    ipc.observe(m.id, names.map(read)).then((r) => {
       if (!cancelled) setRows(names.map((name, i) => ({ name, text: r.values[i]?.text ?? "", ok: r.values[i]?.ok ?? false })));
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [m?.id, who, pulse, t]);
   if (!target) {
-    return <p class="empty-note">Click an agent in the view to inspect it.</p>;
+    return <p class="empty-note">Right-click the view (or press and hold it) to inspect a turtle, a patch or the globals.</p>;
   }
   const commit = async () => {
     if (!editing) return;
-    await runCommand(`ask ${who} [ set ${editing.name} ${editing.text} ]`, "observer");
+    await runCommand(target.kind === "globals" ? `set ${editing.name} ${editing.text}` : `ask ${who} [ set ${editing.name} ${editing.text} ]`, "observer");
     setEditing(null);
   };
   return (
@@ -111,10 +120,10 @@ function AgentInspector() {
           ))}
         </tbody>
       </table>
-      <button class="btn small" onClick={() => {
+      {target.kind !== "globals" && <button class="btn small" onClick={() => {
         const r = target.kind === "turtle" ? `[ycor] of turtle ${target.who}` : `[pcolor] of patch ${target.x} ${target.y}`;
         addWatch(r);
-      }}>Watch a variable...</button>
+      }}>Watch a variable...</button>}
     </section>
   );
 }

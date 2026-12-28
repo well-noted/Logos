@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 
 use crate::code::Node;
 use crate::eval::{Env, Error, Exec, Flow, Machine, Result};
-use crate::value::{Agent, Value};
+use crate::value::{Agent, List, Value};
 
 use super::Prim;
 use super::colors::{hsb_to_rgb, rgb_to_hsb};
@@ -171,8 +171,9 @@ impl Machine<'_> {
     fn palette_color(&self, v: &Value) -> Result<Rgba> {
         match v {
             Value::Number(n) => Ok(color_number(*n)),
-            Value::List(items) => rgba_list(&items.to_vec())
-                .ok_or_else(|| failed("Color must have a valid RGB List.")),
+            Value::List(items) => {
+                rgba_list(items).ok_or_else(|| failed("Color must have a valid RGB List."))
+            }
             other => Err(Error::runtime(format!(
                 "expected a number or list, not {}",
                 crate::dump::dump(self.world, other, true)
@@ -334,9 +335,9 @@ impl Machine<'_> {
                 let lo = self.number_arg(prim, args, 2, env)?;
                 let hi = self.number_arg(prim, args, 3, env)?;
                 let rgb = if op == PaletteOp::ScaleGradient {
-                    scale_gradient(&list.to_vec(), v, lo, hi)?
+                    scale_gradient(&list, v, lo, hi)?
                 } else {
-                    scale_gradient_hsb(&list.to_vec(), v, lo, hi)?
+                    scale_gradient_hsb(&list, v, lo, hi)?
                 };
                 Value::list(rgb.iter().map(|c| Value::Number(*c)).collect())
             }
@@ -371,7 +372,7 @@ fn rgb_value(c: [u8; 3]) -> Value {
 }
 
 /// A list color: three or four numbers from 0 to 255.
-fn rgba_list(items: &[Value]) -> Option<Rgba> {
+fn rgba_list(items: &List) -> Option<Rgba> {
     if !(3..=4).contains(&items.len()) {
         return None;
     }
@@ -428,12 +429,12 @@ fn table_index(n: usize, f: f64) -> i64 {
     java_round(f * last)
 }
 
-fn scale_gradient(list: &[Value], v: f64, lo: f64, hi: f64) -> Result<[f64; 3]> {
+fn scale_gradient(list: &List, v: f64, lo: f64, hi: f64) -> Result<[f64; 3]> {
     let mut colors = Vec::with_capacity(list.len());
-    for item in list {
+    for item in list.iter() {
         colors.push(match item {
             Value::Number(n) => color_number(*n).rgb,
-            Value::List(items) => gradient_rgb(&items.to_vec())?,
+            Value::List(items) => gradient_rgb(items)?,
             _ => return Err(failed("Color must have a valid RGB List.")),
         });
     }
@@ -455,16 +456,15 @@ fn table_place(n: usize, i: i64) -> Result<(usize, usize)> {
 }
 
 /// A gradient's list color: red, green and blue, any alpha left out, each from 0 to 255.
-fn gradient_rgb(items: &[Value]) -> Result<[f64; 3]> {
-    let items = if items.len() == 4 { &items[..3] } else { items };
-    if items.len() != 3 {
+fn gradient_rgb(items: &List) -> Result<[f64; 3]> {
+    if !matches!(items.len(), 3 | 4) {
         return Err(failed(format!(
             "An rgb list must contain 3 numbers 0-255one of your rgb lists contains {}numbers",
             items.len()
         )));
     }
     let mut out = [0.0; 3];
-    for (slot, item) in out.iter_mut().zip(items) {
+    for (slot, item) in out.iter_mut().zip(items.iter()) {
         if let Value::Number(x) = item {
             if !(0.0..=255.0).contains(x) {
                 return Err(failed("RGB values must be 0-255"));
@@ -488,9 +488,9 @@ fn gradient_step(a: [f64; 3], b: [f64; 3], x: usize) -> [f64; 3] {
     out
 }
 
-fn scale_gradient_hsb(list: &[Value], v: f64, lo: f64, hi: f64) -> Result<[f64; 3]> {
+fn scale_gradient_hsb(list: &List, v: f64, lo: f64, hi: f64) -> Result<[f64; 3]> {
     let mut colors: Vec<[f64; 3]> = Vec::with_capacity(list.len());
-    for item in list {
+    for item in list.iter() {
         let Value::List(items) = item else {
             return Err(failed(
                 "Detected double as input, must input HSB lists for scale-gradient-hsb",
@@ -605,10 +605,17 @@ fn scheme(kind: &str, name: &str, n: f64) -> Result<&'static [[u8; 3]]> {
         })
 }
 
+/// The colors of a scheme as list colors, for `palette:scale-scheme` with the scheme written in
+/// the code; `None` where [`scheme`] has an error.
+pub(crate) fn scheme_values(kind: &str, name: &str, n: f64) -> Option<Box<[Value]>> {
+    let colors = scheme(kind, name, n).ok()?;
+    Some(colors.iter().map(|c| rgb_value(*c)).collect())
+}
+
 /// The color of a scheme of `n` colors that `v` falls on: the range from `lo` to `hi` cut
 /// into `n` classes of one width, `v` at or below `lo` in the first and past `hi` in the last;
 /// the other way round when `hi` is below `lo` (research).
-fn scheme_index(n: usize, v: f64, lo: f64, hi: f64) -> usize {
+pub(crate) fn scheme_index(n: usize, v: f64, lo: f64, hi: f64) -> usize {
     let last = n - 1;
     let width = (hi - lo).abs() / n as f64;
     let distance = if hi >= lo {

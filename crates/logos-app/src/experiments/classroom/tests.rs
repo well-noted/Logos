@@ -1,4 +1,5 @@
 use super::*;
+use logos_experiment::behaviorspace::find_experiment_full;
 use logos_experiment::classroom::{LockedValue, Notes, PresetParameter};
 
 const MODEL: &str = r#"<?xml version="1.0" encoding="utf-8"?>
@@ -563,7 +564,7 @@ fn an_observation_part_keeps_its_snapshots_and_submits_them() {
     // Re-running: the experiment it adds, and a run that can't be repeated said so.
     let text = snapshot_model(MODEL, &snap).unwrap();
     let n = logos_nlogox::Nlogox::parse(text).unwrap();
-    assert!(logos_experiment::find_experiment(n.text(), RECHECK).is_ok());
+    assert!(find_experiment_full(n.text(), RECHECK).is_ok());
     let mut changed = snap.clone();
     changed.log.push(classroom::LogEvent {
         tick: 5.0,
@@ -585,7 +586,11 @@ fn an_experiment_parts_pictures_are_planned_kept_submitted_and_checked_by_seed()
         }],
         ..preset()
     };
-    let mut n = logos_nlogox::Nlogox::parse(MODEL.to_owned()).unwrap();
+    let with_monitor = MODEL.replace(
+        "  </widgets>",
+        &format!("    {}\n  </widgets>", monitor("count turtles")),
+    );
+    let mut n = logos_nlogox::Nlogox::parse(with_monitor).unwrap();
     classroom::add_one_factor(&mut n, &part.sweep("Part A run").unwrap()).unwrap();
     let text = n.into_text();
     std::fs::write(&model, &text).unwrap();
@@ -729,7 +734,7 @@ fn an_experiment_parts_pictures_are_planned_kept_submitted_and_checked_by_seed()
     let lgs = dir.path().join("Ada.lgs");
     package::write_zip(&lgs, &files).unwrap();
     // No engine here: the runs taken again fail to run, and say so.
-    let no_engine: &RunCopy = &|_, _, _, _| Err(AppError::new("no engine in this test"));
+    let no_engine: &RunCopy = &|_, _, _, _, _| Err(AppError::new("no engine in this test"));
     let out = recheck(&model, &text, &lgs, 1, no_engine).unwrap();
     let pictures: Vec<&Json> = out["runs"]
         .as_array()
@@ -761,7 +766,7 @@ fn an_experiment_parts_pictures_are_planned_kept_submitted_and_checked_by_seed()
     assert!(!serde_json::to_string(&picture).unwrap().contains("\"end\""));
     // The re-run of a picture stops at its tick with its monitors.
     let again = snapshot_model(&text, &picture).unwrap();
-    let e = logos_experiment::find_experiment(&again, RECHECK).unwrap();
+    let e = find_experiment_full(&again, RECHECK).unwrap();
     assert_eq!(e.time_limit, 50);
     assert_eq!(e.metrics, ["count turtles"]);
     assert!(
@@ -1280,4 +1285,586 @@ fn an_assignment_is_made_opened_shown_and_locks_its_settings_on_the_interface() 
         )
         .is_err()
     );
+}
+
+/// A model whose monitor shows `monitor`, with a plot whose code counts its own updates, and a
+/// `startup` whose value `setup` keeps when it clears only the turtles.
+fn counting_model(setup: &str, go: &str, monitor: &str) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ updates base ]
+to startup set base 7 end
+to setup {setup} end
+to go {go} end]]></code>
+  <widgets>
+    <view x="10" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-2" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="2" updateMode="1" maxPxcor="2" minPxcor="-2"></view>
+    <button x="250" y="10" height="40" width="80" disableUntilTicks="false" forever="false" kind="Observer">setup</button>
+    <button x="340" y="10" height="40" width="80" disableUntilTicks="false" forever="true" kind="Observer">go</button>
+    <slider x="250" step="1" y="60" max="50" width="150" display="n" height="40" min="0" direction="Horizontal" default="5.0" variable="n"></slider>
+    {monitor}
+    <plot x="250" y="170" height="120" width="200" xAxis="" yAxis="" display="A" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="false">
+      <setup></setup>
+      <update>set updates updates + 1</update>
+    </plot>
+  </widgets>
+  <info></info>
+  <turtleShapes></turtleShapes>
+  <linkShapes></linkShapes>
+</model>
+"#
+    )
+}
+
+fn monitor(source: &str) -> String {
+    format!(
+        r#"<monitor x="250" precision="3" y="110" height="50" fontSize="11" width="100">{source}</monitor>"#
+    )
+}
+
+/// The app's sessions and experiments on one engine, to take snapshots and check them.
+struct Checker {
+    sessions: std::sync::Arc<crate::session::Sessions>,
+    studies: std::sync::Arc<crate::experiments::Studies>,
+    kind: logos_project::EngineKind,
+    config: Option<logos_bridge_client::BridgeConfig>,
+}
+
+impl Checker {
+    fn new(
+        kind: logos_project::EngineKind,
+        config: Option<logos_bridge_client::BridgeConfig>,
+    ) -> Checker {
+        use std::sync::Arc;
+        let netlogo = config
+            .as_ref()
+            .map(|c| Arc::new(logos_bridge_client::Bridge::spawn(c).expect("NetLogo starts")));
+        Checker {
+            sessions: crate::session::Sessions::new(
+                Arc::new(logos_native_bridge::start().expect("the native bridge")),
+                netlogo,
+                Arc::new(move |_: &Path| kind),
+                Arc::new(|| Err("NetLogo isn't running".into())),
+                Arc::new(|_: &str, _: Json| {}),
+            ),
+            studies: Arc::default(),
+            kind,
+            config,
+        }
+    }
+
+    /// Opens the model, sets it up with seed 4, runs `go` `steps` times, takes a snapshot as the
+    /// Interface tab does, submits it and gives the check's row for it.
+    fn check(&self, text: &str, steps: usize) -> Json {
+        self.check_changed(text, steps, &[], &|_| {})
+    }
+
+    /// The same, with `changes` made at their ticks: each what the world was told, and what the
+    /// app logged. `edit` changes the snapshot before it is submitted.
+    fn check_changed(
+        &self,
+        text: &str,
+        steps: usize,
+        changes: &[(&str, classroom::LogEvent)],
+        edit: &dyn Fn(&mut Snapshot),
+    ) -> Json {
+        use logos_nlogox::widgets::WidgetData;
+        let dir = tempfile::tempdir().unwrap();
+        let model = dir.path().join("Counting.nlogox");
+        std::fs::write(&model, text).unwrap();
+        let view = self.sessions.open(&model).unwrap();
+        assert!(view.compiled, "{:?}", view.errors);
+        assert_eq!(view.engine, self.kind.as_str());
+        let command = |c: &str| {
+            self.sessions.command(view.id, c).unwrap();
+        };
+        command("random-seed 4 setup");
+        for step in 0..steps {
+            for (c, _) in changes.iter().filter(|(_, e)| e.tick == step as f64) {
+                command(c);
+            }
+            command("go");
+        }
+        let (ticks, shown) = self.sessions.monitors_now(view.id).unwrap();
+        let monitors = shown
+            .iter()
+            .map(|m| {
+                let WidgetData::Monitor {
+                    source, precision, ..
+                } = &view.widgets[m.index].data
+                else {
+                    panic!("not a monitor")
+                };
+                classroom::MonitorValue {
+                    label: source.trim().into(),
+                    reporter: source.trim().into(),
+                    text: m.text.clone(),
+                    precision: Some(*precision as i64),
+                }
+            })
+            .collect();
+        self.sessions.close(view.id).unwrap();
+        let mut snapshot = Snapshot {
+            name: "Snapshot 1".into(),
+            tick: ticks.unwrap_or(0.0),
+            monitors,
+            settings: vec![LockedValue {
+                name: "n".into(),
+                value: "5".into(),
+            }],
+            seed: Some(4),
+            setup: "setup".into(),
+            go: "go".into(),
+            log: changes.iter().map(|(_, e)| e.clone()).collect(),
+            engine: self.kind.as_str().into(),
+            ..Snapshot::default()
+        };
+        edit(&mut snapshot);
+        let observation = Observation {
+            part: "Part A".into(),
+            snapshots: vec![snapshot],
+            answers: vec![],
+        };
+        self.submitted(
+            &model,
+            text,
+            classroom::OBSERVATION_FILE,
+            serde_json::to_vec(&observation).unwrap(),
+        )
+    }
+
+    /// The check's first row for a submission of Part A with one file in its results.
+    fn submitted(&self, model: &Path, text: &str, name: &str, file: Vec<u8>) -> Json {
+        let manifest = package::SubmissionManifest {
+            student: "Ada".into(),
+            parts: vec![package::SubmittedPart {
+                part: "Part A".into(),
+                experiment: "Part A run".into(),
+                results: "results/Part A".into(),
+                runs: 0,
+                chosen: None,
+            }],
+            ..Default::default()
+        };
+        let files = std::collections::BTreeMap::from([
+            (
+                package::SUBMISSION_FILE.to_owned(),
+                manifest.to_toml().into_bytes(),
+            ),
+            (format!("results/Part A/{name}"), file),
+        ]);
+        let lgs = model.with_file_name("Ada.lgs");
+        package::write_zip(&lgs, &files).unwrap();
+        let out = recheck(
+            model,
+            text,
+            &lgs,
+            3,
+            &|m, experiment, out, engine, plots| {
+                let engine = engine.unwrap_or(self.kind.as_str());
+                self.run(m, experiment, out, Some(engine), plots)
+            },
+        )
+        .unwrap();
+        out["runs"][0].clone()
+    }
+
+    fn run(
+        &self,
+        model: &Path,
+        experiment: &str,
+        out: &Path,
+        engine: Option<&str>,
+        update_plots: bool,
+    ) -> AppResult<()> {
+        let req = crate::experiments::StartRequest {
+            model: model.to_owned(),
+            experiment: experiment.to_owned(),
+            settings: crate::experiments::LogosSettings {
+                workers: 1,
+                update_plots,
+                ..Default::default()
+            },
+            resume: None,
+            replay: None,
+            out_dir: Some(out.to_owned()),
+            config: self.config.clone(),
+            passphrase: None,
+            engine: engine.and_then(logos_project::EngineKind::parse),
+            on_netlogo: false,
+            parallel: None,
+            gpu: None,
+            jit: None,
+            python: None,
+        };
+        let study = self
+            .studies
+            .start(req, std::sync::Arc::new(|_: &str, _: Json| {}))?;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        loop {
+            let v = self.studies.get(study)?;
+            match v.state.as_str() {
+                "finished" => return Ok(()),
+                "failed" | "stopped" => return Err(AppError::new(v.error.unwrap_or(v.state))),
+                _ if std::time::Instant::now() > deadline => {
+                    let _ = self.studies.stop(study);
+                    return Err(AppError::new("the run didn't end"));
+                }
+                _ => std::thread::sleep(std::time::Duration::from_millis(20)),
+            }
+        }
+    }
+}
+
+/// A snapshot run again gives what the Interface tab showed: with what plot code and `startup`
+/// set, at tick 0, and for a model without monitors.
+fn honest_snapshots_run_again_the_same(checker: &Checker) {
+    let clearing = "clear-all create-turtles n reset-ticks";
+    let keeping = "clear-turtles create-turtles n reset-ticks";
+    let go = "ask turtles [ fd random 3 ] tick";
+    for (what, setup, source, steps, shown) in [
+        ("plot code", clearing, "updates", 20, "21"),
+        ("startup", keeping, "base + count turtles", 20, "12"),
+        ("tick 0", keeping, "base + updates", 0, "8"),
+    ] {
+        let row = checker.check(&counting_model(setup, go, &monitor(source)), steps);
+        assert_eq!(row["submitted"], json!([shown]), "{what}: {row}");
+        assert_eq!(row["again"], json!([shown]), "{what}: {row}");
+        assert_eq!(row["same"], true, "{what}: {row}");
+    }
+    for steps in [0, 3] {
+        let row = checker.check(&counting_model(clearing, go, ""), steps);
+        assert_eq!(row["same"], true, "no monitors, {steps} steps: {row}");
+    }
+    // A model that doesn't count ticks: its snapshot can't be placed, and isn't called different.
+    let row = checker.check(
+        &counting_model(
+            "clear-all create-turtles n",
+            "create-turtles 1",
+            &monitor("count turtles"),
+        ),
+        3,
+    );
+    assert!(
+        row["error"].as_str().unwrap().contains("count ticks"),
+        "{row}"
+    );
+    // A model without `startup`.
+    let plain = counting_model(clearing, go, &monitor("updates"))
+        .replace("to startup set base 7 end\n", "");
+    let row = checker.check(&plain, 2);
+    assert_eq!(row["same"], true, "no startup: {row}");
+}
+
+fn native() -> Checker {
+    Checker::new(logos_project::EngineKind::Native, None)
+}
+
+fn netlogo() -> Checker {
+    let installs = crate::netlogo::engine::find_installs(None);
+    let install = crate::netlogo::engine::choose(&installs).expect("NetLogo 7.0.4");
+    let jar = logos_bridge_client::locate_bridge_jar().expect("the bridge jar");
+    let config = crate::netlogo::engine::run_config(&install.path, &install.version, jar, 0);
+    Checker::new(logos_project::EngineKind::NetLogo, Some(config))
+}
+
+#[test]
+fn honest_snapshots_run_again_the_same_on_the_native_engine() {
+    honest_snapshots_run_again_the_same(&native());
+}
+
+#[test]
+#[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
+fn honest_snapshots_run_again_the_same_on_netlogo() {
+    honest_snapshots_run_again_the_same(&netlogo());
+}
+
+/// [`counting_model`] with a widget of every kind that has a setting and a button of its own.
+fn settings_model(go: &str) -> String {
+    counting_model(
+        "clear-turtles set extra 0 create-turtles n reset-ticks",
+        &format!("{go} tick"),
+        &monitor("(word n busy? mode size-of label-text extra base count turtles)"),
+    )
+    .replace("globals [ updates base ]", "globals [ updates base extra ]")
+    .replace(
+        "    <plot ",
+        r#"    <button x="430" y="10" height="40" width="80" disableUntilTicks="false" forever="false" kind="Observer">set extra extra + random 100</button>
+    <switch x="10" y="310" height="40" on="false" variable="busy?" width="140" display="busy?"></switch>
+    <chooser x="10" y="360" height="60" variable="mode" current="0" width="160" display="mode">
+      <choice type="string" value="calm"></choice>
+      <choice type="double" value="3.0"></choice>
+    </chooser>
+    <input x="10" y="430" height="60" variable="size-of" multiline="false" width="185" type="number">1.5</input>
+    <input x="10" y="500" height="60" variable="label-text" multiline="true" width="185" type="string">plain</input>
+    <input x="10" y="570" height="60" variable="code-text" multiline="true" width="185" type="command">set base 9</input>
+    <plot "#,
+    )
+}
+
+fn logged(tick: f64, kind: &str, name: &str, value: &str) -> classroom::LogEvent {
+    classroom::LogEvent {
+        tick,
+        kind: kind.into(),
+        name: name.into(),
+        value: value.into(),
+    }
+}
+
+/// Every kind of change the Interface tab logs is made again at its tick, a line break in an
+/// input box among them, and the settings recorded are those of every widget.
+fn honest_changes_run_again_the_same(checker: &Checker) {
+    let press = "set extra extra + random 100";
+    let changes = [
+        ("set n 9", logged(1.0, "set", "n", "9")),
+        ("set busy? true", logged(1.0, "set", "busy?", "true")),
+        ("set mode 3.0", logged(2.0, "set", "mode", "3.0")),
+        ("set size-of 0.25", logged(2.0, "set", "size-of", "0.25")),
+        (
+            r#"set label-text "two\nlines, \"quoted\"""#,
+            logged(3.0, "set", "label-text", "\"two\nlines, \\\"quoted\\\"\""),
+        ),
+        (press, logged(3.0, "press", "More", press)),
+    ];
+    let every_setting = |s: &mut Snapshot| {
+        s.settings = [
+            ("n", "5"),
+            ("busy?", "false"),
+            ("mode", "\"calm\""),
+            ("size-of", "1.5"),
+            ("label-text", "\"plain\""),
+            ("code-text", "\"set base 9\""),
+        ]
+        .map(|(name, value)| LockedValue {
+            name: name.into(),
+            value: value.into(),
+        })
+        .to_vec();
+    };
+    let row = checker.check_changed(
+        &settings_model("create-turtles random 3"),
+        6,
+        &changes,
+        &every_setting,
+    );
+    assert_eq!(row["same"], true, "{row}");
+    let shown = row["submitted"][0].as_str().unwrap();
+    assert!(shown.starts_with("9true30.25two"), "{row}");
+}
+
+#[test]
+fn honest_changes_run_again_the_same_on_the_native_engine() {
+    honest_changes_run_again_the_same(&native());
+}
+
+#[test]
+#[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
+fn honest_changes_run_again_the_same_on_netlogo() {
+    honest_changes_run_again_the_same(&netlogo());
+}
+
+/// Code in a submission that isn't the open model's isn't run, wherever it is: the row says why,
+/// nothing is written, and it is never called the same.
+fn code_of_the_submission_is_not_run(checker: &Checker) {
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join("written.txt");
+    let write = format!(
+        "file-open {} file-print 1 file-close",
+        logos_nlogox::widgets::netlogo_string(&marker.to_string_lossy())
+    );
+    let string = |s: &str| logos_nlogox::widgets::netlogo_string(s);
+    let wrong = std::cell::RefCell::new(Vec::new());
+    let refused = |what: &str, row: Json, why: &str| {
+        let ran = std::fs::remove_file(&marker).is_ok();
+        if ran
+            || row["refused"] != true
+            || row.get("same").is_some()
+            || !row["error"].as_str().is_some_and(|e| e.contains(why))
+        {
+            wrong
+                .borrow_mut()
+                .push(format!("{what}: its code ran: {ran}, {row}"));
+        }
+    };
+    let model = settings_model("");
+    type Edit<'a> = (&'a str, &'a str, Box<dyn Fn(&mut Snapshot) + 'a>);
+    let set = |name: &str, value: String| {
+        let e = logged(1.0, "set", name, &value);
+        Box::new(move |s: &mut Snapshot| s.log = vec![e.clone()])
+    };
+    let edits: Vec<Edit> = vec![
+        (
+            "setup code",
+            "setup code isn't in the open model",
+            Box::new(|s| s.setup = format!("setup {write}")),
+        ),
+        (
+            "go code",
+            "go code isn't in the open model",
+            Box::new(|s| s.go = format!("go {write}")),
+        ),
+        (
+            "a button",
+            "the button More isn't in the open model",
+            Box::new(|s| s.log = vec![logged(1.0, "press", "More", &write)]),
+        ),
+        (
+            "a slider's value",
+            "n has a value",
+            set("n", format!("5 {write}")),
+        ),
+        (
+            "a slider's value on a line of its own",
+            "n has a value",
+            set("n", format!("5\n{write}")),
+        ),
+        (
+            "a setting's name",
+            "isn't a setting of the open model",
+            set(&format!("n 5 {write} set n"), "5".into()),
+        ),
+        (
+            "a switch's value",
+            "busy? has a value",
+            set("busy?", format!("true {write}")),
+        ),
+        (
+            "a chooser's value",
+            "mode has a value",
+            set("mode", format!("\"calm\" {write}")),
+        ),
+        (
+            "a text box's value",
+            "label-text has a value",
+            set("label-text", format!("\"a\" {write} set label-text \"b\"")),
+        ),
+        (
+            "a code box",
+            "code-text is an input box for code",
+            set("code-text", string(&write)),
+        ),
+        (
+            "a setting at setup",
+            "n has a value",
+            Box::new(|s| s.settings[0].value = format!("5 {write}")),
+        ),
+        (
+            "a monitor",
+            "the monitor Turtles isn't in the open model",
+            Box::new(|s| {
+                s.monitors[0].label = "Turtles".into();
+                s.monitors[0].reporter = "count turtles".into();
+            }),
+        ),
+    ];
+    for (what, why, edit) in &edits {
+        refused(what, checker.check_changed(&model, 3, &[], edit), why);
+    }
+    // Text a model runs as code is code, in a box for plain text too.
+    for (name, own, why) in [
+        (
+            "code-text",
+            "code-text",
+            "code-text is an input box for code",
+        ),
+        (
+            "label-text",
+            "code-text",
+            "the model may run text as code (`run`)",
+        ),
+    ] {
+        let runs = format!("if {name} != \"plain\" [ run {name} ] run {own}");
+        let edit = |s: &mut Snapshot| s.log = vec![logged(1.0, "set", name, &string(&write))];
+        let row = checker.check_changed(&settings_model(&runs), 3, &[], &edit);
+        refused(name, row, why);
+    }
+
+    // A run's settings, whose text is taken as it stands when its value isn't a string.
+    let path = dir.path().join("Counting.nlogox");
+    std::fs::write(&path, &model).unwrap();
+    save_preset(
+        &path,
+        &Preset {
+            parameters: vec![PresetParameter {
+                name: "n".into(),
+                values: vec!["2".into(), "5".into()],
+                min: Some(1.0),
+                max: Some(20.0),
+            }],
+            locked: vec![],
+            metrics: vec!["count turtles".into()],
+            stop_tick: 3,
+            ..preset()
+        },
+    )
+    .unwrap();
+    let run = |n: &str, seed: &str| {
+        let file = serde_json::to_vec(&json!({
+            "record": { "runNumber": 1 },
+            "result": {
+                "runNumber": 1,
+                "settings": [
+                    { "name": "n", "text": n, "value": 5.0 },
+                    { "name": "random-seed", "text": seed, "value": 4.0 }
+                ],
+                "measurements": [ { "step": 3, "values": [ { "text": "5", "value": 5.0 } ] } ]
+            }
+        }))
+        .unwrap();
+        checker.submitted(&path, &model, "runs/000001.json", file)
+    };
+    assert_eq!(run("5", "4")["same"], true, "{}", run("5", "4"));
+    refused(
+        "a run's setting",
+        run(&format!("5 {write}"), "4"),
+        "n has a value",
+    );
+    refused("a run's seed", run("5", &format!("4 {write}")), "its seed");
+    let wrong = wrong.into_inner();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn code_of_the_submission_is_not_run_on_the_native_engine() {
+    code_of_the_submission_is_not_run(&native());
+}
+
+#[test]
+#[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
+fn code_of_the_submission_is_not_run_on_netlogo() {
+    code_of_the_submission_is_not_run(&netlogo());
+}
+
+/// A part's runs are made again with plot updates as the submission's results had them.
+#[test]
+fn runs_are_made_again_with_the_plot_updates_they_had() {
+    let parts = vec![package::SubmittedPart {
+        part: "Part A".into(),
+        experiment: "Part A run".into(),
+        results: "results/Part A".into(),
+        runs: 1,
+        chosen: None,
+    }];
+    let with = |record: &str| {
+        std::collections::BTreeMap::from([(
+            "results/Part A/experiment.json".to_owned(),
+            record.as_bytes().to_vec(),
+        )])
+    };
+    assert!(updated_plots(
+        &with(r#"{"updatePlots":true}"#),
+        &parts,
+        "Part A"
+    ));
+    assert!(!updated_plots(
+        &with(r#"{"updatePlots":false}"#),
+        &parts,
+        "Part A"
+    ));
+    assert!(!updated_plots(
+        &with(r#"{"updatePlots":true}"#),
+        &parts,
+        "Part B"
+    ));
+    assert!(!updated_plots(&Default::default(), &parts, "Part A"));
 }

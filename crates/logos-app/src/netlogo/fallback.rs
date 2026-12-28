@@ -237,6 +237,55 @@ mod session_tests {
         })
     }
 
+    /// Fire with a `startup` that adds a line to a file, and a primitive the native engine
+    /// lacks when `gap` is true.
+    fn with_startup(gap: bool) -> (tempfile::TempDir, PathBuf) {
+        fire_with(|t| {
+            let more = if gap {
+                "to add-client\n  __hubnet-create-client\nend\n\n"
+            } else {
+                ""
+            };
+            t.replacen(
+                "to go\n",
+                &format!(
+                    "to startup\n  file-open \"started.txt\"\n  file-print 1\n  \
+                     file-close\nend\n\n{more}to go\n"
+                ),
+                1,
+            )
+        })
+    }
+
+    /// Opens the model and says how many times its `startup` has run.
+    fn startups(sessions: &Sessions, dir: &Path, file: &Path, engine: &str) -> usize {
+        let view = sessions.open(file).expect("open");
+        assert_eq!(view.engine, engine);
+        // Answered after `startup` has run.
+        sessions.observe(view.id, &["ticks".into()]).unwrap();
+        sessions.close(view.id).unwrap();
+        std::fs::read_to_string(dir.join("started.txt")).map_or(0, |t| t.lines().count())
+    }
+
+    #[test]
+    fn startup_runs_once_on_the_native_engine() {
+        let (sessions, _) = native_setting(no_netlogo());
+        for gap in [false, true] {
+            let (dir, file) = with_startup(gap);
+            assert_eq!(startups(&sessions, dir.path(), &file, "native"), 1, "{gap}");
+        }
+    }
+
+    /// The native engine opens the model first to see whether it can run it.
+    #[test]
+    #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
+    fn startup_runs_once_when_the_model_goes_to_netlogo() {
+        let (sessions, _) = native_setting(netlogo());
+        let (dir, file) = with_startup(true);
+        assert_eq!(startups(&sessions, dir.path(), &file, "netlogo"), 1);
+        sessions.shutdown();
+    }
+
     #[test]
     #[ignore = "needs NetLogo 7.0.4 and the bridge jar"]
     fn netlogo_only_models_and_reopened_models_run_on_netlogo() {

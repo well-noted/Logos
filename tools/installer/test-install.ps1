@@ -2,7 +2,7 @@
 # installed program, checks that a double-clicked .lga reaches it, then uninstalls silently and checks
 # that nothing is left. Any failed check stops the script with a non-zero exit code.
 #
-#   powershell -File tools\installer\test-install.ps1 -Installer path\to\Logos_0.1.0_x64-setup.exe
+#   powershell -File tools\installer\test-install.ps1 -Installer path\to\Logos_X.Y.Z_x64-setup.exe
 #
 # Run by .github/workflows/release-installer.yml on a clean runner. It installs and uninstalls for the
 # current user, so on a PC with Logos already installed, give it another -InstallDir and expect the
@@ -104,6 +104,10 @@ function Stop-InstalledLogos {
 
 if (-not (Test-Path $Installer)) { Fail "installer not found: $Installer" }
 $Installer = (Resolve-Path $Installer).Path
+# The version to expect comes from the installer's file name (Logos_X.Y.Z_x64-setup.exe).
+if ((Split-Path $Installer -Leaf) -notmatch "^Logos_(\d+\.\d+\.\d+)_x64-setup\.exe$") { Fail "installer name is not Logos_X.Y.Z_x64-setup.exe: $Installer" }
+$ExpectVer = $Matches[1]
+$VerRe = [regex]::Escape($ExpectVer)
 if (Test-Path $InstallDir) { Fail "$InstallDir already exists; the test needs an empty place to install" }
 Write-Host "Installer: $Installer ($([math]::Round((Get-Item $Installer).Length / 1MB, 1)) MB)"
 Write-Host "Install to: $InstallDir"
@@ -135,7 +139,7 @@ if (-not (Test-Path $cli)) { Fail "logos.exe is not installed by default" }
 Pass "the logos command is installed by default ($([math]::Round((Get-Item $cli).Length / 1MB, 1)) MB)"
 $ver = (& $cli --version 2>&1 | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { Fail "logos --version exited with ${LASTEXITCODE}: $ver" }
-if ($ver -notmatch "^logos 0\.1\.0 \(([0-9a-f]{8}(-dirty)?|unknown)\)$") { Fail "logos --version printed '$ver', expected 'logos 0.1.0 (<commit>)'" }
+if ($ver -notmatch "^logos $VerRe \(([0-9a-f]{8,12}(-dirty)?|unknown)\)$") { Fail "logos --version printed '$ver', expected 'logos $ExpectVer (<commit>)'" }
 if ($ExpectedCommit -and $ver -notlike "*($ExpectedCommit)") { Fail "logos --version printed '$ver', expected the commit $ExpectedCommit" }
 Pass "logos --version: $ver"
 $help = (& $cli help 2>&1 | Out-String)
@@ -159,6 +163,22 @@ if (-not (Test-Path (Join-Path $models "library.toml"))) { Fail "models/library.
 $nlogox = @($modelFiles | Where-Object { $_.Extension -eq ".nlogox" })
 if ($nlogox.Count -lt 1) { Fail "models/ holds no .nlogox model" }
 Pass "models/ holds $($modelFiles.Count) files, $($nlogox.Count) of them .nlogox models"
+
+# The page template ships beside the programs, and the installed command makes a page with it.
+$page = Join-Path ([IO.Path]::GetTempPath()) "logos-export-test.html"
+Remove-Item $page -Force -ErrorAction SilentlyContinue
+$made = (& $cli export-page $nlogox[0].FullName --out $page 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $page)) { Fail "logos export-page failed: $made" }
+if ((Get-Item $page).Length -lt 1MB) { Fail "logos export-page wrote a page of only $((Get-Item $page).Length) bytes" }
+Remove-Item $page -Force
+Pass "logos export-page: $made"
+# Tauri names each of the app's own files in the program as plain text.
+$appText = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($exe))
+foreach ($f in @("page.js", "page.css", "worker.js", "logos_web.wasm.gz", "label-font.ttf")) {
+    if ($appText.IndexOf("/web/$f", [StringComparison]::Ordinal) -lt 0) { Fail "the app was built without the web page template (web/$f)" }
+}
+$appText = $null
+Pass "the app holds the web page template"
 
 if (@(Logos-Shortcuts).Count -lt 1) { Fail "no Logos shortcut in the Start menu" }
 Pass "Start-menu shortcut: $((Logos-Shortcuts | Select-Object -First 1).FullName)"
@@ -276,7 +296,7 @@ foreach ($e in $pathBefore.Entries) {
 Pass "/PATH=1 put the install folder in the user's PATH and kept its $($pathBefore.Entries.Count) entries"
 # A new process with that PATH finds the command by name
 $found = (cmd /c "set PATH=$([Environment]::ExpandEnvironmentVariables($during.Raw))&& logos --version" 2>&1 | Out-String).Trim()
-if ($found -notmatch "^logos 0\.1\.0 \(") { Fail "logos by name, with the new PATH, printed '$found'" }
+if ($found -notmatch "^logos $VerRe \(") { Fail "logos by name, with the new PATH, printed '$found'" }
 Pass "a new terminal finds logos by name: $found"
 Uninstall-From $v3
 $after = User-Path

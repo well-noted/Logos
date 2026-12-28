@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ out ]
+to setup
+  clear-all
+  set out []
+  random-seed 5
+  ask patches [ sprout 3 [ setxy pxcor - 0.5 + random-float 1 pycor - 0.5 + random-float 1 ] ]
+  foreach sort turtles [ t -> foreach [ 1.3 1.9 2 2.4 3.7 5 7 11 23 60 ] [ r -> foreach [ 0 4 11 45 120 200 330 360 ] [ a ->
+    ask t [ set out lput (sort [ who ] of turtles in-cone r a) out set out lput (map [ p -> (list [ pxcor ] of p [ pycor ] of p) ] sort patches in-cone r a) out ] ] ] ]
+  reset-ticks
+end
+to go
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="0" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="1" updateMode="1" maxPxcor="1" minPxcor="0"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

@@ -518,11 +518,19 @@ pub fn refresh(project: &Project) -> Result<Vec<Refreshed>, ProjectError> {
         .collect())
 }
 
+/// Writes through a new file beside `path`. One already there is taken away first: written to,
+/// a link by that name would change the file it leads to.
 fn write_through_tmp(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".logos-tmp");
     let tmp = std::path::PathBuf::from(tmp);
-    std::fs::write(&tmp, bytes)
+    let _ = std::fs::remove_file(&tmp);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)
+        .and_then(|mut f| f.write_all(bytes))
         .and_then(|_| std::fs::rename(&tmp, path))
         .map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
@@ -1004,6 +1012,27 @@ mod tests {
         std::fs::remove_file(dir.join("data/w.csv")).unwrap();
         assert!(matches!(status(&dir, &r), Status::Error(_)));
         assert!(refresh(&p).unwrap()[0].made.is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A project that comes with a link where the new file is written first doesn't get a file
+    /// outside it changed.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_at_the_temporary_name_is_not_followed() {
+        let p = project("link");
+        let dir = p.dir().to_path_buf();
+        let r = recipe();
+        let outside = std::env::temp_dir().join(format!("logos outside {}", std::process::id()));
+        std::fs::write(&outside, "mine").unwrap();
+        let link = dir.join(format!("{}.logos-tmp", r.output));
+        std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        make(&p, &r).unwrap();
+        assert_eq!(std::fs::read_to_string(&outside).unwrap(), "mine");
+        assert_eq!(status(&dir, &r), Status::Fresh);
+        assert!(!dir.join(&r.output).is_symlink());
+        std::fs::remove_file(&outside).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

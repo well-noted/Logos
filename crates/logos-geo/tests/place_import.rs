@@ -613,7 +613,11 @@ fn elevation_the_caller_fetched_itself_needs_no_press_and_no_tile_from_the_netwo
     let folder = tmp.join("model");
     std::fs::create_dir_all(folder.join("data")).unwrap();
     std::fs::write(folder.join("data").join("place.prj"), "PRJ").unwrap();
-    std::fs::write(folder.join("logos.toml"), place_block_for(&region, 30.0, "")).unwrap();
+    std::fs::write(
+        folder.join("logos.toml"),
+        place_block_for(&region, 30.0, ""),
+    )
+    .unwrap();
     let bytes = fixture();
     let tile = tmp.join("own.tif");
     std::fs::write(&tile, &bytes).unwrap();
@@ -646,7 +650,8 @@ fn elevation_the_caller_fetched_itself_needs_no_press_and_no_tile_from_the_netwo
     assert_eq!(report.layers, vec!["relief".to_string()]);
     let text = std::fs::read_to_string(folder.join("logos.toml")).unwrap();
     assert!(text.contains("dem.example.invalid"), "{text}");
-    let dict = std::fs::read_to_string(folder.join("data").join("elevation.dictionary.toml")).unwrap();
+    let dict =
+        std::fs::read_to_string(folder.join("data").join("elevation.dictionary.toml")).unwrap();
     assert!(dict.contains("dem.example.invalid"), "{dict}");
     let _ = std::fs::remove_dir_all(&tmp);
 }

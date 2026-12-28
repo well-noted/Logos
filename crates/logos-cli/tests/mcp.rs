@@ -414,6 +414,55 @@ fn headless_on_a_folder() {
     }
 }
 
+/// Without `--allow run`, the tools that read run none of the model's code.
+#[test]
+fn reading_the_running_model_headless_runs_none_of_its_code() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("m.nlogox"),
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[globals [ started ]
+to startup
+  set started leave 1
+end
+to-report leave [ n ]
+  file-open "ran.txt"
+  file-print n
+  file-close
+  report n
+end]]></code>
+  <widgets>
+    <view x="0" y="0" width="100" height="100" patchSize="5.0" minPxcor="-2" maxPxcor="2" minPycor="-2" maxPycor="2" wrappingAllowedX="true" wrappingAllowedY="true"></view>
+  </widgets>
+  <info></info>
+</model>"#,
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("logos.toml"),
+        "[project]\nmodel = \"m.nlogox\"\n\n[engine]\nkind = \"native\"\n",
+    )
+    .unwrap();
+    let ran = dir.path().join("ran.txt");
+    let config = tempfile::tempdir().unwrap();
+    let ask = json!({ "reporters": ["started", "leave 2"] });
+
+    let mut m = Mcp::start(dir.path(), &["--headless"], config.path());
+    m.tool("project_open", json!({ "path": "." }));
+    let view = m.tool("workspace_snapshot", json!({}));
+    assert_eq!(view["isError"], false, "{view}");
+    let seen = m.tool("workspace_observe", ask.clone()).to_string();
+    assert!(seen.contains("may only read the model"), "{seen}");
+    assert!(!ran.exists(), "{seen}");
+
+    let mut m = Mcp::start(dir.path(), &["--headless", "--allow", "run"], config.path());
+    m.tool("project_open", json!({ "path": "." }));
+    let seen = m.tool("workspace_observe", ask).to_string();
+    assert!(!seen.contains("may only read the model"), "{seen}");
+    assert!(ran.exists(), "{seen}");
+}
+
 /// The 3D view's legend and labels as tools (`model.view_hints` and the edits): reading is allowed headless, an edit is refused without
 /// `--allow edit`, and with it only the view's comment lines change.
 #[test]

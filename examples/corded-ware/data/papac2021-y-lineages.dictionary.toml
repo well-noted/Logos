@@ -7,7 +7,7 @@ notes = "Not the authors' own early and late groups (they used mean dates from t
 
 [[column]]
 name = "individual"
-type = "text"
+type = "string"
 description = "Sample id."
 
 [[column]]
@@ -30,22 +30,22 @@ description = "Midpoint of the range."
 
 [[column]]
 name = "y_haplogroup"
-type = "text"
+type = "string"
 description = "As the deposit gives it."
 
 [[column]]
 name = "clade"
-type = "text"
+type = "string"
 description = "The model's clade label (see notes)."
 
 [[column]]
 name = "papac_group_by_midpoint"
-type = "text"
+type = "string"
 description = "early if the midpoint is before 2600 BCE, else late."
 
 [[column]]
 name = "first_degree_relative"
-type = "text"
+type = "string"
 description = "A first-degree relative in the table, if any."
 
 [sensitivity]

@@ -28,6 +28,7 @@
     "resources": {
       "../../bridge/build/libs/logos-bridge-0.0.0.jar": "logos-bridge-0.0.0.jar",
       "../../examples/": "models/",
+      "../../app/dist/web/": "web/",
       "../../THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
     }
   }

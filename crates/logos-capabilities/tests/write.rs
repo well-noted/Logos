@@ -533,6 +533,53 @@ fn engine_capabilities_go_to_the_engine_with_the_actor() {
     );
 }
 
+/// The engine is told who may only read: a session that can't be allowed to run the model. One
+/// that may, after asking or without, isn't one.
+#[test]
+fn the_engine_is_told_who_may_only_read() {
+    use Category::{Edit, Experiment, Read, Run};
+    let granted = |c: &[Category]| Permissions {
+        granted: Some(c.to_vec()),
+        ..Permissions::default()
+    };
+    let mode = |mode: Mode| Permissions {
+        mode,
+        ..Permissions::default()
+    };
+    for (permissions, access) in [
+        (granted(&[]), "Read"),
+        (granted(&[Read]), "Read"),
+        (granted(&[Edit, Experiment]), "Read"),
+        (granted(&[Run]), "Run"),
+        (mode(Mode::ReadOnly), "Read"),
+        (mode(Mode::AskBeforeEveryChange), "Run"),
+        (mode(Mode::AskBeforeRunningOrSpending), "Run"),
+    ] {
+        let dir = aa4();
+        let calls = Calls::default();
+        let mut host = TestHost::new();
+        host.engine = Some(FakeEngine(calls.clone()));
+        let layer = Layer::new(Box::new(host));
+        let s = layer.open_session(
+            Actor::Client("test".into()),
+            Channel::Api,
+            Some(dir.path().to_path_buf()),
+        );
+        call(&layer, s, "project.open", json!({ "path": MODEL }));
+        layer.set_permissions(s, permissions.clone());
+        call(
+            &layer,
+            s,
+            "workspace.observe",
+            json!({ "reporters": ["ticks"] }),
+        );
+        call(&layer, s, "workspace.snapshot", json!({}));
+        let calls = calls.lock().unwrap();
+        let told: Vec<&str> = calls.iter().map(|c| c.3.as_str()).collect();
+        assert_eq!(told, [access, access], "{permissions:?}");
+    }
+}
+
 #[test]
 fn without_an_engine_runs_say_so() {
     let dir = aa4();

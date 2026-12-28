@@ -1,13 +1,8 @@
-; This file is wind-erosion.nls with every power written as exp (y ln x), which is how the
-; engine's own step works a power, so that NetLogo and the engine take the same bits from the
-; same seed; it also holds landscape-wind-spell, one spell of wind over all the patches (the
-; end of the file). The Dust Bowl on Morton County includes it.
-;
-; Wind erosion in plain NetLogo: the landscape extension's wind step (landscape:wind-factors and
-; landscape:wind-step, landscape/primitives.toml) as procedures a model includes, for running
-; without the extension. The same equations as crates/logos-landscape/src/wind.rs, which has
-; the sources and the reasoning; a check holds the two together to 1e-9
-; (crates/logos-landscape/tests/wind_nls.rs).
+; Wind erosion in plain NetLogo, included by the model. It holds the factors of the equation,
+; the sweep that carries soil along the wind, and landscape-wind-spell, one spell of wind over
+; all the patches (the end of the file). Every power is written as exp (y ln x), so that two
+; programs that compute it can take the same bits from the same seed. (wind-erosion.nls in this
+; folder is an earlier form of this file; the model does not include it.)
 ;
 ; The method is the Revised Wind Erosion Equation, RWEQ (Fryrear and others 1998; equations as
 ; printed in Fryrear, D. W., Chen, W., & Lester, C. 2001, Revised wind erosion equation, Annals
@@ -44,7 +39,16 @@
 ; entered + eroded = suspended + deposited + left, to rounding.
 
 ; The patch variables landscape-wind-spell works in (each starts lw-p-):
-patches-own [ lw-p-ef lw-p-scf lw-p-qmax lw-p-s lw-p-avail lw-p-loss lw-p-deposit lw-p-dust ]
+patches-own [
+  lw-p-ef       ; the soil's erodible fraction, 0 to 1
+  lw-p-scf      ; its crust factor, 0 to 1
+  lw-p-qmax     ; the most soil the wind from one heading can carry over it, kg/m
+  lw-p-s        ; the critical field length for that wind, m
+  lw-p-avail    ; the soil it can still lose in this spell, kg/m2
+  lw-p-loss     ; soil the spell has taken from it, kg/m2
+  lw-p-deposit  ; soil the spell has laid down on it, kg/m2
+  lw-p-dust     ; of the loss, what went into the air as dust, kg/m2
+]
 
 ; ---- The factors, each from its equation ---------------------------------------------------------
 
@@ -65,7 +69,7 @@ to-report landscape-wind-soil-wetness [ lw-coefficient lw-rain lw-rain-days lw-t
   ; RWEQ's soil wetness factor SW = (ETp - R Rd / Nd) / ETp within 0 to 1: 1 on soil the period
   ; dries, 0 when more rain falls than can evaporate (equation 4), with ETp = coefficient
   ; (SR / 58.5) (T + 17.8) (equation 5). The paper prints the coefficient as 0.00162, which may
-  ; be a misprint for 0.0162 (see wind.rs, ETP_COEFFICIENT). rain is the period's, in mm; solar
+  ; be a misprint for 0.0162 (see ODD.md, "Soil drying"). rain is the period's, in mm; solar
   ; is the period's solar radiation in MJ/m2.
   if lw-rain <= 0 [ report 1 ]
   let lw-et lw-coefficient * ((lw-solar / 0.04184) / 58.5) * (lw-temperature + 17.8)
@@ -330,7 +334,7 @@ to-report landscape-wind-spell [ lw-days lw-speed lw-bins lw-rose lw-cell-size l
   ;
   ; The others are run by each patch: soil-of is given 0 to 4 and reports the patch's sand,
   ; silt, clay, organic matter and calcium carbonate (%); shelter-of its shelter (0 to 1);
-  ; ridge-height-of the height of its ridges (m); cover-of its cover; fine-of the share of what
+  ; ridge-height-of the height of its ridges (cm); cover-of its cover; fine-of the share of what
   ; is lifted that goes into suspension; topsoil-of the soil it can lose (kg/m2). When the spell
   ; ends, add is run by each patch with its loss, deposit and dust (kg/m2).
   ;

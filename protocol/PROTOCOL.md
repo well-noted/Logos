@@ -140,7 +140,7 @@ The bridge disposes every workspace, sends the response, and exits with code 0.
 Creates a workspace and opens a model file in it. Use a file path, not a string, for any model that reads files relative to its own folder (`file-open`, `import-*`, `__includes`); NetLogo sets the current directory from the path.
 
 ```
-params: { "path": string }
+params: { "path": string, "startup"?: bool }
 result: { "workspace": WorkspaceId,
           "modelVersion": string,               // the model file's version attribute
           "compiled": bool,
@@ -151,14 +151,25 @@ A model that fails to compile still produces a workspace (so the editor can show
 
 (native bridge) The result also has `"unsupported": [string]`: the primitives the model's code uses that the native engine lacks, lower case. The model opens and runs; those primitives fail when they run. The Java bridge doesn't send the field, and clients read its absence as an empty list.
 
+With `startup` true, the bridge runs the model's `startup` procedure, if it has one and the model compiled, right after it answers, as NetLogo's window does when it opens a model. An error in it is sent as `workspace.output` text, and the model stays open. Without it, `startup` doesn't run, as when headless NetLogo opens a model for an experiment or a client opens one only to check its code.
+
 A file NetLogo can't read (missing, unreadable, or written by a newer NetLogo version) fails with `1004 ModelOpenFailed` and creates no workspace.
+
+**`workspace.startup`** (native bridge)
+
+Runs the `startup` of a model opened without it, as `startup` true would have, for a client that first looks at `unsupported` to choose the engine. The answer comes before `startup` runs. The Java bridge doesn't answer it (`-32601`).
+
+```
+params: { "workspace": WorkspaceId }
+result: {}
+```
 
 **`workspace.openString`**
 
 Same result as `workspace.open`, for tests and for models with no file dependencies.
 
 ```
-params: { "contents": string, "format": "nlogox" }
+params: { "contents": string, "format": "nlogox", "startup"?: bool }
 ```
 
 **`workspace.command`**
@@ -167,13 +178,16 @@ Runs NetLogo commands as the observer. This and the run commands are the only th
 
 ```
 params: { "workspace": WorkspaceId, "source": string,
-          "snapshot"?: { "view": bool, "agents": bool } }      // protocol 1
+          "snapshot"?: { "view": bool, "agents": bool },       // protocol 1
+          "continuousFps"?: number }                           // native bridge
 result: {}
 ```
 
 During a `workspace.run`, the commands run between two iterations, on the main random number generator, in arrival order, and the response is sent when they have run (G1). Each of them is a job of its own, as a command typed in NetLogo's Command Center during a forever button is, so an `every` in them keeps its own times. A run with queued commands gives the same results as the same commands sent between `repeat 1` runs, for models without `every` (each `repeat 1` run is a job of its own).
 
 `snapshot` (protocol 1): when no run is active, the bridge sends a snapshot (see `workspace.snapshot`) after the commands, also when they failed with a runtime error. During a run it is ignored; the run's own frames show the result.
+
+`continuousFps` (native bridge): the commands also send frames while they run, at most this many a second, as a `"continuous"` stream of `workspace.run` does part way through an iteration, so a long command (a once button) shows its world as NetLogo's continuous view updates do. The frames are snapshot frames (run 0, numbered on from the snapshots, the view always, the agents when `snapshot` asks for them), and observations that wait are answered at them. They read the world only, so the commands do the same with them or without. The Java bridge ignores it.
 
 Errors: `1001 CompilerError`, `1002 RuntimeError`.
 
@@ -277,13 +291,13 @@ params: { "workspace": WorkspaceId,
           "agents"?: { "kind": "observer" } }  // protocol 1
 result: { "run": int }
 
-Stream: { "everyTicks": int, "maxFps": number, "update"?: "iteration" | "ticks" }
+Stream: { "everyTicks": int, "maxFps": number, "update"?: "iteration" | "ticks" | "continuous" }
 ```
 
 - `view`: send a view frame (section 6.1) after an iteration when at least `everyTicks` ticks have passed since the last frame and at least `1/maxFps` seconds have passed. Frames are rendered on the job thread between iterations. The first frame (sequence 0) shows the state before the first iteration, and a final frame is always sent when the run ends, so the client sees the end state. `everyTicks` defaults to 1 and `maxFps` to 30.
 - `agents`: send an agent-state frame (section 6.2) under the same rule, with the same first and final frames.
-- `observe`: send a `run.observed` notification every `everyTicks` ticks, with values computed as in `workspace.observe`.
-- `update` (protocol 1): `"iteration"` (the default) sends frames under the rule above; `"ticks"` also requires the tick counter to have changed since the last frame, as NetLogo's "on ticks" view updates. NetLogo's "continuous" updates, which redraw inside a procedure, are not offered.
+- `observe`: send a `run.observed` notification every `everyTicks` ticks, with values computed as in `workspace.observe`. On the native bridge, a run whose tick counter (its iteration count before `reset-ticks`) hasn't moved since the last notification also gets one after an iteration that ran `display`, at most every 50 ms, and otherwise every 200 ms. A forever button that never ticks, such as one waiting for clicks, keeps its monitors current that way, as NetLogo's monitors are. The values are read without changing the run (the random numbers are put back), so the run is the same whatever is observed.
+- `update` (protocol 1): `"iteration"` (the default) sends frames under the rule above; `"ticks"` also requires the tick counter to have changed since the last frame, as NetLogo's "on ticks" view updates. `"continuous"` (native bridge) sends frames as `"iteration"` does between iterations, and also part way through one, at most `maxFps` a second, as NetLogo's "continuous" updates redraw the view while a procedure runs: the engine stops for a frame at the turns of `repeat`, `while`, `loop`, `foreach` and `ask` when one is due, sends the continuous streams' frames that are due and answers the observations that wait, then goes on. Such a frame is not a `display`: it makes no recorded frame and waits out no pace. It reads the world only, so the run is the same in any mode. Code in parallel mode's worker threads, and loops compiled to machine code, don't stop for frames; an `ask` compiled to machine code stops between its agents. The Java bridge accepts only `"iteration"` and `"ticks"`.
 - `speed` (protocol 1): paces the run as NetLogo's GUI does at that position of its speed slider (`window/UpdateManager.scala` at `v7.0.4`, tick-based policy): around the middle (0), at most about the model's frame rate in ticks per second; below the middle, a pause after each tick, from 1 ms just below 0 to 9 s at -50; toward 50, unpaced. Absent: unpaced.
 - `delayMillis` (protocol 1): a further pause after each iteration.
 - `stopWhen` (protocol 1): a reporter evaluated after each iteration through the observation path. When it reports true, the run ends with reason `"condition"`. When it reports anything else than true or false, or fails, the run ends with reason `"error"`. A reporter that doesn't compile is returned as the response's `1001 CompilerError`, and no run starts.
@@ -365,11 +379,11 @@ result: {}
 
 (A model on NetLogo is recorded with `workspace.recordFramesStart` below, which the client encodes into the same kind of file.)
 
-Records the workspace's view into a file, as the view is drawn (the picture `export-view` writes): a GIF, or an MP4 when `path` ends in `.mp4` (the MP4 plays at 25 frames a second whatever `fps` says). A relative `path` is the model's folder's. Frames are taken at every `display` the code runs, however close together (the recording has no `maxFps` and needs no view stream), at the end of each tick or command when `everyTicks` is given and that many ticks have passed, and at the end of a run. A model's vector overlays (`; @view-overlay NAME vector X Y ...`, docs/view-overlays.md) are drawn into each frame as the app draws them while their `show` reporter reports true: sampled at the frame with the random numbers left as they were, with the particles moved by the recording's own time (`1 / fps` a frame) and placed by a generator of the recorder's own, so the same run gives the same file. Drawing a frame reads the world only: no random number is drawn and nothing the model can see changes, so a run is the same with and without a recording. Both are accepted during a run. A recording under way when `recordStart` comes is ended first (its summary is `ended`). `path` must end in `.gif` or `.mp4` (anything else is refused, so a model file can't be written over). Params of the wrong type, `maxBytes` or `maxFrames` of 0, `everyTicks` of 0 or less, `scale` outside 0 to 1 and `fps` outside 0.01 to 100 are refused with `INVALID_PARAMS`. Defaults: `fps` 10, `maxFrames` 600, `scale` 1 (the picture's size relative to the view, in whole blocks of pixels: 0.5 is half), `maxBytes` 64 MiB for a GIF, which a file may pass by at most two frames. A tick frame is also taken when the tick counter (or, without one, the run's iteration count) went back since the last, as after `setup`. A recording ends, and its file is complete, when the workspace is disposed.
+Records the workspace's view into a file, as the view is drawn (the picture `export-view` writes): a GIF, or an MP4 when `path` ends in `.mp4` (the MP4 plays at 25 frames a second whatever `fps` says). A relative `path` is the model's folder's. Frames are taken at every `display` the code runs, however close together (the recording has no `maxFps` and needs no view stream), at the end of each tick or command when `everyTicks` is given and that many ticks have passed, and at the end of a run. A model's vector overlays (`; @view-overlay NAME vector X Y ...`, docs/view-overlays.md) are drawn into each frame as the app draws them while their `show` reporter reports true: sampled at the frame with the random numbers left as they were, with the particles moved by the recording's own time (`1 / fps` a frame) and placed by a generator of the recorder's own, so the same run gives the same file. With `clicks` `"pulse"` each press in the view (`workspace.mouse` going down inside it) from the start of the recording on starts a ring at the click point in the next frame, which spreads and fades over 0.8 seconds of the recording (at least 3 frames); `"invisible"`, the default, draws none. Drawing a frame reads the world only: no random number is drawn and nothing the model can see changes, so a run is the same with and without a recording. Both are accepted during a run. A recording under way when `recordStart` comes is ended first (its summary is `ended`). `path` must end in `.gif` or `.mp4` (anything else is refused, so a model file can't be written over). Params of the wrong type, `maxBytes` or `maxFrames` of 0, `everyTicks` of 0 or less, `scale` outside 0 to 1 and `fps` outside 0.01 to 100 are refused with `INVALID_PARAMS`. Defaults: `fps` 10, `maxFrames` 600, `scale` 1 (the picture's size relative to the view, in whole blocks of pixels: 0.5 is half), `maxBytes` 64 MiB for a GIF, which a file may pass by at most two frames. A tick frame is also taken when the tick counter (or, without one, the run's iteration count) went back since the last, as after `setup`. A recording ends, and its file is complete, when the workspace is disposed.
 
 ```
 recordStart params: { "workspace": WorkspaceId, "path": string, "everyTicks"?: number, "maxFrames"?: number,
-                      "scale"?: number, "fps"?: number, "maxBytes"?: number }
+                      "scale"?: number, "fps"?: number, "maxBytes"?: number, "clicks"?: "invisible" | "pulse" }
 recordStart result: { "recording": true, "ended": summary | null }
 recordStop  params: { "workspace": WorkspaceId }
 recordStop  result: summary = { "path": string, "frames": number, "framesWritten": number, "framesDropped": number,
@@ -505,6 +519,40 @@ params: { "workspace": WorkspaceId, "seconds": number, "mark": string }
 result: {}
 ```
 
+**`workspace.mouse`** (native bridge)
+
+The pointer over the client's 2D view, for the model's `mouse-down?`, `mouse-inside?`, `mouse-xcor` and `mouse-ycor`. `inside` says the pointer is over the world's picture, `down` that the primary button is held, and `x`, `y` where it is in world coordinates. The engine keeps NetLogo's rules: the button reads as up outside the view, and outside it `mouse-xcor` and `mouse-ycor` keep the last place inside. It is answered at once, even during a run, and not queued, so code waiting on `mouse-down?` sees the button come up. A workspace no client has sent this to reports false, false, 0 and 0, as NetLogo's headless workspace does.
+
+```
+params: { "workspace": WorkspaceId, "inside": bool, "down": bool, "x": number, "y": number }
+result: {}
+```
+
+**`workspace.journal`** (native bridge)
+
+A run's journal, for making the run again exactly: the interface's globals when it started, then each command and each run of commands (the number of iterations it made, split where a command came between two of them), and the mouse journal: each change a mouse read saw, with the number of the read (`[read, down, inside, x, y]`), counted from the start. Reads of the mouse made to look at the world (`workspace.observe`, a reporter at a `display`) aren't counted. `action` is:
+
+- `start`: a new journal from now on;
+- `take`: the journal so far, which goes on. `end` holds the world's hash then (`world_hash`) and the ticks. `notes` says what the journal can't make again (code halted part way through an iteration, code recompiled during it);
+- `replay`: from now on, the mouse reads report what `mouse` (a journal's) says, read for read, not the live mouse. A client then runs the journal's steps (`set` for each global, `workspace.journal` `start`, then this, then each command, and each run with `repeat` set to its iterations) and compares the journal it takes at the end with the one it replayed;
+- `endReplay`: back to the live mouse;
+- `stop`: no journal.
+
+```
+params: { "workspace": WorkspaceId, "action": "start" | "take" | "replay" | "endReplay" | "stop", "mouse"?: [[int, bool, bool, number, number]] }
+result (take): { "version": 1, "globals": [[name, code]], "steps": [{ "command": string } | { "run": string, "iterations": int, "stopWhen"?: string, "end"?: string }],
+                 "mouse": [[int, bool, bool, number, number]], "mouseReads": int, "notes": [string], "end": { "hash": string, "ticks": number | null } }
+result (others): {}
+```
+
+**`workspace.mouseReplayed`** (notification, native bridge)
+
+During a mouse replay, the journal's entries the reads just reached (after each command and each iteration), so a client can show where the replayed clicks were. Drawing them changes nothing in the model.
+
+```
+params: { "workspace": WorkspaceId, "entries": [[int, bool, bool, number, number]] }
+```
+
 **`workspace.dispose`**
 
 Stops any run, disposes the workspace and frees its memory.
@@ -586,10 +634,11 @@ result: { "runNumber": int, "settings": [ { "name": string, ...Cell } ],
 
 **`experiment.command`**
 
-Runs the experiment's pre-experiment or post-experiment commands in the workspace. BehaviorSpace runs them in its first workspace, before the first run and after the last.
+Runs the experiment's pre-experiment or post-experiment commands in the workspace. BehaviorSpace runs them in its first workspace, before the first run and after the last. Plot updates are off while they run unless `updatePlots` is true, as in `experiment.run`.
 
 ```
-params: { "workspace": WorkspaceId, "experiment": int, "which": "preExperiment" | "postExperiment" }
+params: { "workspace": WorkspaceId, "experiment": int, "which": "preExperiment" | "postExperiment",
+          "updatePlots"?: bool }
 result: { "error": { "type": string, "message": string } | null }
 ```
 

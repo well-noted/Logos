@@ -49,6 +49,26 @@ it everywhere, and the same seed gives the same numbers whichever tab started th
 picture always shows the newest read. Nothing is read while the page is hidden. Reads under 4 ms (a small world) are
 not held back (`sampleWait`).
 
+**Within a tick.** The agent frames that the 2D view and the agent tools already get (at a
+`display`, between iterations, and after a command, on either engine) carry the turtles, the links and the patches' colors, so the
+3D view draws each as it comes, without asking the model anything (`app/src/landscape/liveframes.ts`). They
+come up to 10 times a second. After a drawing that took *t* ms the next waits 3*t*, as the reads do, and draws the newest
+frame.
+
+The timeline keeps **one picture a tick, the last one seen of it**. A frame within a tick shows live and takes the place
+of that tick's earlier picture; it does not add a stop to the slider. Going back to an earlier tick holds that picture
+still while newer frames arrive. A height or a color other than `pcolor` is read from the model within a tick at the pace
+of *Sampling* above. After a button or a command that does not tick, the heights and the colors are read again.
+
+**Links** lie over the ground between their turtles, in their own colors: a thin line, a ribbon when the link has a
+thickness, an arrowhead when it is directed. They show and hide with the turtles. Curved and dashed link shapes are drawn
+straight and whole, and link labels are not drawn.
+
+**The patches' own colors.** `pcolor` in the Data look is drawn as the model painted it, number or RGB list, with no
+legend. When the code names no height or color (`; @view3d height=... color=...`), the view picks them from the model's
+patch variables, and passes over one that turns out to hold lists or no numbers at all. With none left the ground is flat
+and shows `pcolor`.
+
 **A model with no monitors** still streams its ticks while the 3D tab is open: the host observes `ticks` for it
 (`model_watch_ticks`). This changes what is read, never what the model does.
 

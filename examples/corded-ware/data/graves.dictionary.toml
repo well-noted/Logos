@@ -6,27 +6,27 @@ error = "None: simulated model output, not measured. The same seed gives the sam
 
 [[column]]
 name = "grave_id"
-type = "text"
+type = "string"
 description = "G followed by the grave number, in order of death."
 
 [[column]]
 name = "site_id"
-type = "text"
+type = "string"
 description = "Cemetery A (the excavated one), B, C or D."
 
 [[column]]
 name = "phase"
-type = "text"
+type = "string"
 description = "early (died after 2700 BCE), middle (2700-2476) or late (2475 and later)."
 
 [[column]]
 name = "age_class"
-type = "text"
+type = "string"
 description = "infans (0-9), juvenis (10-19), adultus (20-39) or maturus (40+)."
 
 [[column]]
 name = "sex_gender"
-type = "text"
+type = "string"
 description = "male or female from age 15; undetermined for younger children."
 
 [[column]]
@@ -41,7 +41,7 @@ description = "1 for a person under 20, else 0."
 
 [[column]]
 name = "lineage"
-type = "text"
+type = "string"
 description = "P followed by the patriline number (the founding household's line)."
 
 [[column]]
@@ -69,7 +69,7 @@ description = "Year of death (model only)."
 
 [[column]]
 name = "clade"
-type = "text"
+type = "string"
 description = "Y-haplogroup label of the patriline: R1b-L151, Q1b, I2 or R1a-M417 (model only)."
 
 [[column]]

@@ -5,8 +5,8 @@ use std::sync::Arc;
 use crate::code::{Node, Slot, Stmt};
 use crate::dump::dump;
 use crate::eval::{
-    Callee, Env, Error, Exec, Flow, Machine, Perspective, Result, UserAnswer, UserRequest,
-    commands, reporter,
+    Env, Error, Exec, Flow, Machine, Perspective, Result, UserAnswer, UserRequest, commands,
+    reporter,
 };
 use crate::random;
 use crate::value::{Agent, AgentSet, BreedId, Value};
@@ -43,6 +43,17 @@ fn further_inputs(name: &str) -> Error {
     Error::runtime(format!(
         "{name} doesn't accept further inputs if the first is a string"
     ))
+}
+
+/// How many times `foreach` of these lists runs its commands: their length, which they must share.
+pub(crate) fn foreach_length(lists: &[crate::value::List]) -> Result<usize> {
+    let len = lists.first().map_or(0, |l| l.len());
+    if lists.iter().any(|l| l.len() != len) {
+        return Err(Error::runtime(
+            "All the list arguments to FOREACH must be the same length.",
+        ));
+    }
+    Ok(len)
 }
 
 /// The world's size or an edge of it, for `world-width` and its kin.
@@ -219,6 +230,7 @@ impl Machine<'_> {
             if self.io.halted() {
                 return Err(Error::Halted);
             }
+            self.frame_turn();
             match self.exec_block(block, env)? {
                 Flow::Next => {}
                 other => return Ok(other),
@@ -235,6 +247,7 @@ impl Machine<'_> {
             if self.io.halted() {
                 return Err(Error::Halted);
             }
+            self.frame_turn();
             let c = self.eval(condition, env)?;
             if !self.bool_of(prim, &c)? {
                 break;
@@ -253,6 +266,7 @@ impl Machine<'_> {
             if self.io.halted() {
                 return Err(Error::Halted);
             }
+            self.frame_turn();
             match self.exec_block(block, env)? {
                 Flow::Next => {}
                 other => return Ok(other),
@@ -280,7 +294,7 @@ impl Machine<'_> {
         for i in 0..lists.len() {
             items.push(self.list_arg(prim, lists, i, env)?);
         }
-        self.foreach_items(&items, Callee::Closure(&closure), env)
+        self.foreach_items(&items, &closure, env)
     }
 
     fn with_local_randomness(&mut self, args: &[Node], env: Env) -> Exec {
@@ -289,6 +303,12 @@ impl Machine<'_> {
         // not from where the enclosing block's draws have taken it; when it ends, the
         // enclosing block goes on from where it was.
         let block = commands(args, 0)?;
+        // In a plot's code too the copy is of the model's generator, not of the plots' (NetLogo
+        // 7.0.4, measured: `tests/measured.rs` in the native bridge).
+        let plotting = std::mem::replace(&mut self.io.plotting, false);
+        if plotting {
+            self.world.swap_generators();
+        }
         let saved = self.world.rng().clone();
         let outermost = self.io.local_randomness == 0;
         if outermost {
@@ -304,6 +324,10 @@ impl Machine<'_> {
             self.io.local_main = None;
         }
         self.world.rng().put_back(saved);
+        if plotting {
+            self.world.swap_generators();
+        }
+        self.io.plotting = plotting;
         block_stop(result, args.len() > 1)
     }
 
@@ -312,20 +336,16 @@ impl Machine<'_> {
     pub(crate) fn foreach_items(
         &mut self,
         items: &[crate::value::List],
-        f: Callee<'_>,
+        f: &crate::value::Closure,
         env: Env,
     ) -> Exec {
-        let len = items.first().map_or(0, |l| l.len());
-        if items.iter().any(|l| l.len() != len) {
-            return Err(Error::runtime(
-                "All the list arguments to FOREACH must be the same length.",
-            ));
-        }
+        let len = foreach_length(items)?;
         let mut inputs = Vec::with_capacity(items.len());
         for i in 0..len {
+            self.frame_turn();
             inputs.clear();
             inputs.extend(items.iter().map(|l| l[i].clone()));
-            match self.run_callee(f, &inputs, env)? {
+            match self.run_closure(f, &inputs, env)? {
                 Flow::Next => {}
                 other => return Ok(other),
             }
@@ -404,7 +424,9 @@ impl Machine<'_> {
                 self.world
                     .tick_advance(1.0)
                     .map_err(|_| ticks_not_started())?;
-                self.run_plots(false)?;
+                if !self.io.tick_skips_plots {
+                    self.run_plots(false)?;
+                }
             }
             Prim::SetupPlots => self.run_plots(true)?,
             Prim::UpdatePlots => self.run_plots(false)?,
@@ -422,7 +444,14 @@ impl Machine<'_> {
             Prim::RandomSeed => {
                 let n = self.number_arg(prim, args, 0, env)?;
                 let seed = random::seed(n)?;
-                self.world.rng().set_seed(seed);
+                // The model's own code starts the plots' generator again too. In a plot's code
+                // and in `with-local-randomness` only the generator in use there starts again
+                // (NetLogo 7.0.4, measured: `tests/measured.rs` in the native bridge).
+                if self.io.plotting || self.io.local_randomness > 0 {
+                    self.world.rng().set_seed(seed);
+                } else {
+                    self.world.seed(seed);
+                }
             }
             Prim::SetDefaultShape => {
                 let breed = self.arg(args, 0, env)?;
@@ -627,7 +656,8 @@ impl Machine<'_> {
     pub(crate) fn eval_control(&mut self, prim: Prim, args: &[Node], env: Env) -> Result<Value> {
         let topology = *self.world.topology();
         Ok(match prim {
-            Prim::IfElseValue => {
+            // `if` and `ifelse` give a value in a call written out (`closure/calls.rs`).
+            Prim::IfElseValue | Prim::IfElse | Prim::If => {
                 let mut i = 0;
                 while i + 1 < args.len() {
                     if self.bool_arg(prim, args, i, env)? {
@@ -744,14 +774,8 @@ impl Machine<'_> {
                     .or_else(|_| std::env::var("HOME"))
                     .unwrap_or_default(),
             ),
-            Prim::Shapes => Value::list(self.io.shapes.iter().map(|s| Value::string(s)).collect()),
-            Prim::LinkShapes => Value::list(
-                self.io
-                    .link_shapes
-                    .iter()
-                    .map(|s| Value::string(s))
-                    .collect(),
-            ),
+            Prim::Shapes => self.io.shapes.list(),
+            Prim::LinkShapes => self.io.link_shapes.list(),
             Prim::WorldWidth
             | Prim::WorldHeight
             | Prim::MinPxcor
@@ -760,9 +784,18 @@ impl Machine<'_> {
             | Prim::MaxPycor => Value::Number(world_bound(prim, &topology)),
             Prim::NetLogoWeb => Value::Boolean(false),
             Prim::NetLogoVersion => Value::string("7.0.4"),
-            // NetLogo's workspace without a view reports these (research into its source); the headless workspace keeps them.
-            Prim::MouseDown | Prim::MouseInside => Value::Boolean(false),
-            Prim::MouseXcor | Prim::MouseYcor => Value::Number(0.0),
+            // The host's view, read through the journal that lets a run be replayed exactly
+            // (`crate::mouse`); without a view, NetLogo's workspace without one reports false,
+            // false, 0 and 0.
+            Prim::MouseDown | Prim::MouseInside | Prim::MouseXcor | Prim::MouseYcor => {
+                let (m, _) = self.io.mouse.read();
+                match prim {
+                    Prim::MouseDown => Value::Boolean(m.down),
+                    Prim::MouseInside => Value::Boolean(m.inside),
+                    Prim::MouseXcor => Value::Number(m.x),
+                    _ => Value::Number(m.y),
+                }
+            }
             Prim::PlotXMin | Prim::PlotXMax | Prim::PlotYMin | Prim::PlotYMax | Prim::PlotName => {
                 let plot = self.current_plot()?;
                 match prim {

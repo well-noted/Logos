@@ -7,7 +7,8 @@ import { useEffect, useRef } from "preact/hooks";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { Icon } from "../icons";
 import { errorText, ipc } from "../ipc";
-import { addActivity, model, showToast } from "../state";
+import { addActivity, model, settings, showToast } from "../state";
+import { recordClicks } from "../view2d/viewmouse";
 import {
   type FrameSource, type RecordFormat, FORMAT_NAMES, SOURCE_NAMES, defaultFileName, everyTicksFor, recordAvailability,
   recordNote, recordPath, summaryText,
@@ -49,7 +50,7 @@ async function start(): Promise<void> {
     });
     if (typeof out !== "string") return;
     const path = recordPath(out, f);
-    const ended = await ipc.recordStart(m.id, path, everyTicksFor(source.value));
+    const ended = await ipc.recordStart(m.id, path, everyTicksFor(source.value), recordClicks(settings.value.recordClicks));
     recording.value = m.id;
     if (ended) showToast($t("recordbutton.the_recording_that_was_under_way"));
     showToast($t("recordbutton.recording_the_view_press_stop_recording"));

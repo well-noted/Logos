@@ -200,6 +200,9 @@ pub struct OpenResult {
 #[derive(Debug, Serialize)]
 pub struct OpenParams<'a> {
     pub path: &'a str,
+    /// Run the model's `startup` once it is open, as NetLogo's window does.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub startup: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -209,6 +212,10 @@ pub struct CommandParams<'a> {
     /// Frames to send after the commands when no run is active.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<SnapshotSpec>,
+    /// Frames also while the commands run, at most this many a second, as NetLogo's
+    /// continuous view updates (native bridge only).
+    #[serde(rename = "continuousFps", skip_serializing_if = "Option::is_none")]
+    pub continuous_fps: Option<f64>,
 }
 
 /// Which frames a snapshot sends (protocol 1).
@@ -277,6 +284,8 @@ pub enum StreamUpdate {
     #[default]
     Iteration,
     Ticks,
+    /// As `Iteration`, and also part way through an iteration (native bridge only).
+    Continuous,
 }
 
 impl StreamUpdate {
@@ -776,6 +785,7 @@ mod tests {
                 workspace: WorkspaceId(1),
                 source: "setup",
                 snapshot: None,
+                continuous_fps: None,
             },
         );
         assert_eq!(

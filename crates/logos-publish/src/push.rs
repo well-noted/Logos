@@ -199,13 +199,22 @@ pub fn push(
         "gh",
         dir,
         &[
-            "repo", "create", &full, "--private", "--source", ".", "--remote", "origin",
+            "repo",
+            "create",
+            &full,
+            "--private",
+            "--source",
+            ".",
+            "--remote",
+            "origin",
             "--push",
         ],
     )?;
     if !made.ok {
         if made.stderr.to_lowercase().contains("already exists") {
-            return Err(format!("{full} already exists on GitHub. Choose another name."));
+            return Err(format!(
+                "{full} already exists on GitHub. Choose another name."
+            ));
         }
         return Err(failure("gh repo create", &made));
     }
@@ -226,8 +235,16 @@ pub fn push(
             "gh",
             dir,
             &[
-                "release", "create", &repository.tag, &zip_arg, "--repo", &full, "--title",
-                &title, "--notes", &title,
+                "release",
+                "create",
+                &repository.tag,
+                &zip_arg,
+                "--repo",
+                &full,
+                "--title",
+                &title,
+                "--notes",
+                &title,
             ],
         )?;
         if !rel.ok {

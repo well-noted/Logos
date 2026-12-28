@@ -468,6 +468,7 @@ impl Unit {
         body: &Body,
         env: &Env<'_>,
     ) -> Result<()> {
+        m.frame_turn();
         let Some(code) = self.code(Kind::of(agent), m) else {
             return m.run_closures_as(agent, body, env);
         };
@@ -511,8 +512,11 @@ impl Unit {
             helpers::fell(helpers::Fell::Declined);
             return m.run_closures_as(agent, body, env);
         }
+        // As `Machine::run_body_as`: a `stop` in `run` text ends this member's turn only,
+        // even when it came up through a procedure the block called (`ask turtles [ u ]`
+        // with `run "stop"` in `u`).
         match out.finish(status) {
-            Ok(Flow::Next | Flow::Stop) | Err(Error::Died) => Ok(()),
+            Ok(Flow::Next | Flow::Stop) | Err(Error::Died | Error::StopRun) => Ok(()),
             Ok(Flow::Report(_)) => Err(crate::eval::report_outside()),
             Err(e) => Err(e),
         }
@@ -726,6 +730,10 @@ impl Unit {
         let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.build(kind)))
             .unwrap_or_else(|_| {
                 note("jit: the code generator panicked; the closures stay");
+                // The answers are right all the same, so only this fails a test.
+                #[cfg(debug_assertions)]
+                std::process::abort();
+                #[cfg(not(debug_assertions))]
                 None
             });
         let at = made.as_ref().map_or(NEVER, |made| made.code as usize);

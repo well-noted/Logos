@@ -609,6 +609,7 @@ impl Walk<'_> {
             CreateTurtles(_) | CreateOrderedTurtles(_) | Sprout(_) | Hatch | HatchBreed(_) => {
                 Err("makes turtles".into())
             }
+            NothingReported => Err("ends a reporter with nothing reported".into()),
             Die => Err("kills an agent".into()),
             Forward | Back | Jump | SetXY | MoveTo | Home => Err("moves a turtle".into()),
             CreateLink(..) | CreateLinks(..) => Err("makes links".into()),
@@ -674,6 +675,9 @@ impl Walk<'_> {
             CheckSyntax => Err("compiles code given as text".into()),
             Uphill | Uphill4 | Downhill | Downhill4 => Err("moves a turtle".into()),
             Every | Timer | ResetTimer => Err("uses the timer".into()),
+            // Each read is counted, so a replay must make them in the same order
+            // (`crate::mouse`).
+            MouseDown | MouseInside | MouseXcor | MouseYcor => Err("reads the mouse".into()),
             FileOpen | FileClose | FileCloseAll | FileRead | FileReadLine | FileReadCharacters
             | FileAtEnd | FileExists | FileWrite | FilePrint | FileType | FileShow | FileFlush
             | FileDelete | SetCurrentDirectory => Err("uses files".into()),
@@ -744,10 +748,6 @@ impl Walk<'_> {
             | MinPycor
             | MaxPycor
             | NetLogoWeb
-            | MouseDown
-            | MouseInside
-            | MouseXcor
-            | MouseYcor
             | Turtles
             | Patches
             | Links
@@ -765,6 +765,7 @@ impl Walk<'_> {
             | PatchRow
             | TurtlesHere(_)
             | TurtlesOn(_)
+            | TurtlesOnEach(_)
             | TurtlesAt(_)
             | PatchHere
             | PatchAt
@@ -1109,20 +1110,19 @@ impl Machine<'_> {
         writes: &[AgentVar],
         site: Site,
     ) -> Result<()> {
-        let members = self.world.members(set);
         let runner = self.io.parallel.as_ref().expect("parallel mode");
-        let threads = runner.threads_for(members.len());
+        let threads = runner.threads_for(self.world.count(set));
         let exact = runner.settings.mode == ParallelMode::Exact;
         if exact && threads <= 1 {
             // As NetLogo runs it, with the asks inside the agents' commands run so too, as on
             // several threads.
             let runner = self.io.parallel.take();
-            let result = self.ask_members(members, block, env);
+            let result = self.ask_in_turn(set, block, env);
             self.io.parallel = runner;
             return result;
         }
         let before = exact.then(|| self.world.rng().clone());
-        let order = self.world.shuffle_order(members.clone());
+        let order = self.world.shuffled_members(set);
         let key = if exact {
             None
         } else {
@@ -1173,7 +1173,7 @@ impl Machine<'_> {
             }
             if drew || parts.iter().any(|p| p.error.is_some()) {
                 *self.world.rng() = before;
-                return self.ask_members(members, block, env);
+                return self.ask_in_turn(set, block, env);
             }
         }
         for (agents, part) in order.chunks(size).zip(&parts) {

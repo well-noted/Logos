@@ -10,13 +10,74 @@ use super::*;
 pub(super) struct LinkFound(pub(super) Box<[std::sync::atomic::AtomicU32]>);
 
 impl LinkFound {
-    pub(super) const SIZE: usize = 1024;
+    pub(super) const SIZE: usize = 16384;
 
+    #[inline(always)]
     pub(super) fn at(key: LinkKey) -> usize {
         let h = key.end1.0.wrapping_mul(0x9e37_79b1)
             ^ key.end2.0.wrapping_mul(0x85eb_ca6b).rotate_left(11)
             ^ u32::from(key.breed.0).wrapping_mul(0xc2b2_ae35);
         (h >> 7) as usize % Self::SIZE
+    }
+}
+
+/// What [`LinkKey::again`] a new link takes: a number no earlier link between the same two
+/// ends had, as code may still hold that link.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Remade {
+    /// The next number for two ends that have had a link before; other ends take `first`.
+    next: Shared<HashMap<(Who, Who), u16, BuildHasherDefault<WhoHasher>>>,
+    /// Past every number given before the last `clear-links`, so the links cleared then need
+    /// no note of their own.
+    first: u16,
+    /// The highest number given.
+    highest: u16,
+    /// How many ends `next` may note before those that can't be linked again are dropped.
+    room: usize,
+}
+
+impl Remade {
+    /// The number for a new link between these ends; `others` is whether they have a living
+    /// link of another breed.
+    fn number(&mut self, ends: (Who, Who), others: Option<u16>) -> u16 {
+        let noted = match others {
+            // Most models never make a link twice, and nothing is looked up for them.
+            None if self.next.is_empty() => None,
+            _ => self.next.get(&ends).copied(),
+        };
+        let number = noted
+            .or(others.map(|n| n.wrapping_add(1)))
+            .unwrap_or(self.first);
+        if noted.is_some() || others.is_some() {
+            self.next.insert(ends, number.wrapping_add(1));
+        }
+        self.highest = self.highest.max(number);
+        number
+    }
+
+    /// Notes that a link died while both its ends live on. `alive` says whether a turtle does:
+    /// one that died is never linked again.
+    fn died(&mut self, key: LinkKey, alive: impl Fn(Who) -> bool) {
+        if self.next.len() >= self.room.max(1024) {
+            self.next.retain(|(a, b), _| alive(*a) && alive(*b));
+            self.room = 2 * self.next.len();
+        }
+        self.next
+            .entry((key.end1, key.end2))
+            .or_insert(key.again.wrapping_add(1));
+    }
+
+    /// The number every living link has, when they all have the same.
+    #[inline]
+    fn only(&self) -> Option<u16> {
+        self.next.is_empty().then_some(self.first)
+    }
+
+    fn clear(&mut self) {
+        self.first = self.highest.wrapping_add(1);
+        self.highest = self.first;
+        self.next = Shared::default();
+        self.room = 0;
     }
 }
 
@@ -64,7 +125,8 @@ pub(super) struct Links {
     pub(super) ends: Shared<HashMap<Who, Vec<LinkKey>, BuildHasherDefault<WhoHasher>>>,
 }
 
-/// Hashes a who number for [`Links::ends`]: by one multiplication, as the key is one number.
+/// Hashes who numbers, the one of [`Links::ends`] or the two of [`Remade::next`]: by one
+/// multiplication each.
 #[derive(Debug, Default, Clone, Copy)]
 pub(super) struct WhoHasher(pub(super) u64);
 
@@ -217,17 +279,9 @@ impl World {
         self.make_link(a, b, breed, directed, false, true, true)
     }
 
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn make_link(
-        &mut self,
-        a: Who,
-        b: Who,
-        breed: BreedId,
-        directed: bool,
-        lower_first: bool,
-        to_self: bool,
-        both_ways: bool,
-    ) -> Result<Option<LinkKey>, WorldError> {
+    /// Whether links of the breed, directed or not, can be made: the breed is a link breed of
+    /// that kind, and links with a breed and without one don't mix.
+    fn check_new_links(&self, breed: BreedId, directed: bool) -> Result<(), WorldError> {
         let info = self.layout.breed(breed);
         if !info.is_link {
             return Err(WorldError::NotABreed(info.name.clone()));
@@ -253,6 +307,21 @@ impl World {
                 directed: d,
             });
         }
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn make_link(
+        &mut self,
+        a: Who,
+        b: Who,
+        breed: BreedId,
+        directed: bool,
+        lower_first: bool,
+        to_self: bool,
+        both_ways: bool,
+    ) -> Result<Option<LinkKey>, WorldError> {
+        self.check_new_links(breed, directed)?;
         if a == b && !to_self {
             return Err(WorldError::LinkToSelf);
         }
@@ -263,18 +332,23 @@ impl World {
         } else {
             (b, a)
         };
-        let key = LinkKey { end1, end2, breed };
-        let reversed = LinkKey {
-            end1: end2,
-            end2: end1,
-            breed,
-        };
         // An undirected link between the two, either way round, is the same link.
-        if self.links.index.contains_key(&key)
-            || (!directed && !both_ways && self.links.index.contains_key(&reversed))
-        {
+        if !directed && !both_ways && self.link_named(end2, end1, breed).is_some() {
             return Ok(None);
         }
+        let mut others = None;
+        for k in self.links_between(end1, end2, BreedId(0)) {
+            if k.breed == breed {
+                return Ok(None);
+            }
+            others = others.max(Some(k.again));
+        }
+        let key = LinkKey {
+            end1,
+            end2,
+            breed,
+            again: self.remade.number((end1, end2), others),
+        };
         if breed == BreedId::LINKS {
             self.links_directed = Some(directed);
             self.unbreeded_links += 1;
@@ -305,19 +379,16 @@ impl World {
         Ok(Some(key))
     }
 
-    /// `create-links-with`, `-to` or `-from` of no turtle at all: NetLogo 7.0.4 still decides
-    /// whether the links of no breed are directed, or refuses as a link of the other kind would.
-    pub fn declare_links_directed(&mut self, directed: bool) -> Result<(), WorldError> {
-        match self.links_directed {
-            Some(d) if d != directed => Err(WorldError::Directedness {
-                breed: self.layout.breed(BreedId::LINKS).name.clone(),
-                directed: d,
-            }),
-            _ => {
-                self.links_directed = Some(directed);
-                Ok(())
-            }
+    /// What `create-links-with`, `-to` and `-from` do before their first link, and with no
+    /// turtle to link to at all: refuse links that can't be made in this world, and decide
+    /// whether the links of no breed are directed (NetLogo 7.0.4, measured:
+    /// `tests/measured.rs` in the native bridge).
+    pub fn declare_links(&mut self, breed: BreedId, directed: bool) -> Result<(), WorldError> {
+        self.check_new_links(breed, directed)?;
+        if breed == BreedId::LINKS {
+            self.links_directed = Some(directed);
         }
+        Ok(())
     }
 
     /// Whether `links` are directed: `None` until their first link is made (or a world file
@@ -340,11 +411,74 @@ impl World {
         }
     }
 
+    /// A living link's key as it is now: `key`, or, for a link whose breed `set breed`
+    /// changed, the key it has since then.
+    #[inline]
+    pub fn current_link(&self, key: LinkKey) -> LinkKey {
+        if self.renamed_links.is_empty() {
+            return key;
+        }
+        self.resolve_link(key).map_or(key, |(k, _)| k)
+    }
+
+    /// The key a link has now, or had when it died.
+    pub(crate) fn last_key(&self, mut key: LinkKey) -> LinkKey {
+        while let Some(now) = self.renamed_links.get(&key) {
+            key = *now;
+        }
+        key
+    }
+
+    /// The living links from `end1` to `end2`, by breed from `first` on.
+    fn links_between(
+        &self,
+        end1: Who,
+        end2: Who,
+        first: BreedId,
+    ) -> impl Iterator<Item = LinkKey> + '_ {
+        let from = LinkKey {
+            end1,
+            end2,
+            breed: first,
+            again: 0,
+        };
+        self.links
+            .index
+            .range(from..)
+            .map(|(k, _)| *k)
+            .take_while(move |k| k.end1 == end1 && k.end2 == end2)
+    }
+
+    /// The living link of this breed whose ends are these, in this order.
+    pub fn link_named(&self, end1: Who, end2: Who, breed: BreedId) -> Option<LinkKey> {
+        if let Some(again) = self.remade.only() {
+            let key = LinkKey {
+                end1,
+                end2,
+                breed,
+                again,
+            };
+            return self.links.index.contains_key(&key).then_some(key);
+        }
+        self.links_between(end1, end2, breed)
+            .next()
+            .filter(|k| k.breed == breed)
+    }
+
     /// `die` for a link. False if it was already dead.
     pub fn kill_link(&mut self, key: LinkKey) -> bool {
-        let Some((key, slot)) = self.resolve_link(key) else {
+        let Some(key) = self.end_link(key) else {
             return false;
         };
+        let turtles = &self.turtles;
+        self.remade.died(key, |w| turtles.slot(w).is_some());
+        true
+    }
+
+    /// Takes a living link out of the world, and says which it was; `None` if it was already
+    /// dead.
+    pub(super) fn end_link(&mut self, key: LinkKey) -> Option<LinkKey> {
+        let (key, slot) = self.resolve_link(key)?;
         self.links.index.remove(&key);
         self.links.alive[slot] = false;
         self.links.remove_ends(key);
@@ -356,16 +490,17 @@ impl World {
                 self.links_directed = None;
             }
         }
-        true
+        Some(key)
     }
 
     /// A living link's key and place: `key`'s own, or, for a link whose breed `set breed`
     /// changed, the key it has now.
-    #[inline]
+    #[inline(always)]
     pub(super) fn resolve_link(&self, key: LinkKey) -> Option<(LinkKey, usize)> {
         use std::sync::atomic::Ordering::Relaxed;
         // The place this key was last found, if it is still where the columns say: inlined,
-        // as every read of a link comes here; the rest out of line.
+        // as every read of a link comes here, and a key passed in memory in parts is
+        // slow to compare whole; the rest out of line.
         let tried = self.link_found.0[LinkFound::at(key)].load(Relaxed) as usize;
         if self.links.alive.get(tried) == Some(&true) && self.links.key[tried] == key {
             return Some((key, tried));
@@ -397,10 +532,11 @@ impl World {
     /// and takes the new breed's direction (NetLogo lets a directed link become a link of an
     /// undirected breed) and its default shape, as a turtle does. A
     /// link of the new breed already between the same turtles makes the change refused.
-    pub(super) fn change_link_breed(&mut self, key: LinkKey, breed: BreedId) -> Result<(), WorldError> {
-        if key.breed == breed {
-            return Ok(());
-        }
+    pub(super) fn change_link_breed(
+        &mut self,
+        key: LinkKey,
+        breed: BreedId,
+    ) -> Result<(), WorldError> {
         let was_unbreeded = usize::from(key.breed == BreedId::LINKS);
         let unbreeded = self.unbreeded_links - was_unbreeded + usize::from(breed == BreedId::LINKS);
         // A link never changes between having no breed and having one, even the world's only
@@ -422,18 +558,19 @@ impl World {
         // arrow from 4 to 2 set to a bond is the bond 4-2, which `links` sorts after the bonds
         // from 3, not before those from 3 as the bond 2-4 would be).
         let (end1, end2) = (key.end1, key.end2);
-        let new = LinkKey { end1, end2, breed };
-        let reversed = LinkKey {
-            end1: end2,
-            end2: end1,
-            breed,
-        };
-        if self.links.index.contains_key(&new)
-            || (!directed && self.links.index.contains_key(&reversed))
+        let new = LinkKey { breed, ..key };
+        // Its own breed is refused too, as the link itself is the one there (NetLogo 7.0.4,
+        // measured).
+        if self.link_named(end1, end2, breed).is_some()
+            || (!directed && self.link_named(end2, end1, breed).is_some())
         {
+            let end = |w| crate::dump::dump(self, &Value::Turtle(w), false);
+            let shown = |w| end(w).trim_matches(['(', ')']).to_string();
             return Err(WorldError::Message(format!(
-                "there is already a link of that breed between turtles {} and {}",
-                end1.0, end2.0
+                "there is already a {} with endpoints {} and {}",
+                self.layout.breed(breed).singular.to_uppercase(),
+                shown(end1),
+                shown(end2)
             )));
         }
         let slot = self.links.index.remove(&key).expect("a living link");
@@ -441,14 +578,34 @@ impl World {
         self.links.index.insert(new, slot);
         self.links.add_ends(new);
         self.links.key[slot] = new;
-        for c in self.layout.own_range(breed) {
-            self.links.breed_own[c].set(slot, Value::ZERO);
+        // A variable both breeds declare keeps its value, as a turtle's does
+        // (`change_breed` in `turtles.rs`); the new breed's others start at 0.
+        let (from, to) = (self.layout.breed(key.breed), self.layout.breed(breed));
+        let carried: Vec<(usize, Value)> = to
+            .owns
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let value = from
+                    .owns
+                    .iter()
+                    .position(|n| n == name)
+                    .map_or(Value::ZERO, |j| {
+                        self.links.breed_own[from.own_start + j].get(slot)
+                    });
+                (to.own_start + i, value)
+            })
+            .collect();
+        for (c, value) in carried {
+            self.links.breed_own[c].set(slot, value);
         }
         self.links.shape[slot] = self.default_shape_of(breed);
         if breed == BreedId::LINKS {
             self.links_directed = Some(directed);
         }
         self.unbreeded_links = unbreeded;
+        // The key it has now leads nowhere else, so following the changes always ends.
+        self.renamed_links.remove(&new);
         self.renamed_links.insert(key, new);
         Ok(())
     }
@@ -472,6 +629,9 @@ impl World {
 
     /// `clear-links`. `links` may then take either direction again.
     pub fn clear_links(&mut self) {
+        if self.next_link_id > 0 {
+            self.remade.clear();
+        }
         self.links.clear();
         self.next_link_id = 0;
         self.links_directed = None;
@@ -482,7 +642,13 @@ impl World {
 
     #[inline]
     pub fn link_alive(&self, key: LinkKey) -> bool {
-        self.resolve_link(key).is_some()
+        // As [`World::resolve_link`], for the answer alone: sets of links are counted with it.
+        // Not always inlined: it would make [`World::agent_alive`] too large to be, which is
+        // asked of agents of every kind.
+        use std::sync::atomic::Ordering::Relaxed;
+        let tried = self.link_found.0[LinkFound::at(key)].load(Relaxed) as usize;
+        (self.links.key.get(tried) == Some(&key) && self.links.alive[tried])
+            || self.resolve_link_again(key).is_some()
     }
 
     /// A living link's first end (`end1`) or second end, with one look for the link.
@@ -586,9 +752,16 @@ impl World {
         let Some((key, s)) = self.resolve_link(key) else {
             return false;
         };
-        if var == LinkVar::Thickness {
-            self.links.thickness[s] = x;
-            return true;
+        match var {
+            LinkVar::Thickness => {
+                self.links.thickness[s] = x;
+                return true;
+            }
+            LinkVar::Color => {
+                self.links.color.set_number(s, wrapped_color(x));
+                return true;
+            }
+            _ => {}
         }
         let column = match var {
             LinkVar::Own(v) => &mut self.links.own[v],
@@ -625,14 +798,11 @@ impl World {
         }
     }
 
-    /// A breed's own variable's column for a link of the breed `key` has now, when the
-    /// variable is that breed's ([`World::breed_column`] otherwise).
+    /// A breed's own variable's column for a link of the breed `key` has now: `None` for a breed
+    /// that doesn't have it.
     #[inline(always)]
     pub(super) fn own_link_column(&self, key: LinkKey, column: usize) -> Option<usize> {
-        self.layout
-            .own_range(key.breed)
-            .contains(&column)
-            .then_some(column)
+        self.link_columns.of(key.breed, column)
     }
 
     /// Sets a link variable. The ends can't be set; the breed can ([`World::change_link_breed`]).
@@ -777,5 +947,4 @@ impl World {
         }
         Ok(())
     }
-
 }

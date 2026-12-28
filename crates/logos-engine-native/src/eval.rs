@@ -119,7 +119,7 @@ pub(crate) fn lock(frame: &Frame) -> MutexGuard<'_, Vec<Value>> {
     frame.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// What `foreach`, `map`, `filter`, `reduce`, `sort-by` and `n-values` call for each item or
+/// What `map`, `filter`, `reduce`, `sort-by` and `n-values` call for each item or
 /// pair: an anonymous procedure made into a value.
 #[derive(Clone, Copy)]
 pub(crate) enum Callee<'a> {
@@ -164,6 +164,37 @@ impl<'f> Env<'f> {
 /// What code changes and uses outside the world: the text it prints, which plot is current,
 /// the files it reads, the compiler for the strings `run` and `runresult` get, the events
 /// and interrupts of `logos-time.nls`, parallel mode's threads and the GPU.
+/// The names of a model's shapes, and the list that `shapes` or `link-shapes` reports, made
+/// once: a model that asks every turtle for `one-of shapes` reads it thousands of times a step.
+#[derive(Debug)]
+pub(crate) struct ShapeNames {
+    names: Vec<String>,
+    list: Value,
+}
+
+impl ShapeNames {
+    pub(crate) fn new(names: Vec<String>) -> Self {
+        let list = Value::list(names.iter().map(|s| Value::string(s)).collect());
+        ShapeNames { names, list }
+    }
+
+    pub(crate) fn list(&self) -> Value {
+        self.list.clone()
+    }
+
+    /// Whether a shape has the name, in any case.
+    pub(crate) fn has(&self, name: &str) -> bool {
+        self.names.iter().any(|s| s.eq_ignore_ascii_case(name))
+    }
+}
+
+/// "default" alone, which NetLogo has when the model defines no shapes.
+impl Default for ShapeNames {
+    fn default() -> Self {
+        ShapeNames::new(vec!["default".into()])
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Io {
     pub output: String,
@@ -173,6 +204,12 @@ pub struct Io {
     pub(crate) display: Option<DisplayHook>,
     /// Set by the host to halt the code that is running ([`crate::Model::set_halt`]).
     pub(crate) halt: Option<Arc<AtomicBool>>,
+    /// Set by the host when a frame of the view is due while code runs, and what it draws
+    /// then ([`crate::Model::set_frame_hook`]).
+    pub(crate) frame_due: Arc<AtomicBool>,
+    pub(crate) frame: Option<DisplayHook>,
+    /// The mouse primitives' input ([`crate::Model::set_mouse`]) and the journal of what they read.
+    pub(crate) mouse: crate::mouse::MouseFeed,
     /// How the view looks at the world: `watch`, `follow` and `ride` set it.
     pub perspective: Perspective,
     /// When `reset-timer` last ran, or the model was made (`timer`).
@@ -197,9 +234,9 @@ pub struct Io {
     /// The BehaviorSpace run the code is in: its number and its experiment's name.
     pub(crate) behaviorspace: Option<(u64, String)>,
     /// The model's turtle shapes' names, which `shapes` reports.
-    pub(crate) shapes: Vec<String>,
+    pub(crate) shapes: ShapeNames,
     /// The model's link shapes, which `link-shapes` reports ([`crate::Model::set_link_shapes`]).
-    pub(crate) link_shapes: Vec<String>,
+    pub(crate) link_shapes: ShapeNames,
     /// Whether the host gave the model's turtle shapes and link shapes (`set_shapes`,
     /// `set_link_shapes`); only then is a shape that isn't among them an error.
     pub(crate) shapes_given: (bool, bool),
@@ -266,6 +303,17 @@ pub struct Io {
     /// How many `with-local-randomness` blocks the code is in, which LevelSpace's children
     /// follow.
     pub(crate) local_randomness: u32,
+    /// Whether the code draws from a copy of the model's generator that is put back after it: a
+    /// reading of the model ([`crate::Model::observe`]: an experiment's metric, a monitor, a look
+    /// at the world at `display`), or a LevelSpace child's code run so. The children such code
+    /// reads draw from copies of theirs too, as in NetLogo, whose readings run on a generator
+    /// other than the model's own (`crates/logos-experiment/tests/levelspace_readings.rs`).
+    pub(crate) generator_copied: bool,
+    /// Whether the code runs on the plots' generator, the world's second: it does in a plot's
+    /// code, but not in a `with-local-randomness` there.
+    pub(crate) plotting: bool,
+    /// Whether `tick` leaves the plots as they are ([`crate::Model::set_plot_updates`]).
+    pub(crate) tick_skips_plots: bool,
     /// The model's generator as it was when the outermost `with-local-randomness` began: NetLogo
     /// starts every block, nested ones too, from a copy of it.
     pub(crate) local_main: Option<crate::rng::Generator>,
@@ -312,6 +360,9 @@ pub struct Io {
     /// What the machine that last ran the observer's commands kept to use again
     /// ([`Machine::keep_spares`]), for the next one.
     pub(crate) spare: Spare,
+    /// The procedures whose value is kept while the reporter that only reads runs, with the
+    /// value ([`Machine::call_steady`]). Used again from one to the next.
+    pub(crate) kept: Vec<(usize, Value)>,
 }
 
 /// The empty frames, lists and slots a machine keeps to use again, from one run of the
@@ -470,12 +521,18 @@ impl AtDisplay for Machine<'_> {
 
     fn report(&mut self, reporter: &str) -> std::result::Result<Value, ModelError> {
         let saved = self.world.rng().clone();
+        let copied = std::mem::replace(&mut self.io.generator_copied, true);
         let env = Env {
             agent: Agent::Observer,
             myself: None,
             frames: &[],
         };
+        // Like the random numbers, the mouse reads of a look at the world at a `display` aren't
+        // the run's own: a replay makes them at other times, or not at all.
+        let counted = self.io.mouse.set_counting(false);
         let value = self.report_text(reporter, &[], None, env);
+        self.io.mouse.set_counting(counted);
+        self.io.generator_copied = copied;
         *self.world.rng() = saved;
         value.map_err(ModelError::Runtime)
     }
@@ -598,7 +655,8 @@ impl Io {
             .is_some_and(|h| h.load(Ordering::Relaxed))
     }
 
-    /// `wait`: sleeps for `seconds`, in short pieces so a halt ends it.
+    /// `wait`: sleeps for `seconds`, in short pieces so a halt ends it. A sleep ends a little
+    /// late, so the last [`WATCHED`] of the wait watch the clock instead.
     pub(crate) fn wait(&mut self, seconds: f64) -> Result<()> {
         let seconds = if seconds.is_nan() {
             0.0
@@ -626,8 +684,50 @@ impl Io {
             if left.is_zero() {
                 return Ok(());
             }
-            crate::platform::nap(left.min(Duration::from_millis(20)));
+            match left.checked_sub(WATCHED) {
+                Some(d) if !d.is_zero() => {
+                    crate::platform::nap(d.min(Duration::from_millis(20)));
+                }
+                _ => std::hint::spin_loop(),
+            }
         }
+    }
+}
+
+/// How much of the end of a `wait` watches the clock ([`Io::wait`]).
+const WATCHED: Duration = Duration::from_micros(200);
+
+/// Where a machine reads the host's frame flag: the flag itself, kept alive here, when the
+/// host draws frames while code runs ([`crate::Model::set_frame_hook`]), and otherwise one
+/// that is never set. Read through a pointer of its own, a load at every member of an `ask`
+/// costs as little as the halt check beside it.
+struct FrameFlag {
+    at: *const AtomicBool,
+    _keep: Option<Arc<AtomicBool>>,
+}
+
+static NO_FRAMES: AtomicBool = AtomicBool::new(false);
+
+// SAFETY: the pointer is to a flag that is shared between threads by design, kept alive by
+// `_keep`, or to the static one.
+unsafe impl Send for FrameFlag {}
+unsafe impl Sync for FrameFlag {}
+
+impl FrameFlag {
+    /// The flag of `io`, when it has a frame hook. A machine made while the hook is drawing
+    /// (the hook is out of `io` then) or one of parallel mode's workers never draws frames.
+    fn of(io: &Io) -> FrameFlag {
+        let keep = io.frame.is_some().then(|| io.frame_due.clone());
+        FrameFlag {
+            at: keep.as_ref().map_or(&raw const NO_FRAMES, Arc::as_ptr),
+            _keep: keep,
+        }
+    }
+
+    #[inline(always)]
+    fn due(&self) -> bool {
+        // SAFETY: see the type's `Send` and `Sync`.
+        unsafe { (*self.at).load(Ordering::Relaxed) }
     }
 }
 
@@ -649,6 +749,8 @@ pub struct Machine<'a> {
     /// A list of agents kept to be used again by code that lists a set's members each time it
     /// runs (`min-one-of`, `max-one-of`); empty while one such list is in use.
     pub(crate) spare_agents: Vec<crate::value::Agent>,
+    /// The text of the last `word` given to `runresult`, whose room the next one is written in.
+    pub(crate) spare_text: String,
     /// `member?` of a patch in a long list of patches: the last few lists asked about (held, so
     /// their addresses are not reused), the number of patches then, and, from the second question
     /// about the same list, which patches it holds, one bit each ([`Machine::patch_in_list`]).
@@ -657,10 +759,15 @@ pub struct Machine<'a> {
     /// ([`crate::closure`]), innermost last, and where the innermost's begin.
     pub(crate) slots: Vec<Value>,
     pub(crate) base: usize,
+    /// Whether a reporter that only reads is running, and what it calls is kept in
+    /// [`Io::kept`] ([`Machine::call_steady`]).
+    steady: bool,
     /// The walk of `with` running, by a number no other walk has had: the parts of its
     /// condition that are the same for every member keep their value for it
     /// ([`crate::closure`]). 0 outside a walk.
     pub(crate) walk: u64,
+    /// Numbers no walk has had, set aside for this machine's next walks.
+    pub(crate) walks: std::ops::Range<u64>,
     /// The agent running the procedure whose code is running (the code typed or observed:
     /// the observer), and the agent running the innermost anonymous procedure that has a
     /// `stop` in it: what `stop` in an anonymous procedure compares ([`Machine::stop_in_lambda`]).
@@ -671,6 +778,9 @@ pub struct Machine<'a> {
     /// open, where there is none.
     pub(crate) deferred: Option<String>,
     pub(crate) careful: u32,
+    /// The host's frame flag, read at every turn of a loop or an `ask`
+    /// ([`Machine::frame_turn`]).
+    frame: FrameFlag,
     /// The host's halt flag where machine code reads it (`closure/jit.rs`).
     #[cfg(feature = "jit")]
     pub(crate) halt: crate::closure::HaltFlag,
@@ -696,12 +806,24 @@ pub(crate) fn fill_zero(values: &mut Vec<Value>, len: usize) {
     }
 }
 
+/// The caller's local in the slots that input `k` of a call is lent, when the call lends it:
+/// the input is only that local (`lent`) and the callee keeps it (`kept`, a procedure's
+/// `kept_inputs`).
+#[inline(always)]
+fn lent_input(lent: &[Option<u16>], kept: u64, k: usize) -> Option<usize> {
+    match lent.get(k) {
+        Some(Some(i)) if k < 64 && kept & (1u64 << k) != 0 => Some(usize::from(*i)),
+        _ => None,
+    }
+}
+
 /// A frame's values, when nothing else holds the frame.
 fn values_of(frame: &mut Frame) -> Option<&mut Vec<Value>> {
     Arc::get_mut(frame).map(|m| m.get_mut().unwrap_or_else(|e| e.into_inner()))
 }
 
 impl<'a> Machine<'a> {
+    #[inline(always)]
     pub fn new(program: &'a Program, world: &'a mut World, io: &'a mut Io) -> Machine<'a> {
         Machine {
             program,
@@ -712,13 +834,17 @@ impl<'a> Machine<'a> {
             spare_lists: Vec::new(),
             patch_index: Vec::new(),
             spare_agents: Vec::new(),
+            spare_text: String::new(),
             slots: Vec::new(),
             base: 0,
+            steady: false,
             walk: 0,
+            walks: 0..0,
             proc_owner: Agent::Observer,
             lambda_runner: None,
             deferred: None,
             careful: 0,
+            frame: FrameFlag::of(io),
             #[cfg(feature = "jit")]
             halt: crate::closure::HaltFlag::of(io.halt.as_ref()),
             #[cfg(feature = "jit")]
@@ -733,32 +859,36 @@ impl<'a> Machine<'a> {
 
     /// [`Machine::new`] with the spare frames, lists and slots the last such machine kept
     /// ([`Machine::keep_spares`]): all empty, so the code runs as in a new machine.
+    #[inline(always)]
     pub(crate) fn with_spares(
         program: &'a Program,
         world: &'a mut World,
         io: &'a mut Io,
     ) -> Machine<'a> {
-        let spare = std::mem::take(&mut io.spare);
         let mut m = Machine::new(program, world, io);
-        m.spare_frames = spare.frames;
-        m.spare_lists = spare.lists;
-        m.spare_agents = spare.agents;
-        m.slots = spare.slots;
+        m.swap_spares();
         m
+    }
+
+    /// Swaps the machine's spare frames, lists and slots with those kept: nothing is dropped,
+    /// as one side or the other holds none.
+    #[inline(always)]
+    fn swap_spares(&mut self) {
+        let kept = &mut self.io.spare;
+        std::mem::swap(&mut self.spare_frames, &mut kept.frames);
+        std::mem::swap(&mut self.spare_lists, &mut kept.lists);
+        std::mem::swap(&mut self.spare_agents, &mut kept.agents);
+        std::mem::swap(&mut self.slots, &mut kept.slots);
     }
 
     /// Ends the machine, keeping its spare frames, lists and slots for the next
     /// ([`Machine::with_spares`]). Every value they held is dropped here.
-    pub(crate) fn keep_spares(mut self) {
+    #[inline(always)]
+    pub(crate) fn keep_spares(&mut self) {
         self.slots.clear();
         self.spare_agents.clear();
         self.base = 0;
-        self.io.spare = Spare {
-            frames: std::mem::take(&mut self.spare_frames),
-            lists: std::mem::take(&mut self.spare_lists),
-            agents: std::mem::take(&mut self.spare_agents),
-            slots: std::mem::take(&mut self.slots),
-        };
+        self.swap_spares();
     }
 
     /// An empty frame nothing else holds: a spare one, or a new one.
@@ -792,6 +922,44 @@ impl<'a> Machine<'a> {
     /// commands. True if it ended with `stop`, either its own or that of a procedure it
     /// calls directly, which is what stops a forever button (NetLogo's dictionary, `stop`).
     pub fn run(&mut self, procedure: &Procedure) -> Result<bool> {
+        // A button that only calls a procedure with its locals in slots: called as compiled
+        // code calls it, which has no use for a frame.
+        if let [stmt] = &procedure.body[..]
+            && let StmtKind::Call(i, args) = &stmt.kind
+            && args.is_empty()
+            && let Some(body) = &self.program.procedures[*i].slotted
+            && self.io.parallel.is_none()
+        {
+            let env = Env {
+                agent: Agent::Observer,
+                myself: None,
+                frames: &[],
+            };
+            let ran = match self.call_slotted(*i, body, &[], &[], env) {
+                Ok(Flow::Next) => Ok(false),
+                Ok(Flow::Stop) => Ok(true),
+                Ok(Flow::Report(_)) => Err(report_outside()),
+                Err(e) => Err(e),
+            };
+            return self.ended(ran);
+        }
+        // A button's own commands, as compiled when they are. Where one of them calls a procedure,
+        // a `stop` in that ends them too, so those go one by one below.
+        let calls = |s: &Stmt| matches!(s.kind, StmtKind::Call(..));
+        if !procedure.body.iter().any(calls) {
+            let env = Env {
+                agent: Agent::Observer,
+                myself: None,
+                frames: &[],
+            };
+            let ran = match self.run_text_procedure(procedure, &[], None, env) {
+                Ok(Flow::Next) => Ok(false),
+                Ok(Flow::Stop) => Ok(true),
+                Ok(Flow::Report(_)) => Err(report_outside()),
+                Err(e) => Err(e),
+            };
+            return self.ended(ran);
+        }
         // A spare frame when there is one, filled as a new one is.
         let mut frame = self.take_frame();
         fill_zero(
@@ -802,6 +970,16 @@ impl<'a> Machine<'a> {
         let ran = self.run_in(procedure, &frames);
         let [frame] = frames;
         self.give_back(frame);
+        self.ended(ran)
+    }
+
+    /// What [`Machine::run`] gives for commands that ended as `ran` says.
+    fn ended(&mut self, ran: Result<bool>) -> Result<bool> {
+        let ran = match ran {
+            Err(Error::StopProcedure | Error::StopRun) => Ok(true),
+            Err(Error::Died) => Err(Error::runtime("only turtles and links can die")),
+            ran => ran,
+        };
         // A `stop` in an anonymous procedure run by the wrong agent ended its procedure; the
         // refusal comes when the whole command has ended.
         match (ran, self.deferred.take()) {
@@ -827,13 +1005,8 @@ impl<'a> Machine<'a> {
                     Err(e) => Err(e),
                 },
             };
-            match stopped {
-                Ok(false) => {}
-                Ok(true) | Err(Error::StopProcedure | Error::StopRun) => return Ok(true),
-                Err(Error::Died) => {
-                    return Err(Error::runtime("only turtles and links can die"));
-                }
-                Err(e) => return Err(e),
+            if stopped? {
+                return Ok(true);
             }
         }
         Ok(false)
@@ -848,7 +1021,11 @@ impl<'a> Machine<'a> {
         if program.plots.is_empty() {
             return Ok(());
         }
-        self.world.swap_generators();
+        // A plot's code that sets up or updates the plots is on the second generator already.
+        let plotting = std::mem::replace(&mut self.io.plotting, true);
+        if !plotting {
+            self.world.swap_generators();
+        }
         let current = self.io.current_plot;
         let mut result = Ok(());
         'plots: for (i, plot) in program.plots.iter().enumerate() {
@@ -892,7 +1069,10 @@ impl<'a> Machine<'a> {
             }
         }
         self.io.current_plot = current;
-        self.world.swap_generators();
+        if !plotting {
+            self.world.swap_generators();
+        }
+        self.io.plotting = plotting;
         result
     }
 
@@ -991,6 +1171,16 @@ impl<'a> Machine<'a> {
                     .eval(value, env)
                     .map_err(|e| name_the_statement(e, "let", value))?;
                 self.bind(pattern, v, env)?;
+            }
+            // `set G lput x G` (or `fput`): the item, then the global's list in place.
+            StmtKind::Set(Place::Global(g), value @ Node::Prim(prim, args))
+                if crate::prims::lists::puts_on_global(*g, value) =>
+            {
+                let put = match self.eval(&args[0], env) {
+                    Ok(v) => self.put_on_global(*prim, *g, v),
+                    Err(e) => Err(e),
+                };
+                put.map_err(|e| name_the_statement(e, "set", value))?;
             }
             StmtKind::Set(place, value) => {
                 let v = self
@@ -1131,7 +1321,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Sets an agent's own variable to a number without making a value: `false`, changing
-    /// nothing, where [`Machine::set_var`] has more to do (a built-in variable, a breed's own
+    /// nothing, where [`Machine::set_var`] has more to do (most built-in variables, a breed's own
     /// variable of another breed, an agent that has died, or one that doesn't have the variable).
     #[inline(always)]
     pub(crate) fn set_number_var(&mut self, var: AgentVar, agent: Agent, x: f64) -> bool {
@@ -1184,7 +1374,7 @@ impl<'a> Machine<'a> {
                 _ => None,
             };
             if let Some((shapes, true)) = known
-                && !shapes.iter().any(|s| s.eq_ignore_ascii_case(name))
+                && !shapes.has(name)
             {
                 return Err(Error::runtime(format!(
                     "\"{name}\" is not a currently defined shape."
@@ -1326,15 +1516,30 @@ impl<'a> Machine<'a> {
 
     /// A call of a procedure whose locals are in slots, its inputs worked out straight into
     /// them, as [`Machine::command_in`] and [`Machine::reporter_in`] run a call.
+    ///
+    /// `lent` says which inputs are only a local of the caller in the slots
+    /// (`closure::lent_locals`). Such an input the procedure keeps
+    /// ([`crate::code::Procedure::kept_inputs`]) is lent rather than copied: once every input
+    /// is worked out, the local is moved into the callee's slot, and moved back when the call
+    /// ends, however it ends. Nothing reads or sets the caller's slot meanwhile, as code only
+    /// reaches the slots of its own call, and the callee never sets that input, so the local
+    /// gets back the value it lent; a copy would only have cost a count up and a count down.
     pub(crate) fn call_slotted(
         &mut self,
         index: usize,
         body: &crate::closure::Body,
         args: &[crate::closure::Val],
+        lent: &[Option<u16>],
         env: Env,
     ) -> Exec {
         let base = self.slots.len();
-        for a in args {
+        let kept = self.program.procedures[index].kept_inputs;
+        for (k, a) in args.iter().enumerate() {
+            // A lent input has no effect and can't fail: it is moved in after the others.
+            if lent_input(lent, kept, k).is_some() {
+                self.slots.push(Value::ZERO);
+                continue;
+            }
             match a(self, &env) {
                 Ok(v) => self.slots.push(v),
                 Err(e) => {
@@ -1343,16 +1548,91 @@ impl<'a> Machine<'a> {
                 }
             }
         }
-        self.call_in_slots(index, body, base, env)
+        for k in 0..args.len() {
+            if let Some(i) = lent_input(lent, kept, k) {
+                self.slots.swap(self.base + i, base + k);
+            }
+        }
+        self.call_in_slots_lent(index, body, base, env, lent, kept)
     }
 
     /// [`Machine::call_slotted`] once the call's inputs are in the slots, from `base` on.
+    #[cfg_attr(not(feature = "jit"), allow(dead_code))] // only machine code calls it
     pub(crate) fn call_in_slots(
         &mut self,
         index: usize,
         body: &crate::closure::Body,
         base: usize,
         env: Env,
+    ) -> Exec {
+        self.call_in_slots_lent(index, body, base, env, &[], 0)
+    }
+
+    /// [`Machine::call_in_slots`], giving the inputs lent from the caller's slots back to them
+    /// before the call's slots go ([`Machine::call_slotted`]).
+    #[inline(always)]
+    fn call_in_slots_lent(
+        &mut self,
+        index: usize,
+        body: &crate::closure::Body,
+        base: usize,
+        env: Env,
+        lent: &[Option<u16>],
+        kept: u64,
+    ) -> Exec {
+        if self.program.procedures[index].steady.any() {
+            return self.call_steady(index, body, base, env, lent, kept);
+        }
+        self.run_in_slots(index, body, base, env, lent, kept)
+    }
+
+    /// A call of a reporter that only reads (`closure/steady.rs`), its inputs in the slots.
+    /// While the outermost one runs, the value of each call that is kept is worked out once.
+    #[inline(never)]
+    fn call_steady(
+        &mut self,
+        index: usize,
+        body: &crate::closure::Body,
+        base: usize,
+        env: Env,
+        lent: &[Option<u16>],
+        kept: u64,
+    ) -> Exec {
+        let how = self.program.procedures[index].steady;
+        if !self.steady {
+            if !how.keeps {
+                return self.run_in_slots(index, body, base, env, lent, kept);
+            }
+            self.io.kept.clear();
+            self.steady = true;
+            let ran = self.run_in_slots(index, body, base, env, lent, kept);
+            self.steady = false;
+            self.io.kept.clear();
+            return ran;
+        }
+        if !how.kept {
+            return self.run_in_slots(index, body, base, env, lent, kept);
+        }
+        if let Some((_, v)) = self.io.kept.iter().find(|(i, _)| *i == index) {
+            return Ok(Flow::Report(v.clone()));
+        }
+        let ran = self.run_in_slots(index, body, base, env, lent, kept);
+        if let Ok(Flow::Report(v)) = &ran {
+            self.io.kept.push((index, v.clone()));
+        }
+        ran
+    }
+
+    /// [`Machine::call_in_slots_lent`] for any call, the body run.
+    #[inline(always)]
+    fn run_in_slots(
+        &mut self,
+        index: usize,
+        body: &crate::closure::Body,
+        base: usize,
+        env: Env,
+        lent: &[Option<u16>],
+        kept: u64,
     ) -> Exec {
         let program = self.program;
         let procedure = &program.procedures[index];
@@ -1383,6 +1663,11 @@ impl<'a> Machine<'a> {
             other => other,
         };
         self.base = outer;
+        for k in 0..lent.len() {
+            if let Some(i) = lent_input(lent, kept, k) {
+                self.slots.swap(self.base + i, base + k);
+            }
+        }
         self.slots.truncate(base);
         if let Some(tracer) = &mut self.io.profiler {
             tracer.close(index);
@@ -1563,8 +1848,9 @@ impl<'a> Machine<'a> {
         if let (Some(crate::closure::LambdaCode::Reporter(f)), None) =
             (&closure.lambda.slotted, &self.io.parallel)
         {
-            return self
-                .exclusively(|m| m.in_lambda_slots(closure, args, env, |m, inner| f(m, &inner)));
+            return self.exclusively(|m| {
+                m.in_lambda_slots(closure, args, env, |m, inner| f.report(m, &inner))
+            });
         }
         let frames = self.closure_frames(closure, args)?;
         let inner = Env {
@@ -1573,19 +1859,11 @@ impl<'a> Machine<'a> {
             frames: &frames,
         };
         let value = self.exclusively(|m| match &closure.lambda.compiled {
-            Some(crate::closure::LambdaCode::Reporter(f)) => f(m, &inner),
+            Some(crate::closure::LambdaCode::Reporter(f)) => f.report(m, &inner),
             _ => m.eval(node, inner),
         });
         self.give_back_list(frames);
         value
-    }
-
-    /// Runs what `foreach` calls for each item ([`Callee`]).
-    pub(crate) fn run_callee(&mut self, callee: Callee<'_>, args: &[Value], env: Env) -> Exec {
-        match callee {
-            Callee::Closure(closure) => self.run_closure(closure, args, env),
-            Callee::Inline(f) => f.run(self, args, env),
-        }
     }
 
     /// Runs what `map`, `filter`, `reduce`, `sort-by` and `n-values` call ([`Callee`]).
@@ -1601,6 +1879,38 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// What `sort-by` calls for the items at `i` and `j` of `items`, as [`Machine::report_callee`]
+    /// calls it with those two, but with the items lent for the call and given back after it
+    /// rather than copied: an anonymous reporter run in the slots has them put in its input
+    /// slots ([`crate::closure::Inline::report_lent`]), any other gets them as its inputs.
+    pub(crate) fn report_pair(
+        &mut self,
+        callee: Callee<'_>,
+        items: &mut [Value],
+        i: usize,
+        j: usize,
+        env: Env,
+    ) -> Result<Value> {
+        if i == j {
+            let item = items[i].clone();
+            return self.report_callee(callee, &[item.clone(), item], env);
+        }
+        match callee {
+            Callee::Inline(f) => f.report_lent(self, items, i, j, env),
+            Callee::Closure(closure) => {
+                let pair = [
+                    std::mem::replace(&mut items[i], Value::Nobody),
+                    std::mem::replace(&mut items[j], Value::Nobody),
+                ];
+                let r = self.report_closure(closure, &pair, env);
+                let [a, b] = pair;
+                items[i] = a;
+                items[j] = b;
+                r
+            }
+        }
+    }
+
     // --- Code given as text ---------------------------------------------------------------
 
     /// Compiles the text given to `run` (commands) or `runresult` (a reporter) with the
@@ -1612,21 +1922,13 @@ impl<'a> Machine<'a> {
         reporter: bool,
         scope: &[(Arc<str>, Slot)],
     ) -> Result<Arc<Procedure>> {
-        let snippets = self
-            .io
+        let names = scope.iter().map(|(name, _)| &**name);
+        self.io
             .snippets
             .as_mut()
-            .ok_or_else(|| Error::runtime("this code can't compile text at run time"))?;
-        let names = scope.iter().map(|(name, _)| &**name);
-        snippets
+            .ok_or_else(no_text)?
             .get_named(text, reporter, false, names, self.world.layout())
-            .map_err(|e| match e {
-                ModelError::Runtime(e) => e,
-                ModelError::Compile(CompileError::Syntax(errors)) if !errors.is_empty() => {
-                    Error::runtime(errors[0].message.clone())
-                }
-                other => Error::runtime(other.to_string()),
-            })
+            .map_err(text_error)
     }
 
     /// The value of a local variable given to `run` or `runresult` text: in the slots when
@@ -1716,8 +2018,16 @@ impl<'a> Machine<'a> {
         own: Option<u16>,
         env: Env,
     ) -> Exec {
-        let procedure = self.compile_text(text, false, scope)?;
-        match self.run_text_procedure(&procedure, scope, own, env)? {
+        let names = scope.iter().map(|(name, _)| &**name);
+        let snippets = self.io.snippets.as_mut().ok_or_else(no_text)?;
+        let commands = snippets
+            .take(text, false, names, self.world.layout())
+            .map_err(text_error)?;
+        let ran = self.run_text_procedure(&commands.procedure, scope, own, env);
+        if let Some(snippets) = &mut self.io.snippets {
+            snippets.give_back(commands);
+        }
+        match ran? {
             Flow::Report(_) => Err(report_outside()),
             Flow::Stop => Err(Error::StopRun),
             Flow::Next => Ok(Flow::Next),
@@ -1734,6 +2044,26 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// A turn of a loop or of an `ask`: when the host asked for a frame of the view
+    /// ([`crate::Model::set_frame_hook`]), it draws one now. Costs one relaxed load when it
+    /// didn't. Called only between statements, where the world is as the code left it.
+    #[inline(always)]
+    pub(crate) fn frame_turn(&mut self) {
+        if self.frame.due() {
+            self.frame_now();
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn frame_now(&mut self) {
+        self.io.frame_due.store(false, Ordering::Relaxed);
+        if let Some(mut hook) = self.io.frame.take() {
+            (hook.0)(self);
+            self.io.frame.get_or_insert(hook);
+        }
+    }
+
     /// `runresult` with a string: the reporter's value for the agent running `runresult`.
     /// `own` is as in [`Machine::text_input`].
     pub(crate) fn report_text(
@@ -1743,9 +2073,18 @@ impl<'a> Machine<'a> {
         own: Option<u16>,
         env: Env,
     ) -> Result<Value> {
-        let procedure = self.compile_text(text, true, scope)?;
-        let ran = self.exclusively(|m| m.run_text_procedure(&procedure, scope, own, env));
+        let names = scope.iter().map(|(name, _)| &**name);
+        let snippets = self.io.snippets.as_mut().ok_or_else(no_text)?;
+        let reporter = snippets
+            .take(text, true, names, self.world.layout())
+            .map_err(text_error)?;
+        let ran = self.exclusively(|m| m.run_text_procedure(&reporter.procedure, scope, own, env));
+        if let Some(snippets) = &mut self.io.snippets {
+            snippets.give_back(reporter);
+        }
         match ran? {
+            // Java's null: text reading a `let` slot no `let` has filled (`compile/shared_lets.rs`).
+            Flow::Report(v) if v.is_null() => Err(Error::runtime("failed to report a result")),
             Flow::Report(v) => Ok(v),
             _ => Err(no_report()),
         }
@@ -1816,8 +2155,14 @@ impl<'a> Machine<'a> {
         if let Some(result) = self.ask_in_parallel(set, block, env) {
             return result;
         }
+        self.ask_in_turn(set, block, env)
+    }
+
+    /// `ask` with an agentset, one agent after another, as NetLogo runs it.
+    pub(crate) fn ask_in_turn(&mut self, set: &AgentSet, block: &[Stmt], env: Env) -> Result<()> {
         let walk = self.world.walk(set);
         crate::world::walk_each!(self.world, walk, |agent| {
+            self.frame_turn();
             self.run_as(agent, block, env)?;
         });
         self.stop_if_dead(env)
@@ -1832,6 +2177,7 @@ impl<'a> Machine<'a> {
     ) -> Result<()> {
         let mut order = self.world.shuffle_start(members);
         while let Some(agent) = self.world.shuffle_next(&mut order) {
+            self.frame_turn();
             self.run_as(agent, block, env)?;
         }
         self.stop_if_dead(env)
@@ -1987,6 +2333,9 @@ impl<'a> Machine<'a> {
     /// `crates/logos-native-bridge/tests/sound.rs`).
     pub(crate) fn type_error(&self, prim: Prim, expected: &str, got: &Value) -> Error {
         let name = self.prim_name(prim);
+        if got.is_null() {
+            return null_input(&name, expected);
+        }
         let got = describe(self.world, got);
         if name.contains(':') {
             return Error::runtime(format!(
@@ -2043,6 +2392,31 @@ impl<'a> Machine<'a> {
 #[cfg(feature = "profile")]
 fn profiled<T>(site: crate::profile::Site, at: &T) -> crate::profile::Guard {
     crate::profile::enter(site, at as *const T as usize)
+}
+
+/// The error of Java's null given to a primitive that takes a value of a kind (an anonymous
+/// reporter's input that reads a `let` never run, `compile/shared_lets.rs`). NetLogo 7.0.4's
+/// compiled code takes a number or TRUE/FALSE out of its box before the primitive sees it, and
+/// fails on the null, in its first local variable after the context (measured 2026-12-26 for
+/// `+ - * / ^ mod sqrt sin round int floor random item not and`, and with the null deep in a
+/// longer expression); `fput` and `count` call the list's and the agentset's method on it; the
+/// others say what they expected, without what they got.
+fn null_input(name: &str, expected: &str) -> Error {
+    let called = match (name, expected) {
+        ("FPUT", _) => Some(("org.nlogo.core.LogoList.fput(Object)", 3)),
+        ("COUNT", _) => Some(("org.nlogo.agent.AgentSet.count()", 2)),
+        ("PRECISION", _) | ("IFELSE-VALUE", _) => None,
+        (_, "a number") => Some(("java.lang.Double.doubleValue()", 2)),
+        (_, "a TRUE/FALSE") => Some(("java.lang.Boolean.booleanValue()", 2)),
+        _ => None,
+    };
+    match called {
+        Some((method, local)) => Error::java(
+            "java.lang.NullPointerException",
+            &format!("Cannot invoke \"{method}\" because \"<local{local}>\" is null"),
+        ),
+        None => Error::runtime(format!("{name} expected input to be {expected}.")),
+    }
 }
 
 /// Only the observer can ask all the turtles or all the patches (NetLogo's message, recorded).
@@ -2216,6 +2590,22 @@ pub(crate) fn failed_to_report(e: Error, name: &str) -> Error {
             name.to_ascii_uppercase()
         )),
         other => other,
+    }
+}
+
+/// The error of text to run where nothing compiles it.
+fn no_text() -> Error {
+    Error::runtime("this code can't compile text at run time")
+}
+
+/// What `run` and `runresult` report for text that doesn't compile.
+fn text_error(e: ModelError) -> Error {
+    match e {
+        ModelError::Runtime(e) => e,
+        ModelError::Compile(CompileError::Syntax(errors)) if !errors.is_empty() => {
+            Error::runtime(errors[0].message.clone())
+        }
+        other => Error::runtime(other.to_string()),
     }
 }
 

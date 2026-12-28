@@ -125,6 +125,26 @@ pub fn with_replay_placeholders(
     out
 }
 
+/// Why a replay that ran `done` of the `recorded` runs failed to replay the recording;
+/// `None` when it replayed every one.
+pub fn incomplete_replay(recorded: &[u64], done: &[u64], why: Option<&str>) -> Option<String> {
+    let missing: Vec<String> = recorded
+        .iter()
+        .filter(|n| !done.contains(n))
+        .map(u64::to_string)
+        .collect();
+    if missing.is_empty() && !recorded.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "the replay is incomplete: {} of {} recorded run(s) replayed; not replayed: {}{}",
+        recorded.len() - missing.len(),
+        recorded.len(),
+        missing.join(", "),
+        why.map(|w| format!(" ({w})")).unwrap_or_default()
+    ))
+}
+
 /// A recorded experiment being replayed.
 pub struct Recorded {
     pub dir: PathBuf,
@@ -147,6 +167,7 @@ impl Recorded {
         let mut measurements = HashMap::new();
         for s in results.saved().map_err(|e| e.to_string())? {
             let n = s.result.run_number;
+            complete(&store, n, s.record.as_ref().and_then(|r| r.llm.as_ref()))?;
             seeds.insert(n, s.record.as_ref().and_then(|r| r.seed));
             measurements.insert(
                 n,
@@ -156,6 +177,12 @@ impl Recorded {
                     .cloned()
                     .unwrap_or(Value::Null),
             );
+        }
+        if seeds.is_empty() {
+            return Err(format!(
+                "{} has no finished run, so there is nothing to replay",
+                results.path().display()
+            ));
         }
         Ok(Recorded {
             dir: results.path().to_owned(),
@@ -170,6 +197,23 @@ impl Recorded {
         let mut v: Vec<u64> = self.seeds.keys().copied().collect();
         v.sort_unstable();
         v
+    }
+}
+
+/// Refuses a finished run whose calls can't be read, or aren't as many as its run record
+/// says. A run that only counted its calls (`count`) has none to check.
+fn complete(store: &Store, run: u64, recorded: Option<&LlmRun>) -> Result<(), String> {
+    let calls = store
+        .load(run)
+        .map_err(|e| format!("the recording of run {run} is damaged: {e}"))?;
+    match recorded {
+        Some(r) if r.mode != "count" && r.calls != calls.len() as u64 => Err(format!(
+            "the recording of run {run} is incomplete: its run record says {} language model \
+             call(s), and {} are recorded",
+            r.calls,
+            calls.len()
+        )),
+        _ => Ok(()),
     }
 }
 

@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use logos_capabilities::engine::{ExperimentProgress, RunRequest};
+use logos_capabilities::engine::{Access, ExperimentProgress, RunRequest};
 use logos_capabilities::native_engine::{ExperimentRunner, NativeEngine};
 use logos_capabilities::{CallError, Engine};
 use logos_experiment::native::find_primitive_table;
@@ -105,6 +105,7 @@ fn commands_runs_and_reporters_share_the_models_world() {
         .observe(
             &path,
             &["count turtles".into(), "ticks".into(), "1 / 0".into()],
+            Access::Run,
         )
         .unwrap();
     assert_eq!(seen[0].value.as_deref(), Some("4"));
@@ -123,11 +124,13 @@ fn reading_the_model_never_changes_the_run() {
     }
     a.run(&path, &request("go", Some(10), None), "t").unwrap();
     for _ in 0..3 {
-        b.observe(&path, &["random 1000".into()]).unwrap();
+        b.observe(&path, &["random 1000".into()], Access::Run)
+            .unwrap();
     }
     b.run(&path, &request("go", Some(10), None), "t").unwrap();
     let positions = |e: &NativeEngine| {
-        e.observe(&path, &["[xcor] of turtles".into()]).unwrap()[0]
+        e.observe(&path, &["[xcor] of turtles".into()], Access::Run)
+            .unwrap()[0]
             .value
             .clone()
     };
@@ -157,7 +160,7 @@ fn there_is_no_view_and_apply_reopens_the_model() {
     let dir = tempfile::tempdir().unwrap();
     let path = model(&dir, MODEL);
     let e = engine();
-    assert!(e.snapshot(&path).is_err());
+    assert!(e.snapshot(&path, Access::Run).is_err());
     e.command(&path, "setup", "t").unwrap();
     let dry = e.apply(&path, true, "t").unwrap();
     assert!(!dry.applied && !dry.losses.is_empty());
@@ -178,4 +181,36 @@ fn experiments_go_to_the_hosts_runner() {
             .unwrap(),
         "e1"
     );
+}
+
+/// A read by a session that may not run the model opens it without `startup`, which runs once
+/// before the first call that may.
+#[test]
+fn reading_only_leaves_startup_for_the_first_call_that_runs() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = MODEL.replace(
+        "to setup",
+        "to startup set total total + 5 end\nto-report double report total * 2 end\nto setup",
+    );
+    let path = model(&dir, &text);
+    let e = engine();
+    let ask = |access: Access| -> Vec<Result<String, String>> {
+        e.observe(&path, &["total".into(), "double".into()], access)
+            .unwrap()
+            .into_iter()
+            .map(|o| o.value.ok_or_else(|| o.error.unwrap()))
+            .collect()
+    };
+    let read = ask(Access::Read);
+    assert_eq!(read[0], Ok("0".into()));
+    assert!(
+        read[1]
+            .as_ref()
+            .is_err_and(|e| e.starts_with("`double` is one of the model's procedures")),
+        "{read:?}"
+    );
+    for _ in 0..2 {
+        assert_eq!(ask(Access::Run), [Ok("5".into()), Ok("10".into())]);
+    }
+    assert_eq!(ask(Access::Read)[0], Ok("5".into()));
 }

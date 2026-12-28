@@ -1,0 +1,160 @@
+error	off	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+error	off	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	1	10	500
+error	off	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	2	10	500
+error	off	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	3	10	500
+error	off	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+error	off	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	1	10	500
+error	off	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	2	10	500
+error	off	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	3	10	500
+error	on	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+error	on	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu 	0	1	10	500
+error	on	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bbad Bqu 	0	2	10	500
+error	on	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bbad Bqu Au226 Apu Bu Bqu 	0	3	10	500
+error	on	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+error	on	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu 	0	1	10	500
+error	on	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bbad Bqu 	0	2	10	500
+error	on	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bbad Bqu Au226 Apu Bu Bqu 	0	3	10	500
+kept-no-reset	off	1	0	0run 	0	<RuntimePrimitiveException>	10	10
+kept-no-reset	off	1	1	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	off	1	2	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	off	1	3	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	off	2	0	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) run 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	off	2	1	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	off	2	2	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	off	2	3	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	on	1	0	0run 	0	<RuntimePrimitiveException>	10	10
+kept-no-reset	on	1	1	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	on	1	2	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	on	1	3	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	on	2	0	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) run 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	on	2	1	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	on	2	2	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept-no-reset	on	2	3	0run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) run ( Au287 Apu Bu Bqu As Aps Bs274 Bqs ) ( Au860 Apu Bu Bqu As Aps Bs700 Bqs ) ( Au516 Apu Bu Bqu As Aps Bs22 Bqs ) 	0	<RuntimePrimitiveException>	10	500
+kept	off	1	0	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu ) run( As Aps Bs82 Bqs Au57 Apu Bu Bqu ) 	0	0	10	500
+kept	off	1	1	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu ) run( As Aps Bs82 Bqs Au57 Apu Bu Bqu ) 	0	1	10	500
+kept	off	1	2	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu ) run( As Aps Bs82 Bqs Au57 Apu Bu Bqu ) 	0	2	10	500
+kept	off	1	3	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu ) run( As Aps Bs82 Bqs Au57 Apu Bu Bqu ) 	0	3	10	500
+kept	off	2	0	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu ) run( As Aps Bs82 Bqs Au57 Apu Bu Bqu ) post( Au117 Apu Bu Bqu ) run( As Aps Bs444 Bqs Au202 Apu Bu Bqu ) 	0	0	10	500
+kept	off	2	1	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu ) run( As Aps Bs82 Bqs Au57 Apu Bu Bqu ) post( Au117 Apu Bu Bqu ) run( As Aps Bs444 Bqs Au202 Apu Bu Bqu ) 	0	1	10	500
+kept	off	2	2	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu ) run( As Aps Bs82 Bqs Au57 Apu Bu Bqu ) post( Au117 Apu Bu Bqu ) run( As Aps Bs444 Bqs Au202 Apu Bu Bqu ) 	0	2	10	500
+kept	off	2	3	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu ) run( As Aps Bs82 Bqs Au57 Apu Bu Bqu ) post( Au117 Apu Bu Bqu ) run( As Aps Bs444 Bqs Au202 Apu Bu Bqu ) 	0	3	10	500
+kept	on	1	0	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu Au82 Apu Bu Bqu ) run( As Aps Bs57 Bqs Au117 Apu Bu Bqu ) 	0	0	10	500
+kept	on	1	1	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu Au82 Apu Bu Bqu ) run( As Aps Bs57 Bqs Au117 Apu Bu Bqu ) Au444 Apu Bu Bqu 	0	1	10	500
+kept	on	1	2	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu Au82 Apu Bu Bqu ) run( As Aps Bs57 Bqs Au117 Apu Bu Bqu ) Au444 Apu Bu Bqu Au202 Apu Bu Bqu 	0	2	10	500
+kept	on	1	3	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu Au82 Apu Bu Bqu ) run( As Aps Bs57 Bqs Au117 Apu Bu Bqu ) Au444 Apu Bu Bqu Au202 Apu Bu Bqu Au107 Apu Bu Bqu 	0	3	10	500
+kept	on	2	0	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu Au82 Apu Bu Bqu ) run( As Aps Bs57 Bqs Au117 Apu Bu Bqu ) Au444 Apu Bu Bqu Au202 Apu Bu Bqu Au107 Apu Bu Bqu post( Au762 Apu Bu Bqu Au702 Apu Bu Bqu ) run( As Aps Bs751 Bqs Au965 Apu Bu Bqu ) 	0	0	10	500
+kept	on	2	1	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu Au82 Apu Bu Bqu ) run( As Aps Bs57 Bqs Au117 Apu Bu Bqu ) Au444 Apu Bu Bqu Au202 Apu Bu Bqu Au107 Apu Bu Bqu post( Au762 Apu Bu Bqu Au702 Apu Bu Bqu ) run( As Aps Bs751 Bqs Au965 Apu Bu Bqu ) Au853 Apu Bu Bqu 	0	1	10	500
+kept	on	2	2	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu Au82 Apu Bu Bqu ) run( As Aps Bs57 Bqs Au117 Apu Bu Bqu ) Au444 Apu Bu Bqu Au202 Apu Bu Bqu Au107 Apu Bu Bqu post( Au762 Apu Bu Bqu Au702 Apu Bu Bqu ) run( As Aps Bs751 Bqs Au965 Apu Bu Bqu ) Au853 Apu Bu Bqu Au297 Apu Bu Bqu 	0	2	12	500
+kept	on	2	3	0pre( As Aps Bs452 Bqs Au409 Apu Bu Bqu Au420 Apu Bu Bqu Au82 Apu Bu Bqu ) run( As Aps Bs57 Bqs Au117 Apu Bu Bqu ) Au444 Apu Bu Bqu Au202 Apu Bu Bqu Au107 Apu Bu Bqu post( Au762 Apu Bu Bqu Au702 Apu Bu Bqu ) run( As Aps Bs751 Bqs Au965 Apu Bu Bqu ) Au853 Apu Bu Bqu Au297 Apu Bu Bqu Au535 Apu Bu Bqu 	0	3	12	500
+local	off	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+local	off	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) 	21735	1	10	500
+local	off	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) ( Au332 Apu Bu Bqu ) 	88958	2	10	500
+local	off	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) ( Au332 Apu Bu Bqu ) ( Au226 Apu Bu Bqu ) 	16923	3	10	500
+local	off	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+local	off	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) 	21735	1	10	500
+local	off	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) ( Au332 Apu Bu Bqu ) 	88958	2	10	500
+local	off	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) ( Au332 Apu Bu Bqu ) ( Au226 Apu Bu Bqu ) 	16923	3	10	500
+local	on	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+local	on	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu 	21735	1	10	500
+local	on	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu ( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu 	88958	2	10	500
+local	on	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu ( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu ( Au384 Apu Bu Bqu ) Au208 Apu Bu Bqu 	16923	3	10	500
+local	on	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+local	on	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu 	21735	1	10	500
+local	on	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu ( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu 	88958	2	10	500
+local	on	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu ( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu ( Au384 Apu Bu Bqu ) Au208 Apu Bu Bqu 	16923	3	10	500
+metric	off	1	0	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) 	0	0	10	500
+metric	off	1	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) metric( Au332 Apu Bu Bqu ) 	0	1	10	500
+metric	off	1	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) metric( Au332 Apu Bu Bqu ) metric( Au226 Apu Bu Bqu ) 	0	2	10	500
+metric	off	1	3	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) metric( Au332 Apu Bu Bqu ) metric( Au226 Apu Bu Bqu ) metric( Au967 Apu Bu Bqu ) 	0	3	10	500
+metric	off	2	0	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) 	0	0	10	500
+metric	off	2	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) metric( Au332 Apu Bu Bqu ) 	0	1	10	500
+metric	off	2	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) metric( Au332 Apu Bu Bqu ) metric( Au226 Apu Bu Bqu ) 	0	2	10	500
+metric	off	2	3	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) metric( Au332 Apu Bu Bqu ) metric( Au226 Apu Bu Bqu ) metric( Au967 Apu Bu Bqu ) 	0	3	10	500
+metric	on	1	0	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) 	0	0	10	500
+metric	on	1	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu metric( Au226 Apu Bu Bqu ) 	0	1	10	500
+metric	on	1	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu metric( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu metric( Au384 Apu Bu Bqu ) 	0	2	10	500
+metric	on	1	3	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu metric( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu metric( Au384 Apu Bu Bqu ) Au208 Apu Bu Bqu metric( Au854 Apu Bu Bqu ) 	0	3	10	500
+metric	on	2	0	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) 	0	0	10	500
+metric	on	2	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu metric( Au226 Apu Bu Bqu ) 	0	1	10	500
+metric	on	2	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu metric( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu metric( Au384 Apu Bu Bqu ) 	0	2	10	500
+metric	on	2	3	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) metric( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu metric( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu metric( Au384 Apu Bu Bqu ) Au208 Apu Bu Bqu metric( Au854 Apu Bu Bqu ) 	0	3	10	500
+no-tick	off	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+no-tick	off	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	21735	1	10	500
+no-tick	off	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	88958	2	10	500
+no-tick	off	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	16923	3	10	500
+no-tick	off	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+no-tick	off	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	21735	1	10	500
+no-tick	off	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	88958	2	10	500
+no-tick	off	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	16923	3	10	500
+no-tick	on	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+no-tick	on	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	21735	1	10	500
+no-tick	on	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	88958	2	10	500
+no-tick	on	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	16923	3	10	500
+no-tick	on	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+no-tick	on	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	21735	1	10	500
+no-tick	on	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	88958	2	10	500
+no-tick	on	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	16923	3	10	500
+plot	off	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+plot	off	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	1	10	700
+plot	off	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	2	10	720
+plot	off	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	3	10	720
+plot	off	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+plot	off	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	1	10	700
+plot	off	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	2	10	720
+plot	off	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	3	10	720
+plot	on	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+plot	on	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu 	0	1	10	700
+plot	on	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bu Bqu 	0	2	10	720
+plot	on	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bu Bqu Au226 Apu Bu Bqu 	0	3	10	720
+plot	on	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+plot	on	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu 	0	1	10	700
+plot	on	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bu Bqu 	0	2	10	720
+plot	on	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bu Bqu Au226 Apu Bu Bqu 	0	3	10	720
+setup-plots	off	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+setup-plots	off	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) 	21735	1	10	500
+setup-plots	off	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) ( As Aps Bs332 Bqs ) 	88958	2	10	500
+setup-plots	off	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) ( As Aps Bs332 Bqs ) ( As Aps Bs226 Bqs ) 	16923	3	10	500
+setup-plots	off	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+setup-plots	off	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) 	21735	1	10	500
+setup-plots	off	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) ( As Aps Bs332 Bqs ) 	88958	2	10	500
+setup-plots	off	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) ( As Aps Bs332 Bqs ) ( As Aps Bs226 Bqs ) 	16923	3	10	500
+setup-plots	on	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+setup-plots	on	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) Au332 Apu Bu Bqu 	21735	1	10	500
+setup-plots	on	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) Au332 Apu Bu Bqu ( As Aps Bs226 Bqs ) Au967 Apu Bu Bqu 	88958	2	10	500
+setup-plots	on	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) Au332 Apu Bu Bqu ( As Aps Bs226 Bqs ) Au967 Apu Bu Bqu ( As Aps Bs384 Bqs ) Au208 Apu Bu Bqu 	16923	3	10	500
+setup-plots	on	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+setup-plots	on	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) Au332 Apu Bu Bqu 	21735	1	10	500
+setup-plots	on	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) Au332 Apu Bu Bqu ( As Aps Bs226 Bqs ) Au967 Apu Bu Bqu 	88958	2	10	500
+setup-plots	on	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( As Aps Bs923 Bqs ) Au332 Apu Bu Bqu ( As Aps Bs226 Bqs ) Au967 Apu Bu Bqu ( As Aps Bs384 Bqs ) Au208 Apu Bu Bqu 	16923	3	10	500
+tick	off	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+tick	off	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	21735	1	10	500
+tick	off	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	88958	2	10	500
+tick	off	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	16923	3	10	500
+tick	off	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+tick	off	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	21735	1	10	500
+tick	off	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	88958	2	10	500
+tick	off	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	16923	3	10	500
+tick	on	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+tick	on	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu 	21735	1	10	500
+tick	on	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bu Bqu 	88958	2	10	500
+tick	on	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bu Bqu Au226 Apu Bu Bqu 	16923	3	10	500
+tick	on	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+tick	on	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu 	21735	1	10	500
+tick	on	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bu Bqu 	88958	2	10	500
+tick	on	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) Au923 Apu Bu Bqu Au332 Apu Bu Bqu Au226 Apu Bu Bqu 	16923	3	10	500
+update-plots	off	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+update-plots	off	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) 	21735	1	10	500
+update-plots	off	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) ( Au332 Apu Bu Bqu ) 	88958	2	10	500
+update-plots	off	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) ( Au332 Apu Bu Bqu ) ( Au226 Apu Bu Bqu ) 	16923	3	10	500
+update-plots	off	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+update-plots	off	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) 	21735	1	10	500
+update-plots	off	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) ( Au332 Apu Bu Bqu ) 	88958	2	10	500
+update-plots	off	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) ( Au332 Apu Bu Bqu ) ( Au226 Apu Bu Bqu ) 	16923	3	10	500
+update-plots	on	1	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+update-plots	on	1	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu 	21735	1	10	500
+update-plots	on	1	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu ( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu 	88958	2	10	500
+update-plots	on	1	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu ( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu ( Au384 Apu Bu Bqu ) Au208 Apu Bu Bqu 	16923	3	10	500
+update-plots	on	2	0	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) 	0	0	10	500
+update-plots	on	2	1	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu 	21735	1	10	500
+update-plots	on	2	2	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu ( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu 	88958	2	10	500
+update-plots	on	2	3	reset( As Aps Bs735 Bqs Au958 Apu Bu Bqu ) ( Au923 Apu Bu Bqu ) Au332 Apu Bu Bqu ( Au226 Apu Bu Bqu ) Au967 Apu Bu Bqu ( Au384 Apu Bu Bqu ) Au208 Apu Bu Bqu 	16923	3	10	500

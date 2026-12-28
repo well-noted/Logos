@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[breed [ as a ]
+breed [ bs b ]
+breed [ cs c ]
+turtles-own [ z ]
+as-own [ v w ]
+bs-own [ w x v ]
+cs-own [ x ]
+undirected-link-breed [ ls l ]
+undirected-link-breed [ ms m ]
+ls-own [ p q ]
+ms-own [ q s ]
+globals [ out ran ]
+to setup
+  clear-all
+  set out []
+  create-as 1 [
+    set v 3 set w 4 set z 8
+    hatch-bs 1 [ set out lput (list "hatched b" z v w x) out ]
+    hatch-cs 1 [ set out lput (list "hatched c" z x) out set x 9 set breed bs set out lput (list "c to b" w x v z) out ]
+    hatch 1 [ set out lput (list "hatched a" z v w) out set breed cs set out lput x out set x 6 set breed as set out lput (list v w) out ]
+    set breed bs set out lput (list "a to b" v w x) out set x 7
+    set breed as set out lput (list "back" v w) out
+    set breed bs set out lput (list "again" v w x) out
+    set breed turtles set breed bs set out lput (list "through turtles" v w x z) out
+    set breed bs set out lput (list "same" v w x) out
+  ]
+  clear-turtles
+  create-as 6
+  set ran []
+  ask as [ set ran lput (word who "-" breed) ran ask other as [ set breed bs ] ]
+  set out lput ran out
+  set out lput (list sort [ who ] of as sort [ who ] of bs) out
+  ask turtles [ set breed as ]
+  set ran []
+  ask as [ set ran lput (word who "-" breed) ran if who mod 2 = 0 [ ask other as [ set breed cs ] ] hatch-bs 1 ]
+  set out lput ran out
+  set out lput ([ who ] of as) out
+  set ran []
+  ask as with [ who < 90 ] [ set ran lput who ran ask n-of 1 turtles [ set breed bs ] ]
+  set out lput ran out
+  ask turtle 0 [ create-l-with turtle 1 [ set p 1 set q 2 set breed ms set out lput (list q s) out set s 5 set breed ls set out lput (list p q) out ] ]
+  reset-ticks
+end
+to go
+  ask as [ if any? other bs [ ask one-of bs [ set breed as set v who ] ] ]
+  set out lput ([ (list who breed) ] of turtles) out
+  tick
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-3" height="200" showTickCounter="true" patchSize="10.0" fontSize="10" wrappingAllowedY="true" width="200" tickCounterLabel="ticks" maxPycor="3" updateMode="1" maxPxcor="3" minPxcor="-3"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="80">setup</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="80">go</button>
+  </widgets>
+  <info></info>
+</model>

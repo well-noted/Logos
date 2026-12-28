@@ -299,13 +299,25 @@ impl Bridge {
     /// Opens a model file in a new workspace. Relative paths are made absolute first, because
     /// the bridge runs in the NetLogo install folder.
     pub fn open(&self, path: impl AsRef<Path>) -> Result<OpenResult, ClientError> {
-        let path = std::path::absolute(path.as_ref()).map_err(|e| {
-            ClientError::Config(format!("cannot resolve {}: {e}", path.as_ref().display()))
-        })?;
+        self.open_with(path.as_ref(), false)
+    }
+
+    /// Opens a model as NetLogo's window does: its `startup` runs once it is open. The answer
+    /// comes before `startup` has run, and an error in it is printed (`workspace.output`).
+    pub fn open_in_interface(&self, path: impl AsRef<Path>) -> Result<OpenResult, ClientError> {
+        self.open_with(path.as_ref(), true)
+    }
+
+    fn open_with(&self, path: &Path, startup: bool) -> Result<OpenResult, ClientError> {
+        let path = std::path::absolute(path)
+            .map_err(|e| ClientError::Config(format!("cannot resolve {}: {e}", path.display())))?;
         let path = path.to_string_lossy();
         self.call_typed(
             "workspace.open",
-            OpenParams { path: &path },
+            OpenParams {
+                path: &path,
+                startup,
+            },
             DEFAULT_TIMEOUT,
         )
     }
@@ -428,6 +440,7 @@ impl Bridge {
                 workspace,
                 source,
                 snapshot: None,
+                continuous_fps: None,
             },
             timeout,
         )?;
@@ -444,12 +457,27 @@ impl Bridge {
         snapshot: SnapshotSpec,
         timeout: Duration,
     ) -> Result<(), ClientError> {
+        self.command_with_frames(workspace, source, snapshot, None, timeout)
+    }
+
+    /// [`Bridge::command_and_snapshot`], with the frames of a continuous view while the
+    /// commands run when `continuous_fps` is given (`workspace.command`'s `continuousFps`;
+    /// the native bridge only).
+    pub fn command_with_frames(
+        &self,
+        workspace: WorkspaceId,
+        source: &str,
+        snapshot: SnapshotSpec,
+        continuous_fps: Option<f64>,
+        timeout: Duration,
+    ) -> Result<(), ClientError> {
         self.call(
             "workspace.command",
             CommandParams {
                 workspace,
                 source,
                 snapshot: Some(snapshot),
+                continuous_fps,
             },
             timeout,
         )?;
@@ -610,6 +638,7 @@ impl Bridge {
         workspace: WorkspaceId,
         experiment: u64,
         which: &str,
+        update_plots: bool,
     ) -> Result<ExperimentCommandResult, ClientError> {
         self.call_typed(
             "experiment.command",
@@ -617,6 +646,7 @@ impl Bridge {
                 workspace,
                 experiment,
                 which,
+                update_plots,
             },
             DEFAULT_TIMEOUT,
         )
@@ -626,6 +656,17 @@ impl Bridge {
         self.call(
             "experiment.close",
             ExperimentCloseParams { experiment },
+            DEFAULT_TIMEOUT,
+        )?;
+        Ok(())
+    }
+
+    /// Runs the `startup` of a model opened without it, as [`Bridge::open_in_interface`] would
+    /// have. Only the native engine's bridge answers it.
+    pub fn run_startup(&self, workspace: WorkspaceId) -> Result<(), ClientError> {
+        self.call(
+            "workspace.startup",
+            WorkspaceParams { workspace },
             DEFAULT_TIMEOUT,
         )?;
         Ok(())

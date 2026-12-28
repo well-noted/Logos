@@ -15,12 +15,13 @@ use logos_engine_native::compile::CompileError;
 use logos_engine_native::eval::{
     AtDisplay, Error as EvalError, UserAnswer, UserDialog, UserRequest,
 };
-use logos_engine_native::{Interface, Model, ModelError, Value};
+use logos_engine_native::{Interface, Model, ModelError, MouseInput, Value};
 use logos_syntax::Language;
 use serde_json::{Value as Json, json};
 
 use crate::flow_pause::FlowPause;
 use crate::frames::{self, Indexes};
+use crate::journal::Journal;
 use crate::model_file::{self, ModelFile};
 use crate::outbox::{Outbox, code};
 use crate::pace;
@@ -102,6 +103,105 @@ impl Inbox {
     }
 }
 
+/// Sets the workspace's frame-due flag at a continuous stream's rate while a run has one
+/// ([`Workspace::frame_hook`]); stops when dropped.
+struct FrameTicker {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl FrameTicker {
+    fn start(due: Arc<AtomicBool>, gap: Duration) -> FrameTicker {
+        let stop = Arc::new(AtomicBool::new(false));
+        let thread = {
+            let stop = stop.clone();
+            std::thread::Builder::new()
+                .name("logos-native-frames".into())
+                .spawn(move || {
+                    loop {
+                        std::thread::park_timeout(gap);
+                        if stop.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        due.store(true, Ordering::Relaxed);
+                    }
+                })
+                .ok()
+        };
+        FrameTicker { stop, thread }
+    }
+}
+
+impl Drop for FrameTicker {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.thread.take() {
+            t.thread().unpark();
+            let _ = t.join();
+        }
+    }
+}
+
+/// Sends a run's stream frames from inside the model's code ([`Workspace::stream_frames`]).
+struct StreamFrames {
+    out: Outbox,
+    renderer: Arc<Renderer>,
+    drawing: Arc<Mutex<Option<tiny_skia::Pixmap>>>,
+    indexes: Arc<Indexes>,
+    id: u32,
+}
+
+impl StreamFrames {
+    /// A frame of each lent stream that is due by its `maxFps` (with `continuous_only`, of
+    /// each continuous one). A frame shows the world part way, whatever the tick counter, so
+    /// `everyTicks` and `update` don't hold it back. A continuous frame waits at least as long
+    /// as it took to make before the next, so the code keeps at least half of the time where
+    /// the world is slow to draw.
+    fn send_due(&self, s: &mut Shown, at: &mut dyn AtDisplay, now: Instant, continuous_only: bool) {
+        let due = |stream: &Stream| {
+            now >= stream.next_due
+                && (!continuous_only || (stream.continuous && now >= stream.quiet_until))
+        };
+        let sent = |stream: &mut Stream| {
+            stream.sequence += 1;
+            stream.next_due = now + stream.gap;
+            if continuous_only {
+                let done = Instant::now();
+                stream.quiet_until = done + stream.gap.max(done - now);
+            }
+        };
+        if let Some(v) = s.view.as_mut()
+            && due(v)
+        {
+            let events = at.world().take_drawing();
+            let mut drawing = self.drawing.lock().unwrap();
+            self.renderer.draw_into(&mut drawing, at.world(), events);
+            let perspective = at.perspective();
+            let world = at.world();
+            let (width, height, rgba) = self.renderer.render(world, drawing.as_ref(), perspective);
+            drop(drawing);
+            let frame = ViewFrame {
+                workspace: self.id,
+                run: s.run,
+                sequence: v.sequence,
+                ticks: world.ticks(),
+                width,
+                height,
+                rgba,
+            };
+            self.out.frame(DataFrame::View(frame).encode());
+            sent(v);
+        }
+        if let Some(a) = s.agents.as_mut()
+            && due(a)
+        {
+            let frame = frames::agents(at.world(), &self.indexes, self.id, s.run, a.sequence);
+            self.out.frame(DataFrame::Agents(Box::new(frame)).encode());
+            sent(a);
+        }
+    }
+}
+
 /// What a `display` inside a run's iteration draws with: the run's streams and pace, which
 /// the run lends for the iteration and takes back after it.
 struct Shown {
@@ -128,6 +228,9 @@ pub struct Handle {
     pub replies: Arc<Replies>,
     /// Watch the flow's pause after a marker line, set by the server at once.
     pub flow: Arc<FlowPause>,
+    /// The view's mouse, which the server writes at once (`workspace.mouse`), so code waiting
+    /// on `mouse-down?` sees the button come up.
+    pub mouse: Arc<MouseInput>,
     pub thread: JoinHandle<()>,
 }
 
@@ -140,18 +243,21 @@ pub fn start(id: u64, open: Job, out: Outbox, jobs: Receiver<Job>, sender: Sende
     let halt = Arc::new(AtomicBool::new(false));
     let replies: Arc<Replies> = Arc::default();
     let flow: Arc<FlowPause> = Arc::default();
+    let mouse = MouseInput::new();
     let thread = {
-        let halt = Arc::clone(&halt);
-        let replies = Arc::clone(&replies);
-        let flow = Arc::clone(&flow);
+        let shared = Shared {
+            halt: Arc::clone(&halt),
+            replies: Arc::clone(&replies),
+            flow: Arc::clone(&flow),
+            mouse: Arc::clone(&mouse),
+        };
         std::thread::Builder::new()
             .name(format!("logos-native-workspace-{id}"))
             .stack_size(STACK)
             .spawn(move || {
                 let jobs = Arc::new(Inbox::new(jobs));
                 let inbox = Arc::clone(&jobs);
-                let Some(mut ws) = Workspace::open(id, &open, out, halt, replies, flow, inbox)
-                else {
+                let Some(mut ws) = Workspace::open(id, &open, out, shared, inbox) else {
                     return;
                 };
                 while let Ok(job) = jobs.recv() {
@@ -167,8 +273,17 @@ pub fn start(id: u64, open: Job, out: Outbox, jobs: Receiver<Job>, sender: Sende
         halt,
         replies,
         flow,
+        mouse,
         thread,
     }
+}
+
+/// What the server thread and the workspace's thread both hold (see [`Handle`]).
+struct Shared {
+    halt: Arc<AtomicBool>,
+    replies: Arc<Replies>,
+    flow: Arc<FlowPause>,
+    mouse: Arc<MouseInput>,
 }
 
 /// Byte offsets into `text` as UTF-16 code units, which the protocol's spans count.
@@ -241,6 +356,12 @@ struct Stream {
     every_ticks: f64,
     gap: Duration,
     on_ticks: bool,
+    /// Frames also part way through an iteration, at the stream's rate (`update`
+    /// `"continuous"`, as NetLogo's continuous updates); between iterations it is as `"iteration"`.
+    continuous: bool,
+    /// A continuous frame part way waits until then: as long after the last as it took to
+    /// make, and a gap after a `display`'s pace.
+    quiet_until: Instant,
     sequence: u64,
     last_progress: f64,
     last_ticks: Option<f64>,
@@ -259,6 +380,8 @@ impl Stream {
             every_ticks,
             gap: Duration::from_secs_f64(1.0 / max_fps),
             on_ticks: v["update"].as_str() == Some("ticks"),
+            continuous: v["update"].as_str() == Some("continuous"),
+            quiet_until: Instant::now(),
             sequence: 0,
             last_progress: 0.0,
             last_ticks: None,
@@ -313,6 +436,10 @@ struct Workspace {
     recorder: crate::recorder::Shared,
     /// Whether `recorder` holds one, for the hooks to look at before they lock it.
     recording: Arc<AtomicBool>,
+    /// Set by each `display` in the model's code; the run loop takes it after an iteration.
+    displayed: Arc<AtomicBool>,
+    /// Set by a run's [`FrameTicker`] when a frame of a continuous view is due.
+    frame_due: Arc<AtomicBool>,
     halt: Arc<AtomicBool>,
     /// Whether the client answers the `user-*` primitives' questions (`workspace.userDialogs`).
     dialogs: bool,
@@ -334,6 +461,10 @@ struct Workspace {
     /// Sequence numbers of snapshot frames (run 0): view, agents.
     snapshots: (u64, u64),
     runs: u64,
+    /// The view's mouse, which the model's mouse primitives read.
+    mouse: Arc<MouseInput>,
+    /// The run's journal, while one is kept (`workspace.journal`).
+    journal: Option<Journal>,
 }
 
 impl Workspace {
@@ -343,11 +474,15 @@ impl Workspace {
         id: u64,
         open: &Job,
         out: Outbox,
-        halt: Arc<AtomicBool>,
-        replies: Arc<Replies>,
-        flow: Arc<FlowPause>,
+        shared: Shared,
         inbox: Arc<Inbox>,
     ) -> Option<Workspace> {
+        let Shared {
+            halt,
+            replies,
+            flow,
+            mouse,
+        } = shared;
         let read = match open.method.as_str() {
             "workspace.openString" => match open.params["contents"].as_str() {
                 Some(text) => ModelFile::read(None, text.to_owned()),
@@ -397,6 +532,8 @@ impl Workspace {
             drawing: Arc::default(),
             recorder: Arc::default(),
             recording: Arc::default(),
+            displayed: Arc::default(),
+            frame_due: Arc::default(),
             plot_sync: PlotSync::default(),
             halt,
             dialogs: false,
@@ -410,6 +547,8 @@ impl Workspace {
             flow,
             snapshots: (0, 0),
             runs: 0,
+            mouse,
+            journal: None,
         };
         ws.attach();
         ws.out.result(
@@ -426,18 +565,24 @@ impl Workspace {
         // print a message.
         ws.note_native_blocks();
         ws.note_libraries();
-        // NetLogo runs `startup` when it opens a model; an error there is printed, as the
-        // window would show it.
-        if compiled
-            && ws.model.program().procedure("startup").is_some()
-            && let Err(e) = ws.model.run("startup")
-        {
-            ws.out.notify(
-                "workspace.output",
-                json!({ "workspace": id, "text": format!("{e}\n"), "outputArea": false }),
-            );
+        // NetLogo's window runs `startup` when it opens a model; an error there is printed, as
+        // the window would show it. A client that opens a model only to check it doesn't ask.
+        if open.params["startup"] == true && compiled {
+            ws.run_startup();
         }
         Some(ws)
+    }
+
+    /// Runs the model's `startup`, if it has one; an error in it is printed.
+    fn run_startup(&mut self) {
+        if self.model.program().procedure("startup").is_some()
+            && let Err(e) = self.model.run("startup")
+        {
+            self.out.notify(
+                "workspace.output",
+                json!({ "workspace": self.id, "text": format!("{e}\n"), "outputArea": false }),
+            );
+        }
     }
 
     /// Connects the model to the workspace: its folder for file names and its own name, its
@@ -497,7 +642,10 @@ impl Workspace {
                 flow.after(text);
             })));
         self.model.set_halt(Some(self.halt.clone()));
+        self.model.set_mouse(Some(self.mouse.clone()));
         self.model.set_display_hook(Some(self.display_hook()));
+        self.model
+            .set_frame_hook(self.frame_due.clone(), Some(self.frame_hook()));
         self.model.world_mut().record_drawing(true);
         let renderer = self.renderer.clone();
         let drawing = self.drawing.clone();
@@ -726,6 +874,18 @@ impl Workspace {
         })
     }
 
+    /// What sends the frames of a run's streams from inside the model's code: `display`'s
+    /// hook and the continuous view's ([`Workspace::frame_hook`]).
+    fn stream_frames(&self) -> StreamFrames {
+        StreamFrames {
+            out: self.out.clone(),
+            renderer: self.renderer.clone(),
+            drawing: self.drawing.clone(),
+            indexes: self.indexes.clone(),
+            id: self.id as u32,
+        }
+    }
+
     /// What the model's code does at `display` during a run's iteration (PROTOCOL.md,
     /// `workspace.run`, "display"): NetLogo's window redraws its view there, paced as a tick
     /// is. So the run sends a frame of each stream that is due, answers the observations that
@@ -735,14 +895,13 @@ impl Workspace {
         let shown = self.shown.clone();
         let inbox = self.inbox.clone();
         let out = self.out.clone();
-        let renderer = self.renderer.clone();
-        let drawing = self.drawing.clone();
-        let indexes = self.indexes.clone();
+        let frames = self.stream_frames();
         let halt = self.halt.clone();
         let recorder = self.recorder.clone();
         let recording = self.recording.clone();
-        let id = self.id as u32;
+        let displayed = self.displayed.clone();
         Box::new(move |at: &mut dyn AtDisplay| {
+            displayed.store(true, Ordering::Relaxed);
             // The recorder first, before any stream's pace: every `display` is a frame.
             if recording.load(Ordering::Relaxed)
                 && let Some(r) = crate::recorder::lock_recorder(&recorder, &recording).as_mut()
@@ -765,39 +924,7 @@ impl Workspace {
             };
             let now = Instant::now();
             s.displayed = true;
-            // A frame shows the world part way, whatever the tick counter, so `everyTicks`
-            // and `update` don't hold it back; the stream's `maxFps` does.
-            if let Some(v) = s.view.as_mut()
-                && now >= v.next_due
-            {
-                let events = at.world().take_drawing();
-                let mut drawing = drawing.lock().unwrap();
-                renderer.draw_into(&mut drawing, at.world(), events);
-                let perspective = at.perspective();
-                let world = at.world();
-                let (width, height, rgba) = renderer.render(world, drawing.as_ref(), perspective);
-                drop(drawing);
-                let frame = ViewFrame {
-                    workspace: id,
-                    run: s.run,
-                    sequence: v.sequence,
-                    ticks: world.ticks(),
-                    width,
-                    height,
-                    rgba,
-                };
-                out.frame(DataFrame::View(frame).encode());
-                v.sequence += 1;
-                v.next_due = now + v.gap;
-            }
-            if let Some(a) = s.agents.as_mut()
-                && now >= a.next_due
-            {
-                let frame = frames::agents(at.world(), &indexes, id, s.run, a.sequence);
-                out.frame(DataFrame::Agents(Box::new(frame)).encode());
-                a.sequence += 1;
-                a.next_due = now + a.gap;
-            }
+            frames.send_due(s, at, now, false);
             // The picture stays for the run's pace before the code goes on, as NetLogo's
             // window holds each redraw; the observations that come meanwhile are answered.
             if let Some(speed) = s.speed {
@@ -813,6 +940,34 @@ impl Workspace {
             }
             answer(at);
             s.from = Instant::now();
+            // The view was just drawn and held: a continuous stream's next frame part way
+            // comes a gap after the pace, not as soon as the code goes on.
+            for stream in [s.view.as_mut(), s.agents.as_mut()].into_iter().flatten() {
+                stream.quiet_until = stream.quiet_until.max(s.from + stream.gap);
+            }
+        })
+    }
+
+    /// What the model's code does when a frame of a continuous view is due part way through
+    /// it ([`logos_engine_native::Model::set_frame_hook`]): NetLogo's continuous updates
+    /// redraw the view while the code runs. It sends a frame of each continuous stream that
+    /// is due and answers the observations that wait, and nothing else: it is not a
+    /// `display`, so it makes no recorded frame and waits out no pace. Outside a run, and in
+    /// a run without continuous streams, it does nothing.
+    fn frame_hook(&self) -> logos_engine_native::eval::Display {
+        let shown = self.shown.clone();
+        let inbox = self.inbox.clone();
+        let out = self.out.clone();
+        let frames = self.stream_frames();
+        Box::new(move |at: &mut dyn AtDisplay| {
+            let mut lent = shown.lock().unwrap();
+            let Some(s) = lent.as_mut() else {
+                return;
+            };
+            frames.send_due(s, at, Instant::now(), true);
+            while let Some(job) = inbox.next_observation() {
+                out.result(job.id, observe_at_display(at, &job.params));
+            }
         })
     }
 
@@ -830,6 +985,45 @@ impl Workspace {
             from: start,
             displayed: false,
         });
+    }
+
+    /// A continuous view for the commands of a `workspace.command` (`continuousFps`): frames
+    /// of the view, and of the agents when its `snapshot` asks for them, sent part way through
+    /// the commands as snapshots are (run 0, numbered on from them), at most `fps` a second.
+    fn lend_command_frames(&self, fps: f64, snapshot: &Json) -> FrameTicker {
+        let stream = |sequence: u64| {
+            let mut s = Stream::from_json(&json!({ "maxFps": fps, "update": "continuous" }))
+                .expect("a stream");
+            s.sequence = sequence;
+            s.next_due = Instant::now() + s.gap;
+            s
+        };
+        let agents = snapshot["agents"].as_bool().unwrap_or(false);
+        let gap = Duration::from_secs_f64(1.0 / fps);
+        *self.shown.lock().unwrap() = Some(Shown {
+            run: 0,
+            view: Some(stream(self.snapshots.0)),
+            agents: agents.then(|| stream(self.snapshots.1)),
+            speed: None,
+            frame_rate: self.file.view.frame_rate,
+            from: Instant::now(),
+            displayed: false,
+        });
+        FrameTicker::start(self.frame_due.clone(), gap)
+    }
+
+    /// Ends [`Workspace::lend_command_frames`]: the snapshots go on numbering after its frames.
+    fn take_command_frames(&mut self, ticker: FrameTicker) {
+        drop(ticker);
+        self.frame_due.store(false, Ordering::Relaxed);
+        if let Some(s) = self.shown.lock().unwrap().take() {
+            if let Some(v) = s.view {
+                self.snapshots.0 = v.sequence;
+            }
+            if let Some(a) = s.agents {
+                self.snapshots.1 = a.sequence;
+            }
+        }
     }
 
     /// Takes the streams back after the iteration; when it displayed, the time of its last
@@ -930,7 +1124,18 @@ impl Workspace {
             }
             "workspace.command" => {
                 let source = p["source"].as_str().unwrap_or("");
+                if let Some(j) = &mut self.journal {
+                    j.command(source);
+                }
+                let continuous = p["continuousFps"]
+                    .as_f64()
+                    .filter(|f| *f > 0.0)
+                    .map(|fps| self.lend_command_frames(fps, &p["snapshot"]));
                 let result = self.model.run(source);
+                if let Some(ticker) = continuous {
+                    self.take_command_frames(ticker);
+                }
+                self.send_replayed_mouse();
                 self.record_tick(None);
                 if let Some(s) = p.get("snapshot").filter(|s| s.is_object()) {
                     let view = s["view"].as_bool().unwrap_or(false);
@@ -946,8 +1151,16 @@ impl Workspace {
                     }
                 }
             }
+            "workspace.startup" => {
+                self.out.result(job.id, json!({}));
+                self.run_startup();
+            }
             "workspace.recordStart" => self.record_start(job.id, p),
             "workspace.recordStop" => self.record_stop(job.id),
+            "workspace.journal" => match self.journal_request(p) {
+                Ok(result) => self.out.result(job.id, result),
+                Err(e) => self.out.error(Some(job.id), code::INVALID_PARAMS, &e, None),
+            },
             "workspace.observe" => {
                 let reporters: Vec<String> = p["reporters"]
                     .as_array()
@@ -978,6 +1191,9 @@ impl Workspace {
             "workspace.recompile" => {
                 let source = p["source"].as_str().unwrap_or("").to_owned();
                 let dry_run = p["dryRun"].as_bool().unwrap_or(false);
+                if !dry_run && let Some(j) = &mut self.journal {
+                    j.note("the code was changed during the run");
+                }
                 let globals = string_list(&p["interfaceGlobals"]);
                 match self.recompile(&source, dry_run, globals.as_deref()) {
                     Ok(result) => self.out.result(job.id, result),
@@ -1018,6 +1234,8 @@ impl Workspace {
     }
 
     fn observe(&mut self, reporters: &[String]) -> Json {
+        // A look at the world, not the run's own: its mouse reads aren't counted or replayed.
+        let counted = self.model.set_mouse_counting(false);
         let values: Vec<Json> = reporters
             .iter()
             .map(
@@ -1027,7 +1245,79 @@ impl Workspace {
                 },
             )
             .collect();
+        self.model.set_mouse_counting(counted);
         json!({ "ticks": ticks_json(self.model.world().ticks()), "values": values })
+    }
+
+    /// `workspace.journal`: `action` `start` keeps a new journal from now on (the interface's
+    /// globals as they are, and the mouse reads counted from 0); `take` gives the journal so
+    /// far (`crate::journal`) and keeps it going; `replay` makes the mouse reads from here
+    /// report what `mouse` (a journal's) says, read for read; `endReplay` goes back to the
+    /// live mouse; `stop` ends the journal.
+    fn journal_request(&mut self, p: &Json) -> Result<Json, String> {
+        match p["action"].as_str().unwrap_or("") {
+            "start" => {
+                let names = globals_of(&self.interface(None));
+                let mut globals = Vec::new();
+                for name in names {
+                    let v = logos_experiment::native::observe(&mut self.model, &name)
+                        .map_err(|e| e.to_string())?;
+                    let code = logos_engine_native::dump::dump(self.model.world(), &v, true);
+                    globals.push((name.to_lowercase(), code));
+                }
+                self.model.restart_mouse_journal();
+                self.journal = Some(Journal::new(globals));
+                Ok(json!({}))
+            }
+            "take" => {
+                let j = self
+                    .journal
+                    .as_ref()
+                    .ok_or("no journal is being kept: start one first")?;
+                let hash = crate::world_hash::hash(&crate::world_hash::comparable(
+                    &self.model.world_file(),
+                ));
+                Ok(j.to_json(
+                    &self.model.mouse_journal(),
+                    self.model.mouse_reads(),
+                    hash,
+                    ticks_json(self.model.world().ticks()),
+                ))
+            }
+            "replay" => {
+                let entries = crate::journal::mouse_entries(&p["mouse"])?;
+                self.model.replay_mouse(entries);
+                Ok(json!({}))
+            }
+            "endReplay" => {
+                self.model.end_mouse_replay();
+                Ok(json!({}))
+            }
+            "stop" => {
+                self.journal = None;
+                Ok(json!({}))
+            }
+            other => Err(format!(
+                "workspace.journal's action is start, take, replay, endReplay or stop, not {other:?}"
+            )),
+        }
+    }
+
+    /// Tells the client where the mouse was at the replayed journal's entries the reads have
+    /// just applied (`workspace.mouseReplayed`), so it can show the replayed clicks.
+    fn send_replayed_mouse(&mut self) {
+        if !self.model.replaying_mouse() {
+            return;
+        }
+        let applied = self.model.take_replayed_mouse();
+        if applied.is_empty() {
+            return;
+        }
+        let entries: Vec<Json> = applied.iter().map(crate::journal::mouse_json).collect();
+        self.out.notify(
+            "workspace.mouseReplayed",
+            json!({ "workspace": self.id, "entries": entries }),
+        );
     }
 
     fn snapshot(&mut self, view: bool, agents: bool) {
@@ -1403,9 +1693,25 @@ impl Workspace {
     /// at `display` and the end of a run), `maxFrames`, `scale` (up to 1), `fps` (default 10),
     /// `maxBytes`. A recording under way is ended first.
     fn record_start(&mut self, id: u64, p: &Json) {
-        let parsed = self.record_spec(p).and_then(|spec| {
-            crate::recorder::ViewRecorder::new(spec, self.renderer.clone(), self.drawing.clone())
-                .map(|r| r.with_overlay(&self.file.code))
+        let pulses = match &p["clicks"] {
+            Json::Null => Ok(false),
+            Json::String(s) if s == "invisible" => Ok(false),
+            Json::String(s) if s == "pulse" => Ok(true),
+            _ => Err("clicks must be \"invisible\" or \"pulse\"".to_owned()),
+        };
+        let parsed = pulses.and_then(|pulses| {
+            let spec = self.record_spec(p)?;
+            let r = crate::recorder::ViewRecorder::new(
+                spec,
+                self.renderer.clone(),
+                self.drawing.clone(),
+            )?
+            .with_overlay(&self.file.code);
+            Ok(if pulses {
+                r.with_click_pulses(self.mouse.clone())
+            } else {
+                r
+            })
         });
         match parsed {
             Ok(r) => {
@@ -1569,6 +1875,8 @@ impl Workspace {
         let mut iterations: u64 = 0;
         let mut error: Option<Json> = None;
         let mut last_observed = 0.0;
+        let mut last_observed_at = started;
+        self.displayed.store(false, Ordering::Relaxed);
         let id = run.id as u32;
         if let Some(mut s) = run.view.take() {
             self.send_stream_view(id, &mut s);
@@ -1589,8 +1897,26 @@ impl Workspace {
         // The run is one job, as NetLogo's GUI forever button is: its `every`s keep their
         // times across the iterations, and commands run in between have their own.
         let mut every = logos_engine_native::EveryTimes::default();
+        if let Some(j) = &mut self.journal {
+            j.run_started(&run.source, run.stop_when.as_deref());
+        }
+        // A continuous stream's frames part way through an iteration, while the run has one
+        // (a stream can be set again during the run).
+        let mut ticker: Option<FrameTicker> = None;
         let reason = loop {
             self.drain(&mut run, jobs, None);
+            let continuous = [&run.view, &run.agents]
+                .into_iter()
+                .flatten()
+                .find(|s| s.continuous)
+                .map(|s| s.gap);
+            match (continuous, &ticker) {
+                (Some(gap), None) => {
+                    ticker = Some(FrameTicker::start(self.frame_due.clone(), gap));
+                }
+                (None, Some(_)) => ticker = None,
+                _ => {}
+            }
             if run.stop_requested {
                 break "halted";
             }
@@ -1600,10 +1926,18 @@ impl Workspace {
             let iteration_start = Instant::now();
             self.lend_streams(&mut run, iteration_start);
             let ran = self.model.run_in_job(&run.source, &mut every);
+            self.send_replayed_mouse();
             let paced_from = self.take_streams(&mut run).unwrap_or(iteration_start);
+            let halted = matches!(ran, Err(ModelError::Runtime(EvalError::Halted)));
+            if !halted && let Some(j) = &mut self.journal {
+                j.iteration();
+            }
             let stopped = match ran {
                 Ok(stopped) => stopped,
                 Err(ModelError::Runtime(EvalError::Halted)) => {
+                    if let Some(j) = &mut self.journal {
+                        j.halted();
+                    }
                     self.record_changed();
                     break "halted";
                 }
@@ -1632,14 +1966,17 @@ impl Workspace {
                 self.send_plot_changes(run.id);
                 plots_due = Instant::now() + plot_gap;
             }
+            let displayed = self.displayed.swap(false, Ordering::Relaxed);
             if let Some((reporters, every)) = &run.observe
-                && progress - last_observed >= *every
+                && (progress - last_observed >= *every
+                    || stalled_look_due(progress == last_observed, displayed, last_observed_at))
             {
                 let mut note = self.observe(reporters);
                 note["workspace"] = json!(self.id);
                 note["run"] = json!(run.id);
                 self.out.notify("run.observed", note);
                 last_observed = progress;
+                last_observed_at = Instant::now();
             }
             if stopped {
                 break "stopped";
@@ -1663,6 +2000,8 @@ impl Workspace {
             }
             self.pause(&mut run, jobs, paced_from);
         };
+        drop(ticker);
+        self.frame_due.store(false, Ordering::Relaxed);
         // The client sees the final state.
         if let Some(mut s) = run.view.take()
             && s.last_iteration != iterations
@@ -1673,6 +2012,9 @@ impl Workspace {
             && s.last_iteration != iterations
         {
             self.send_stream_agents(id, &mut s);
+        }
+        if let Some(j) = &mut self.journal {
+            j.run_ended(reason);
         }
         self.record_end();
         self.send_plot_changes(run.id);
@@ -1812,6 +2154,29 @@ fn summary_json(done: Result<crate::recorder::Summary, String>) -> Json {
 }
 
 /// A `workspace.observe` answered at a `display`, part way through an iteration.
+/// How soon after the last look a run whose progress hasn't moved is looked at again after
+/// an iteration that ran `display`, and after one that didn't.
+const STALLED_LOOK_AFTER_DISPLAY: Duration = Duration::from_millis(50);
+const STALLED_LOOK: Duration = Duration::from_millis(200);
+
+/// Whether a run's observations are due though its progress hasn't moved by `everyTicks`.
+/// A forever button that never ticks, such as one that waits for clicks, would otherwise leave
+/// the client's monitors as they were until it stops. NetLogo's monitors follow `display` and
+/// update several times a second, so the run is looked at after an iteration that ran
+/// `display`, and every so often in any case. Only a run whose progress is where it was at the
+/// last look (`stalled`) qualifies, so a run that ticks is looked at as before. A look reads
+/// the world on a copy of the random generator (`observe`), so it changes nothing in the run.
+fn stalled_look_due(stalled: bool, displayed: bool, last: Instant) -> bool {
+    stalled && {
+        let gap = if displayed {
+            STALLED_LOOK_AFTER_DISPLAY
+        } else {
+            STALLED_LOOK
+        };
+        last.elapsed() >= gap
+    }
+}
+
 fn observe_at_display(at: &mut dyn AtDisplay, params: &Json) -> Json {
     let reporters = string_list(&params["reporters"]).unwrap_or_default();
     let values: Vec<Json> = reporters

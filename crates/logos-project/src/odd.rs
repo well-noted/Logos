@@ -214,7 +214,7 @@ impl Default for OddDoc {
 
 /// The kinds whose fingerprints differ between two lists of sources, in `now`'s order then
 /// those only `then` had.
-fn differing(then: &[Source], now: &[Source]) -> Vec<String> {
+pub fn differing(then: &[Source], now: &[Source]) -> Vec<String> {
     let mut out: Vec<String> = now
         .iter()
         .filter(|n| !then.contains(n))

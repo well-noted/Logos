@@ -10,6 +10,7 @@
 //! deletes a file that is not open. Each write is a value as `print`, `write`, `type` and
 //! `show` do.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -66,16 +67,18 @@ struct Writing {
 impl Writing {
     /// Adds text as Java's `StreamEncoder` does: whole characters go into the buffer, and when
     /// the next does not fit the buffer is written out first.
-    fn write(&mut self, text: &str) -> std::io::Result<()> {
-        let mut bytes = [0u8; 4];
-        for c in text.chars() {
-            let encoded = c.encode_utf8(&mut bytes).as_bytes();
-            if self.buffer.len() + encoded.len() > BUFFER {
-                self.flush()?;
+    fn write(&mut self, mut text: &str) -> std::io::Result<()> {
+        loop {
+            let room = BUFFER - self.buffer.len();
+            if text.len() <= room {
+                self.buffer.extend_from_slice(text.as_bytes());
+                return Ok(());
             }
-            self.buffer.extend_from_slice(encoded);
+            let fits = text.floor_char_boundary(room);
+            self.buffer.extend_from_slice(&text.as_bytes()[..fits]);
+            self.flush()?;
+            text = &text[fits..];
         }
-        Ok(())
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
@@ -155,11 +158,11 @@ const WRITING_ONLY: &str = "You can only use WRITING primitives with this file";
 impl Machine<'_> {
     /// The key of the current file, or NetLogo's error for none.
     fn current_key(&self) -> Result<String> {
-        self.io
-            .files
-            .current
-            .clone()
-            .ok_or_else(|| Error::runtime("No file has been opened."))
+        self.io.files.current.clone().ok_or_else(Self::none_open)
+    }
+
+    fn none_open() -> Error {
+        Error::runtime("No file has been opened.")
     }
 
     fn cannot_be_found(path: &Path) -> Error {
@@ -168,8 +171,9 @@ impl Machine<'_> {
 
     /// The current file for writing: opened for it by the first write.
     fn writing(&mut self) -> Result<&mut Writing> {
-        let key = self.current_key()?;
-        let file = self.io.files.open.get_mut(&key).expect("an open file");
+        let Files { open, current } = &mut self.io.files;
+        let key = current.as_ref().ok_or_else(Self::none_open)?;
+        let file = open.get_mut(key).expect("an open file");
         if matches!(file.state, State::Fresh) {
             let opened = std::fs::OpenOptions::new()
                 .create(true)
@@ -192,7 +196,8 @@ impl Machine<'_> {
         let key = self.current_key()?;
         let file = self.io.files.open.get_mut(&key).expect("an open file");
         if matches!(file.state, State::Fresh) {
-            let bytes = std::fs::read(&file.path).map_err(|_| Self::cannot_be_found(&file.path))?;
+            let bytes = logos_platform_fs::read(&file.path)
+                .map_err(|_| Self::cannot_be_found(&file.path))?;
             file.state = State::Read(Reading {
                 text: String::from_utf8_lossy(&bytes).into_owned(),
                 ..Reading::default()
@@ -230,21 +235,26 @@ impl Machine<'_> {
             }
             Prim::FileWrite | Prim::FilePrint | Prim::FileType | Prim::FileShow => {
                 let v = self.arg(args, 0, env)?;
-                let text = match prim {
-                    Prim::FileWrite => format!(" {}", dump(self.world, &v, true)),
-                    Prim::FilePrint => format!("{}\n", dump(self.world, &v, false)),
-                    Prim::FileType => dump(self.world, &v, false),
-                    _ => format!(
-                        "{}: {}\n",
-                        self.speaker(env.agent),
-                        dump(self.world, &v, true)
-                    ),
+                let (before, readable, after) = match prim {
+                    Prim::FileWrite => (Cow::Borrowed(" "), true, ""),
+                    Prim::FilePrint => (Cow::Borrowed(""), false, "\n"),
+                    Prim::FileType => (Cow::Borrowed(""), false, ""),
+                    _ => {
+                        let speaker = format!("{}: ", self.speaker(env.agent));
+                        (Cow::Owned(speaker), true, "\n")
+                    }
+                };
+                let text: Cow<'_, str> = match &v {
+                    Value::String(s) if !readable => Cow::Borrowed(s),
+                    v => Cow::Owned(dump(self.world, v, readable)),
                 };
                 if let Some(e) = super::data::stack_overflow() {
                     return Err(e);
                 }
                 let w = self.writing()?;
-                w.write(&text)
+                w.write(&before)
+                    .and_then(|()| w.write(&text))
+                    .and_then(|()| w.write(after))
                     .map_err(|e| Error::runtime(format!("Can't write the file: {e}")))?;
             }
             Prim::FileFlush => {
@@ -821,7 +831,11 @@ fn decimal_format_long(word: &str) -> Option<i64> {
         }
     }
     let value = low as i64;
-    Some(if negative { value.wrapping_neg() } else { value })
+    Some(if negative {
+        value.wrapping_neg()
+    } else {
+        value
+    })
 }
 
 /// Where the brace that starts `text` closes, past braces inside it and strings.
@@ -856,7 +870,7 @@ fn closing_brace(text: &str) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::in_directory;
+    use super::{BUFFER, Writing, in_directory};
     use std::path::{Path, PathBuf};
 
     #[test]
@@ -884,5 +898,39 @@ mod tests {
         } else {
             assert_eq!(slash, PathBuf::from("/data/x.asc"));
         }
+    }
+
+    /// A write leaves in the buffer, and puts in the file, what adding its characters one at a
+    /// time would, with characters of one to four bytes at the buffer's end.
+    #[test]
+    fn a_write_fills_the_buffer_with_whole_characters() {
+        let path = std::env::temp_dir().join(format!("logos_blocks_{}.txt", std::process::id()));
+        let mut w = Writing {
+            file: std::fs::File::create(&path).unwrap(),
+            buffer: Vec::new(),
+        };
+        let (mut written, mut held) = (Vec::new(), Vec::<u8>::new());
+        for i in 0..3000 {
+            let text = match i {
+                700 => "é𝄞x".repeat(4000),
+                1500 => "x".repeat(BUFFER - w.buffer.len()),
+                2200 => "€".repeat(2 * BUFFER),
+                _ => ["ab", "é", "€", "𝄞", "", "a€b𝄞", "\n"][i * i % 7].repeat(i % 5),
+            };
+            w.write(&text).unwrap();
+            for c in text.chars() {
+                if held.len() + c.len_utf8() > BUFFER {
+                    written.append(&mut held);
+                }
+                held.extend_from_slice(c.to_string().as_bytes());
+            }
+            assert_eq!(w.buffer, held, "after write {i}");
+            let size = std::fs::metadata(&path).unwrap().len();
+            assert_eq!(size, written.len() as u64, "after write {i}");
+        }
+        assert!(written.len() > 5 * BUFFER);
+        assert_eq!(std::fs::read(&path).unwrap(), written);
+        drop(w);
+        let _ = std::fs::remove_file(&path);
     }
 }

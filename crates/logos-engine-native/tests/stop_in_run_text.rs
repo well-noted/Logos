@@ -242,7 +242,9 @@ end
 "####,
         r####"set lg [] set lg lput r lg"####,
         r####""####,
-        Some(r####"bridge returned an error: the R procedure failed to report a result (code 1002)"####),
+        Some(
+            r####"bridge returned an error: the R procedure failed to report a result (code 1002)"####,
+        ),
     ),
     (
         r####"runresult-stop"####,
@@ -839,7 +841,9 @@ end
 "####,
         r####"set lg [] crt 2 t set lg lput "B" lg"####,
         r####""####,
-        Some(r####"bridge returned an error: Only the observer can ASK the set of all turtles. (code 1002)"####),
+        Some(
+            r####"bridge returned an error: Only the observer can ASK the set of all turtles. (code 1002)"####,
+        ),
     ),
     (
         r####"hatch-proc"####,

@@ -28,6 +28,7 @@ use crate::world::{Layout, PatchVar};
 mod checks;
 mod order;
 mod rewrite;
+mod shared_lets;
 mod text;
 
 use order::{ParseOrder, type_error_before_names};
@@ -297,6 +298,11 @@ struct Lower<'a> {
     /// extension's primitives can read ([`Node::Scope`]). The procedure's own code can't name
     /// them, as in NetLogo: their slots have no name in its scope.
     ls_lets: Vec<(Arc<str>, Slot)>,
+    /// In a procedure where it shows, the `let`s that share a slot for their name as NetLogo's
+    /// do, and the anonymous reporters' inputs that read it ([`shared_lets`]); with the slot
+    /// given to each name so far.
+    sharing: Option<shared_lets::Sharing>,
+    shared_slots: Vec<(Arc<str>, Slot)>,
     unsupported: Vec<Unsupported>,
     /// What NetLogo's constant folding is run on, made when the first constant expression
     /// comes up ([`crate::fold`]).
@@ -438,6 +444,8 @@ impl<'a> Lower<'a> {
             inputs: 0,
             visible: Vec::new(),
             ls_lets: Vec::new(),
+            sharing: None,
+            shared_slots: Vec::new(),
             unsupported: Vec::new(),
             fold: None,
             fold_error: None,
@@ -483,10 +491,29 @@ impl Lower<'_> {
         for t in &params {
             self.define_name(t)?;
         }
-        let body = match p.body() {
-            Some(b) => self.statements(&b)?,
+        let body_node = p.body();
+        self.sharing = body_node
+            .as_ref()
+            .and_then(|b| shared_lets::sharing(b, &self.references));
+        self.shared_slots.clear();
+        let mut body = match &body_node {
+            Some(b) => self.statements(b)?,
             None => Arc::from(Vec::new()),
         };
+        // A shared slot holds Java's null until a `let` of its name runs.
+        if !self.shared_slots.is_empty() {
+            let null = Value::Ext(Arc::new(prims::ExtValue::Null));
+            let mut with = Vec::with_capacity(self.shared_slots.len() + body.len());
+            for (_, slot) in &self.shared_slots {
+                with.push(Stmt {
+                    kind: StmtKind::Let(Pattern::One(*slot), Node::Const(null.clone())),
+                    span: 0..0,
+                });
+            }
+            with.extend(body.iter().cloned());
+            body = Arc::from(with);
+        }
+        self.sharing = None;
         let level = self.levels.pop().expect("the procedure's level");
         let whole = crate::closure::Whole {
             inputs: params.len(),
@@ -502,6 +529,7 @@ impl Lower<'_> {
             Some((body, size)) => (Some(body), size),
             None => (None, usize::from(level.size)),
         };
+        let kept_inputs = crate::closure::kept_inputs(&body, params.len());
         Ok(Procedure {
             name,
             reporter: p.is_reporter(),
@@ -511,12 +539,24 @@ impl Lower<'_> {
             closures,
             slotted,
             slotted_size,
+            kept_inputs,
+            steady: Default::default(),
         })
     }
 
     /// Gives the name defined at `start` a slot in the innermost frame.
     fn define(&mut self, start: usize) -> Result<Slot> {
         let level = self.levels.len() - 1;
+        let shared = match &self.sharing {
+            Some(s) if level == 0 => s.lets.get(&start).cloned(),
+            _ => None,
+        };
+        if let Some(name) = &shared
+            && let Some(&(_, slot)) = self.shared_slots.iter().find(|(n, _)| n == name)
+        {
+            self.levels[0].slots.insert(start, slot.index);
+            return Ok(slot);
+        }
         let l = &mut self.levels[level];
         let index = l.size;
         l.size = l
@@ -524,10 +564,24 @@ impl Lower<'_> {
             .checked_add(1)
             .ok_or_else(|| CompileError::Invalid("too many local variables".into()))?;
         l.slots.insert(start, index);
-        Ok(Slot {
+        let slot = Slot {
             level: level as u16,
             index,
-        })
+        };
+        if let Some(name) = shared {
+            self.shared_slots.push((name, slot));
+        }
+        Ok(slot)
+    }
+
+    /// The shared slot an anonymous reporter's input named at `t` reads instead of its value
+    /// ([`shared_lets`]).
+    fn shared_read(&self, t: &SyntaxToken) -> Option<Slot> {
+        let name = self.sharing.as_ref()?.reads.get(&token_start(t))?;
+        self.shared_slots
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|&(_, slot)| slot)
     }
 
     /// Gives a name from the source a slot. Those of the procedure's own frame are visible to
@@ -1014,9 +1068,10 @@ impl Lower<'_> {
             }
         };
         match target {
-            Target::Local { name, definition } => {
-                no_args(Node::Local(self.local(definition.start, &name)?))
-            }
+            Target::Local { name, definition } => match self.shared_read(head) {
+                Some(slot) => no_args(Node::Local(slot)),
+                None => no_args(Node::Local(self.local(definition.start, &name)?)),
+            },
             Target::Global(name) => match self.scope.layout.global_index(&name) {
                 Some(i) => no_args(Node::Global(i)),
                 None => invalid(format!("no global named {name}")),
@@ -1052,7 +1107,10 @@ impl Lower<'_> {
             Target::BreedPrimitive { pattern, breed } => {
                 self.narrow(&pattern, head)?;
                 match self.breed_primitive(&pattern, &breed)? {
-                    Some(p) => Ok(Node::Prim(p, self.exprs_with(args, Some(ALL_AGENTS))?)),
+                    Some(p) => {
+                        let node = Node::Prim(p, self.exprs_with(args, Some(ALL_AGENTS))?);
+                        Ok(rewrite(node, self.inputs))
+                    }
                     None => {
                         let name = pattern
                             .replace("<breeds>", &breed.to_ascii_lowercase())

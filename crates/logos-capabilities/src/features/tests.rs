@@ -108,7 +108,9 @@ fn every_capability_that_edits_a_model_has_a_row_or_adds_nothing() {
     // Every capability a row names exists.
     for n in named.iter().chain(NETLOGO_EDITS) {
         // A `llm-and-publishing` capability exists only in a build with the feature.
-        if !cfg!(feature = "llm-and-publishing") && crate::llm_and_publishing::gated_names().contains(n) {
+        if !cfg!(feature = "llm-and-publishing")
+            && crate::llm_and_publishing::gated_names().contains(n)
+        {
             continue;
         }
         assert!(

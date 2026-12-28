@@ -126,10 +126,13 @@ export const unboundTrayOpen = signal<boolean>(false);
  * tick at the view's frame rate), as NetLogo opens every model; 100 runs without pacing. It paces
  * only interactive runs: experiments, headless runs and the speed tool never read it. */
 export const speed = signal(50);
-export const viewOnTicks = signal(true);
+/** When the view is drawn during a run: after each iteration, after an iteration that ticked
+ * (NetLogo's "on ticks"), or also while the code runs (NetLogo's "continuous", native engine). */
+export type ViewUpdates = "iteration" | "ticks" | "continuous";
+export const viewUpdates = signal<ViewUpdates>("ticks");
 export const lastFrameTicks = signal<number | null>(null);
 
-export type Inspected = { kind: "turtle"; who: number } | { kind: "patch"; x: number; y: number };
+export type Inspected = { kind: "turtle"; who: number } | { kind: "patch"; x: number; y: number } | { kind: "globals" };
 export const inspected = signal<Inspected | null>(null);
 export interface Watch { reporter: string; values: number[]; text: string; ok: boolean }
 export const watches = signal<Watch[]>([]);
@@ -930,6 +933,8 @@ export async function pressButton(index: number) {
       // The run strip's seed field, when it holds one, replaces the drawn seed; the command sent is the same.
       const typed = parseSeed(seedField.value);
       if (typed.kind === "invalid") { showToast(`${$t("seed.label")}: ${$t(typed.problem)}`); return; }
+      // The run's journal starts here, so Replay can make it again with its clicks and buttons (native engine).
+      await ipc.journalStart(m.id).catch(() => {});
       seed = typed.kind === "seed" ? typed.seed : drawSeed();
       await ipc.command(m.id, `random-seed ${seed}`, "observer");
       runSeed.value = seed;

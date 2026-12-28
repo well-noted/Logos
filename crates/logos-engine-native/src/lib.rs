@@ -30,6 +30,7 @@
 //!   arithmetic of `diffuse` and `diffuse4`, and [`gpu`] (the `gpu` feature) runs it on a GPU
 //!   with the same bits.
 //! - **Around the engine.** [`platform`] (clock and date, lent by the page in a web build),
+//!   [`mouse`] (the mouse primitives' input from the host's view, and its journal for replays),
 //!   [`gate`] (the statistical gate that compares this engine's distributions with NetLogo's),
 //!   [`profile`] (the `profile` feature) and [`test_hooks`] (the `test-hooks` feature, for
 //!   tests only).
@@ -52,6 +53,7 @@ pub mod gate;
 pub mod gpu;
 mod memo;
 pub mod model;
+pub mod mouse;
 pub mod parallel;
 pub mod platform;
 pub mod plots;
@@ -68,6 +70,7 @@ pub mod value;
 pub mod world;
 
 pub use model::{EveryTimes, Interface, JitReport, Model, ModelError, NativeBlock, Plot};
+pub use mouse::{MouseEntry, MouseInput, MouseState};
 pub use parallel::{Parallel, ParallelMode, ParallelStats};
 pub use prims::{
     ChildError, ModelOpener, MovieError, Opened, Picture, PythonSetting, SoundEvent, VideoHost,

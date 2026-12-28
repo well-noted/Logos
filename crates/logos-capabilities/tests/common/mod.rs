@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use logos_capabilities::engine::{
-    ApplyResult, CommandResult, ExperimentProgress, Observed, RunRequest, RunResult,
+    Access, ApplyResult, CommandResult, ExperimentProgress, Observed, RunRequest, RunResult,
 };
 use logos_capabilities::proposals::ProposalStore;
 use logos_capabilities::{
@@ -98,8 +98,18 @@ impl Engine for FakeEngine {
             output: String::new(),
         })
     }
-    fn observe(&self, model: &Path, reporters: &[String]) -> Result<Vec<Observed>, CallError> {
-        self.log("observe", model, &reporters.join(";"), "");
+    fn observe(
+        &self,
+        model: &Path,
+        reporters: &[String],
+        access: Access,
+    ) -> Result<Vec<Observed>, CallError> {
+        self.log(
+            "observe",
+            model,
+            &reporters.join(";"),
+            &format!("{access:?}"),
+        );
         Ok(reporters
             .iter()
             .map(|r| Observed {
@@ -109,8 +119,8 @@ impl Engine for FakeEngine {
             })
             .collect())
     }
-    fn snapshot(&self, model: &Path) -> Result<Vec<u8>, CallError> {
-        self.log("snapshot", model, "", "");
+    fn snapshot(&self, model: &Path, access: Access) -> Result<Vec<u8>, CallError> {
+        self.log("snapshot", model, "", &format!("{access:?}"));
         Ok(b"\x89PNG".to_vec())
     }
     fn apply(&self, model: &Path, dry_run: bool, actor: &str) -> Result<ApplyResult, CallError> {

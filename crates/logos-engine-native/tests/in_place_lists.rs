@@ -1,5 +1,5 @@
-//! `set L lput v L`, `set L fput v L` and `set L replace-item n L v` on a local change the list
-//! in place when nothing else holds it (`closure.rs`, `List::push_last` and kin). Whatever else
+//! `set L lput v L`, `set L fput v L`, `set L sentence L v` and `set L replace-item n L v` on a
+//! local change the list in place when nothing else holds it (`closure.rs`, `List::push_last` and kin). Whatever else
 //! holds the list (another local, a global, the caller's input, a list it is an item of) must
 //! keep the old one, lists past 32 items must grow as before, and errors must come at the same
 //! point with the same text, on every engine the suite runs (closures, the JIT at once, no JIT,
@@ -32,7 +32,22 @@ to-report kprog-replace let k 0 let L [ 0 0 0 0 0 ] repeat 50 [ set k k + 1 set 
 to-report kprog-two let k 0 let j 100 let L [] let M [] repeat 45 [ set k k + 1 set j j - 1 set L lput (k + j) L set M fput (k - j) M ] report (list k j L M) end
 to-report kprog-half let k 0 let L [] repeat 40 [ set k k + 0.5 set L lput (k * 3) L ] report (list k L) end
 to-report kprog-call let k 0 let L [] repeat 40 [ set k k + 1 set L lput (note-k k) L ] report (list k L) end
-to-report note-k [ x ] set n n + 1 report x * 10 end"#;
+to-report note-k [ x ] set n n + 1 report x * 10 end
+to-report join-alias let a [1 2] let b a set a sentence a [3 4] set a sentence a 5 report (list a b) end
+to-report join-global let a [1 2] set g a set a sentence a bump report (list a g) end
+to-report join-other let a [1 2] let b [3 4] set a sentence a b set a sentence a b report (list a b) end
+to-report join-first let a [] let b [3 4] set a sentence a b set a sentence a 5 report (list a b) end
+to-report join-self let a [1 2] set a sentence a a set a sentence a a report a end
+to-report join-item let outer (list [1 2]) let a item 0 outer set a sentence a [3] report (list a outer) end
+to-report join-input let a [1 2] let b join-to a report (list a b) end
+to-report join-to [ xs ] set xs sentence xs [8 9] report xs end
+to-report join-reads let a [1 2] set a sentence a (length a) set a sentence a (list length a a) report a end
+to-report join-number let a 5 set a sentence a bump set a sentence a [] report a end
+to-report join-string let a "xy" set a sentence a "" set a sentence a nobody report a end
+to-report join-fails let a [1 2] let msg "" carefully [ set a sentence a (item 9 a) ] [ set msg "failed" ] report (list a msg) end
+to-report join-grow let a [] repeat 12 [ set a sentence a (list bump bump bump) ] report a end
+to-report join-grow-kept let a [] let b [] repeat 12 [ set a sentence a (list bump bump bump) if n = 18 [ set b a ] ] report (list a b) end
+to-report join-many report (list (sentence) (sentence 1) (sentence [] []) (sentence 1 [2 [3]] [] "x" bump) sentence bump bump) end"#;
 
 /// More rounds than the JIT's default number of runs before it compiles a body (32).
 const ROUNDS: usize = 40;
@@ -181,9 +196,49 @@ fn lists_changed_in_place_leave_every_other_holder_alone() {
     }
 }
 
+#[test]
+fn lists_joined_in_place_leave_every_other_holder_alone() {
+    let mut m = blank(CODE);
+    let all = (1..=36)
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let half = (1..=18)
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let grown = format!("[{all}]");
+    let grown_kept = format!("(list [{all}] [{half}])");
+    for round in 0..ROUNDS {
+        for (what, want) in [
+            ("join-alias", "[[1 2 3 4 5] [1 2]]"),
+            ("join-global", "[[1 2 1] [1 2]]"),
+            ("join-other", "[[1 2 3 4 3 4] [3 4]]"),
+            ("join-first", "[[3 4 5] [3 4]]"),
+            ("join-self", "[1 2 1 2 1 2 1 2]"),
+            ("join-item", "[[1 2 3] [[1 2]]]"),
+            ("join-input", "[[1 2] [1 2 8 9]]"),
+            ("join-reads", "[1 2 2 3 [1 2 2]]"),
+            ("join-number", "[5 1]"),
+            ("join-string", "(list \"xy\" \"\" nobody)"),
+            ("join-fails", "[[1 2] \"failed\"]"),
+            ("join-grow", grown.as_str()),
+            ("join-grow-kept", grown_kept.as_str()),
+            ("join-many", "[[] [1] [] [1 2 [3] \"x\" 1] [2 3]]"),
+        ] {
+            m.run("set n 0").unwrap();
+            assert!(
+                yes(&mut m, &format!("{what} = {want}")),
+                "round {round}: {what} gave {:?}, not {want}",
+                m.report(what)
+            );
+        }
+    }
+}
+
 /// The same lists in code compiled at once: a body's locals are read and set in their slots
 /// around the closure that changes the list, whatever the JIT keeps in registers. The test runs
-/// the one above again as a child process, as the JIT's settings are fixed for a process.
+/// the two above again as a child process, as the JIT's settings are fixed for a process.
 #[cfg(feature = "jit")]
 #[test]
 fn lists_changed_in_place_in_machine_code() {
@@ -212,6 +267,7 @@ fn lists_changed_in_place_in_machine_code() {
         command.args([
             "--exact",
             "lists_changed_in_place_leave_every_other_holder_alone",
+            "lists_joined_in_place_leave_every_other_holder_alone",
             "--test-threads",
             "1",
         ]);
@@ -230,8 +286,8 @@ fn lists_changed_in_place_in_machine_code() {
             String::from_utf8_lossy(&ran.stdout),
             String::from_utf8_lossy(&ran.stderr)
         );
-        // The child ran the test: one test ran and passed.
+        // The child ran the tests: both ran and passed.
         let out = String::from_utf8_lossy(&ran.stdout);
-        assert!(out.contains("1 passed"), "machine code ({name}): {out}");
+        assert!(out.contains("2 passed"), "machine code ({name}): {out}");
     }
 }

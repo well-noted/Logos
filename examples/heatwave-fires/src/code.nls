@@ -1,6 +1,13 @@
 ;; Heatwave fires, 1941 and 2021: fire spread on real ground under each summer's weather.
-;; Author: Thomas Tuoti. Built from src/ by tools/build_model.py; edit src/, not the .nlogox.
-;; The fire-spread rules are described in the Info tab.
+;; Author: Thomas Tuoti. Built from src/ by analysis/tools/build_model.py; edit src/, not the .nlogox.
+;; The model description (ODD protocol) is ODD.md in the repository.
+;;
+;; How a run works. setup reads the ground of one window (1 patch = 100 m x 100 m = 1 ha), computes the
+;; fire weather of every hour of the run in advance, and puts the ignitions into a priority queue. go
+;; advances one hour: it takes from the queue, earliest first, every patch that fire reaches within the
+;; hour, and from each one computes when fire could reach its neighbors. Time inside an hour is kept in
+;; minutes from the run's start (day -2, 00:00 local standard time). Spread draws no random numbers;
+;; only the places of the 1941 lightning starts are random.
 
 ;; @view3d look=natural edges=sharp height=elev color=fuel-code
 ;; The 3D view: the real ground (elev) colored by fuel type, with the fire colors of the 2D view drawn over it as the run goes.
@@ -31,36 +38,111 @@
 extensions [ csv ]
 
 globals [
-  ;; the place
-  place-name cell-size world-w world-h n-cells
-  ;; the time line (minutes from the run's start, day -2 00:00 local standard time)
-  run-hours day0-text year-a year-b
-  ;; weather and fire-weather codes for each run hour (lists indexed by hour)
-  h-temp h-rh h-u h-v h-wind h-rain h-ffmc h-dmc h-dc h-isi h-bui h-fwi h-ff
-  fwi-1941 fwi-2021 bui-branch-hours
-  ;; the spread core
-  moves heap seg-mode seg-starts
-  ;; fires: one list per ignition [start-minutes patch-number fire-id held? label checked? caught?]
-  fires next-fire-id
-  ;; tallies, kept by go (monitors and plots read only these)
-  burned-ha active-fires largest-fire-ha held-count caught-count
-  now-text now-day now-temp now-rh now-wind now-rain now-ffmc now-dmc now-dc now-isi now-bui now-fwi
-  fixture-out cf-grass area-by-fire buckets burned-count
+  ;; ---- the place
+  place-name          ;; "north-shore" or "lytton": the subfolder of data/ that is read
+  cell-size           ;; side of a patch, m (read from the elevation grid's header)
+  world-w             ;; width of the window, patches
+  world-h             ;; height of the window, patches
+  n-cells             ;; world-w * world-h
+  ;; ---- the time line (minutes from the run's start, day -2 00:00 local standard time)
+  run-hours           ;; length of a run in hours (360: day -2 through day +12)
+  day0-text           ;; declared but not used
+  year-a              ;; weather year used up to the end of day 0 (1941 or 2021)
+  year-b              ;; weather year used from day +1 (differs from year-a only in a splice)
+  ;; ---- weather and fire-weather codes: one list each, item k = run hour k
+  h-temp              ;; air temperature, degrees C
+  h-rh                ;; relative humidity, %
+  h-u                 ;; wind toward the east, km/h (all zeros with no-wind? on)
+  h-v                 ;; wind toward the north, km/h (all zeros with no-wind? on)
+  h-wind              ;; wind speed, km/h, for the monitor (no-wind? does not zero it)
+  h-rain              ;; rain in the hour, mm
+  h-ffmc              ;; Fine Fuel Moisture Code (litter; changes hourly)
+  h-dmc               ;; Duff Moisture Code (changes at noon)
+  h-dc                ;; Drought Code (changes at noon)
+  h-isi               ;; Initial Spread Index, from FFMC and the wind, without slope
+  h-bui               ;; Buildup Index (fixed at its April 1 start value with no-drought-memory? on)
+  h-fwi               ;; Fire Weather Index
+  h-ff                ;; the FFMC function f(F) used by the spread equations
+  fwi-1941            ;; FWI of each run hour under 1941's weather, for the plot
+  fwi-2021            ;; FWI of each run hour under 2021's weather, for the plot
+  bui-branch-hours    ;; count of run hours with DMC > 0.4 DC (the second branch of the BUI equation),
+                      ;; summed over the three passes build-fire-weather makes (1941, 2021, the run's own)
+  ;; ---- the spread core
+  moves               ;; the steps fire can take from a patch (8, 16, or 32 entries; see move-table)
+  heap                ;; priority queue (binary heap) of [arrival-minute patch-number]
+  seg-mode            ;; "hourly" in a run; "list" in the test reporters (segments start at seg-starts)
+  seg-starts          ;; start minute of each weather segment when seg-mode is "list"
+  ;; ---- fires: one list per ignition
+  fires               ;; [start-minute patch-number fire-id held? label checked? caught? moved-m]
+  next-fire-id        ;; the id the next fire gets (ids start at 1; 0 means no fire)
+  ;; ---- tallies, kept by go (monitors and plots read only these)
+  burned-ha           ;; total burned area, ha
+  active-fires        ;; fires that reached a new patch in roughly the last five hours
+  largest-fire-ha     ;; burned area of the largest fire, ha
+  held-count          ;; fires that started burning
+  caught-count        ;; fires caught by initial attack
+  now-text            ;; the current day and hour, for the time monitor
+  now-day             ;; current day relative to day 0 (-2 at the start)
+  now-temp            ;; the current hour's value of h-temp
+  now-rh              ;; ... of h-rh
+  now-wind            ;; ... of h-wind
+  now-rain            ;; ... of h-rain
+  now-ffmc            ;; ... of h-ffmc
+  now-dmc             ;; ... of h-dmc
+  now-dc              ;; ... of h-dc
+  now-isi             ;; ... of h-isi
+  now-bui             ;; ... of h-bui
+  now-fwi             ;; ... of h-fwi
+  fixture-out         ;; test output: the arrival grid left by run-fixture
+  cf-grass            ;; grass curing factor, from the grass-curing slider. At 0 (slider at 0) grass has
+                      ;; no rate of spread and the run stops with a division by zero when fire reaches it
+  area-by-fire        ;; burned patches (= ha) per fire id; item 0 is unused
+  buckets             ;; for each run hour, the patches whose fire arrived in that hour
+  burned-count        ;; number of settled (burned) patches
   ;; which fuel grid the run read (the 2026 grid, or the 2014b grid when it was found)
   fuel-source-used
 ]
 
 patches-own [
-  elev zx zy fuel-code fbp-name a-coef b-coef c-coef q-coef bui0 pc-coef burns? fire-1941 perimeter? lc
-  pnum best owner settled? arrival
-  st-seg st-ros st-bros st-lb st-hx st-hy st-wsv
-  shade
+  ;; ---- the ground, fixed by setup
+  elev          ;; mean elevation, m
+  zx            ;; terrain gradient toward the east, m per m
+  zy            ;; terrain gradient toward the north, m per m
+  fuel-code     ;; code of the national fuel grid
+  fbp-name      ;; FBP fuel type ("C-1" ... "M-2", "O-1a"), "water", or "non-fuel"
+  a-coef        ;; constant a of the rate-of-spread curve (maximum rate, m/min)
+  b-coef        ;; constant b of the rate-of-spread curve
+  c-coef        ;; constant c of the rate-of-spread curve
+  q-coef        ;; constant q of the buildup effect
+  bui0          ;; reference Buildup Index of the fuel type (constant of the buildup effect)
+  pc-coef       ;; percent conifer of mixedwood; -1 for every other fuel
+  burns?        ;; can fire enter or cross? (set false on the burned patches of a caught fire)
+  fire-1941     ;; id of a mapped 1941 fire here, 0 if none (display only)
+  perimeter?    ;; inside the mapped 2021 Lytton Creek perimeter (display and lytton-metrics)
+  lc            ;; ESA WorldCover land-cover class (used only to find the village in lytton-metrics)
+  pnum          ;; patch number, row by row from the northwest corner (breaks ties)
+  ;; ---- fire state
+  best          ;; earliest tentative arrival, minute; -1 if none
+  owner         ;; id of the fire that gives that arrival (0: none)
+  settled?      ;; burned: the arrival time is final
+  arrival       ;; minute the fire arrived; -1 if never
+  ;; ---- spread values of one weather hour, cached by fbp-state
+  st-seg        ;; the hour (segment) they were computed for; -1 if none
+  st-ros        ;; head-fire rate of spread, m/min
+  st-bros       ;; back-fire rate of spread, m/min
+  st-lb         ;; length-to-breadth ratio of the fire ellipse
+  st-hx         ;; east component of the unit vector of the head direction
+  st-hy         ;; north component of the unit vector of the head direction
+  st-wsv        ;; net wind speed with the slope's equivalent wind added, km/h
+  shade         ;; set to 0 by draw-place and not otherwise used
 ]
 
+;; Turtles that only mark ignitions on the view; they take no part in the simulation.
 breed [ sparks spark ]
 
 ;; ---------------------------------------------------------------- setup
 
+;; Reads the chosen window, computes all its fire weather, places the ignitions, and draws the view.
 to setup
   clear-all
   ;; With fixed-seed? on, the run starts from seed (the same numbers every time); off, NetLogo picks its own random seed.
@@ -80,6 +162,8 @@ to setup
   update-tallies
 end
 
+;; One hour (one tick): initial attack if it is on, then every arrival before the end of the hour,
+;; then the tallies and the colors. Does nothing once run-hours ticks have passed.
 to go
   if ticks >= run-hours [ stop ]
   ;; @suppression begin
@@ -93,6 +177,7 @@ end
 
 ;; ---------------------------------------------------------------- the world from data/<place>/
 
+;; Sizes the world from the elevation grid's header and reads every grid of the window.
 to load-world
   let dir (word "data/" place-name "/")
   let header read-asc-header (word dir "elevation.asc")
@@ -129,6 +214,8 @@ to read-fuels [ dir ]
   ]
 end
 
+;; The six header values of an ESRI ASCII grid, in file order: ncols, nrows, x corner, y corner,
+;; cell size, no-data value.
 to-report read-asc-header [ path ]
   file-open path
   let vals []
@@ -137,6 +224,7 @@ to-report read-asc-header [ path ]
   report vals
 end
 
+;; The words of a line, split at runs of spaces.
 to-report split-words [ s ]
   let out [] let cur ""
   foreach n-values length s [ i -> item i s ] [ ch ->
@@ -145,6 +233,8 @@ to-report split-words [ s ]
   report out
 end
 
+;; Reads the values of an ESRI ASCII grid (rows from north to south) into one patch variable, chosen
+;; by `what`: "elev", "fuel", "fire1941", "lc", or "perimeter".
 to read-asc-into [ path what ]
   file-open path
   repeat 6 [ let skip file-read-line ]
@@ -167,8 +257,8 @@ to read-asc-into [ path what ]
   file-close
 end
 
-;; Horn (1981), as the landscape tools compute it, with edge estimates on: a neighbor past the edge
-;; counts as the center (fire-spread-spec.md, section 4).
+;; Terrain gradient (zx, zy) of each patch by Horn's (1981) weighted differences over the eight
+;; neighbors. A neighbor past the edge of the window takes the center patch's elevation.
 to horn-gradient
   ask patches [
     let ec elev
@@ -181,6 +271,7 @@ to horn-gradient
   ]
 end
 
+;; Elevation at offset (ox, oy) from the calling patch, or ec (its own) outside the window.
 to-report z-at [ ox oy ec ]
   let p patch-at ox oy
   report ifelse-value p = nobody [ ec ] [ [elev] of p ]
@@ -188,6 +279,8 @@ end
 
 ;; ---------------------------------------------------------------- fuels (ST-X-3 p. 60; national grid codes)
 
+;; Gives every patch its fuel type and constants from fuel-table. With code-13-burns? off, code 13
+;; does not burn.
 to load-fuel-table
   ;; [code fbp a b c q bui0 pc burns?]; M-1/M-2 codes use C-2 and D-1 (pc = percent conifer)
   let t fuel-table
@@ -200,6 +293,8 @@ to load-fuel-table
   ]
 end
 
+;; One row per grid code: [code type a b c q bui0 percent-conifer burns?]. a, b, c, q, and bui0 are
+;; the constants of ST-X-3; mixedwood rows carry zeros for a, b, c because rsi-patch blends C-2 and D-1.
 to-report fuel-table
   report [
     [1 "C-1" 90 0.0649 4.5 0.90 72 -1 true]
@@ -230,14 +325,17 @@ end
 ;; ISI: FTR 35 eq. 35 (ST-X-3 eqs. 45, 46, 52, 53). FWI: FTR 35 eqs. 38a, 38b, 39, 40 (FTR 33 eqs. 28 to 30).
 ;; Start values on April 1: FFMC 85, DMC 6, DC 15, the standard start of FTR 33 (p. 9).
 
+;; Reads the two summers' hourly weather for the window, computes the FWI System codes, and builds the
+;; h- lists of the run, splicing the two years at the end of day 0 when asked.
 to build-fire-weather
-  ;; weather-source "station records" (claim H7c): the station-driven files of tools/prepare_station_weather.py
+  ;; weather-source "station records": the files of analysis/tools/prepare_station_weather.py, which rescale
+  ;; ERA5 to a station's daily temperatures and rain
   let src ifelse-value weather-source = "station records" [ "stations-" ] [ "era5-" ]
   let w41 csv:from-file (word "data/weather/" src place-name "-1941-hourly.csv")
   let w21 csv:from-file (word "data/weather/" src place-name "-2021-hourly.csv")
   set w41 but-first w41 set w21 but-first w21
-  ;; day 0: the design's (1941-07-16, 2021-06-29), or each window's own ERA5 peak (claims H1b and H7b:
-  ;; North Shore 1941-07-17 and 2021-06-28, Lytton 1941-07-17 and 2021-06-29). The run starts on day -2.
+  ;; day 0: by default 1941-07-16 and 2021-06-29, or each window's own ERA5 peak (North Shore
+  ;; 1941-07-17 and 2021-06-28; Lytton 1941-07-17 and 2021-06-29). The run starts on day -2.
   let own? day-0 = "each window's own peak"
   let start41 run-start-row w41 ifelse-value own? [ "1941-07-15" ] [ "1941-07-14" ]
   let start21 run-start-row w21 ifelse-value own? [ ifelse-value place-name = "lytton" [ "2021-06-27" ] [ "2021-06-26" ] ] [ "2021-06-27" ]
@@ -307,6 +405,9 @@ to-report fwi-series [ a b sa sb switch-hour ]
   report out
 end
 
+;; The next hour's FFMC from the previous one (f0), temperature t (C), relative humidity h (%), wind w
+;; (km/h), and the rain rf (mm) that reaches the litter. m is the litter's moisture content, ed and ew
+;; the moisture it dries or wets toward.
 to-report hourly-ffmc [ f0 t h w rf ]
   ;; PS-X-69 eq. 1, with the rain routine of FTR 35 eqs. 12 and 13 on the moisture content
   let m0 205.2 * (101 - f0) / (82.9 + f0)
@@ -332,11 +433,13 @@ to-report hourly-ffmc [ f0 t h w rf ]
   report 82.9 * (250 - m) / (205.2 + m)
 end
 
-;; x ^ y as exp(y ln x), with 0 ^ y = 0 (fire-spread-spec.md, section 6.2)
+;; x ^ y as exp(y ln x), with 0 ^ y = 0
 to-report pow0 [ x y ]
   report ifelse-value x <= 0 [ 0 ] [ exp (y * ln x) ]
 end
 
+;; Noon DMC from yesterday's p0, noon temperature t, humidity h, rain r0 since the previous noon (mm),
+;; and the month's day-length factor le. Rain up to 1.5 mm is ignored.
 to-report dmc-of [ p0 t h r0 le ]
   let p p0
   if r0 > 1.5 [
@@ -351,6 +454,8 @@ to-report dmc-of [ p0 t h r0 le ]
   report p + 100 * kk
 end
 
+;; Noon DC from yesterday's d0, noon temperature t, rain r0 since the previous noon (mm), and the
+;; month's day-length factor lf. Rain up to 2.8 mm is ignored.
 to-report dc-of [ d0 t r0 lf ]
   let d d0
   if r0 > 2.8 [
@@ -372,7 +477,7 @@ to-report month-lf [ m ]  ;; FTR 35 Table 3 (April to August)
   report item (m - 4) [ 0.9 3.8 5.8 6.4 5.0 ]
 end
 
-;; FTR 33 eqs. 27a and 27b (Van Wagner and Pickett 1985)
+;; Buildup Index from DMC p and DC d: FTR 33 eqs. 27a and 27b (Van Wagner and Pickett 1985)
 to-report bui-of [ p d ]
   if p <= 0 [ report 0 ]
   ifelse p <= 0.4 * d
@@ -380,6 +485,7 @@ to-report bui-of [ p d ]
     [ report p - (1 - 0.8 * d / (p + 0.4 * d)) * (0.92 + exp (1.7 * ln (0.0114 * p))) ]
 end
 
+;; Fire Weather Index from ISI and BUI (FTR 35 eqs. 38a, 38b, 39, 40).
 to-report fwi-of [ isi bui ]
   let fdv ifelse-value bui <= 80 [ 0.626 * exp (0.809 * ln max list bui 0.000001) + 2 ] [ 1000 / (25 + 108.64 * exp (-0.023 * bui)) ]
   let bb 0.1 * isi * fdv
@@ -394,20 +500,26 @@ end
 
 ;; ---------------------------------------------------------------- FBP surface spread (spec, section 2)
 
+;; The wind function of the ISI for a wind speed w (km/h): exponential up to 40 km/h, leveling off above.
 to-report f-wind [ w ]
   report ifelse-value w > 40 [ 12 * (1 - exp (-0.0818 * (w - 28))) ] [ exp (0.05039 * w) ]
 end
 
+;; FBP initial rate of spread a (1 - e^(-b ISI))^c, m/min.
 to-report rsi-of [ a b c isi ]
   report a * exp (c * ln (1 - exp ((- b) * isi)))
 end
 
+;; The inverse of rsi-of: the ISI that would give the rate rsf on flat ground without wind (used for
+;; slope). The bracket is held at 0.01 or more so the logarithm stays defined.
 to-report isf-of [ a b c rsf ]
   let inner 1 - exp ((1 / c) * ln (rsf / a))
   if inner < 0.01 [ report ln 0.01 / (0 - b) ]
   report ln inner / (0 - b)
 end
 
+;; The wind speed (km/h) that would give the slope's ISI isf, at fuel moisture function ff
+;; (slope-equivalent wind); above 40 km/h the high-wind form of the wind function is inverted.
 to-report wse-of [ isf ff ]
   let wse1 ln (isf / (0.208 * ff)) / 0.05039
   if wse1 <= 40 [ report wse1 ]
@@ -421,12 +533,15 @@ to-report curing-factor [ c ]
   report ifelse-value c < 58.8 [ 0.005 * (exp (0.061 * c) - 1) ] [ 0.176 + 0.02 * (c - 58.8) ]
 end
 
+;; The buildup effect on the rate of spread, from constants q and b0 = bui0; 1 when BUI is 0.
 to-report be-of [ q b0 bui ]
   if bui <= 0 [ report 1 ]
   report exp (50 * ln q * (1 / bui - 1 / b0))
 end
 
-;; The patch's rate of spread at a given ISI: one fuel type, or M-1/M-2 blended (ST-X-3 eqs. 27, 28).
+;; The patch's initial rate of spread at a given ISI: one fuel type (grass times the curing factor), or
+;; mixedwood blended from C-2 and D-1 by percent conifer, with the D-1 part times 0.2 for M-2
+;; (ST-X-3 eqs. 27, 28).
 to-report rsi-patch [ isi ]
   if fbp-name = "O-1a" [ report rsi-of a-coef b-coef c-coef isi * cf-grass ]
   if pc-coef < 0 [ report rsi-of a-coef b-coef c-coef isi ]
@@ -434,7 +549,9 @@ to-report rsi-patch [ isi ]
   report (pc-coef / 100) * rsi-of 110 0.0282 1.5 isi + dec * ((100 - pc-coef) / 100) * rsi-of 30 0.0232 1.6 isi
 end
 
-;; Fills the patch's st-* for weather segment s (an hour of the run, or a fixture segment).
+;; Fills the patch's st-* values for weather segment s (an hour of the run, or a test segment), once per
+;; segment. Slope is turned into an equivalent wind, added to the real wind as a vector, and the head
+;; rate, back rate, and ellipse follow from the net wind.
 to fbp-state [ s ]
   if st-seg = s [ stop ]
   set st-seg s
@@ -475,7 +592,8 @@ to fbp-state [ s ]
   ]
 end
 
-;; GLC-X-10 eq. 94 without trigonometry (spec, section 2.4)
+;; Rate of spread of the patch's ellipse in the direction of the unit vector (ux, uy): GLC-X-10 eq. 94
+;; written without trigonometry. p and q are the direction's parts along and across the head direction.
 to-report rate-toward [ ux uy ]
   if st-wsv = 0 [ report st-ros ]
   let p ux * st-hx + uy * st-hy
@@ -485,14 +603,17 @@ to-report rate-toward [ ux uy ]
   report (cc * p + sqrt ((cc * cc) * (p * p) + k * (st-ros * st-bros))) / k
 end
 
-;; ---------------------------------------------------------------- the travel-time core (spec, section 5)
+;; ---------------------------------------------------------------- the travel-time core
+;; Minimum travel time: every patch gets the earliest time fire can reach it from any ignition.
 
-;; A move: [dx dy-north length ux uy den parts]; parts: [[dcol drow-south weight] ...] from the start.
-;; Built by tools/build_model.py from the reference script's tables.
+;; A move (a step from a patch) is [dx dy-north length-m ux uy den parts]; parts lists the cells the
+;; step crosses as [dcol drow-south weight] from the start, and den is the sum of the weights. The
+;; tables moves-8, moves-16, and moves-32 are generated; see the end of the code.
 to-report move-table [ n ]
   report runresult (word "moves-" n)
 end
 
+;; Empties the queue, the fire list, the tallies, and every patch's fire state.
 to reset-spread
   set heap []
   set area-by-fire n-values 1000 [ 0 ]
@@ -503,6 +624,8 @@ to reset-spread
   set next-fire-id 1
 end
 
+;; The weather segment that holds minute t: the run hour (at most the last one), or in the tests the
+;; last entry of seg-starts not after t.
 to-report seg-of [ t ]
   ifelse seg-mode = "hourly" [
     let k floor (t / 60)
@@ -516,18 +639,22 @@ to-report seg-of [ t ]
   ]
 end
 
+;; The first minute of segment s.
 to-report seg-start [ s ]
   report ifelse-value seg-mode = "hourly" [ 60 * s ] [ item s seg-starts ]
 end
 
+;; Is s the last segment? Its weather then holds for any later time.
 to-report last-seg? [ s ]
   report ifelse-value seg-mode = "hourly" [ s >= run-hours - 1 ] [ s >= length seg-starts - 1 ]
 end
 
+;; Queue order: earlier arrival first; equal times by lower patch number.
 to-report heap-less? [ x y ]
   report (first x < first y) or (first x = first y and last x < last y)
 end
 
+;; Adds an entry to the binary heap.
 to heap-push [ x ]
   set heap lput x heap
   let i length heap - 1
@@ -542,6 +669,7 @@ to heap-push [ x ]
   ]
 end
 
+;; Removes and reports the earliest entry of the binary heap.
 to-report heap-pop
   let top first heap
   let last-x last heap
@@ -564,11 +692,13 @@ to-report heap-pop
   report top
 end
 
+;; The patch with patch number idx (the inverse of pnum).
 to-report patch-of [ idx ]
   report patch (idx mod world-w) (max-pycor - floor (idx / world-w))
 end
 
-;; Settles every cell whose arrival is earlier than `horizon` (minutes), in (time, patch number) order.
+;; Settles every patch whose arrival is earlier than `horizon` (minutes), in (time, patch number) order,
+;; and computes the arrivals it gives its neighbors. Entries for patches already settled are skipped.
 to advance-to [ horizon ]
   while [ not empty? heap and first first heap < horizon ] [
     let top heap-pop
@@ -586,7 +716,9 @@ to advance-to [ horizon ]
   ]
 end
 
-;; Patch context: relaxes the moves leaving this settled patch at its arrival time.
+;; Patch context: tries every move leaving this settled patch at its arrival time. A move is allowed if
+;; the target is inside the window and unburned and every cell crossed can burn; an earlier arrival
+;; replaces the target's tentative one and passes on the fire's id.
 to relax-from
   let t arrival
   let me-owner owner
@@ -607,8 +739,8 @@ to relax-from
   ]
 end
 
-;; The arrival by the move (spec 5.2 and 5.4): a move under way when the segment changes finishes
-;; the rest of its length at the next segment's rate.
+;; The minute at which a move that leaves at minute t arrives: a move still under way when the hour
+;; changes covers the rest of its length at the next hour's rates.
 to-report arrival-through [ t mv cells ]
   let s seg-of t
   let now t let rest 1
@@ -621,6 +753,8 @@ to-report arrival-through [ t mv cells ]
   ]
 end
 
+;; Minutes the whole move takes under segment s: the weighted mean, over the cells crossed, of one over
+;; the rate in the move's direction, times the move's length.
 to-report move-time [ mv cells s ]
   let parts item 6 mv
   let ux item 3 mv let uy item 4 mv
@@ -636,6 +770,8 @@ to-report move-time [ mv cells s ]
   report (total / item 5 mv) * item 2 mv
 end
 
+;; Despite the name, reports the calling patch's rate of spread (m/min) in direction (ux, uy) in
+;; segment s; move-time takes its reciprocal.
 to-report slowness-rate [ s ux uy ]
   fbp-state s
   report rate-toward ux uy
@@ -643,10 +779,12 @@ end
 
 ;; ---------------------------------------------------------------- ignitions
 
+;; Starts the chosen ignitions: random lightning starts, the recorded 2021 Lytton origin, or both.
 to place-ignitions
   if ignitions = "1941 lightning" or ignitions = "both" [
-    ;; Fig. 4 of Anderson and Chartrand (2026): 22 flare-ups on the North Shore; the same density
-    ;; elsewhere. Placed at random among burnable patches, in the evening of day +1 (20:00 local).
+    ;; Fig. 4 of Anderson and Chartrand (2026): 22 flare-ups on the North Shore. The same count
+    ;; (lightning-count) is used in either window, although the windows differ in size. Placed at random
+    ;; among burnable patches, in the evening of day +1 (20:00 local).
     let n lightning-count
     let cands sort-on [pnum] patches with [ burns? ]
     let chosen []
@@ -665,10 +803,10 @@ to place-ignitions
   ]
 end
 
-;; A fire starts at `start` (minutes) on patch p if the FFMC of that hour is at least hold-ffmc. On a
-;; patch that cannot burn it starts instead on the nearest patch that can (patch centers; ties to the
-;; lowest patch number): a rule fixed before the claim runs (claims-results.md). Field 8 of the fire is
-;; the distance moved, in m.
+;; A fire starts at minute `start` on patch p0 if the FFMC of that hour is at least hold-ffmc; a fire
+;; that does not hold never starts. On a patch that cannot burn it starts instead on the nearest patch
+;; that can (patch centers; ties to the lowest patch number), and the last field of the fire record
+;; keeps the distance moved, in m. A start on a patch already burned adds a fire with no area.
 to add-fire [ start p0 tag ]
   let p burnable-near p0
   let moved [distance p0] of p * cell-size
@@ -684,6 +822,7 @@ to add-fire [ start p0 tag ]
   set next-fire-id next-fire-id + 1
 end
 
+;; p itself if it can burn, else the nearest patch that can: searched in circles of doubling radius.
 to-report burnable-near [ p ]
   if [burns?] of p [ report p ]
   let r 1
@@ -699,6 +838,8 @@ to-report burnable-near [ p ]
   report p
 end
 
+;; Button (forever): starts a fire at the current hour on the clicked patch, then waits for the mouse
+;; button to be released so one click starts one fire.
 to light-by-click
   if mouse-down? [
     let p patch mouse-xcor mouse-ycor
@@ -709,8 +850,9 @@ to light-by-click
 end
 
 ;; @suppression begin
-;; Initial attack (design.md, section 15): each held fire is checked once, attack-hours after it
-;; starts; if it has burned at most catch-ha by then, crews catch it. Both settings are assumptions.
+;; Initial attack: each held fire is checked once, attack-hours after it starts; if it has burned at most
+;; catch-ha by then (1 patch = 1 ha), crews catch it: its burned patches stop passing fire and also block
+;; other fires. Both settings are assumptions.
 to check-initial-attack
   let now ticks * 60
   let newly []
@@ -732,8 +874,8 @@ to check-initial-attack
   ]
 end
 
-;; After a catch: every unsettled cell's tentative arrival is dropped and recomputed from the settled
-;; cells of the fires still burning, in patch-number order, and from fires not yet started.
+;; After a catch: every unsettled patch's tentative arrival is dropped and recomputed from the settled
+;; patches of the fires still burning, in patch-number order, and from fires not yet started.
 to rebuild-frontier
   set heap []
   let caught map [ f -> item 2 f ] filter [ f -> item 6 f ] fires
@@ -750,7 +892,7 @@ end
 
 ;; ---------------------------------------------------------------- tallies and display (no random draws)
 
-;; Kept from counters the settling keeps (no agentset scans each tick).
+;; Fills the monitor and plot values from the counts that advance-to keeps (no scan of all patches).
 to update-tallies
   let h min list (run-hours - 1) ticks
   set burned-ha burned-count
@@ -772,6 +914,7 @@ to-report fire-sizes
   report map [ f -> item (item 2 f) area-by-fire ] filter [ f -> item 3 f ] fires
 end
 
+;; Colors the view under the fire, as chosen by background.
 to draw-place
   ask patches [
     let el elev
@@ -784,6 +927,7 @@ to draw-place
   ]
 end
 
+;; The view color of the patch's fuel.
 to-report fuel-color
   if fbp-name = "water" [ report blue - 1 ]
   if fbp-name = "non-fuel" [ report gray + 2 ]
@@ -802,11 +946,14 @@ end
 
 ;; ---------------------------------------------------------------- for tests and runs
 
+;; Three random draws: run at the end of an experiment, equal values show two runs used the random
+;; numbers alike. It draws from the random generator.
 to-report rng-probe
   report (list random-float 1 random-float 1 random 1000000)
 end
 
-;; A digest of the arrival grid: [settled cells, sum of arrivals, sum of arrival x (patch number + 1)]
+;; A digest of the arrival grid, to compare runs: [settled patches, sum of arrivals,
+;; sum of arrival x (patch number + 1)].
 to-report grid-digest
   let s 0 let w 0 let n 0
   foreach sort-on [pnum] patches with [ settled? ] [ p ->
@@ -815,8 +962,11 @@ to-report grid-digest
   report (list n s w)
 end
 
-;; Runs a fixture of fire-spread-spec.md (section 9.1) and leaves the arrival grid in fixture-out
-;; (patch-number order, -1 where unreached). case: "S0" ... "S5"; n: 8, 16 or 32.
+;; Test grid: one start in the middle of a 21 x 21 window of C-7 fuel, FFMC 90, BUI 80, with n
+;; directions (8, 16, or 32). Cases: S0 flat, calm; S1 flat, 15 km/h wind to the east; S2 slope rising
+;; north, calm; S3 the same slope with the wind; S4 as S1 with a barrier that cannot burn; S5 as S1 with
+;; the wind turning to the north after one hour. Leaves the arrival minutes in fixture-out (patch-number
+;; order, -1 where unreached). Clears the world.
 to run-fixture [ case n ]
   clear-all
   resize-world 0 20 0 20
@@ -844,8 +994,10 @@ to run-fixture [ case n ]
   set fixture-out map [ p -> [ifelse-value settled? [ arrival ] [ -1 ]] of p ] sort-on [pnum] patches
 end
 
-;; One of GLC-X-10's test cases (fixtures/check_glc_x10.py): reports [WSV BE RSS].
-;; code: an FBP type name; pc: percent conifer for M-1 and M-2 (else -1); c: degree of curing for grass (else -1).
+;; One case of the published FBP test cases (GLC-X-10, Tables 4 and 5): reports [net wind WSV (km/h),
+;; buildup effect BE, head rate of spread (m/min)]. code: an FBP type name; u, v: wind toward east and
+;; north, km/h; gx, gy: terrain gradient; pc: percent conifer for M-1 and M-2 (else -1); c: degree of
+;; curing for grass (else -1). Clears the world.
 to-report fbp-test-case [ code ffmc bui u v gx gy pc c ]
   clear-all
   resize-world 0 0 0 0
@@ -871,15 +1023,16 @@ to-report fbp-test-case [ code ffmc bui u v gx gy pc c ]
   report out
 end
 
-;; ---------------------------------------------------------------- claim reporters (design.md, section 5)
+;; ---------------------------------------------------------------- measures recorded by the experiments
 
+;; Median burned area (ha) of the fires that held; 0 if none did.
 to-report median-fire-ha
   let s fire-sizes
   report ifelse-value empty? s [ 0 ] [ median s ]
 end
 
 ;; The share of fires that held which gain no patch between day +5 00:00 and day +6 00:00 local
-;; (hours 168 to 191): "stopped growing by day +5", as fixed in claims-results.md before the runs.
+;; (run hours 168 to 191): the model's meaning of "stopped growing by day +5".
 to-report stopped-share
   let held map [ f -> item 2 f ] filter [ f -> item 3 f ] fires
   if empty? held [ report 0 ]

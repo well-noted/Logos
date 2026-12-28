@@ -1,7 +1,8 @@
 //! `logos export-page`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
+use logos_bridge_client::resource_dirs_near;
 use logos_export::{Template, find_walkthrough, page, read_model, read_walkthrough};
 
 pub const USAGE: &str = "\
@@ -20,28 +21,23 @@ pub const USAGE: &str = "\
     --walkthrough  give a walkthrough to the model whose file it names (else the model in its
                    folder); may be given once for each model
     --template     the page template's folder (the app's dist/web); by default LOGOS_WEB_TEMPLATE,
-                   then `web` beside this program, then the source tree's app/dist/web
+                   then the installed program's `web` folder, then the source tree's app/dist/web
 ";
 
-/// Where the page template is: the folder given, LOGOS_WEB_TEMPLATE, `web` beside the program,
-/// or the source tree's `app/dist/web` (a build from source).
-fn template_dir(given: Option<&str>) -> PathBuf {
-    if let Some(dir) = given {
-        return PathBuf::from(dir);
+/// The page template: from the folder given, else where [`Template::installed`] looks.
+fn template(given: Option<&str>) -> Result<Template, String> {
+    match given {
+        Some(dir) => Template::from_dir(dir.as_ref()).map_err(|e| format!("{e} (looked in {dir})")),
+        None => {
+            let exe = std::env::current_exe().unwrap_or_default();
+            Template::installed(&resource_dirs_near(&exe))
+        }
     }
-    if let Some(dir) = std::env::var_os("LOGOS_WEB_TEMPLATE") {
-        return PathBuf::from(dir);
-    }
-    let beside = std::env::current_exe()
-        .ok()
-        .and_then(|e| e.parent().map(|d| d.join("web")))
-        .filter(|d| d.join("page.js").is_file());
-    beside.unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/dist/web"))
 }
 
 pub fn run(args: &[&str]) -> Result<(), String> {
     let mut models: Vec<(PathBuf, Option<String>)> = Vec::new();
-    let (mut out, mut title, mut series, mut template) = (None, None, false, None);
+    let (mut out, mut title, mut series, mut template_dir) = (None, None, false, None);
     let (mut beside, mut named) = (false, Vec::<PathBuf>::new());
     let mut i = 0;
     while i < args.len() {
@@ -60,7 +56,7 @@ pub fn run(args: &[&str]) -> Result<(), String> {
                 i += 1;
             }
             "--template" => {
-                template = Some(value(i)?);
+                template_dir = Some(value(i)?);
                 i += 1;
             }
             "--series" => series = true,
@@ -84,9 +80,7 @@ pub fn run(args: &[&str]) -> Result<(), String> {
     if models.is_empty() {
         return Err(format!("no model given\n\n{USAGE}"));
     }
-    let dir = template_dir(template);
-    let template =
-        Template::from_dir(&dir).map_err(|e| format!("{e} (looked in {})", dir.display()))?;
+    let template = template(template_dir)?;
     let mut read = Vec::new();
     for (path, own) in &models {
         let (m, missing) = read_model(path, own.as_deref())?;

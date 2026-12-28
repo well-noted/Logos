@@ -100,6 +100,9 @@ export const SETTINGS: Setting[] = [
   { id: "basemap-osm", page: "running", section: "Map backgrounds (MapLibre)", name: "World street map basemap",
     desc: "An optional 45 MB download: country borders, roads, water and land cover from OpenStreetMap (ODbL) for the map. The map shows the OpenStreetMap credit while it is used. Checked against a fixed SHA-256.",
     words: "basemap map openstreetmap osm vector borders roads tiles pmtiles download world" },
+  { id: "record-clicks", page: "running", section: "Recording the view", name: "Clicks in recordings",
+    desc: "What the Record button's GIF or MP4 shows where the view was clicked. Invisible leaves the frames as they were; Pulse draws a ring that spreads and fades from each click. The run is the same either way. Native engine only.",
+    words: "mouse click record recording gif mp4 video pulse playback" },
   { id: "confirm-apply", page: "running", section: "Confirmations", name: "Ask before Apply",
     desc: "Apply saves the model and reloads it. When this is on, Logos asks first each time.", words: "confirm save reload prompt" },
 

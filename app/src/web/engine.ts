@@ -6,7 +6,7 @@
 
 import { frames } from "../view2d/frames";
 import { applyPlots, clearPlots, plotData } from "../interface/plots";
-import { model, monitors, output, running, runEnd, speed, ticks, viewOnTicks } from "../state";
+import { model, monitors, output, running, runEnd, speed, ticks, viewUpdates } from "../state";
 import type { ModelView, WidgetValue } from "../ipc";
 import { handle } from "./shim";
 import type { PageModel } from "./page";
@@ -125,7 +125,7 @@ export async function open(m: PageModel, font: ArrayBuffer | null): Promise<Mode
   const view = await request<ModelView>("open", { model: m.text, name: m.name, includes: m.includes, assets, font }, transfer);
   model.value = view;
   await request("speed", { speed: speed.value });
-  await request("viewUpdates", { onTicks: viewOnTicks.value });
+  await request("viewUpdates", { updates: viewUpdates.value });
   await request("attach");
   return view;
 }
@@ -149,7 +149,7 @@ handle("model_set_value", (a) => request("set", { index: a.index, value: a.value
 handle("model_step", () => request("step"));
 handle("model_stop", () => request("stop"));
 handle("model_speed", (a) => request("speed", { speed: a.speed }));
-handle("model_view_updates", (a) => request("viewUpdates", { onTicks: a.onTicks }));
+handle("model_view_updates", (a) => request("viewUpdates", { updates: a.mode, onTicks: a.onTicks }));
 handle("model_observe", (a) => request("observe", { reporters: a.reporters }));
 handle("model_frame_ack", () => null);
 handle("model_set_info", () => ({ dirty: false, canUndo: false, canRedo: false }));

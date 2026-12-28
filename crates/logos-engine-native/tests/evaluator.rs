@@ -234,7 +234,10 @@ fn math_and_logic() {
         "Division by zero."
     );
     // `and` doesn't run its second input when the first is false...
-    assert_eq!(shown(&mut m, "false and (1 / (count turtles) = 1)"), "false");
+    assert_eq!(
+        shown(&mut m, "false and (1 / (count turtles) = 1)"),
+        "false"
+    );
     // ...but NetLogo's compiler runs a constant `1 / 0` while it compiles, so it never gets that
     // far (`fuzz_class_b.rs`).
     assert_eq!(
@@ -1028,7 +1031,11 @@ fn values_are_read_from_strings_and_files() {
     assert!(m.report("read-from-string \"foo\"").is_err());
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("logos-file-read");
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("map.txt"), "1 2.5\n\"text\" [3 4]\n\nlast line\r\n").unwrap();
+    std::fs::write(
+        dir.join("map.txt"),
+        "1 2.5\n\"text\" [3 4]\n\nlast line\r\n",
+    )
+    .unwrap();
     m.set_directory(&dir);
     assert_eq!(shown(&mut m, "file-exists? \"map.txt\""), "true");
     assert_eq!(shown(&mut m, "file-exists? \"none.txt\""), "false");
@@ -1235,6 +1242,28 @@ fn shapes_list_default_first_then_the_rest_sorted() {
     );
 }
 
+/// A model that changes the list `shapes` gave it changes its own copy: the next `shapes`
+/// reports the model's shapes again.
+#[test]
+fn a_list_of_shapes_changed_leaves_the_shapes_alone() {
+    let mut m = blank("");
+    m.set_shapes(["bird", "airplane"].into_iter().map(String::from));
+    for changed in [
+        "replace-item 0 shapes \"x\"",
+        "but-first shapes",
+        "lput \"x\" shapes",
+        "remove \"bird\" shapes",
+        "sort-by [ [a b] -> a > b ] shapes",
+    ] {
+        let _ = shown(&mut m, changed);
+        assert_eq!(
+            shown(&mut m, "shapes"),
+            r#"["default" "airplane" "bird"]"#,
+            "after {changed}"
+        );
+    }
+}
+
 /// `link-shapes` lists "default" first, then the other link shapes in alphabetical order
 /// (NetLogo 7.0.4, measured: link shapes stored as zeta, default, cut, alpha).
 #[test]
@@ -1250,4 +1279,159 @@ fn link_shapes_list_default_first_then_the_rest_sorted() {
         shown(&mut m, "link-shapes"),
         r#"["default" "alpha" "cut" "zeta"]"#
     );
+}
+
+/// `clear-turtles` leaves no turtle on any patch, of a few turtles and of more than there are
+/// patches, some of them dead; and `diffuse` of a color gives what it gives of any number.
+#[test]
+fn patches_after_clear_turtles_and_diffused_colors() {
+    let mut m = blank(
+        "patches-own [ level ]\n\
+         to make [ n ] create-turtles n [ setxy random-xcor random-ycor ] ask n-of (n / 3) turtles [ die ] end",
+    );
+    for n in [0, 1, 9, 5000] {
+        m.run(&format!("random-seed {n} make {n} clear-turtles"))
+            .unwrap();
+        let on = "(list count turtles sum [ count turtles-here ] of patches)";
+        assert_eq!(shown(&mut m, on), "[0 0]", "after {n} turtles");
+        m.run("create-turtles 1").unwrap();
+        let who = "[ who ] of [ turtles-here ] of patch 0 0";
+        assert_eq!(shown(&mut m, who), "[0]", "after {n} turtles");
+    }
+    m.run(
+        "ask patches [ set level (pxcor * 7 + pycor * 3) mod 140 set pcolor level ] \
+         repeat 5 [ diffuse level 0.7 diffuse pcolor 0.7 ]",
+    )
+    .unwrap();
+    assert_eq!(shown(&mut m, "count patches with [ level != pcolor ]"), "0");
+}
+
+/// `count` of a set each patch keeps gives what counting the same patches one by one gives, for
+/// every comparison, and when the variable holds something else.
+#[test]
+fn counts_of_a_kept_set_of_patches() {
+    let mut m = blank(
+        "patches-own [ near level other-level ]
+         to setup
+           ask patches [ set near patches in-radius 3 set level random 5 set other-level level ]
+         end",
+    );
+    m.run("random-seed 3 setup").unwrap();
+    for test in ["= 2", "!= 2", "< 2", "> 2", "<= 2", ">= 2"] {
+        let differ = format!(
+            "count patches with [ count near with [ level {test} ] !=              length filter [ p -> [ level ] of p {test} ] sort near ]"
+        );
+        assert_eq!(shown(&mut m, &differ), "0", "{test}");
+    }
+    let near = "[ count near with [ level = 2 ] ] of patch 0 0";
+    let before = shown(&mut m, near);
+    m.run("ask patch 0 0 [ set level \"two\" ] ask patch 9 9 [ set level \"two\" ]")
+        .unwrap();
+    let counted = "[ count near with [ level = other-level ] ] of patch 9 9";
+    let all = shown(&mut m, "[ count near ] of patch 9 9 - 1");
+    assert_eq!(shown(&mut m, counted), all);
+    m.run("ask patch 0 0 [ set level other-level ]").unwrap();
+    assert_eq!(shown(&mut m, near), before);
+    m.run("ask patch 0 0 [ set near 5 ]").unwrap();
+    assert!(m.report(near).is_err());
+}
+
+/// `n-of` all the turtles or patches picks the members, and leaves the random numbers, that it
+/// does for a list of the same agents, with and without dead turtles among the living.
+#[test]
+fn n_of_all_the_agents_is_n_of_their_list() {
+    let mut m = blank("");
+    m.run("create-turtles 40").unwrap();
+    for dead in [0, 7, 20] {
+        m.run(&format!("random-seed 1 ask n-of {dead} turtles [ die ]"))
+            .unwrap();
+        for n in [0, 1, 2, 3, 10, 13] {
+            for (all, some) in [
+                ("turtles", "(turtles with [ who >= 0 ])"),
+                ("patches", "(patches with [ pxcor < 1000 ])"),
+            ] {
+                for prim in ["n-of", "up-to-n-of"] {
+                    let mut picked = |set: &str| {
+                        m.run("random-seed 8").unwrap();
+                        shown(
+                            &mut m,
+                            &format!("(list sort {prim} {n} {set} random 1000000)"),
+                        )
+                    };
+                    assert_eq!(picked(all), picked(some), "{prim} {n} {all}, {dead} dead");
+                }
+            }
+        }
+    }
+}
+
+/// `uphill` and its kin give the same places, headings and draws compiled as from the tree, by
+/// a variable that holds only numbers, one that also holds other values, and a patch's place.
+#[cfg(feature = "jit")]
+#[test]
+fn climbing_compiled_is_climbing_from_the_tree() {
+    const CODE: &str = "patches-own [ level mixed ]
+        to go
+          ask turtles [ uphill level downhill mixed ]
+          ask turtles [ uphill4 pcolor downhill4 pycor uphill pxcor ]
+        end
+        to-report state
+          report (list map [ t -> [ (list xcor ycor heading) ] of t ] sort turtles random 1000000)
+        end";
+    let states = |jit: bool| -> Vec<String> {
+        let mut m = blank(CODE);
+        m.set_jit(jit).unwrap();
+        m.run(
+            "random-seed 5 ask patches [ set level random 6 set pcolor random 140 \
+             set mixed ifelse-value (random 4 = 0) [ \"none\" ] [ 0 - random 9 ] ] \
+             create-turtles 60 [ setxy random-xcor random-ycor ] \
+             ask turtle 3 [ create-link-with turtle 4 [ tie ] ] ask turtle 5 [ pen-down ]",
+        )
+        .unwrap();
+        (0..60)
+            .map(|_| {
+                m.run("go").unwrap();
+                shown(&mut m, "state")
+            })
+            .collect()
+    };
+    assert_eq!(states(true), states(false));
+
+    let mut m = blank(CODE);
+    m.run("ask patch 1 1 [ set level 5 ] create-turtles 1 [ uphill level ]")
+        .unwrap();
+    assert_eq!(
+        shown(&mut m, "[ (list xcor ycor heading) ] of turtle 0"),
+        "[1 1 45]"
+    );
+}
+
+/// `length` of a `word` counts the characters of its text, compiled as from the tree: with other
+/// such text inside, letters outside ASCII, lists, and an input that is an error.
+#[cfg(feature = "jit")]
+#[test]
+fn length_of_a_word_is_the_length_of_its_text() {
+    const CODE: &str = "globals [ short ]
+        to-report inner [ n ] report length (word \"ab\" n) end
+        to-report lengths report (list
+          length (word) length (word 0.25 \"\" 3) length (word \"é\" \"日本\" inner 5 [ 1 \"a\" ])
+          length word self short length (word nobody true turtles) length short
+          length (word \"a\" length (word \"b\" inner 1234567)) (length (word label) = 4)) end
+        to-report bad report length (word \"abc\" item (count turtles) [ 1 2 ]) end";
+    let found = |jit: bool| -> Vec<String> {
+        let mut m = blank(CODE);
+        m.set_jit(jit).unwrap();
+        m.run("create-turtles 3 [ set label 0.25 ] set short \"naïve\"")
+            .unwrap();
+        let mut found = Vec::new();
+        for _ in 0..40 {
+            found.push(shown(&mut m, "[ lengths ] of turtle 1"));
+            found.push(match m.report("[ bad ] of turtle 1") {
+                Ok(v) => format!("{v:?}"),
+                Err(e) => e.to_string(),
+            });
+        }
+        found
+    };
+    assert_eq!(found(true), found(false));
 }

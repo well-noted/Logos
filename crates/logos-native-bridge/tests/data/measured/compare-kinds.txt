@@ -1,0 +1,579 @@
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a number and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a number.
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a string and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a TRUE/FALSE and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a list and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on NOBODY and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and NOBODY.
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a turtle.
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a patch and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a patch.
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a turtle.
+true
+false
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an agentset and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and NOBODY.
+true
+false
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an agentset.
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a turtle and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a patch.
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and a turtle.
+false
+true
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on a link and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous command and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a number.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a number.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a string.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a string.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a TRUE/FALSE.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a TRUE/FALSE.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a list.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a list.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and NOBODY.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and NOBODY.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a patch.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a patch.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an agentset.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a turtle.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a turtle.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a link.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and a link.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous reporter.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous command.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous command.
+The < operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous reporter.
+The >= operator can only be used on two numbers, two strings, or two agents of the same type, but not on an anonymous reporter and an anonymous reporter.
+0.6842330283079365

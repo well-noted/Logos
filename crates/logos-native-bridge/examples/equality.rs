@@ -490,7 +490,10 @@ fn clock_dormant(name: &str) -> Option<&'static str> {
             "timer feeds time-remaining only when time-limit is not none (default none); final-time only after the divide-the-cell button",
         ),
     ];
-    DORMANT.iter().find(|(n, _)| *n == name).map(|(_, why)| *why)
+    DORMANT
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, why)| *why)
 }
 
 /// One model, every way.
