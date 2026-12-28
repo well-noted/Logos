@@ -9,9 +9,9 @@ reading.
 
 It is a library of the same family as the noise-color and fire-spread libraries: a generated
 `quantwealth.nls`, a Rust catalog with three capabilities (`quantwealth.list`,
-`quantwealth.read`, `quantwealth.apply`), tests and this page. The method is fixed, so there is
+`quantwealth.read`, `quantwealth.apply`), tests, and this page. The method is fixed, so there is
 no settings file: applying it writes one file and adds one include. It adds no variables,
-sliders or breeds; the one thing it declares is `extensions [ csv ]`, for the reporter that reads
+sliders, or breeds; the one thing it declares is `extensions [ csv ]`, for the reporter that reads
 a CSV file (a model that also declares `csv` compiles too).
 
 ## What it computes
@@ -35,7 +35,7 @@ the grave table.
 **Level B, the six-measure sum** (the 2026 Bohemian recipe as read). Per grave: `prestige`
 (Level A's `prestige_total`), `skill` (the sum of count times skill-weighted hours), `scarcity`
 (the sum over present types of N / n_t), `travel` (the sum of count times weighted travel hours),
-`meat` (kilograms) and `depth`; a missing depth takes the median of the others. An inverse
+`meat` (kilograms), and `depth`; a missing depth takes the median of the others. An inverse
 hyperbolic sine, `ln (x + sqrt (x x + 1))`, on the first five; each measure min-max normalized
 over the graves given; `wealth6` is the six summed (0 to 6) and `material5` the first five (the
 non-adult measure). The choices the paper leaves open are fixed, and the next section says
@@ -142,7 +142,7 @@ let g qw-group-ginis graves (map [ r -> item 3 r ] a)   ;; combined_total: [adul
 ## The arithmetic and the checked numbers
 
 Every sum is one running total in a stated order (graves in table order, types in column
-order); `sum`, `mean` and `^` are never used. The only functions are `sqrt` (correctly
+order); `sum`, `mean`, and `^` are never used. The only functions are `sqrt` (correctly
 rounded) and `ln`. The definition numbers each choice C1 to C24; the ones the numbers depend on:
 
 - C2: no library `sum` or `mean`; C3: table and column order; C4/C5: a blank count is 0, a
@@ -172,7 +172,7 @@ The definition is an explicit, documented contract, not a copy of the authors' R
 from the Zenodo scripts (addendum of the definition):
 
 - The scripts weight by **plain TOT, not TOT+1**, put **no +1** in `prestige_total` (a grave with
-  no goods gets 0) and round it to two decimals. The paper's p. 228 wording adds the pit "to TOT
+  no goods gets 0), and round it to two decimals. The paper's p. 228 wording adds the pit "to TOT
   and prestige calculations". This library follows the definition (C8, C13).
 - The 2026 prestige has **no count bonus** in the scripts: `combined_total` is the 2025
   preprint's measure, and Level B uses `prestige_total` alone.
@@ -188,7 +188,7 @@ from the Zenodo scripts (addendum of the definition):
 
 ## Limits
 
-- No bootstrap intervals, composite inequality index, wealth deciles or lineage statistics.
+- No bootstrap intervals, composite inequality index, wealth deciles, or lineage statistics.
 - The Gini is `false` (undefined) for fewer than two graves or a total of 0, never 0.
 - A cell holding a literal `0` is absent, as a blank is; the scripts count any non-blank cell as
   present.

@@ -67,7 +67,7 @@ end
 
 Three things to notice.
 
-- **`multiplex:set-context` names the nodes and the layers once.** It also takes the network as it is as the *reference*, which the interconnectedness measures compare against. Setting a context again clears the attributes, the removal marks and the snapshots.
+- **`multiplex:set-context` names the nodes and the layers once.** It also takes the network as it is as the *reference*, which the interconnectedness measures compare against. Setting a context again clears the attributes, the removal marks, and the snapshots.
 - **Layers are named by the breed's plural,** `"kin-ties"`, not the singular `kin-tie`. A name matches whatever its case. `links` is not a layer.
 - **Attributes are strings in pairs.** They are how you say "all the exchange layers" without listing them.
 
@@ -103,7 +103,7 @@ Every reporter only answers. None changes the model, so a monitor or plot pen ca
 
 ## Break it and watch what follows
 
-Removal is where a layered view earns its keep. `multiplex:remove-nodes`, `multiplex:remove-layers` and `multiplex:remove-group` delete links from the model and mark the parts removed; no turtle dies. What happens to the *other* nodes depends on the cascade:
+Removal is where a layered view earns its keep. `multiplex:remove-nodes`, `multiplex:remove-layers`, and `multiplex:remove-group` delete links from the model and mark the parts removed; no turtle dies. What happens to the *other* nodes depends on the cascade:
 
 | Cascade | After a removal |
 | :--- | :--- |
@@ -131,13 +131,13 @@ multiplex:rank-nodes "layer-count"                 ;; => [(turtle 1) (turtle 2) 
 multiplex:robustness-curve "nodes" "layer-count" [ 0 0.5 ] 1  ;; => [[0 1 0] [0.5 0 0]]
 ```
 
-Removing household 1 under `activity` costs two thirds of the interconnectedness, because households 0, 2 and 3 each lose a layer whose only link ran through it. Under `none` it costs a quarter, since only household 1's own copies disappear. The difference between 0.333 and 0.75 is the cascade, not the network. Removing the whole `exchange` group takes seven links and leaves only the kin layer. The curve removes the three best-ranked nodes at the 0.5 step and leaves nobody in two layers, so its mean is 0.
+Removing household 1 under `activity` costs two thirds of the interconnectedness, because households 0, 2, and 3 each lose a layer whose only link ran through it. Under `none` it costs a quarter, since only household 1's own copies disappear. The difference between 0.333 and 0.75 is the cascade, not the network. Removing the whole `exchange` group takes seven links and leaves only the kin layer. The curve removes the three best-ranked nodes at the 0.5 step and leaves nobody in two layers, so its mean is 0.
 
 `multiplex:rank-nodes` lists the nodes not yet removed, best target first, ties by smallest `who`; the criterion can be `"out-strength"`, `"in-strength"`, `"total-strength"`, `"layer-count"`, `"degree"`, `"participation"`, `"interconnectedness-loss"`, or your own list of turtles. `multiplex:robustness-curve` runs a whole removal experiment on a private copy of the network and reports `[fraction mean sd]` per step, so a plot can draw Baggio-style curves without touching the model's own links. With `"random"` targeting it shuffles the units once per run; `runs` is a whole number up to 1,000,000.
 
 ## How it compares with plain NetLogo
 
-NetLogo already has link breeds, `my-in-links`, `link-neighbors` and the like, and for one layer at a time they are all you need. Layers on their own are an old idiom: one breed per kind of tie.
+NetLogo already has link breeds, `my-in-links`, `link-neighbors`, and the like, and for one layer at a time they are all you need. Layers on their own are an old idiom: one breed per kind of tie.
 
 What the extension adds is everything that spans breeds:
 

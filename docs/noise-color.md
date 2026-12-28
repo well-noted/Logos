@@ -14,4 +14,4 @@ let result = logos_experiment::dfa::dfa_alpha(&measurements, 16, 512, 24);
 ```
 
 This is intended for identifying pink noise in model time series, including
-the use described by O'Nell, Sanchez and Finn (2026, *Science Advances*).
+the use described by O'Nell, Sanchez, and Finn (2026, *Science Advances*).

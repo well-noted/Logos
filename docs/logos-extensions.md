@@ -113,7 +113,7 @@ analysis = "variance"       # opens the picker of the notebook on show on this t
 | `id`, `title` | Required. The template's kind in notebooks is `ext.<extension id>.<template id>`. |
 | `discipline` | The group in the picker; the extension's name if left out. |
 | `purpose` | One or two sentences shown above the slots. |
-| `slots` | What the user chooses: `name`, `label`, `kind` (`metric`, `parameter` or `text`; `metric` if left out), `required` (true if left out) and `default`. |
+| `slots` | What the user chooses: `name`, `label`, `kind` (`metric`, `parameter`, or `text`; `metric` if left out), `required` (true if left out), and `default`. |
 | `metrics_list` | `true` if the code uses `{{metrics}}`. |
 | `python`, `r` | The cell's code for each kernel; at least one is required. |
 
@@ -126,7 +126,7 @@ placeholder that isn't a slot is reported as a problem.
 
 ### Commands
 
-Each command has an `id`, a `title` and exactly one of:
+Each command has an `id`, a `title`, and exactly one of:
 - `url`: a page that starts with `https://` or `http://`, opened in the browser;
 - `file`: a file in the extension's folder, opened with the system's program for it;
 - `snippet`: the id of one of the extension's snippets, inserted at the cursor;

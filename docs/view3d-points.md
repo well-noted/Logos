@@ -11,7 +11,7 @@ A model can ask the 3D tab to draw a conversation: each turn is a bubble, the pl
 
 Each reporter is a name with no inputs. The five on the `points` line report **a list with one entry for each turn so far, in turn order, all of one length**: the first meaning axis, the second, the third (`z`, optional), the speaker (`group`: a word or a number; each different one gets a color) and the text shown on hover (`label`). The `measure` reporter is a list of numbers too: what the model measured for each turn, such as the gap to the turn before. The `marker` reporters (the topic, say) report one number each.
 
-- `keep`: how many of the newest turns show at the start (default 40, 0 for all). The panel's **Show** list changes it: the last 20, 40 or 80 turns, or all.
+- `keep`: how many of the newest turns show at the start (default 40, 0 for all). The panel's **Show** list changes it: the last 20, 40, or 80 turns, or all.
 - `open`: the view the tab opens on. `time` (the default) is Meaning over time. `open=space` needs a `z`; without one the line is not understood.
 - Meaning space is offered only when `z` is given and the turns do not all stand at one value (a model with two axes may report zeros).
 - A name must be a plain name that only reads the model. A line with a command word, an unknown key, a repeated key, a missing `x` or `y`, or a `keep` that is not a number is not understood: it is kept as it is and ignored. A second `points` or `measure` line is ignored; `marker` lines may be many.
@@ -26,9 +26,9 @@ Each reporter is a name with no inputs. The five on the `points` line report **a
 - A ruler joins the newest turn to the turn before, with the model's **measure** printed with 2 decimals ("0.615" shows as "0.62"). It is the model's number, not the distance you see: the caption says so.
 - On the back wall of Meaning over time, a bar for each turn as long as its measure (the **Bars on the wall** box).
 - Height in Meaning over time: `(turn - first) * 26 / span`, where `span` is `keep - 1`, or `max(20, turns so far)` when all are kept.
-- Below the picture, a live line (`aria-live`) with the speaker, the text and the measured number for the turn hovered, or the newest.
+- Below the picture, a live line (`aria-live`) with the speaker, the text, and the measured number for the turn hovered, or the newest.
 
-**Play** steps through the turns: Start (back to the first), the two arrows, Play, a speed (1, 2, 4 or 8 turns a second) and **Follow the model** to go back to the newest turn. Because the model reports every turn it has taken in its lists, no turn is missed between two reads; the tab keeps no history of its own, except the trails of the markers.
+**Play** steps through the turns: Start (back to the first), the two arrows, Play, a speed (1, 2, 4, or 8 turns a second), and **Follow the model** to go back to the newest turn. Because the model reports every turn it has taken in its lists, no turn is missed between two reads; the tab keeps no history of its own, except the trails of the markers.
 
 ## What it never does
 

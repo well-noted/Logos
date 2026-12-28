@@ -12,8 +12,8 @@ behavior paradigms stay as they are, and a model can pass these reporters' resul
 The file is not `economics.nls`: the Circular Financing model has its own file of that name, with
 names that start `econ-`. Nothing here clashes with those names.
 
-The file declares no globals, breeds or variables. Every reporter takes what it needs as arguments
-and reports a number, a boolean or a list. The five groups are separate paradigms in the catalog
+The file declares no globals, breeds, or variables. Every reporter takes what it needs as arguments
+and reports a number, a boolean, or a list. The five groups are separate paradigms in the catalog
 (`economics.list`): a model can use one without the others. They share one helper, `ecp-sum`, which
 adds a list in order.
 
@@ -24,7 +24,7 @@ through a secondary source, so it must be checked at the source before a model r
 ## Where it lives
 
 - `crates/logos-capabilities/src/economics.rs`: the catalog, the include and file writer, and the
-  capabilities `economics.list`, `economics.read` and `economics.apply`.
+  capabilities `economics.list`, `economics.read`, and `economics.apply`.
 - `crates/logos-capabilities/src/economics_paradigms.nls`: the NetLogo code, which is the file
   written to a model.
 - In a model's folder: `economics-paradigms.nls`, and `__includes [ "economics-paradigms.nls" ]` in
@@ -36,12 +36,12 @@ through a secondary source, so it must be checked at the source before a model r
 
 ## Method rule
 
-Only `+ - * /`, `min`, `max`, `abs` and comparisons are used: no `^`, `exp`, `ln` or trigonometry,
+Only `+ - * /`, `min`, `max`, `abs`, and comparisons are used: no `^`, `exp`, `ln`, or trigonometry,
 and no `sum` or `mean` (sums are taken in list order, as `ecp-sum` states). Every one of these is
 exactly rounded or exact, so the same inputs give the same double in NetLogo, the native engine and
 a plain Python version. Reporters that draw random numbers say so in the catalog
 (`drawsRandomNumbers`) and draw from the caller's generator; there are three: `ecp-draw-detection`,
-`ecp-bat-prices` and `ecp-assign-partners`.
+`ecp-bat-prices`, and `ecp-assign-partners`.
 
 ## 1. Strategic or deceptive reporting
 
@@ -146,7 +146,7 @@ delayed-payments case.
 entry net worth `a-entry-share` of the mean (pp. 2066, 2070): the model decides what a failed firm
 becomes. Also not included: eq. 16 (non-adaptive resource costs),
 the order rules (eqs. 17-19), the growth condition (eqs. 20-24; **[V]** the right-hand side of eq. 24
-was not legible and was not read), eqs. 26 and 28 and 30 as separate forms (only the critical
+was not legible and was not read), eqs. 26 and 28, and 30 as separate forms (only the critical
 price, eqs. 27 and 29 are written), the production-failure shock `q`, and the interest-cost feedback
 of eq. 32 (the parameters `eta-loc` and `eta-glob` are listed only). The paper uses no data and does
 not calibrate to real firms.
@@ -186,7 +186,7 @@ forms were unclear), and Kiyotaki and Moore's credit-chain section (III on), whi
 
 - `tests/economics.rs`, always run: the catalog names exactly the reporters the file has (and their
   arguments), every name starts `ecp-`, the three drawing reporters are the only ones marked, the file
-  declares nothing and uses none of `^`, `exp`, `ln`, trigonometry, `sum` or `mean`, it parses, and
+  declares nothing and uses none of `^`, `exp`, `ln`, trigonometry, `sum`, or `mean`, it parses, and
   applying it twice changes nothing.
 - NetLogo 7.0.4 through the bridge (ignored by default; run with `-- --ignored --test-threads=1`):
   the file compiles in a host model; 1186 cases in `tests/economics_fixtures/cases.tsv`, made by the

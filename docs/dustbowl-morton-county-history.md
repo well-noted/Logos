@@ -6,7 +6,7 @@ sourced yet. Short quotes only.*
 
 ## The place
 
-Morton County is in the far southwest corner of Kansas, where Kansas, Colorado and Oklahoma meet.
+Morton County is in the far southwest corner of Kansas, where Kansas, Colorado, and Oklahoma meet.
 It was established on February 20, 1886 and organized on November 18, 1886, and the Cimarron Route of
 the Santa Fe Trail crosses it [1]. The natural vegetation is short-grass prairie of blue grama and
 buffalograss, with sand sagebrush and prickly pear in the sandy country along the Cimarron River [2].
@@ -23,7 +23,7 @@ planted in 1929, and farmers in the southwestern counties "particularly contribu
 (Morton is one of the 25 counties of the survey he draws on); farms there averaged 283 acres by 1930 across Kansas, and the farm tractors and combines
 that made it possible grew from 286 tractors in 1915 to 9,727 in 1930 in the survey area [15, pp. 72-73].
 The county's own counts show the boom: 304 people in 1900, 1,333 in 1910, 3,177 in 1920 and 4,092 in
-1930 [4]. Morton's own farm numbers, land in farms and farm values for 1930, 1935 and 1940 are in the
+1930 [4]. Morton's own farm numbers, land in farms, and farm values for 1930, 1935, and 1940 are in the
 Censuses of Agriculture; the model's `data/morton-county-census.csv` was read by hand from the 1935 and
 1940 volumes' county tables (its dictionary gives the pages). The NASS archive page for the 1935 Kansas
 volume lists six county tables (farms, land use, crops, farm size) [16].
@@ -36,7 +36,7 @@ the price file is Kansas wheat's, not Morton's.
 Western Kansas had known dry spells, but the drought that began in 1931 was worse than anyone could
 remember, and four dry years left loose topsoil exposed to the wind [3]. On Black Sunday, April 14,
 1935, a front with winds of about 60 miles per hour lifted topsoil into dust clouds hundreds of feet
-high, and transport, schools, mills and hospitals stopped [3]. A Kansas Historical Society archivist
+high, and transport, schools, mills, and hospitals stopped [3]. A Kansas Historical Society archivist
 writes that twenty deaths in Kansas were attributed to dust pneumonia and suffocation [5]. A National
 Register nomination, citing Worster, says the most severe erosion in Morton County came between 1935
 and 1938 [2].
@@ -64,7 +64,7 @@ Historical Museum in Elkhart exists [7], its holdings were not checked).
 ## Population loss
 
 The Kansas census counts for Morton County fall from 4,092 in 1930 to 2,186 in 1940, 47% fewer, the largest drop
-among Clark, Gray, Stevens, Haskell and Morton counties in the file (the other four fell 15 to 31%) [4].
+among Clark, Gray, Stevens, Haskell, and Morton counties in the file (the other four fell 15 to 31%) [4].
 Kansas as a whole lost about 80,000 people over the decade, and 61% of its 1,851,024 people in 1930
 lived on family farms [8]. Morton's count recovered to 2,610 in 1950 and 3,354 in 1960 [4]. Counts are
 all residents, not farm families.
@@ -86,7 +86,7 @@ departures are compared with the census change in relative terms, not as totals.
   3.8 million acres, mostly on the Great Plains, were designated national grasslands (25 Fed. Reg. 5845, June 24, 1960) [18]. This settles
   1954 (one encyclopedia says 1953 [12]); the 1960 day is given as June 20 [10][12] and June 23 [19], so "June 1960" is used here. On the Cimarron grassland, the
   Tunnerville Work Center was the SCS's base for revegetating the "denuded prairie" [9]. Its advice
-  to Kansas farmers: strip and contour farming, restored pasture and windbreaks [3].
+  to Kansas farmers: strip and contour farming, restored pasture, and windbreaks [3].
   The Soil Conservation Act followed Black Sunday in Kansas accounts [5]
   (its date, April 27, 1935, is from NRCS pages seen only as search results: to verify).
 
@@ -104,7 +104,7 @@ departures are compared with the census change in relative terms, not as totals.
   Forestry Project) are from its own sources; their reach in Morton County is unknown (to verify).
 
 
-**In the model:** switches for the AAA, farm credit, soil conservation and shelterbelts; homesteads that
+**In the model:** switches for the AAA, farm credit, soil conservation, and shelterbelts; homesteads that
 leave abandon their fields, and the model does **not** buy land: the buy-out is outside it.
 
 ## The Cimarron National Grassland
@@ -133,7 +133,7 @@ enrollment is not sourced.
 
 Black Sunday as an event; people moving to other places and where they went (McLeman and others
 review the evidence [14]); the Resettlement Administration's and Land Utilization Program's buying;
-the Santa Fe Trail and the Ogallala; towns, schools and railroads; cattle; the farms' real owners
+the Santa Fe Trail and the Ogallala; towns, schools, and railroads; cattle; the farms' real owners
 and borders (starting farms are drawn to fit the census); and every personal story.
 
 ## References (accessed 2026-11-10)
@@ -148,7 +148,7 @@ and borders (starting farms are drawn to fit the census); and every personal sto
 
 5. Keckeisen, Katie. "Remembering Black Sunday, April 14, 1935." Kansas Public Radio, April 14, 2023. https://kansaspublicradio.org/commentaries/2023-04-14/remembering-black-sunday-april-14-1935
 
-6. Chepil, W.S., F.H. Siddoway and D.V. Armbrust. 1963. Climatic index of wind erosion conditions in the Great Plains. *Soil Science Society of America Proceedings* 27(4): 449-452 (the project's file `dodge_city_dust_storms_1924_1961.csv`, from its dictionary).
+6. Chepil, W.S., F.H. Siddoway, and D.V. Armbrust. 1963. Climatic index of wind erosion conditions in the Great Plains. *Soil Science Society of America Proceedings* 27(4): 449-452 (the project's file `dodge_city_dust_storms_1924_1961.csv`, from its dictionary).
 
 7. USDA Forest Service. *The Sea of Grass Auto Tour*, Cimarron National Grassland brochure (names the Morton County Historical Museum, Elkhart). https://www.fs.usda.gov/media/260131
 
@@ -162,9 +162,9 @@ and borders (starting farms are drawn to fit the census); and every personal sto
 
 12. Moul, Francis. "National Grasslands." *Encyclopedia of the Great Plains*, University of Nebraska-Lincoln (no entry date shown). https://plainshumanities.unl.edu/encyclopedia/doc/egp.sr.039.html
 
-13. Bowers, Douglas, Wayne D. Rasmussen and Gladys L. Baker. 1984. *History of Agricultural Price-Support and Adjustment Programs, 1933-84.* USDA Economic Research Service, AIB-485 (catalog page only). https://www.ers.usda.gov/publications/41994
+13. Bowers, Douglas, Wayne D. Rasmussen, and Gladys L. Baker. 1984. *History of Agricultural Price-Support and Adjustment Programs, 1933-84.* USDA Economic Research Service, AIB-485 (catalog page only). https://www.ers.usda.gov/publications/41994
 
-14. McLeman, Robert A., Juliette Dupre, Lea Berrang Ford, James Ford, Konrad Gajewski and Gregory Marchildon. 2014. What we learned from the Dust Bowl: lessons in science, policy, and adaptation. *Population and Environment* 35(4): 417-440. https://doi.org/10.1007/s11111-013-0190-z (the project's copy; cited for the topic only, no page numbers).
+14. McLeman, Robert A., Juliette Dupre, Lea Berrang Ford, James Ford, Konrad Gajewski, and Gregory Marchildon. 2014. What we learned from the Dust Bowl: lessons in science, policy, and adaptation. *Population and Environment* 35(4): 417-440. https://doi.org/10.1007/s11111-013-0190-z (the project's copy; cited for the topic only, no page numbers).
 
 15. Hurt, R. Douglas. "Prices, Payments, & Production: Kansas Wheat Farmers and the Agricultural Adjustment Administration, 1933-1939." *Kansas History* (Spring/Summer 2000), beginning p. 72 (pages as the spreads' headers number them; volume and issue not shown in the file read; page numbers of individual points are to the nearest two-page spread). https://www.kansashistory.gov/publicat/history/2000springsummer_hurt.pdf
 
@@ -176,7 +176,7 @@ and borders (starting farms are drawn to fit the census); and every personal sto
 
 19. USDA Forest Service. "Cimarron National Grassland," Pike-San Isabel National Forests and Cimarron and Comanche National Grasslands, and "The National Grasslands Story." https://www.fs.usda.gov/r02/psicc/about-area/cimarron-national-grassland and https://www.fs.usda.gov/managing-land/national-forests-grasslands/national-grasslands/about-us
 
-20. Buchanan, Rex C., B. Brownie Wilson, Robert R. Buddemeier and James J. Butler, Jr. "The High Plains Aquifer." Kansas Geological Survey Public Information Circular 18, revised January 2015. https://www.kgs.ku.edu/Publications/pic18/
+20. Buchanan, Rex C., B. Brownie Wilson, Robert R. Buddemeier, and James J. Butler, Jr. "The High Plains Aquifer." Kansas Geological Survey Public Information Circular 18, revised January 2015. https://www.kgs.ku.edu/Publications/pic18/
 
 21. USDA Economic Research Service. *The Conservation Reserve Program: Economic Implications for Rural America*, AER-834 (year and authors not shown in the text read). https://ers.usda.gov/sites/default/files/_laserfiche/publications/41665/18594_aer834a_1_.pdf
 

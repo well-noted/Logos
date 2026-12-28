@@ -58,4 +58,4 @@ types and the resources. The version is in `tauri.conf.json` and `crates/logos-a
 
 ## Features and license texts
 
-The installer is built with the default features, as a source build is: that includes `llm-and-publishing` (the `llm:` extension, publishing and the ODD data). It ships `THIRD-PARTY-LICENSES.txt` beside the program; the workflow runs `cargo xtask licenses --check` first.
+The installer is built with the default features, as a source build is: that includes `llm-and-publishing` (the `llm:` extension, publishing, and the ODD data). It ships `THIRD-PARTY-LICENSES.txt` beside the program; the workflow runs `cargo xtask licenses --check` first.

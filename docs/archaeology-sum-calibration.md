@@ -14,8 +14,8 @@ integrate to 1 over the years given, so each date adds one unit to the sum; with
 the sum is divided by the number of dates.
 
 **The curve is data you supply.** Logos does not ship IntCal20 (Reimer et al. 2020, *Radiocarbon*
-62(4)), SHCal20 or Marine20. Give the curve as rows, or the file of one: the `.14c` files of the
-IntCal series (header lines start with `#`; the columns are cal BP, 14C BP and sigma, in any
+62(4)), SHCal20, or Marine20. Give the curve as rows, or the file of one: the `.14c` files of the
+IntCal series (header lines start with `#`; the columns are cal BP, 14C BP, and sigma, in any
 spacing or commas) or any table of those three columns. Between its rows the curve is read by
 linear interpolation, and a calendar year outside the curve has probability 0.
 
@@ -33,7 +33,7 @@ backwards is an error that says which date.
 The calculation uses fdlibm's exponential (the engine's own) and nothing random, so the same
 curve and dates give the same bits on every platform. A calibration on a curve that is the
 identity gives the date's own normal distribution, which the unit tests check (mean, standard
-deviation and peak height); so does a curve that holds one radiocarbon age over a stretch of
+deviation, and peak height); so does a curve that holds one radiocarbon age over a stretch of
 years (the date's probability is then equal over that stretch).
 
 A summed distribution is not a model of activity: dates are not corrected for sampling, and a

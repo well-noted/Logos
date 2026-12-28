@@ -11,7 +11,7 @@ design variable:
 
 The design table is a list of consecutive trajectories of `k + 1` rows for `k` variables, and the
 step size is `delta = p / (2 (p - 1))` for `p` levels (Morris 1991; the absolute mean is from
-Campolongo, Cariboni and Saltelli 2007). `sigma` uses the sample denominator (`ddof = 1`). With
+Campolongo, Cariboni, and Saltelli 2007). `sigma` uses the sample denominator (`ddof = 1`). With
 a single trajectory there is one effect per variable and no spread: the built-in calculation
 reports `0.0` and SALib, when it is installed and used, reports NaN.
 

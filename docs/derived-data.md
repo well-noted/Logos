@@ -8,7 +8,7 @@ seconds, and the per-row loop, not the CSV parsing, is most of it.
 Derived data moves the adding up out of the model without hiding where the numbers come from. A
 project declares a **recipe** in `logos.toml`: a source file, how to group its rows and what to
 take of which columns. Logos computes it in Rust into a small CSV next to the source, with a
-**sidecar** that cites the source and records the recipe, the source's fingerprint and when the
+**sidecar** that cites the source and records the recipe, the source's fingerprint, and when the
 file was made. The model reads the small file with NetLogo's own `csv` extension, so it runs as
 fast in stock NetLogo as in Logos, and the derived file is recomputed whenever the source or the
 recipe changes.
@@ -36,7 +36,7 @@ min_count = 25             # optional: the value is left empty when fewer values
   their `by` values first appear in the source. A period with no rows has no row.
 - **Columns**: `year` and `month` for `period = "month"`, `year` for `"year"`, nothing for
   `"all"`; then the `by` columns, named as in the source; then the recipe's columns in order.
-- **Stats**: `sum`, `mean`, `min` and `max` of the values recorded, `count` of them, and
+- **Stats**: `sum`, `mean`, `min`, and `max` of the values recorded, `count` of them, and
   `total`, the sum scaled to the whole period (sum times the days in the month or year, divided
   by the values recorded), for daily data with missing days. Values are added in file order.
 - **Missing values**: an empty field (or one of spaces) is not recorded. A field that is not a
@@ -48,7 +48,7 @@ min_count = 25             # optional: the value is left empty when fewer values
 - A row whose date doesn't parse is left out and counted in the sidecar.
 
 The source is read with the readers Logos uses for data files (`crates/logos-readers`): CSV and
-TSV in any encoding the readers decode, Parquet, Feather and Arrow. The output is always CSV.
+TSV in any encoding the readers decode, Parquet, Feather, and Arrow. The output is always CSV.
 
 Recipes live in `logos.toml`, not beside the source's dictionary: a dictionary describes what a
 file is, a recipe describes what a project takes from it, and two projects can take different
@@ -118,7 +118,7 @@ changed, a source that is missing or a recipe that is wrong is an error.
 ## Capabilities
 
 - `data.derived` (read): the project's recipes, each with its status (`fresh`, `missing`,
-  `recipe-changed`, `source-changed`, `output-changed`, `unrecorded` or `error`), what changed,
+  `recipe-changed`, `source-changed`, `output-changed`, `unrecorded`, or `error`), what changed,
   and the sidecar's citation and when it was made. Returns no data values.
 - `data.derive` (edit): recomputes the recipes that are out of date (or the one named by
   `output`, with `force` even when up to date). With a `recipe`, it first adds the recipe to
@@ -140,7 +140,7 @@ taken in the same order, and the shortest round-trip text reads back as the same
 derived files and the model can be opened in stock NetLogo; only recomputing them needs Logos.
 
 Where the code lives: the computation in `crates/logos-readers/src/derive.rs` (`derive`), the
-recipes, sidecar and up-to-date check in `crates/logos-project/src/derived.rs`, the capabilities
+recipes, sidecar, and up-to-date check in `crates/logos-project/src/derived.rs`, the capabilities
 in `crates/logos-capabilities/src/derived.rs`.
 
 ## Worked example: Dust-Bowl
@@ -184,7 +184,7 @@ wheat price). The derived files read with stock NetLogo's `csv` extension.
 
 **Checked only in tests**: that the derived values equal a straightforward computation from the
 source (`derived_values_equal_a_straightforward_computation`), that a changed source, recipe or
-output, a missing sidecar and a missing source are each noticed and that rewriting a source with
+output, a missing sidecar, and a missing source are each noticed and that rewriting a source with
 the same bytes is not (`a_changed_source_recipe_or_output_is_noticed`), what `logos check`
 reports (`reports_derived_data_as_it_is`), and the capabilities, including the assistant's
 refusal without a data grant (`crates/logos-capabilities/src/derived.rs`). Making the files when

@@ -2,7 +2,7 @@
 
 A view overlay is a layer Logos draws over NetLogo's view from the model's own patch values:
 wind as moving streaks, or dust as a translucent heat map. NetLogo's renderer draws patches,
-turtles and links once per frame the model asks for, so a field that changes once a tick can
+turtles, and links once per frame the model asks for, so a field that changes once a tick can
 only change once a tick there, and a vector field can only be drawn as turtles or patch colors.
 When one tick is a month, wind drawn that way is a still picture that changes twelve times a
 year. An overlay draws the same field at the screen's frame rate: the field changes when the
@@ -122,7 +122,7 @@ columns). A value that isn't a number (a patch without wind) is NaN.
 ## Drawing
 
 Each view (the Interface tab's and the pop-out) has a second canvas over NetLogo's frame, the
-same size, transparent and not taking the mouse, so clicks still inspect agents. On each
+same size, transparent, and not taking the mouse, so clicks still inspect agents. On each
 animation frame it:
 - fades what it drew before a little (a translucent erase over the whole canvas), so streaks
   leave short trails;
@@ -158,7 +158,7 @@ ribbon lying a little above the ground (a quarter of a patch, more on a large wo
 its tail and as bright as the field is strong at its head, hidden behind the hills in front of
 it. The particles are the 2D view's: `OverlayMotion` in `overlays.ts` holds them and decides
 when they move, fade or hold still, from the same samples, and both views draw from it. So
-`show`, `max`, `speed`, `particles` and `color` mean the same in both, and an overlay is on in
+`show`, `max`, `speed`, `particles`, and `color` mean the same in both, and an overlay is on in
 one exactly when it is on in the other. What differs is the drawing: the canvas keeps what it
 drew and fades it, which leaves trails; the 3D view draws each particle's last 0.3 seconds of
 travel as its streak, every frame. The terrain itself follows the ticks, so a storm's turtles

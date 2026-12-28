@@ -2,11 +2,11 @@
 
 Version 0.3 (draft), 2026-12-02.
 
-Status: draft for review. Names, values and defaults may change before 1.0. The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+Status: draft for review. Names, values, and defaults may change before 1.0. The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 ## 1. Motivation
 
-Research data that concern Indigenous peoples and lands, archaeological and other culturally significant sites, or identifiable individuals travel easily: they are copied into models, exports, recordings, packages and shared compute. Once they have left the machine they cannot be recalled.
+Research data that concern Indigenous peoples and lands, archaeological and other culturally significant sites, or identifiable individuals travel easily: they are copied into models, exports, recordings, packages, and shared compute. Once they have left the machine they cannot be recalled.
 
 The CARE Principles for Indigenous Data Governance (Collective benefit, Authority to control, Responsibility, Ethics) ask that data serve the communities they come from and that those communities hold authority over them (Carroll et al. 2020). The Indigenous data sovereignty literature makes the same point as a matter of rights and self-determination (Kukutai and Taylor 2016). Open-science principles such as FAIR do not address who has authority over data; this specification adds the missing record.
 
@@ -70,12 +70,12 @@ There is one strictness order, used for display and for choosing which class to 
 
 The order is not a rule engine. A conforming tool MUST NOT reduce a dataset to a single "effective" class and apply only that class's rules. Each rule below is evaluated against every class present: the file's class and the class of every column (a column without its own class has the file's class). A `site-location` file with one `community-controlled` column is therefore blocked from shipping raw by the `site-location` rule and also needs the `community-controlled` conditions. A tool SHOULD keep the order in one place in its code and pin it with a test.
 
-- `public`: may be shipped in a model, a package, a recording or a public repository, and copied to a cluster.
-- `site-location`: locates archaeological, sacred, ceremonial or similar sites, or households. Raw values MUST NOT leave the machine or enter anything shipped; only a transformed derivative (coarsened to a grid, or dropped) may.
+- `public`: may be shipped in a model, a package, a recording, or a public repository, and copied to a cluster.
+- `site-location`: locates archaeological, sacred, ceremonial, or similar sites, or households. Raw values MUST NOT leave the machine or enter anything shipped; only a transformed derivative (coarsened to a grid, or dropped) may.
 - `personal`: describes individuals. Treated like `site-location`; a pseudonymized or aggregated derivative may be shipped.
 - `community-controlled`: a community or body holds authority. The data may be used and shipped only if `permission = "recorded"` and `authority` and `care_statement` are non-empty.
-- `restricted`: no tool exports, packages, records or copies the data. Local reading only. Never to a cluster.
-- `unreviewed`: nobody has classified the dataset. It may be used locally. It is a warning in checks, and an error for any model that is exported, packaged or published.
+- `restricted`: no tool exports, packages, records, or copies the data. Local reading only. Never to a cluster.
+- `unreviewed`: nobody has classified the dataset. It may be used locally. It is a warning in checks, and an error for any model that is exported, packaged, or published.
 
 ### 3.1.1 Fail closed
 
@@ -113,7 +113,7 @@ A derived file is written as `<name>.derived.csv` with `<name>.derived.dictionar
 
 ## 5. Provenance and revocation
 
-Any record a tool produces from a model that reads datasets (a run recording, a reply package, a published package) SHOULD carry a `[[datasets]]` list with, for each dataset: file name, SHA-256 of its dictionary, `class`, `indigenous`, the transforms applied, `permission` and `withdrawn`. If any dataset is not `public`, the record SHOULD also state `contains_protected_inputs = true`.
+Any record a tool produces from a model that reads datasets (a run recording, a reply package, a published package) SHOULD carry a `[[datasets]]` list with, for each dataset: file name, SHA-256 of its dictionary, `class`, `indigenous`, the transforms applied, `permission`, and `withdrawn`. If any dataset is not `public`, the record SHOULD also state `contains_protected_inputs = true`.
 
 If `withdrawn = true`, a conforming tool MUST refuse to export or package anything that uses the dataset and SHOULD warn when a model that uses it is opened.
 
@@ -121,14 +121,14 @@ If `withdrawn = true`, a conforming tool MUST refuse to export or package anythi
 
 A tool that claims conformance MUST be able to refuse, before an export or package is finished, in these cases. Each case is evaluated against every class present (3.1), and an unreadable or mistyped dictionary is itself a refusal (3.1.1):
 
-1. A dataset used by an exported, packaged or published model has class `unreviewed`, or a legacy answer of `yes` or `unsure` without a class (3.1.2).
+1. A dataset used by an exported, packaged, or published model has class `unreviewed`, or a legacy answer of `yes` or `unsure` without a class (3.1.2).
 2. A raw `site-location` or `personal` file is in an exportable path.
-3. A `community-controlled` dataset lacks `permission = "recorded"`, `authority` or `care_statement`.
+3. A `community-controlled` dataset lacks `permission = "recorded"`, `authority`, or `care_statement`.
 4. A dataset is `restricted` or `withdrawn`.
 5. A text file in the export contains a value from a non-public column of a dataset the model uses (see 6.1).
 6. A model that uses a dataset with `indigenous = true`, or a class other than `public` or `unreviewed`, lacks documentation that names the authority or community and cites the CARE Principles.
 
-Check 6 has one source of truth per implementation set: the acknowledgement file name, the CARE citation text, the words "CARE Principles" and the strictness order are defined once, and every other implementation (for example a scripting front end) MUST either call that implementation or be pinned to it by a shared test, so that they cannot drift.
+Check 6 has one source of truth per implementation set: the acknowledgement file name, the CARE citation text, the words "CARE Principles", and the strictness order are defined once, and every other implementation (for example a scripting front end) MUST either call that implementation or be pinned to it by a shared test, so that they cannot drift.
 
 An author MAY override a refusal with an explicit force option; the tool then MUST print the reason and write it into the export's provenance.
 
@@ -206,25 +206,25 @@ A model that reads `orchard-plots.csv` and is exported with the raw file in its 
 
 ## 9. What this does not do
 
-- It records governance. It does not replace consultation with the communities, nations, custodians or individuals concerned, and `permission = "recorded"` is a statement by the user, not proof of agreement.
+- It records governance. It does not replace consultation with the communities, nations, custodians, or individuals concerned, and `permission = "recorded"` is a statement by the user, not proof of agreement.
 - It cannot decide whether data are Indigenous, sacred or sensitive. A person sets `indigenous` and `class`.
-- It cannot read images (GIFs included), audio, video, fonts or scanned documents as values; only the printable text runs inside a picture, video, sound or font are scanned, and a scanned document's text is not recognized. Such files carry the provenance flag and the documentation check only.
+- It cannot read images (GIFs included), audio, video, fonts, or scanned documents as values; only the printable text runs inside a picture, video, sound, or font are scanned, and a scanned document's text is not recognized. Such files carry the provenance flag and the documentation check only.
 - Coarsening and aggregation reduce, but do not remove, the risk of re-identification; the grid and the minimum cell size are defaults, not guarantees. Small or distinctive datasets may need stronger treatment or none at all.
 - It does not enforce anything outside the tools that implement it. A person with the raw file can still copy it.
-- It is not legal advice and does not satisfy any law, ethics board or data agreement by itself.
+- It is not legal advice and does not satisfy any law, ethics board, or data agreement by itself.
 
 ## 10. Known limits
 
 - Media is decided by content (magic bytes), not by extension, and anything undecidable is refused. A media file with an unrecognized signature is refused, not passed.
-- Pictures (images and GIFs), video, sound and fonts cannot be scanned for protected content: a file is decided to be one of these by its content (its magic bytes), not its name. They carry the provenance flag, and a model that uses a dataset with `indigenous = true` or a class above `unreviewed` needs the acknowledgement and CARE text (check 6) before they ship.
+- Pictures (images and GIFs), video, sound, and fonts cannot be scanned for protected content: a file is decided to be one of these by its content (its magic bytes), not its name. They carry the provenance flag, and a model that uses a dataset with `indigenous = true` or a class above `unreviewed` needs the acknowledgement and CARE text (check 6) before they ship.
 - Archives and spreadsheets cannot be read reliably; when protected inputs exist they are refused, not skipped. Move the content into a plain text format to ship it.
-- The value scan finds only values it can fingerprint (numbers with enough digits or decimals, long strings). Short or common values, paraphrases and derived quantities are not found.
+- The value scan finds only values it can fingerprint (numbers with enough digits or decimals, long strings). Short or common values, paraphrases, and derived quantities are not found.
 - Derived files are believed only when their recorded hash matches a different, existing source file; a hand-written derived dictionary is not evidence.
 - Every check depends on a person having set the class correctly. The tools do not infer it.
 
 ## 11. Changes
 
-0.3 (2026-12-02): dictionary resolver (file, stem and folder forms, added together); PDF counted as a container; media decided by content and undecidable files refused; single source for the G4 text; `class = ""` is an error; radius statement corrected to 111,195.08 m per degree (0.2 and earlier said 111,194.93, which is the value for R = 6,371,000 m); minimums restated.
+0.3 (2026-12-02): dictionary resolver (file, stem, and folder forms, added together); PDF counted as a container; media decided by content and undecidable files refused; single source for the G4 text; `class = ""` is an error; radius statement corrected to 111,195.08 m per degree (0.2 and earlier said 111,194.93, which is the value for R = 6,371,000 m); minimums restated.
 
 0.2 (2026-12-02): one strictness order, display only; each rule is evaluated against every class present; fail closed on unreadable or mistyped input; legacy `yes` and `unsure` answers gate as `restricted`; minimums `grid_km` >= 1.0 and `min_cell` >= 2; metres per degree fixed at 111,194.93; known limits.
 

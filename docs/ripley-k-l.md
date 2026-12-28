@@ -9,7 +9,7 @@ The estimator uses **translation edge correction**. For each ordered pair, its
 weight is the rectangle's area divided by the area shared by the rectangle and
 the same rectangle translated by the pair's displacement. This uses all pairs
 and makes the weighted pair sum unbiased for `lambda^2 K` (Ohser and Stoyan 1981; Baddeley,
-Rubak and Turner 2015, section 7.4); the estimate of `K` itself is ratio-unbiased. A regular lattice is therefore not
+Rubak, and Turner 2015, section 7.4); the estimate of `K` itself is ratio-unbiased. A regular lattice is therefore not
 expected to have `K = pi * r^2`; its result is the finite lattice's
 edge-corrected neighbor count.
 
@@ -40,5 +40,5 @@ logos analyze ripley --json '{"points": [[0,0],[1,0],[0,1],[1,1]], "window": {"m
 ```
 
 `points` are `[x, y]` pairs, `window` the rectangle, and `radii` the distances to estimate at.
-The call returns a row of `radius`, `k` and `l` for each radius. Every radius must meet the
+The call returns a row of `radius`, `k`, and `l` for each radius. Every radius must meet the
 rule above.

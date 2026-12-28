@@ -19,7 +19,7 @@ finds them with a small number of runs.
 
 `trajectories` is needed, with `then`. `levels` (default 4, even) and `keep` (default 0.1) have
 defaults. `then` is the method that fits what is kept: `differential-evolution`,
-`simulated-annealing` or `hybrid-evolutionary`.
+`simulated-annealing`, or `hybrid-evolutionary`.
 
 ## What it does
 
@@ -30,7 +30,7 @@ design's Morris sampler, from the calibration's seed). The change in the distanc
 model and the observed values over one step, divided by the step (as a share of the range),
 is one parameter's elementary effect. From a parameter's effects, `mu` is their mean, `mu*`
 their mean absolute value (Campolongo, Cariboni and Saltelli 2007: how much the parameter
-matters) and `sigma` their standard deviation (interactions or curvature). A step whose
+matters), and `sigma` their standard deviation (interactions or curvature). A step whose
 distance is infinite is left out.
 
 **Keeping.** A parameter is kept when its `mu*` is at least `keep` times the largest `mu*`.

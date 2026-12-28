@@ -15,7 +15,7 @@ do every step for real: the dim lets clicks through. It works with AI off.
   window and the card sits there. The card glides from step to step, and fades only when the page
   changes. It holds still while the pointer is over it or the user types in the control.
 - **On the card:** the step and its chapter, a progress bar by chapter, **Pause** (Esc
-  does the same; a chip in the corner says how to go on), **Leave** (Logos keeps the user's place), **Back** and **Next**. A step with checks has a live list
+  does the same; a chip in the corner says how to go on), **Leave** (Logos keeps the user's place), **Back**, and **Next**. A step with checks has a live list
   instead of Next until it is done, with **Skip step** beside it.
 - **Wandering off:** when the user goes elsewhere and the control is gone, the card folds into a
   chip by the way back, with **Take me back**.
@@ -138,7 +138,7 @@ Press **go**.
   beside the walkthrough to an `.svg`, `.png`, `.jpg`, `.gif` or short muted `.webm`, then
   what it shows, for those who can't see it.
 
-**The text** follows the fields: paragraphs, `- ` lists, `**bold**`, `*italic*` and `` `code` ``.
+**The text** follows the fields: paragraphs, `- ` lists, `**bold**`, `*italic*`, and `` `code` ``.
 It is drawn as text, never as HTML. Keep what the card shows to about eight lines (60 words): what
 to do, and what it shows. A line holding only `...` folds the rest behind the card's **More**, for
 the explanation a learner may want but doesn't need to do the step.
@@ -190,11 +190,11 @@ on screen, so a walkthrough survives layout changes.
 | `interface.widgets` | The Interface's laid-out widgets and view, as a whole (good as a `focus:`) |
 | `landscape.legend`, `landscape.legend-panel` | The 3D tab's Legend and labels button and its panel |
 | `landscape.title`, `landscape.key`, `landscape.tilt`, `landscape.unset` | The natural look's title block, its key, the Tilt view button, and the card before setup |
-| `landscape.player`, `landscape.setup`, `landscape.go`, `landscape.once`, `landscape.time`, `landscape.speed`, `landscape.compare` | The 3D tab's player bar: all of it, the model's setup, go (Pause while running) and go once, the timeline, Speed and Compare |
+| `landscape.player`, `landscape.setup`, `landscape.go`, `landscape.once`, `landscape.time`, `landscape.speed`, `landscape.compare` | The 3D tab's player bar: all of it, the model's setup, go (Pause while running) and go once, the timeline, Speed, and Compare |
 | `landscape.end`, `landscape.keep` | The card at the end of a run, and its Keep this run |
 | `landscape.compare-line` | The line above both sides while comparing (the month, the families, Gray out what is the same) |
-| `landscape.runs`, `landscape.library`, `landscape.run-kept`, `landscape.run-reference`, `landscape.run-open`, `landscape.run-compare`, `landscape.run-delete` | Kept runs: the toolbar button, the panel, a kept run's card and an authors' run's card, and a card's Open, Compare with and Delete |
-| `landscape.panel-colors`, `landscape.panel-labels`, `landscape.panel-title`, `landscape.panel-water`, `landscape.panel-more`, `landscape.savebar`, `landscape.save`, `landscape.undo` | Legend and labels: its tabs, its save bar, Save model and Undo |
+| `landscape.runs`, `landscape.library`, `landscape.run-kept`, `landscape.run-reference`, `landscape.run-open`, `landscape.run-compare`, `landscape.run-delete` | Kept runs: the toolbar button, the panel, a kept run's card and an authors' run's card, and a card's Open, Compare with, and Delete |
+| `landscape.panel-colors`, `landscape.panel-labels`, `landscape.panel-title`, `landscape.panel-water`, `landscape.panel-more`, `landscape.savebar`, `landscape.save`, `landscape.undo` | Legend and labels: its tabs, its save bar, Save model, and Undo |
 | `landscape.add-label`, `landscape.add-rule`, `landscape.title-now`, `landscape.title-try`, `landscape.canals`, `landscape.river-number`, `landscape.river-optional` | In the panel: Add a label, Add a rule, the Right now box, Try it, the canals question, "draw it where water gathers", and the river's optional name and width |
 | `status.engine` | The status bar's engine |
 | `settings.<id>` | A row in Settings (`settings.engine`, `settings.roles`) |
@@ -203,7 +203,7 @@ on screen, so a walkthrough survives layout changes.
 | `assignment.import`, `assignment.parts`, `assignment.more`, `assignment.save` | Make a Logos assignment |
 | `start.assignments`, `start.open-assignment`, `start.open-model`, `start.library`, `start.walkthroughs` | The start page |
 | `library.search`, `library.tree`, `library.preview`, `library.open` | The Models Library: its search box, its tree, the chosen model's picture and description, and Open |
-| `experiments.vary`, `experiments.basics`, `experiments.settings`, `experiments.design`, `experiments.analysis`, `experiments.calibration`, `experiments.compare`, `experiments.run` | An experiment's page: the variables table, BehaviorSpace's fields, Logos settings (workers), the Design, Analysis, Calibration and Compare engines sections, and Run |
+| `experiments.vary`, `experiments.basics`, `experiments.settings`, `experiments.design`, `experiments.analysis`, `experiments.calibration`, `experiments.compare`, `experiments.run` | An experiment's page: the variables table, BehaviorSpace's fields, Logos settings (workers), the Design, Analysis, Calibration, and Compare engines sections, and Run |
 | `run.progress`, `run.runs`, `run.results`, `run.next`, `run.notebook` | A run's page: the counts, the Runs table, the Results tab, the suggestion for the next experiment, and Open in new notebook |
 | `run.stop-now` | A sweep's run page: Stop now, once a run hasn't finished its step 10 s after Stop |
 | `behavior.page`, `behavior.breed`, `behavior.tab-rule`, `behavior.tab-code`, `behavior.tab-tournament`, `behavior.paradigms`, `behavior.payoff`, `behavior.payoff-reporter`, `behavior.wiring`, `behavior.apply`, `behavior.state` | Agent behavior: the page, the breed, its three tabs, the paradigm cards, the Payoff section and its field, the In the model rows, Apply, and the applied-or-not text beside it |

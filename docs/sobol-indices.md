@@ -16,7 +16,7 @@ The implementation uses the deterministic, unscrambled Saltelli design and the e
 Saltelli et al. (2010). Scale unit coordinates inside the closure when a model parameter has a
 different range.
 
-With `A`, `B` and `AB_i` (`A` with column `i` taken from `B`), the first-order index is
+With `A`, `B`, and `AB_i` (`A` with column `i` taken from `B`), the first-order index is
 `V_i = (1/N) sum f(B) (f(AB_i) - f(A))` and the total-order index (Jansen) is
 `V_Ti = (1/2N) sum (f(A) - f(AB_i))^2`, each divided by the variance of the outputs over `A`
 and `B`. The outputs are standardized first and the variance divides by `2N`, as SALib does.

@@ -42,7 +42,7 @@ Heuristic for Global Optimization over Continuous Spaces,” *Journal of Global 
 
 `method.kind` is one of `abc-smc`, `nsga2`, `gp-ei`, `simulated-annealing`,
 `differential-evolution`, `hybrid-evolutionary` ([IPOP-CMA-ES with a local search
-polish](hybrid-evolutionary-calibration.md)) and `morris-fit` ([Morris screening, then a
+polish](hybrid-evolutionary-calibration.md)), and `morris-fit` ([Morris screening, then a
 fit](morris-to-fit.md)), plus the two read-only methods `sample` and `profile`. The calibrate
 capability and the app's calibration screen offer all of the first seven. Their settings are on
 this page and on [simulated annealing](simulated-annealing.md). Simulated annealing makes one

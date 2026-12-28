@@ -7,7 +7,7 @@
 
 where `mu` is the mean, the logarithm is natural, and `0 ln 0 = 0`. It is zero when all values are
 equal and `ln N` when one of `N` holds everything. A list whose mean is zero (or that is empty,
-negative or not finite) is an error.
+negative, or not finite) is an error.
 
 `theil_decomposition(values, groups)` splits the index additively over groups, with `groups[i]`
 the group of `values[i]` (Shorrocks 1980, *Econometrica* 48):

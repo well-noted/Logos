@@ -2,13 +2,13 @@
 
 The memetics library writes the **update rules of cultural-transmission models** into a NetLogo
 model as plain NetLogo 7.0.4 reporters: the copying core that the models of the Memetics category
-share. "Memetics" here means cultural transmission (how ideas, words, practices and opinions are
+share. "Memetics" here means cultural transmission (how ideas, words, practices, and opinions are
 copied, mutate, compete and die out). It does not mean memetic algorithms, which are
 hill-climbing hybrids of genetic algorithms.
 
 It is a library of the same family as the noise-color library (`docs/noise-color-library.md`) and
 the fire-spread library, with the same shape: no settings file, one generated file
-(`memetics.nls`), one include. It adds no variables, sliders or breeds. Every name it defines
+(`memetics.nls`), one include. It adds no variables, sliders, or breeds. Every name it defines
 starts `meme-` and every argument and local starts `m-`.
 
 It is a **paradigm layer under the models**, not a model: each rule takes the state of the
@@ -40,7 +40,7 @@ ranges and titles are from memory throughout and are to be checked before an Inf
 ## Where it lives
 
 - `crates/logos-capabilities/src/memetics.rs`: the catalog, the include and file writer, and the
-  capabilities `memetics.list`, `memetics.read` and `memetics.apply`.
+  capabilities `memetics.list`, `memetics.read`, and `memetics.apply`.
 - `crates/logos-capabilities/src/memetics.nls`: the NetLogo code, the file written to a model. Its
   header states every rule and its draws.
 - In a model's folder: `memetics.nls` and `__includes [ "memetics.nls" ]` in the model's code. The
@@ -59,7 +59,7 @@ method, whose cached second value is part of the generator's state).
 
 Draws are sometimes conditional (a successful mutation test ends that agent's draws); the groups
 say so. Every sum is a running total in list order, never `sum` or `mean`. The only operations are
-arithmetic, `floor`, `abs` and comparison: no `^`, logarithm, exponential or trigonometry, so the
+arithmetic, `floor`, `abs`, and comparison: no `^`, logarithm, exponential or trigonometry, so the
 numbers do not depend on a platform's maths library.
 
 ## (a) Neutral copying with mutation
@@ -173,7 +173,7 @@ order. Three or four draws.
 
 - More traits per feature give more surviving regions (Axelrod's "surprising result"): a
   monoculture for small q, nearly as many regions as agents for large q. Test: 6 by 6 grid, F = 5,
-  8 replicates each: mean regions 1 at q = 2, increasing through q = 10, 30 and 100, the last at
+  8 replicates each: mean regions 1 at q = 2, increasing through q = 10, 30, and 100, the last at
   least 28 of 36. (Measured by the reference: 1, 5.4, 23.8, 32.5.) Axelrod's own region counts for
   10 by 10 grids are from memory and are not used.
 - 30 by 30 grid, F = 5, q = 10: Axelrod's model averages 1.34 +- 0.06 frozen zones and about 74% of
@@ -197,7 +197,7 @@ it is empty, and it keeps it). If the hearer knows the word, both keep only that
 otherwise the hearer adds it (failure). `meme-ng-interact` is the pair; `meme-ng-step-mixed inv
 next` chooses speaker and hearer from a well-mixed population; `meme-ng-step inv nbrs next` chooses
 the hearer among the speaker's neighbours. Time is counted in interactions. `meme-ng-total-words`
-(the memory), `meme-ng-distinct-words` and `meme-ng-converged?` are the observables.
+(the memory), `meme-ng-distinct-words`, and `meme-ng-converged?` are the observables.
 
 **Draws.** `meme-ng-step-mixed`: `u1`, speaker `floor (u1 n)`; `u2`, hearer `h = floor (u2 (n-1))`,
 then `h + 1` if `h >= speaker`; then `u3`, the word `floor (u3 inventory size)` if the speaker's
@@ -205,7 +205,7 @@ inventory is not empty. `meme-ng-step`: `u1`; `u2` for the neighbour `floor (u2 
 
 **Targets.** Well mixed, the time to convergence and the peak memory both scale as N^1.5; on a
 lattice of dimension d as N^(1+2/d); on networks about N^1.4 (Baronchelli et al.; the survey). Test:
-10 replicates each of N = 50, 100, 200 and 400, the fitted exponent of the peak memory in
+10 replicates each of N = 50, 100, 200, and 400, the fitted exponent of the peak memory in
 [1.25, 1.65] and of the convergence time in [1.15, 1.65]. These are **finite-size effective
 exponents**: the test's own runs give 1.27 (time) and 1.40 (memory), and longer runs of the reference
 script (N up to 1600, 6 replicates) gave about 1.3 and 1.45, rising toward 1.5, so a fit slightly
@@ -235,7 +235,7 @@ about 1/(2 d) for small d and one cluster for d from about 0.3 up; Hegselmann-Kr
 similar count for eps. Test: Deffuant, 100 agents, 6 replicates of 40000 steps, clusters of at least
 5 agents: exactly 1 at d = 0.5 and within 1 of 1/(2 d) at d = 0.2 and 0.1 (measured 1, 2.33, 4.83).
 Hegselmann-Krause on 100 evenly spaced opinions (deterministic): 1 cluster at eps = 0.3, 2 at 0.2,
-and within 2 of 1/(2 eps) at 0.15, 0.1 and 0.05 (measured 3, 4, 8).
+and within 2 of 1/(2 eps) at 0.15, 0.1, and 0.05 (measured 3, 4, 8).
 
 ## Reporters
 
@@ -263,7 +263,7 @@ The survey's models 2 to 6 sit on this layer; 1 and 7 to 11 need more or are els
 | 4 Axelrod dissemination | (c) the rule, regions, frozen test | Klemm's noise, the social-influence variant (rule unstated), the lattice |
 | 5 Naming game | (d) mixed and neighbour-list steps | topology builders (lattice, network) |
 | 6 Bounded confidence | (e) plain Deffuant and Hegselmann-Krause | the plots; the relative-agreement variant is excluded |
-| 7 Seriation and battleship curves | the neutral drift of (a) only | sampling assemblages over time, time-averaging, a seriation ordering and its test |
+| 7 Seriation and battleship curves | the neutral drift of (a) only | sampling assemblages over time, time-averaging, a seriation ordering, and its test |
 | 8 Demography and cumulative culture | prestige choice and the copying error only | Henrich's skill-loss rule (copy the best with an error from a stated distribution), population size and contact as controls, Powell's density rule |
 | 9 Iterated learning | no | a language of meaning-signal pairs, a learner with a bottleneck, a structure measure |
 | 10 Gatherer memetic isolation | the Axelrod rule only | migration, within- and between-society exchange, natural and cultural selection, an isolation measure |
@@ -289,8 +289,8 @@ in `tests/memetics_fixtures/` (`memetics_ref.py`, which ports NetLogo's own gene
 `cases.json`; `SHA256SUMS` lists the hashes).
 
 - Always: the catalog and the file agree both ways (every reporter exists, every name starts
-  `meme-`, no variables, breeds or extensions, no power operator, logarithm, exponential,
-  trigonometry, `sum` or `mean`, only `random-float 1` and `random-normal 0 1` as draws); the file
+  `meme-`, no variables, breeds, or extensions, no power operator, logarithm, exponential,
+  trigonometry, `sum`, or `mean`, only `random-float 1` and `random-normal 0 1` as draws); the file
   parses; the doc mentions every reporter; apply twice changes nothing.
 - With NetLogo 7.0.4 (ignored by default, `--ignored --test-threads=1`): the file compiles in a host
   model; **26 fixed random-draw scripts** (each rule, 24 to 300 steps from a seed) equal the Python

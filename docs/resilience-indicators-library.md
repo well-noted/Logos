@@ -14,7 +14,7 @@ file**. The methods are fixed, the model passes its data in as arguments, and so
 one file and adds one include.
 
 **Not built:** EWSNet (the Python deep-learning model with 220 MB of weights), the maximum-likelihood,
-potential-analysis and sensitivity methods of the R package, trait composites, and Gaussian-kernel
+potential-analysis, and sensitivity methods of the R package, trait composites, and Gaussian-kernel
 detrending or deseasoning. This library has the statistical signals only.
 
 ## Data
@@ -42,7 +42,7 @@ For one window of values x(1..n), with mean m and d(i) = x(i) - m, every sum an 
 | `rr` | Return rate | 1 / ar1 when ar1 > 0, else 0 |
 | `dr` | Density ratio | ((1 + ar1) / (1 - ar1))^2: the fitted AR(1) spectrum at frequency 0 over its value at the highest frequency |
 
-Near a transition `sd`, `cv`, `ar1`, `kurt` and `dr` rise, `rr` falls, and `skew` grows in size.
+Near a transition `sd`, `cv`, `ar1`, `kurt`, and `dr` rise, `rr` falls, and `skew` grows in size.
 
 ## The two calculation modes
 
@@ -178,9 +178,9 @@ them (`ewsmethods_ref.R`); the data are the package's bundled example data. The 
 
 - every window of the seven univariate indicators in rolling windows of 50 percent (96 windows), and the
   seven taus;
-- the expanding strengths (burn-in 50, 142 points) of `ar1`, `sd`, `cv`, `skew`, `kurt` and two composites
+- the expanding strengths (burn-in 50, 142 points) of `ar1`, `sd`, `cv`, `skew`, `kurt`, and two composites
   (`sd + ar1`, `ar1 + cv + kurt + skew`), and the 2-sigma threshold crossings, to 1e-9;
-- all twelve multivariate indicators, every rolling window, the tau and the expanding strength (`mutINFO`
+- all twelve multivariate indicators, every rolling window, the tau, and the expanding strength (`mutINFO`
   to about 1e-14: the entropy terms are summed in a different order, so it is not bit-identical).
 
 In all, 4302 numbers agree, the worst relative difference being 1.4e-12 (the R package computes its
@@ -209,8 +209,8 @@ scipy (standard deviation, skewness, kurtosis, Kendall's tau, eigenvalues of the
 the generalized eigenproblem, entropies): worst relative difference 9e-15.
 
 **By hand and by known behavior** (NetLogo tests): small series with values worked out on paper (a four-value
-series for sd, ar1, skewness, kurtosis and cv; the density ratio of 1 2 3 4 5 6 is 9; Kendall's tau of 1 2 3,
-3 2 1 and a series with a tie; expanding z; the consecutive rule); white noise gives a Kendall's tau of the
+series for sd, ar1, skewness, kurtosis, and cv; the density ratio of 1 2 3 4 5 6 is 9; Kendall's tau of 1 2 3,
+3 2 1, and a series with a tie; expanding z; the consecutive rule); white noise gives a Kendall's tau of the
 autocorrelation averaging near 0 over 30 series; a series whose AR(1) coefficient rises from 0.05 to 0.95 gives
 a positive tau of autocorrelation and variance in every one of five series; the permutation null reproduces from
 its seed and leaves the caller's generator alone.
@@ -235,7 +235,7 @@ has other communities than the figure's; the first was used), mutual information
 - `crates/logos-capabilities/src/resilience_indicators.nls`: the NetLogo code written to a model; its header
   states every method and the order of every sum.
 - In a model's folder: `resilience-indicators.nls` and `__includes [ "resilience-indicators.nls" ]` in the code.
-  Nothing else is added (no variables, sliders or breeds); locals that clash with the model's names are renamed
+  Nothing else is added (no variables, sliders, or breeds); locals that clash with the model's names are renamed
   when the file is written. All names start `ews-`.
 - Tests: `crates/logos-capabilities/tests/resilience_indicators.rs` (the NetLogo ones are ignored by default:
   `cargo test -p logos-capabilities --test resilience_indicators -- --ignored --test-threads=1`, with

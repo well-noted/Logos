@@ -15,7 +15,7 @@ NetLogo's LLM extension 1.1.0 has 35 primitives and none for embeddings.
 The five below are **Logos's own additions** to the `llm:` namespace. A model that uses them runs on
 the native engine and does not compile in NetLogo, even with the extension installed. The export
 says so in its report. A model that has to open in NetLogo uses the bridge's `llm-embed`,
-`llm-cosine` and `llm-nearest`, which are Python and run the same there.
+`llm-cosine`, and `llm-nearest`, which are Python and run the same there.
 
 ## The primitives
 
@@ -31,7 +31,7 @@ The bridge's names: `llm-embed text`, `llm-cosine a b`, `llm-nearest query vecto
 `embedding_model` in the provider's table of `logos-llm.toml`.
 
 `llm:embed-all` makes one call for each text, one after the other. That keeps every call a call of
-its own: recorded, counted and replayed by its place, as `llm:chat-all`'s are.
+its own: recorded, counted, and replayed by its place, as `llm:chat-all`'s are.
 
 ## Providers
 
@@ -87,7 +87,7 @@ without a second implementation:
 *In the Python bridge.* `logos run` counts an embedding call's input tokens toward `--budget-tokens`
 (no further run starts once it is used up), `--calls-per-minute` paces the calls, `--llm-cache` answers
 a repeated request from the experiment's earlier answers, and `--record-llm` and `--replay` record and
-replay them. `--max-llm-calls`, `--max-llm-tokens` and `--allow-llm-host` are for the `llm:`
+replay them. `--max-llm-calls`, `--max-llm-tokens`, and `--allow-llm-host` are for the `llm:`
 extension only, as for chat. `crates/logos-cli/tests/embed_demo.rs` runs the demo through all of these.
 
 ## The similarity helpers are exact
@@ -100,7 +100,7 @@ extension only, as for chat. `crates/logos-cli/tests/embed_demo.rs` runs the dem
    the sum of `1e16, 1, 1` is `1e16` in this order and `1e16 + 2` in another.
 2. `cosine(a, b) = dot(a, b) / (sqrt(dot(a, a)) * sqrt(dot(b, b)))`, held to [-1, 1] (rounding can pass
    it by one step). The square root is the one function used, and IEEE 754 rounds it exactly.
-   Vectors of different lengths, empty vectors and a vector of zeros are errors.
+   Vectors of different lengths, empty vectors, and a vector of zeros are errors.
 3. `nearest` scores every candidate by cosine, sorts by score, best first, and breaks ties by the
    candidate's place, so equal scores keep the list's order. Nothing depends on a hash table, a
    thread or an unstable sort. Places count from 0, as `item` does.
@@ -118,9 +118,9 @@ Python on Windows and are asserted by the Rust engine on Linux, and by Python on
 - `crates/logos-llm`: the paths and replies of each provider's embedding format are read
   (`provider.rs`); the stand-in provider answers all three formats (`standin.rs`).
 - `crates/logos-engine-native/tests/llm_embed.rs`: a model that embeds through the proxy is recorded and
-  replays with the provider gone, for OpenAI's, Ollama's and Gemini's formats; the checked-in recording
+  replays with the provider gone, for OpenAI's, Ollama's, and Gemini's formats; the checked-in recording
   `tests/llm/embed-recording.json` replays with nothing running; the limits, the consent, a provider
-  with no embeddings and the model name; the helpers to the bit.
+  with no embeddings, and the model name; the helpers to the bit.
 - `crates/logos-llm/bridge/test_logos_llm.py`: the bridge's embedding calls and helpers.
 - `crates/logos-cli/tests/embed_demo.rs`: the demo end to end on the native engine with Python 3:
   recorded, replayed with the stand-in stopped, counted by the token budget, answered from the cache.

@@ -40,9 +40,9 @@ and the construction of archaeological networks", *Journal of Archaeological Sci
 3001-3010) compare. Two assemblages are tied when their coefficient is at least `threshold`
 (from 0 to 200), or, with no threshold, every pair with a coefficient is tied and the
 coefficient is the tie's weight. A tie's weight is the coefficient over 200. Each assemblage has
-its degree (its number of ties), its strength (the sum of its weights) and its connected
+its degree (its number of ties), its strength (the sum of its weights), and its connected
 component, numbered from 0 in order of first appearance. An assemblage with no artifacts has no
-ties. The capability is `analysis.brainerd_robinson_network`; `logos analyze brainerd_robinson_network` prints it, with `assemblages`, `names` and `threshold`.
+ties. The capability is `analysis.brainerd_robinson_network`; `logos analyze brainerd_robinson_network` prints it, with `assemblages`, `names`, and `threshold`.
 
 ## From the command line, notebooks and the assistant
 

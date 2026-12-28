@@ -330,7 +330,7 @@ Each `<pen>` has:
 
 A bad value in a pen is noted on the plot with the prefix "pen:". The code that builds the plot on Logos's own engine takes the pens in file order.
 
-The app's plot editor changes pens through three edits, and each writes values the way NetLogo does. **Add a pen** writes a line pen with `interval="1.0"` and `legend="true"`, empty `<setup>` and `<update>`, after the plot's other pens; its `display` must not be empty and must differ from every other pen's name, ignoring capitals. **Delete a pen** removes the element. **Set a pen's attribute** accepts `display` (the same name rule), `interval` (a number above 0), `mode` (`0`, `1` or `2`), `color` (a whole number, NetLogo's color as a Java ARGB integer) and `legend` (`true` or `false`); anything else is refused with the reason, and the file is not changed.
+The app's plot editor changes pens through three edits, and each writes values the way NetLogo does. **Add a pen** writes a line pen with `interval="1.0"` and `legend="true"`, empty `<setup>` and `<update>`, after the plot's other pens; its `display` must not be empty and must differ from every other pen's name, ignoring capitals. **Delete a pen** removes the element. **Set a pen's attribute** accepts `display` (the same name rule), `interval` (a number above 0), `mode` (`0`, `1`, or `2`), `color` (a whole number, NetLogo's color as a Java ARGB integer), and `legend` (`true` or `false`); anything else is refused with the reason, and the file is not changed.
 
 ```xml
 <plot x="10" y="120" width="215" height="250" display="households" xAxis="ticks" yAxis="percent"
@@ -422,7 +422,7 @@ What `logos check` does for a model:
 1. **Reads the file as XML and reads its code.** If the XML is not well-formed (see the primer), or the code section cannot be read, it reports an error for `model`. If both work, it reports `<file> reads as a NetLogo model`.
 2. **Checks the widgets without an engine** (the rules below). With no problem it prints `the interface widgets read correctly`.
 3. Checks that NetLogo (or the native engine) is available, that files listed in `logos.toml` exist, data dictionaries and derived data, Python and its packages (if the code uses `py:`), and required secrets. None of this concerns widgets.
-4. With `--compile`, also opens the model in NetLogo through the bridge. A compile error of the model's code is reported with its line. When the code compiles, it also compiles the code the widgets hold, together with the model's code: monitor reporters, button commands, plot and pen setup and update commands, and slider limits that are written as reporters. Each piece that does not compile is one error naming its widget, for example `monitor "rate" (widget 6): reporter does not compile: Nothing named TREES-ALIVE has been defined.`; with none, `the monitors, buttons and plots' code compiles`. A button's commands are compiled as they run: inside `ask turtles`, `ask patches` or `ask links` for a turtle, patch or link button.
+4. With `--compile`, also opens the model in NetLogo through the bridge. A compile error of the model's code is reported with its line. When the code compiles, it also compiles the code the widgets hold, together with the model's code: monitor reporters, button commands, plot and pen setup and update commands, and slider limits that are written as reporters. Each piece that does not compile is one error naming its widget, for example `monitor "rate" (widget 6): reporter does not compile: Nothing named TREES-ALIVE has been defined.`; with none, `the monitors, buttons and plots' code compiles`. A button's commands are compiled as they run: inside `ask turtles`, `ask patches`, or `ask links` for a turtle, patch, or link button.
 
 ### The rules
 
@@ -430,11 +430,11 @@ An **error** means the widget cannot work. A **warning** means it is probably no
 
 Errors:
 
-- a slider, switch, chooser or input box with no `variable`, or one that is not a valid name (no spaces, brackets, quotes or semicolons), or a `variable` that another widget already uses (compared ignoring capitals);
-- a slider whose `min`, `max` or `step` is empty, not a finite number, or a bare name (such as `four`) that is neither a number nor a global or procedure the model defines or another widget's variable; any other text is a NetLogo expression, which is left to the compile (`--compile`, Apply);
+- a slider, switch, chooser, or input box with no `variable`, or one that is not a valid name (no spaces, brackets, quotes, or semicolons), or a `variable` that another widget already uses (compared ignoring capitals);
+- a slider whose `min`, `max`, or `step` is empty, not a finite number, or a bare name (such as `four`) that is neither a number nor a global or procedure the model defines or another widget's variable; any other text is a NetLogo expression, which is left to the compile (`--compile`, Apply);
 - a slider whose numeric `min` is greater than its `max`, whose `default` is outside them, or whose numeric `step` is not above 0;
 - a chooser with no choices, a `current` past the last choice, a `double` choice that is not a number, or a `boolean` choice that is not `true` or `false`;
-- an input box with a `type` other than `number`, `color`, `string`, `reporter` or `command`, or a `number` or `color` box whose value is not a number;
+- an input box with a `type` other than `number`, `color`, `string`, `reporter`, or `command`, or a `number` or `color` box whose value is not a number;
 - a monitor with decimal places (`precision`) outside 0 to 17;
 - a view whose world does not contain the origin (0, 0), or whose `patchSize` is not above 0;
 - a plot with no name (`display`), with the same name as another plot (ignoring capitals), with `xMin` not below `xMax` or `yMin` not below `yMax`, or with a pen that has no name or two pens with one name;

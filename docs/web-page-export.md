@@ -75,7 +75,7 @@ Most of a page's size is its models' Info pictures and GIFs.
 
 ## Walkthroughs in a page
 
-A page with walkthroughs runs them with **the app's own player**: the same goal card, steps, checks, order, pictures, questions and finish card.
+A page with walkthroughs runs them with **the app's own player**: the same goal card, steps, checks, order, pictures, questions, and finish card.
 
 - **The first walkthrough offers itself** when the page opens. **Walkthrough**, in the page's bar, starts it again.
 - **The checks read the page as they read the app:** widgets, ticks, the running model, the tab.
@@ -96,7 +96,7 @@ A page can't reach the computer it runs on or the network. These stop with a mes
 - **Questions to the user:** `user-input`, `user-one-of` and `user-yes-or-no?` stop with a message, because a page has no dialog to ask in. `user-message` prints its text, as `print` does.
 - **Very deep recursion:** a procedure that calls itself thousands of times over can outgrow a browser's call stack, which is much smaller than the app's. The page stops the model and says so.
 
-The mouse primitives (`mouse-down?`, `mouse-inside?`, `mouse-xcor`, `mouse-ycor`) report false, false, 0 and 0 in a page, as in headless NetLogo: the page's view doesn't pass the mouse to the model yet. In the app it does, on the native engine (`docs/mouse-input.md`).
+The mouse primitives (`mouse-down?`, `mouse-inside?`, `mouse-xcor`, `mouse-ycor`) report false, false, 0, and 0 in a page, as in headless NetLogo: the page's view doesn't pass the mouse to the model yet. In the app it does, on the native engine (`docs/mouse-input.md`).
 
 ---
 
@@ -105,9 +105,9 @@ The mouse primitives (`mouse-down?`, `mouse-inside?`, `mouse-xcor`, `mouse-ycor`
 The page runs the engine the app runs (the closures; the app's machine code is checked against them on every push).
 
 - **The arithmetic is identical:** WebAssembly's arithmetic is IEEE 754, as the processor's is.
-- **Mathematical functions:** the primitives' sine, logarithm, power and the rest come from the engine's own `StrictMath` (fdlibm), as NetLogo's do, never from the system's library. The places' geography uses it too.
+- **Mathematical functions:** the primitives' sine, logarithm, power, and the rest come from the engine's own `StrictMath` (fdlibm), as NetLogo's do, never from the system's library. The places' geography uses it too.
 - **One exception, shared with the desktop:** where NetLogo itself uses `java.lang.Math` rather than `StrictMath`, the engine uses the system's functions, which agree with Java's almost always (`tests/math_audit.rs`). These are the matrix extension's growth forecasts, the nw generator's distance weights, picture colors, and the plot's auto-scaling step.
-  - Those can differ in their last bits between Windows, macOS and Linux.
+  - Those can differ in their last bits between Windows, macOS, and Linux.
   - In a page they come from Rust's own library, so they can differ from the desktop's there too.
   - Any other model gives the desktop's numbers exactly.
 - **The page drives the engine the same way:** it runs the same commands as the app's session, in the same order, with the shared code in `crates/logos-interface`. Monitors and plots read the world without drawing random numbers.

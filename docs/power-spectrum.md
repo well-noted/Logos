@@ -39,4 +39,4 @@ returns `slope` and the fitted `points`.
 The detrended fluctuation analysis beside it, `logos_experiment::dfa::dfa_alpha`, is the
 capability `analysis.dfa` (`logos analyze dfa`), with `series`, `min_box`, `max_box` and
 `n_boxes`; it returns the scaling exponent `alpha` and its `points`. Its exponent is about 0.5
-for white noise, 1 for pink noise and 1.5 for brown noise.
+for white noise, 1 for pink noise, and 1.5 for brown noise.

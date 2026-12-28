@@ -23,7 +23,7 @@ Hopper and Ada generations. The OpenGL adapter could not be opened on any of the
 
 ## The crash or hang at exit, and the fix
 
-On three of the ten cluster cards (the H100, the A100-PCIE-40GB and the RTX 2080 Ti) the test
+On three of the ten cluster cards (the H100, the A100-PCIE-40GB, and the RTX 2080 Ti) the test
 process crashed (SIGSEGV) or hung after every test had printed "ok". No result was wrong.
 
 The cause: the process ended with a Vulkan device still open, and the

@@ -29,7 +29,7 @@ tolerance are flagged.
 ## The steps
 
 Five chapters: Set up (1 and 2), A part with an answer key (3 to 11), The assignment (12 and 13),
-As a student (14 to 17) and Checking (18 to 22). Steps 2 to 8, 10, 11, 14, 18, 19 and 22 have
+As a student (14 to 17), and Checking (18 to 22). Steps 2 to 8, 10, 11, 14, 18, 19, and 22 have
 checks the card ticks.
 
 1. **Turn on instructor mode.** Settings › Roles and walkthroughs › Instructor.
@@ -88,7 +88,7 @@ wrong one), and what the check says about "between 140 and 160" (*To read*).
 ## Numbers in the text
 
 From this walkthrough's runs on the native engine, the same for the instructor's run and the
-student's: with 25, 50 and 100 wolves, the sheep at tick 200 average 153, 153.5 and 135 (SD 27.5,
+student's: with 25, 50, and 100 wolves, the sheep at tick 200 average 153, 153.5, and 135 (SD 27.5,
 17.6, 13.3 over 4 runs); the fewest wolves left in a run with 100 wolves is 63.
 
 ## How the pictures were made

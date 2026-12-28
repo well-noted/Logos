@@ -2,7 +2,7 @@
 
 `logos-hohokam::seriation::frequency_seriation` orders archaeological
 assemblages by making each type's frequency as unimodal as possible (the "battleship curve" criterion:
-Dunnell 1970; Lipo, Madsen, Dunnell and Hunt 1997). The score of an order is the sum, over
+Dunnell 1970; Lipo, Madsen, Dunnell, and Hunt 1997). The score of an order is the sum, over
 types, of the minimum over peak positions of (the decreases before the peak plus the increases
 after it); it is zero when every type rises to one peak and then falls. It measures departure
 from unimodality and is not the least total change that would make the frequencies unimodal. It returns

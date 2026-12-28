@@ -16,15 +16,15 @@ tag, then its arguments, on a line of its own.
 | `; @view-overlay <name> <kind> <values...>` | A layer drawn over the view from the model's patch values (`docs/view-overlays.md`). |
 | `; @widget-wrap "<monitor's display name>"` | A monitor that shows its text on several lines (`docs/widget-wrap.md`). |
 | `; @view-hover <agents> <reporter> "<label>"` | A row of the card shown when you point at (or tap) a turtle or a link (`docs/view-hover.md`). |
-| `; @view3d ...`, `; @view3d-class ...` and the other `@view3d-` lines | The 3D view's first height and color, legend and labels (the landscape view page). |
+| `; @view3d ...`, `; @view3d-class ...`, and the other `@view3d-` lines | The 3D view's first height and color, legend and labels (the landscape view page). |
 
 ## Older spellings
 
 Older models spell these `@logos:label`, `@logos:background`,
-`@logos:overlay` and `@logos:view3d...`. Logos still reads every one of them, in the same
+`@logos:overlay`, and `@logos:view3d...`. Logos still reads every one of them, in the same
 places and with the same meaning, so no model needs changing. When Logos changes a line (a
 label edited, a color chosen, a legend edited in the panel) it writes the neutral spelling,
 replacing the older line in place. A line nobody changes stays as it is.
 
 The markers that only Logos's own tools use, such as `@logos:native`, `@logos:plain`,
-`@logos:section` and `@logos:disabled`, keep their names.
+`@logos:section`, and `@logos:disabled`, keep their names.

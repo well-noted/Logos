@@ -6,7 +6,7 @@ assignment. Every unit is open from the start. This page says how the pieces fit
 ## Where it shows
 
 - **Welcome page**, for the Student role: a "Learn agent-based modeling" card listing the units in
-  order, each with its time, a progress mark (left at step N, done) and "coming" for a unit that is not built yet.
+  order, each with its time, a progress mark (left at step N, done), and "coming" for a unit that is not built yet.
 - **Help › Learn ABM**, Student role only. The units are not in the general walkthrough lists.
 
 The list is `UNITS` in `app/src/learnabm.ts`; a unit's walkthrough is `app/src/tours/learn-abm/unit-N.lgw`,
@@ -36,7 +36,7 @@ bundled by `tourengine.tsx` (`LEARN_ABM_TOURS`).
 | 6. Networks and rewiring | Rewire and Spread, original | `unit-6.lgw`, `examples/learn-abm/unit-6/` |
 
 Each model folder holds the **starter**
-(what the unit opens; it runs, and the unit changes it, adds to it or experiments on it) and the
+(what the unit opens; it runs, and the unit changes it, adds to it, or experiments on it) and the
 **finished** model (what the unit's last coding step leaves; the tests use it to show every check can be
 met). `examples/learn-abm/tests/` runs both in NetLogo 7.0.4 for the checks. Every starter is bundled with the app (`STARTERS`).
 

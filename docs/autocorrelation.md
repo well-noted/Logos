@@ -10,7 +10,7 @@ centered series' dot product at each lag. PACF uses the Durbin-Levinson recursio
 which shows the correlation at a lag after the shorter-lag effects are removed.
 
 With the series centered on its mean as `x`, the autocorrelation at lag `k` is
-`r_k = sum_{t=k}^{n-1} x_t x_{t-k} / sum x_t^2` (the biased estimator, Box, Jenkins and Reinsel,
+`r_k = sum_{t=k}^{n-1} x_t x_{t-k} / sum x_t^2` (the biased estimator, Box, Jenkins, and Reinsel,
 section 2.1.4). The partial autocorrelation `phi_kk` is the Durbin-Levinson recursion
 (Brockwell and Davis, section 2.5.3): `phi_kk = (r_k - sum_{j<k} phi_{k-1,j} r_{k-j}) / v_{k-1}`,
 `phi_kj = phi_{k-1,j} - phi_kk phi_{k-1,k-j}` and `v_k = v_{k-1} (1 - phi_kk^2)`, with

@@ -48,7 +48,7 @@ undirected-link-breed [exchanges exchange]
 
 A line is kept as it is, and the view says so (in the corner of the 2D view, in the status line of the 3D tab): `View hover, line 14: "settlers" is not a breed in this model.` A line is not understood when:
 
-* the agents are not `turtles`, `links`, `patches` or a breed of the model;
+* the agents are not `turtles`, `links`, `patches`, or a breed of the model;
 * the reporter changes something (a command word such as `ask` or `set`, or a `;`);
 * the reporter calls one of the model's own procedures or reporters (a tool keeps a run's random numbers when it reads, but cannot promise the world stays as it is if a procedure writes to it; built-in reporters and variables are always safe);
 * the label is missing, or `decimals` is not a whole number from 0 to 10;

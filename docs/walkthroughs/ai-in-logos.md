@@ -28,7 +28,7 @@ marked *Read* have nothing to click.
 ## The steps
 
 Four chapters: Turn it on (1 and 2), The assistant (3 to 7), Agents that ask a language model
-(8 to 10) and Outside AI apps (11 to 14). Steps 1, 3, 8 and 14 have checks the card ticks.
+(8 to 10), and Outside AI apps (11 to 14). Steps 1, 3, 8, and 14 have checks the card ticks.
 
 1. **AI is a switch.** Settings › AI features: AI features and Models that call language models
    on. Nothing is sent until a provider is added.
@@ -49,13 +49,13 @@ Four chapters: Turn it on (1 and 2), The assistant (3 to 7), Agents that ask a l
    instructor can turn the assistant off for an assignment.
 7. **Approve or reject a change.** *Read* without a provider. With one, a request such as `Write a
    reporter for the ratio of wolves to sheep.` comes back as a card with the change, Approve,
-   Reject and Always allow for this session; an approved change is one undo step.
+   Reject, and Always allow for this session; an approved change is one undo step.
 
    ![A drafted change waiting for approval (the reply is from a stand-in server, not a language model)](../media/walkthroughs/ai-06-change.png)
 
 8. **The LLM panel.** View › Layout: GABM.
 9. **What the bridge adds.** Add LLM bridge… lists the files and the code change; the learner
-   reads it and presses Cancel. The bridge gives a model `llm-ask`, `llm-choose` and agent turns,
+   reads it and presses Cancel. The bridge gives a model `llm-ask`, `llm-choose`, and agent turns,
    in plain NetLogo through the `py` extension.
 
    ![The Add the Logos LLM bridge dialog](../media/walkthroughs/ai-08-bridge.png)
@@ -92,6 +92,6 @@ small script speaking MCP to `logos mcp --app`.
 
 - With no provider, the assistant's message names Anthropic, the first provider in the list, even
   though none is set up.
-- Steps 7, 11 and 12 show the cards a provider or an MCP app would bring as pictures on the card,
+- Steps 7, 11, and 12 show the cards a provider or an MCP app would bring as pictures on the card,
   cropped from the pictures on this page; step 10 (record and replay) has none, since it needs a
   model with the bridge and a provider.

@@ -5,7 +5,7 @@ Interface tab's view and over the 3D tab's natural look. They help a viewer tell
 which water is the river, without getting in the way of the picture:
 
 * **At rest**, the names are muted (about four-fifths strength). Each one is strong type with a white halo, so
-  it reads over fields, sand and water. It sits on open ground beside what it names, with a short tick
+  it reads over fields, sand, and water. It sits on open ground beside what it names, with a short tick
   pointing to it.
 
 * **Pointing at a name** (or tabbing to it with the keyboard) brings it to full strength and fades the others.

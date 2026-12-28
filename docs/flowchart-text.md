@@ -50,7 +50,7 @@ one in the app. Words on the arrow pick the kind:
 
 A name that a line uses but no block line declared is the chart's block of that name if it has one, and
 otherwise a new social process. The box tells you how many it made that way. Matching ignores capitals.
-A hyphen inside a name is fine (`tree-bonus -> Water price`); only a space, dashes and a `>` make an arrow.
+A hyphen inside a name is fine (`tree-bonus -> Water price`); only a space, dashes, and a `>` make an arrow.
 
 Free text on a line other than a decision's answers is not stored: the chart has no label for it.
 

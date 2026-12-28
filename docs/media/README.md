@@ -24,7 +24,7 @@ the Flowchart's runs on NetLogo 7.0.4, so it needs NetLogo and the bridge jar (b
 `--work DIR` puts the work folders somewhere other than `C:\Users\Public\logos-media` (the app
 shows a model's folder in places, and that one names no user; the script refuses a folder under
 your home folder or with your user name in its path); `--keep` keeps each shot's work
-folder (the model's copy, the frames and the app's folders) for a look afterwards.
+folder (the model's copy, the frames, and the app's folders) for a look afterwards.
 
 The pictures it makes, and the README section each belongs to:
 
@@ -73,9 +73,9 @@ captions in the README say that no model runs in them.
 ## What the script does
 
 - Each shot starts its own copy of the app on a copy of its model, with its own WebView2 data
-  folder, settings, configuration folder and secrets file (`LOGOS_APP_DATA_DIR`,
+  folder, settings, configuration folder, and secrets file (`LOGOS_APP_DATA_DIR`,
   `LOGOS_CONFIG_DIR`, `LOGOS_SECRETS_FILE`), so it never reads or changes your own settings,
-  recent files, chats or keys. Provider keys in the environment are removed.
+  recent files, chats, or keys. Provider keys in the environment are removed.
 - It drives the window over the DevTools protocol (a port given to WebView2), at a fixed page
   size, and closes the window when the shot is done.
 - Stills are `Page.captureScreenshot` pictures; loops are `Page.startScreencast` frames, each

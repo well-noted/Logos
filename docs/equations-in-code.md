@@ -11,7 +11,7 @@ app commands `equation_catalog`, `equation_state`, `equation_preview` and `equat
 
 Each equation has a `kind`. `patch-layer`: the landscape equations below, which read patch
 variables and write one through an `update-<result>` procedure. `reporter`: a library reporter
-(numbers, a list or an agentset in; a number or a list out) in `equations/nls/eq-<subject>.nls`;
+(numbers, a list, or an agentset in; a number or a list out) in `equations/nls/eq-<subject>.nls`;
 applying copies the file and adds the include, and the model calls the reporter where it needs the
 number (`callTemplate`). `page-only`: the page shows code to copy and Apply refuses. The catalog
 also gives each equation a `subject`, `subjects`, `topic`, `status` (`checked`, `draft` or
@@ -58,7 +58,7 @@ net loss (loss minus what was laid down on it, kg per square meter) to `soil-los
   model; when a name the library files define (a procedure or a global) is also the model's; when a
   local variable of the copied library has the name of one of the model's (the library is copied
   unchanged, so the model gives way); when an input is not a patch variable of the model; when the
-  result's name is a global, a breed or an Interface variable; when the procedure name is taken (the
+  result's name is a global, a breed, or an Interface variable; when the procedure name is taken (the
   equation is already in the code); when `equations.nls` is included before `terrain.nls`; or when a
   setup call is asked for in a model without `setup`.
 - Locals of the inserted procedure that clash with the model's names are renamed (`name-arg`) and the
@@ -82,7 +82,7 @@ beside the model; when the model's code, or any `.nls` it includes from beside i
 behavior library's `behavior.nls`), already defines a name the library file defines; when one of the
 file's inputs or locals has the name of a model global (NetLogo refuses that, and the file is copied
 unchanged, so library reporters use inputs such as `n-now` or `selection-beta` that models are
-unlikely to use as globals); or when inputs, a result, a procedure name or a call in setup are asked
+unlikely to use as globals); or when inputs, a result, a procedure name, or a call in setup are asked
 for (a reporter has none).
 
 Each reporter is checked against NetLogo 7.0.4 to the bit. `equations/cases/<id>.txt` lists argument
@@ -91,7 +91,7 @@ headless in NetLogo 7.0.4 through a stub model that includes the library file an
 `equations/golden/<id>.txt` (the bits of each result, or `error`); and
 `crates/logos-capabilities/tests/equation_reporters.rs` runs every golden file on the native engine
 and prints one PASS or FAIL line per equation. A new reporter needs a catalog entry, its code in a
-library file (a new file also needs one line in `REPORTER_LIBRARY`), a cases file and a golden file;
+library file (a new file also needs one line in `REPORTER_LIBRARY`), a cases file, and a golden file;
 no new test.
 
 The golden file goes through NetLogo's printed numbers, which come back to the same double (a whole

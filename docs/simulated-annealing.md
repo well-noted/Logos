@@ -22,7 +22,7 @@ accepted with probability `exp(-delta / T)`, where `delta` is the increase in th
 distance and `T` the current temperature. The temperature is on the scale of that distance,
 so `initial_temperature` means different things for differently scaled targets. It starts at
 `initial_temperature` and is multiplied by `cooling_rate` (from 0 up to, not including, 1)
-after every observation (Kirkpatrick, Gelatt and Vecchi 1983; Metropolis et al. 1953).
+after every observation (Kirkpatrick, Gelatt, and Vecchi 1983; Metropolis et al. 1953).
 
 `step_size` is the standard deviation of each coordinate's Gaussian step as a fraction of
 that parameter's range. A step that leaves the range is clamped to the nearest bound, so

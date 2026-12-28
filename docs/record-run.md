@@ -86,7 +86,7 @@ What differs:
 * NetLogo 3D's models open only in NetLogo 3D, not in Logos, so there is no 3D view to record.
 
 Recording on NetLogo also only reads the world: drawing a frame draws no random number and
-runs no NetLogo code, so the same seed gives the same numbers, the same world and the same
+runs no NetLogo code, so the same seed gives the same numbers, the same world, and the same
 plots with and without it (`bridge/src/test/java/org/logos/bridge/RecordTest.java`, and
 `crates/logos-cli/tests/record.rs` for `logos record --engine netlogo`). The design
 is in `docs/record-run-netlogo-design.md`.
@@ -101,6 +101,6 @@ logos record Dust-Bowl-real-place-native.nlogox dust-76.gif --engine native --se
 ```
 
 In a shell that keeps quotes inside single quotes, add `--report 'count patches with [ land-use = "field" ]'` for the field patches (1156). The run reproduces NetLogo 7.0.4's numbers exactly: at month 70, 6 dust days, 75 families, 1156 field
-patches and next `random-float` 0.7723013824334888; at month 76, 15, 75, 1156 and 0.3445555335403564.
+patches, and next `random-float` 0.7723013824334888; at month 76, 15, 75, 1156, and 0.3445555335403564.
 The GIF has about 5 frames a month (381 for 76 months, 37 MiB, and the wind-streak overlay
 is drawn in them); `--scale 0.5` makes the pictures half as wide and high.

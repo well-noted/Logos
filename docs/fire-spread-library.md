@@ -2,10 +2,10 @@
 
 The fire-spread library writes a deterministic model of how a surface fire spreads across real
 terrain into a NetLogo model as plain NetLogo 7.0.4 code: the Canadian Forest Fire Behavior
-Prediction (FBP) system's head, back and flank rates, slope and wind combined, an elliptical fire
+Prediction (FBP) system's head, back, and flank rates, slope and wind combined, an elliptical fire
 shape, and the fire's arrival time at every patch by minimum travel time on the grid. It is
 a library of the same family as the noise-color library (`docs/noise-color-library.md`), the behavior
-library and the ecological process library (`docs/ecology-process-library.md`): one generated file
+library, and the ecological process library (`docs/ecology-process-library.md`): one generated file
 beside the model, one include, and names that say what they are (all start `fire-spread-`).
 
 It is for teaching and research. It is **not** an operational fire model and must not be used for
@@ -78,14 +78,14 @@ ux east, uy north) report them.
    ellipse's rear focus) to the ellipse, with the head rate ahead, the back rate behind and the
    length to breadth between. No trigonometry is used.
 4. **Travel time.** The fire's arrival at a patch is the least time over paths of straight moves
-   (8, 16 or 32 neighbors; Dijkstra's algorithm, ties by patch number). A move is cut where it
+   (8, 16, or 32 neighbors; Dijkstra's algorithm, ties by patch number). A move is cut where it
    crosses patch edges, and its time is the crossed patches' slowness (1 / rate toward the move's
    direction) weighted by the length in each, exactly. A move is allowed only if every patch it
    crosses can burn, so a fuel break one patch wide stops every move. A move under way when the
    weather changes finishes its remaining length at the new row's rate.
 
 More moves lower the bias toward the grid's directions: on uniform ground with no wind the worst
-direction is 8.24% too slow with 8 moves, 2.75% with 16 and 1.31% with 32. 16 is the usual choice.
+direction is 8.24% too slow with 8 moves, 2.75% with 16, and 1.31% with 32. 16 is the usual choice.
 
 ## Determinism
 
@@ -110,22 +110,22 @@ NetLogo 7.0.4, which the fixtures below check.
 `crates/logos-capabilities/tests/fire_spread.rs`, with the specification's fixtures in
 `tests/fire_spread_fixtures/` (a 21 by 21 grid of 100 m patches, fuel C-7, FFMC 90, BUI 80, one
 ignition at the center): S0 flat and calm, S1 flat with a 15 km/h wind, S2 a 30% slope, S3 slope and
-wind, S4 a one-patch fuel break, S5 a wind that turns at minute 60; each with 8, 16 and 32 moves.
+wind, S4 a one-patch fuel break, S5 a wind that turns at minute 60; each with 8, 16, and 32 moves.
 With NetLogo 7.0.4 (ignored by default; `--ignored --test-threads=1`):
 
 - all 18 grids are reproduced bit for bit;
 - stepping with `fire-spread-run-until` hour by hour gives the grid of one solve;
 - the solve draws no random number;
-- the 15 surface test cases of GLC-X-10's Tables 4 and 5 (WSV, BE and the surface rate of spread,
+- the 15 surface test cases of GLC-X-10's Tables 4 and 5 (WSV, BE, and the surface rate of spread,
   each to the printed digit) are reproduced for the fuel types the library has;
-- unknown fuel, a bad move count, an ignition on non-fuel and grass without a curing degree are errors.
+- unknown fuel, a bad move count, an ignition on non-fuel, and grass without a curing degree are errors.
 
 The tests without NetLogo check the move tables (the neighborhoods' order and the crossing weights the
-specification lists), the file's names, that there is no `^`, trigonometry or random number in it, and
+specification lists), the file's names, that there is no `^`, trigonometry, or random number in it, and
 that applying it twice changes nothing.
 
 ## Not in this library
 
 Crown fire, spotting, the FBP system's acceleration from a point ignition, fuel moisture by aspect,
-suppression, fuel types C-6, M-3 and M-4, and Rothermel's model as a second rate model. Extension
+suppression, fuel types C-6, M-3, and M-4, and Rothermel's model as a second rate model. Extension
 primitives (`fire:` and `landscape:travel-time`) for a faster native version are not built.

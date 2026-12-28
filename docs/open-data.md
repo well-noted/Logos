@@ -12,7 +12,7 @@ Nothing here runs while a model runs. A model reads the files in its own `data/`
 - **Test**: asks the provider whether it accepts the key, with the smallest request that needs one. Nothing is downloaded.
 - **Remove**: deletes the saved key.
 
-Logos never shows a saved key, or any part of it, not even masked. It is never written to a model, a log, a run record, an error message or a web address. A key that comes from the environment Logos was started in (for example `CDSAPI_KEY`) counts as saved and is marked so; remove it where you set it.
+Logos never shows a saved key, or any part of it, not even masked. It is never written to a model, a log, a run record, an error message, or a web address. A key that comes from the environment Logos was started in (for example `CDSAPI_KEY`) counts as saved and is marked so; remove it where you set it.
 
 The sources, with the name each key is kept under:
 
@@ -34,7 +34,7 @@ On a model's **Data** panel, below the rain sources, **Get live, with your own k
 3. When it finishes, the files are in the model's folder, as plain files with a dictionary and a credit line:
    - **Rain** (ERA5): `data/series/rain-monthly.csv` and its `.dictionary.toml`, registered as the model's `rain` layer like the other rain sources. It replaces the rain series the model already has. ERA5 is a weather model on a 0.25 degree grid, so the place gets the one grid point nearest its center; the dictionary says so.
    - **Elevation**: `data/elevation.asc`, its dictionary and the `relief` layer, the same files the free Copernicus tiles make.
-   - The credit goes to `data/ATTRIBUTION.md`. The dictionary holds the source, the exact request (never the key), the date retrieved, the SHA-256 of the download, the license and the units.
+   - The credit goes to `data/ATTRIBUTION.md`. The dictionary holds the source, the exact request (never the key), the date retrieved, the SHA-256 of the download, the license, and the units.
 
 **If it fails or you are offline**, nothing is changed. The message says what happened (the key was refused, the provider is busy, the computer cannot reach the host, the provider made no file) and what the model keeps: the elevation or rain it already had. **Stop** ends a fetch; nothing is written. The free sources (the rain list above, and **Get this area** for elevation) need no key and stay available.
 

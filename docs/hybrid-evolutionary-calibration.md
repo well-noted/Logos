@@ -3,7 +3,7 @@
 The `hybrid-evolutionary` calibration method searches for the parameter values that best match
 the observed values in two stages: a covariance matrix adaptation evolution strategy with
 restarts at increasing population size (IPOP-CMA-ES) finds the basin of the best fit, and a
-local search then polishes the best setting it found, with Nelder-Mead, Solis-Wets or both.
+local search then polishes the best setting it found, with Nelder-Mead, Solis-Wets, or both.
 
 ```json
 {
@@ -19,7 +19,7 @@ local search then polishes the best setting it found, with Nelder-Mead, Solis-We
 
 Only `generations` is needed. The others are: `restarts` (default 0), `population` (default
 `4 + floor(3 ln n)` for `n` parameters), `sigma` (default 0.3), `local_search` (`none`,
-`nelder-mead` (the default), `solis-wets` or `both`) and `polish_waves` (default 40).
+`nelder-mead` (the default), `solis-wets`, or `both`), and `polish_waves` (default 40).
 
 ## What it does
 
@@ -55,7 +55,7 @@ the evolution strategy's waves run a generation at a time.
 ## Same seed, same result
 
 The calibration's `seed` fixes every random draw (SplitMix64, as everywhere in calibration), the
-logarithms, exponentials and cosines are fdlibm's (the engine's own, not the platform's), the
+logarithms, exponentials, and cosines are fdlibm's (the engine's own, not the platform's), the
 eigen-decomposition of `C` is a Jacobi iteration with a fixed order of rotations, and nothing
 depends on a hash order or a thread, so a calibration gives the same settings on every platform
 for the same results. A calibration saved between waves and continued gives the same settings
@@ -68,7 +68,7 @@ stay at that value, and the search runs over the others.
 
 ## Checks
 
-The unit tests minimize the sphere, Rosenbrock's valley (4 parameters) and the Rastrigin function
+The unit tests minimize the sphere, Rosenbrock's valley (4 parameters), and the Rastrigin function
 (4 parameters, a population of 200) with the strategy; Rosenbrock and the sphere with
 Nelder-Mead and Solis-Wets; and run the whole hybrid, with restarts, on Rosenbrock. An end-to-end
 test calibrates a small model through `experiment.calibrate`.
@@ -82,7 +82,7 @@ test calibrates a small model through `experiment.calibrate`.
   size", *Proceedings of the IEEE Congress on Evolutionary Computation*: 1769-1776.
 - Nelder, J. A. and Mead, R. (1965), "A simplex method for function minimization", *The
   Computer Journal* 7(4): 308-313.
-- Lagarias, J. C., Reeds, J. A., Wright, M. H. and Wright, P. E. (1998), "Convergence properties
+- Lagarias, J. C., Reeds, J. A., Wright, M. H., and Wright, P. E. (1998), "Convergence properties
   of the Nelder-Mead simplex method in low dimensions", *SIAM Journal on Optimization* 9(1):
   112-147.
 - Solis, F. J. and Wets, R. J.-B. (1981), "Minimization by random search techniques",

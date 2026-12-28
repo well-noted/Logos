@@ -1,6 +1,6 @@
 # Widget colors: the `@widget-color` line
 
-A small format for giving a model's sliders, switches, choosers and input boxes a color of
+A small format for giving a model's sliders, switches, choosers, and input boxes a color of
 their own, so an author can color-coordinate controls. For example, every wolf setting can be
 violet and every sheep setting orange.
 
@@ -40,8 +40,8 @@ tool, NetLogo included, could adopt it as is.
     contains no spaces and is matched ignoring case, as NetLogo matches names.
   - `<color>` is the rest of the line, trimmed, with case ignored.
 
-- **Which widgets:** sliders, switches, choosers and input boxes, the widgets that have a
-  variable. Buttons, monitors, plots, notes and the view are not colored this way.
+- **Which widgets:** sliders, switches, choosers, and input boxes, the widgets that have a
+  variable. Buttons, monitors, plots, notes, and the view are not colored this way.
 
 ### The colors
 
@@ -66,7 +66,7 @@ A color is one of three things.
 | `magenta` | 125 |
 | `pink` | 135 |
 
-A reader also accepts three aliases: `grey` for `gray`, `teal` for `turquoise` and `purple`
+A reader also accepts three aliases: `grey` for `gray`, `teal` for `turquoise`, and `purple`
 for `violet`. A writer writes the base name.
 
 **2. A NetLogo color number.** Digits, with an optional leading `-` and an optional decimal
@@ -79,7 +79,7 @@ wraps colors: `n mod 140`, never negative. The family is the base name of its ro
 - `10` to `19.9` is red;
 - and so on, up to `130` to `139.9`, which is pink.
 
-For example, `105` is blue, `15.5` red, `140` gray and `-3` pink.
+For example, `105` is blue, `15.5` red, `140` gray, and `-3` pink.
 
 A number only picks the hue family. Its own shade is replaced by the theme's shade for that
 family: `102`, `105` and `108` all draw exactly as `blue` does. The digits after the tens,
@@ -142,7 +142,7 @@ model stamp does.
 
 **Checked** with NetLogo 7.0.4's own application. The
 model was Wolf Sheep Predation (`examples/classroom`) with nine `@widget-color` lines on six
-sliders, a switch and a chooser: names, an alias, numbers (`25`, `27.5`, `55`, `-3`) and a hex.
+sliders, a switch, and a chooser: names, an alias, numbers (`25`, `27.5`, `55`, `-3`), and a hex.
 
 | | As shipped | With color lines |
 | :--- | :--- | :--- |
@@ -169,7 +169,7 @@ says what is colored, and leaves room for a matching `@widget-label`.
 
 ### The defaults
 
-Sliders, switches, choosers and input boxes share the theme's `control` color. A soft tint of
+Sliders, switches, choosers, and input boxes share the theme's `control` color. A soft tint of
 it is the widget's background. It also fills the slider's bar, rings the slider's thumb and
 lights a switch that is on. A widget with a `@widget-color` line uses that color instead.
 
@@ -219,7 +219,7 @@ Logos writes the comment line, never an attribute in the file.
   no recorded stamp changes. That draft form is not read.
 
 - **The code.**
-  - `crates/logos-nlogox/src/colors.rs`: reading, writing, renaming and removing lines;
+  - `crates/logos-nlogox/src/colors.rs`: reading, writing, renaming, and removing lines;
     `Widget.color`.
   - `app/src/widgetcolors.ts`: the front end's reading, and the names' CSS variables.
   - `app/src/styles.css`: the `.w-value` rules and the shades.

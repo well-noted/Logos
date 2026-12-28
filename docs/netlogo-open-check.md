@@ -50,7 +50,7 @@ number).
 ## What guards it in Logos
 
 - **The edit path** (`crates/logos-nlogox/src/labels.rs`, used by the property sheet, the
-  `model.set_widget_attribute` tool, the local API, MCP and Python): setting a slider's or
+  `model.set_widget_attribute` tool, the local API, MCP, and Python): setting a slider's or
   chooser's `display` sets its Logos-only label and leaves the file's `display` alone (setting it
   to the variable, or to nothing, takes the label off); setting its `variable` sets `display` with
   it (unless it already differed, which is left for the repair below) and moves the label to the
@@ -63,5 +63,5 @@ number).
   step, and it is never done without the user asking.
 - **The repo scan** (`crates/logos-nlogox/tests/labels_repo.rs`, in `cargo test`): every
   `.nlogox` file git tracks must have no mismatch. It runs in every CI run at
-  no extra cost, and it fails with the file, the widget and the label. It does not need NetLogo.
+  no extra cost, and it fails with the file, the widget, and the label. It does not need NetLogo.
 

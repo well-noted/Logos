@@ -29,5 +29,5 @@ tolerance of final" column checks the rest of the series against the CV of all `
 A `stability_steps` that is zero, negative or not a number falls back to 3.
 
 Worked by hand: for the series 10, 12, 11, 11, 11, 11 the CV is 0.12856,
-0.09091, 0.07423, 0.06428 and 0.05750 from `n = 2`. With `E = 0.02` and `k = 2`
+0.09091, 0.07423, 0.06428, and 0.05750 from `n = 2`. With `E = 0.02` and `k = 2`
 the CV settles from `n = 4`.

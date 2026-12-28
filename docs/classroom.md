@@ -4,7 +4,7 @@ Many NetLogo assignments ask students to set a slider by hand, run the model sev
 each value, copy a monitor into a table, average it, and then write a hypothesis and answers.
 Logos does the clerical part: one sweep runs every value and repetition, the results page gives
 the mean and spread per value with a chart, and one click writes a report with the student's
-hypothesis, reasoning and answers. Instructors can set an experiment up in advance with a
+hypothesis, reasoning, and answers. Instructors can set an experiment up in advance with a
 preset that locks the settings students shouldn't change.
 
 An instructor can also hand out a whole assignment as one file, a **Logos assignment
@@ -149,7 +149,7 @@ leave the list empty for snapshots the student takes as they like, with the part
 A snapshot keeps a picture of the view, the tick, every monitor's value and the student's note
 and answers. So that the check can run it again, Logos also fixes the random seed when the
 student presses setup, and keeps the settings then and what changed until the snapshot: each
-slider, switch or chooser change and each button pressed other than go, with its tick. None of
+slider, switch, or chooser change and each button pressed other than go, with its tick. None of
 that shows to the student. The submission carries the snapshots with their pictures, and the
 part's report shows them.
 
@@ -222,7 +222,7 @@ Logos says so.
 2. **File > Make a Logos assignment (\*.lga)...**: give it a **title** and **instructions**, tick
    the presets that are its **parts** (in the order students do them), list any **data files**
    the model reads (its included `.nls` files go in by themselves). Under **More**, **Assignment
-   by** says who made the assignment (your name, course and institution), and **Model credit**
+   by** says who made the assignment (your name, course, and institution), and **Model credit**
    who made the model when it isn't yours (its authors and license). Each is a line of its own
    under the assignment's card and at the end of the handout and the student's exported document.
 3. **Save the assignment...** writes one file, a few hundred KB for most models.
@@ -259,7 +259,7 @@ the words.
 
 The file holds the model as it is saved, its parts' presets (not your own experiments or
 notes), the files you listed, the pictures the instructions show, and the project's `logos.toml`
-without its data grants, Python interpreter or secret names. Nothing in it is tied to your
+without its data grants, Python interpreter, or secret names. Nothing in it is tied to your
 computer, so it travels like a PDF: email it, put it on the course site or LMS, a shared drive,
 or a repository.
 
@@ -271,9 +271,9 @@ presets. Logos reads it by rules, not with a language model:
 
 - the **title** from the first heading, and the **instructions** from the text before the
   first part;
-- a **part** for each heading that starts like `A)`, `B)`, `Part 1`, `Part B` or `Experiment 1`,
+- a **part** for each heading that starts like `A)`, `B)`, `Part 1`, `Part B`, or `Experiment 1`,
   with its text as the preset's instructions;
-- a **settings table** whose rows name the model's sliders, switches, choosers or number inputs
+- a **settings table** whose rows name the model's sliders, switches, choosers, or number inputs
   gives the locked values, "do not change" included. Names match loosely: any case, spaces for
   hyphens, with what follows in brackets left out (`Init foragers (number of foragers) | 10`),
   and "50%" is 50. A later part that says "the values listed in the chart above" takes the
@@ -281,7 +281,7 @@ presets. Logos reads it by rules, not with a language model:
 - the slider a part **varies**: one it names (`init-foragers`) with values written as "from 1 to
   5 to 20"; or, where students "choose a parameter to change", one part where the student
   chooses among the table's sliders not marked "do not change" (above), each starting at its
-  lowest, the chart's and its highest value, held at the chart's value when not chosen;
+  lowest, the chart's, and its highest value, held at the chart's value when not chosen;
 - the **runs per value** ("run the simulation 4 times", "4 times each") and the **stop**
   ("1000 ticks", "max-ticks to 500"). Numbers read from the text are always marked as guesses;
 - what each run **records**: quoted names matched to the model's monitors by their words
@@ -298,7 +298,7 @@ presets. Logos reads it by rules, not with a language model:
   one on the experiment page, and the results and the exported document lead with the variable
   chosen;
 - the **pictures of the view** an experiment part asks for: a sentence that says to take a
-  screenshot, a snapshot, a picture or an image, at a tick or at the end ("Take a screenshot of
+  screenshot, a snapshot, a picture, or an image, at a tick or at the end ("Take a screenshot of
   the view at tick 500", "Include a picture at the end of run 2"). Without a run named, it is the
   first run of each value; each is marked as a guess, and the place in the document where it is
   asked for is kept in the part's outline, so the exported document puts the pictures there. A
@@ -321,12 +321,12 @@ Each comes with a short note, "In Logos: ...", and **Add this note** puts it und
 quoted. Nothing in the instructor's text changes unless the note is added or the text edited.
 
 Settings the document doesn't name are held at the model's values. Before anything is saved, a
-review lists each preset with what was **found**, **guessed** and **missing**. **Edit** on a part
+review lists each preset with what was **found**, **guessed**, and **missing**. **Edit** on a part
 changes its name, the slider it varies and its values, the runs, the stop, what it records, the
 locked settings, the questions and its instructions; the title and the overall instructions can
 be changed there too. A preset with the same name as one the model has is marked, since saving
 replaces it; untick a part to leave it out. **Save** makes the presets and fills in the title,
-the instructions and the parts, which you can then change as usual.
+the instructions, and the parts, which you can then change as usual.
 
 Make a Logos assignment fills in from the last one: the title, the instructions with their
 pictures, the parts ticked in order, the data files, who made the assignment and the model's credit. Change what you need and
@@ -393,13 +393,13 @@ on Logos's own engine.
    part (or experiment) open when you last closed it opens again. When Logos starts with an
    assignment, its first-launch walkthrough waits for a later start (Help opens it any time),
    and the Command Center below is folded away. In a student's assignment the panel shows only
-   the card and the results; the model's own experiments, New sweep... and the presets are an
+   the card and the results; the model's own experiments, New sweep..., and the presets are an
    instructor's.
 3. A part opens in a tab of its own, which goes through its steps; the buttons at its top go
    back to an earlier one. **1. Choose** shows its instructions. Where you choose the setting to
    vary, choose it there, under "Choose the setting you'll vary"; each choice says its starting
    values and range. The rest of the part fills in from it: the values you vary (change them
-   within the range if you like), the runs per value and when each run stops. **Set up the
+   within the range if you like), the runs per value, and when each run stops. **Set up the
    experiment** makes it. Nothing runs yet.
 4. **2. Hypothesis and Run**: make the part's choices (the variable you record, say), write your
    hypothesis and reasoning, and press **Run**. Run waits until the part has what it asks for
@@ -466,7 +466,7 @@ which.
 
 Settings the assignment locks are greyed on the Interface tab as well as in the experiment:
 those the part last opened locks, as your choice makes it, or before you open a part, only
-those every part locks at the same value. A locked slider, switch, chooser or input shows the
+those every part locks at the same value. A locked slider, switch, chooser, or input shows the
 value the part holds it at (Part B's food-value 16, regrow-rate 1.5, max-ticks 500), and the
 model's world has that value, so pressing setup and go by hand runs the part's model, as its
 experiment does. The model file keeps its own values, so the assignment's model is unchanged.
@@ -479,7 +479,7 @@ Open the assignment's model (the one you packaged, or the unpacked assignment), 
 
 - the number of runs, and whether **every run came from the unmodified model**. Starting a
   part adds its experiment to the model file, so the check compares the model without its
-  BehaviorSpace experiments: its code, interface and info, as a SHA-256 the assignment records
+  BehaviorSpace experiments: its code, interface, and info, as a SHA-256 the assignment records
   when it is made and each part's runs record when they start (a change of whitespace alone
   doesn't count). The experiments themselves are checked against the presets, as the
   deviations;
@@ -487,7 +487,7 @@ Open the assignment's model (the one you packaged, or the unpacked assignment), 
   range, with the assignment's value and the value used), or that nothing deviated;
 - the **answers** to the questions with a key (in your own copy's presets): each part's question,
   the answer, the expected answer with its tolerance, and **In tolerance**, **Out of tolerance**
-  (with how far off), **Matches** or **Doesn't match** for a text key, **To read** (no number, or several) or **No answer**. A line above the table
+  (with how far off), **Matches** or **Doesn't match** for a text key, **To read** (no number, or several), or **No answer**. A line above the table
   says how many to check. Against the unpacked assignment, which has no key, it says so;
 - for an assignment with the **assistant turned off**, that it was off, and whether any assistant
   chat about the student's copy was recorded (none, unless the student got round it);

@@ -20,7 +20,7 @@ Both are off until the user ticks them. Each row says, before anything is fetche
 download is likely to be and how long it takes, in words ("about 1 to 4 MB", "usually 5 seconds to
 1½ minutes; the public map server is sometimes busy, so it can take a few minutes, and Logos asks
 again up to 3 times before it gives up"). Nothing is sent until the user presses Build (New place)
-or Get (Landscape tab); the press shows the host, the license and the credit line, as it does for
+or Get (Landscape tab); the press shows the host, the license, and the credit line, as it does for
 the elevation.
 
 ## Where the data comes from, and on what terms
@@ -41,10 +41,10 @@ the elevation.
   `license` of the two layers in `logos.toml`, the SHA-256 of every file written, and an Info
   section "Roads and lakes" with the credit line.
 - **What counts as a road:** ways tagged `highway` with a value from `motorway` down to
-  `residential`, `living_street`, `service` and `track` (forest and farm tracks count). Footpaths,
-  cycleways, steps and roads that are only proposed or under construction do not.
+  `residential`, `living_street`, `service`, and `track` (forest and farm tracks count). Footpaths,
+  cycleways, steps, and roads that are only proposed or under construction do not.
 - **What counts as a lake:** ways and multipolygon relations tagged `natural=water` or
-  `landuse=reservoir`: lakes, ponds, reservoirs and the banks of wide rivers, with islands as
+  `landuse=reservoir`: lakes, ponds, reservoirs, and the banks of wide rivers, with islands as
   holes. A relation whose outer ways do not join into closed rings is dropped.
 - **As mapped now.** OpenStreetMap is edited every day, so two imports a month apart can differ.
   The files record the SHA-256 of what was fetched; a re-import says what changed.
@@ -106,7 +106,7 @@ relief.
 ## Tests
 
 - `crates/logos-geo/tests/place_roads_lakes_golden.rs`: an 8 by 6 grid of 50 m patches, an
-  L-shaped road and a lake with an island, checked against matrices worked out by hand.
+  L-shaped road, and a lake with an island, checked against matrices worked out by hand.
 - `crates/logos-geo/tests/place_roads_lakes.rs`: the presses, the cache, the notices, a cancel
   between the two, and a later import that keeps what an earlier one wrote and credited.
 - `crates/logos-app/src/roadlake.rs`: the code edit (declared, defined once, called after the
@@ -119,7 +119,7 @@ relief.
 ## The demo place
 
 The lake-and-road example is a small place (36 by 41 patches of 100 m: 3.6 by 4.1 km) with
-one lake, an island, a pond and a road across it, built the way the app builds one: the blank
+one lake, an island, a pond, and a road across it, built the way the app builds one: the blank
 place model, then the roads and lakes imported and connected, credits written. The Overpass
 answers are made up (in the shape Overpass sends), so the build needs no network, the folder holds
 no OpenStreetMap data, and a rebuild gives the same files apart from the fetch times in

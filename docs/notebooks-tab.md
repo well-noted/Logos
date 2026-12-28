@@ -5,15 +5,15 @@ model's other tabs and can make a new one for the open model.
 
 ## The tab
 
-* The **Notebooks** tab appears beside Interface, Info, Code, Flowchart and 3D view when the
+* The **Notebooks** tab appears beside Interface, Info, Code, Flowchart, and 3D view when the
   model's folder, or a folder under it two levels down (`analysis/` is the usual place), holds at
   least one `.ipynb` file. A model without notebooks has no such tab.
 * It lists each notebook with its name, the first line of its first text (markdown) cell, its
-  folder, size and when it was last changed. Click one to open it in its own tab, where it can be
+  folder, size, and when it was last changed. Click one to open it in its own tab, where it can be
   edited and run with a Python kernel, as any notebook in Logos.
 * The list is read when the model opens, when you come back to the tab and when the window is
   used again, so a notebook made or removed outside Logos shows up without reopening the model.
-* Folders named `.ipynb_checkpoints`, `node_modules`, `target`, `__pycache__` and `.git` are not
+* Folders named `.ipynb_checkpoints`, `node_modules`, `target`, `__pycache__`, and `.git` are not
   searched. At most 200 notebooks are listed.
 
 ## Making a notebook

@@ -37,7 +37,7 @@ logos analyze paired_comparison --json '{"seeds": [1, 2, 3], "first": [11, 12, 1
 
 `first` and `second` are the same output of the two settings, one for each seed, run with those
 seeds (the `random-seed` variable of an experiment sets one). The call returns the
-paired report: the paired `differences`, their `mean`, `standardDeviation` and `tInterval`.
+paired report: the paired `differences`, their `mean`, `standardDeviation`, and `tInterval`.
 
 A calibration can use common random numbers for all its settings, with the `replication` of its
 spec; see [Calibration](calibration.md).
@@ -54,7 +54,7 @@ setting of a wave:
 
 Each replicate is a run that sets `random-seed`, so the experiment must run each design row once
 (repetitions 1) and must not set `random-seed` itself; the calibration refuses to start
-otherwise. The seed of replicate `r` is `1 + SplitMix64(SplitMix64(calibration seed XOR 0x5eedc0de) XOR r) mod (2^31 - 2)` (Steele, Lea and Flood 2014), so with common random numbers
+otherwise. The seed of replicate `r` is `1 + SplitMix64(SplitMix64(calibration seed XOR 0x5eedc0de) XOR r) mod (2^31 - 2)` (Steele, Lea, and Flood 2014), so with common random numbers
 replicate 1 is the same random stream in every setting and wave, and the seeds follow from the
 calibration's `seed` alone. With `commonRandomNumbers` false, the wave and the setting also go
 into the seed, so every run has a seed of its own; a repeat of the calibration gives the same ones.

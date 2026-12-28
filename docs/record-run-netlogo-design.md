@@ -18,7 +18,7 @@ the user-facing description is `docs/record-run.md`.
    replies and binary data frames go through different queues in the client).
 3. **The app encodes with the native recorder's encoder.** `recorder::encode_spool` reads
    the spool and pushes each frame through `ViewRecorder` (the same GIF writer, MP4 writer,
-   `scale`, `fps`, 600-frame cap and 64 MiB limit), and returns the same `Summary`. There is
+   `scale`, `fps`, 600-frame cap, and 64 MiB limit), and returns the same `Summary`. There is
    one encoder; the Java side only writes PNGs with the JDK's `ImageIO`.
 
 When frames are taken is decided on the Java side, by the rules `ViewRecorder` uses
@@ -40,7 +40,7 @@ no agent or variable. The display hook (`DisplayWorkspace`) already runs at ever
 during a run; outside a run it is installed only while a command runs with a recording on.
 Writing the spool happens on NetLogo's job thread while the model waits, so it only adds
 time. The on/off proof compares `export-world` output (which holds every agent, global,
-plot, the drawing and the random number generator's state) and reporter results of runs with
+plot, the drawing, and the random number generator's state) and reporter results of runs with
 and without a recording.
 
 ## Limits, stated where the user sees them

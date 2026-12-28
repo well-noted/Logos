@@ -2,7 +2,7 @@
 
 The noise-color library writes **detrended fluctuation analysis (DFA)** into a NetLogo model as
 plain NetLogo 7.0.4 reporters, so a model can say whether a series of its own (a conversation's
-turn lengths, a population's counts, a price) is white, pink (1/f) or red (Brownian) noise, and
+turn lengths, a population's counts, a price) is white, pink (1/f), or red (Brownian) noise, and
 whether the order of its values matters at all. It is offered to any model.
 
 It is a library of the same family as the behavior library
@@ -65,7 +65,7 @@ many standard deviations the series' alpha lies above the alphas of shuffled cop
 6. F(n) = the square root of the mean of the box variances.
 7. alpha = the least-squares slope of ln F(n) on ln n, one weight per box size.
 
-Every sum is one running total in a stated order (never `sum`, `mean` or `variance`), so the order
+Every sum is one running total in a stated order (never `sum`, `mean`, or `variance`), so the order
 of floating-point additions is part of the method, and the only functions are `sqrt` and `ln`. The
 same series gives the same numbers in the native engine and in NetLogo 7.0.4.
 
@@ -77,7 +77,7 @@ same series gives the same numbers in the native engine and in NetLogo 7.0.4.
 | `dfa-fluctuations series` | a list of `[n F(n)]` pairs |
 | `dfa-fit pairs lo hi` | the slope of ln F on ln n over sizes lo to hi |
 | `dfa-alpha series` | alpha over every box size |
-| `dfa-summary series` | alpha, alpha-short (sizes 4 to 16) and alpha-long (16 to N / 4) |
+| `dfa-summary series` | alpha, alpha-short (sizes 4 to 16), and alpha-long (16 to N / 4) |
 | `dfa-shuffle-alphas series k seed` | the alphas of k shuffled copies |
 | `dfa-shuffle-score series k seed` | (alpha - mean of the shuffled alphas) / their standard deviation |
 | `dfa-in-order-mean xs`, `dfa-in-order-sd xs` | the mean and the sample standard deviation, sums in order |
@@ -107,5 +107,5 @@ generator, one `random-normal 0 1` per value, so `random-seed` before them fixes
 name starts `dfa-`, no variables or breeds); apply twice changes nothing; and, with NetLogo 7.0.4
 (ignored by default, `--ignored --test-threads=1`): the file compiles in a host model, F(n) equals an
 independent Rust version of the method exactly and alpha to 1e-12, white noise, a random walk and
-fractional Gaussian noise give 0.5, 1.5 and h, the same seed gives the same numbers, and the shuffle
+fractional Gaussian noise give 0.5, 1.5, and h, the same seed gives the same numbers, and the shuffle
 leaves the caller's generator alone.

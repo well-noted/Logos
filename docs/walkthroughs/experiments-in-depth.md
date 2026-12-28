@@ -6,13 +6,13 @@ A sweep answers "what does this one slider do?". Most questions about a model ar
 many parameters matter, how many runs a result needs, whether a run can be repeated, and which
 value of a parameter matches something you measured. This walkthrough takes one model, Rabbits
 Grass Weeds, from a one-slider sweep to a screening design, a ranked list of parameters, a
-calibrated one and a check of Logos's engine against NetLogo. Every step opens the real panels and
+calibrated one, and a check of Logos's engine against NetLogo. Every step opens the real panels and
 points at the control it talks about, and you do each step for real.
 
 ## What you will be able to do afterwards
 
 - Say how many runs a setting needs, from your own results rather than a rule of thumb.
-- Choose between a sweep, a Morris screening, a Sobol design and a Latin hypercube, and say why.
+- Choose between a sweep, a Morris screening, a Sobol design, and a Latin hypercube, and say why.
 - Find the seed and the record of any one run, and say what makes a run repeatable.
 - Rank which parameters matter most in a notebook, calibrate the one that does against a value you
   observed, and check Logos's engine against NetLogo.
@@ -27,7 +27,7 @@ points at the control it talks about, and you do each step for real.
 ## The steps
 
 Five chapters: Set up (1 to 3), Replicates (4 to 7), Running (8 to 11), Screening (12 to 16) and
-Beyond (17 and 18). Steps 2, 3, 4, 5, 8, 15 and 16 have checks the card ticks as you go; step 4's
+Beyond (17 and 18). Steps 2, 3, 4, 5, 8, 15, and 16 have checks the card ticks as you go; step 4's
 are the form's four fields.
 
 1. **Make a copy you can edit.** File › Save As…, in a folder of your own, and work in that window.
@@ -46,18 +46,18 @@ are the form's four fields.
 
 5. **Create it**, which writes a BehaviorSpace experiment into the model.
 6. **Replicates, seeds and what is measured.** Logos made the replicates by adding a `random-seed`
-   variable (1 to 5). The reporters, the setup and go commands and the time limit are
+   variable (1 to 5). The reporters, the setup and go commands, and the time limit are
    BehaviorSpace's own; the Design and the Logos settings are kept beside the model in an
    `.experiments.toml` file.
 7. **Workers.** How many runs go at once. It makes no difference for 15 short runs.
 8. **Run it and watch it.** The run's page counts the runs, names the engine that ran them and
    how.
 9. **One run's record.** Click a row of the Runs table, then Provenance: the settings, the
-   `random-seed`, the worker, the times, and the model, engine and files used.
+   `random-seed`, the worker, the times, and the model, engine, and files used.
 
    ![One run's record, with its provenance open](../media/walkthroughs/eid-10-record.png)
 
-10. **Read the results.** Mean, SD and range of `count rabbits` for each starting number, with
+10. **Read the results.** Mean, SD, and range of `count rabbits` for each starting number, with
     every run drawn. The means (about 227, 216 and 223) differ by less than the runs at one value
     differ among themselves: the starting number hardly mattered.
 

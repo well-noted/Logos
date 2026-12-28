@@ -1,4 +1,4 @@
-# The 3D tab's player bar, Compare, Keep this run and Kept runs
+# The 3D tab's player bar, Compare, Keep this run, and Kept runs
 
 The 3D tab runs the model itself, compares two runs side by side, keeps a run with the model, and lists the kept runs
 in one place. It is direction B of the 3D controls design: a player bar, with a side-by-side compare. The Legend and
@@ -24,14 +24,14 @@ widgets (`landscapeplayer.ts`, `runButtons`):
 - go once is a plain observer button with go's very commands. Without one, go once is the host's step, which runs go's
   commands once.
 
-Forever buttons for turtles, patches or links run only on the Interface tab, so the bar does not show them.
+Forever buttons for turtles, patches, or links run only on the Interface tab, so the bar does not show them.
 
 There is one run, shared with the Interface tab and the flowchart. The bar keeps no run state of its own. It reads the
 shared signals (`running`, `ticks`, `speed`, `runEnd`) and presses through the same calls as the Interface and the
-flowchart's run bar: `pressButton`, `stepModel`, `stopModel` and `setSpeed` in `state.ts`. Pausing in one place pauses
+flowchart's run bar: `pressButton`, `stepModel`, `stopModel`, and `setSpeed` in `state.ts`. Pausing in one place pauses
 it everywhere, and the same seed gives the same numbers whichever tab started the run.
 
-- **The state line** says *Not set up yet*, *Ready: press go*, *Running*, *Paused* or *Finished*. A run is finished
+- **The state line** says *Not set up yet*, *Ready: press go*, *Running*, *Paused*, or *Finished*. A run is finished
   when the model itself stopped (the host's reason `stopped`). The line also gives the step shown: "Showing April
   1935, month 64 of 120". When the dot is dragged back, it adds "the run reached December 1939", a **Back to newest**
   link, and *Drag the dot to look back*.
@@ -50,7 +50,7 @@ picture always shows the newest read. Nothing is read while the page is hidden. 
 not held back (`sampleWait`).
 
 **Within a tick.** The agent frames that the 2D view and the agent tools already get (at a
-`display`, between iterations, and after a command, on either engine) carry the turtles, the links and the patches' colors, so the
+`display`, between iterations, and after a command, on either engine) carry the turtles, the links, and the patches' colors, so the
 3D view draws each as it comes, without asking the model anything (`app/src/landscape/liveframes.ts`). They
 come up to 10 times a second. After a drawing that took *t* ms the next waits 3*t*, as the reads do, and draws the newest
 frame.
@@ -89,7 +89,7 @@ less motion.
 
 **Compare** splits the picture: your run on the left, and another run on the right. The other run is the model
 authors' run, or one kept with Keep this run (chosen in Kept runs). The two sides share one camera and one timeline,
-so dragging, turning, tilting or moving the dot moves both. The other run is read from its files; nothing is run
+so dragging, turning, tilting, or moving the dot moves both. The other run is read from its files; nothing is run
 again.
 
 - **The line above both sides** gives the month and the first of the model's counts on each side ("Farm families: 56
@@ -107,7 +107,7 @@ again.
 **Keep this run**, on the card at the end of a run, keeps the run with the model:
 
 1. The host makes the run again in the background, from the saved model, with the seed set before its setup, the
-   settings the run had (its sliders, switches, choosers and input boxes) and the same number of steps.
+   settings the run had (its sliders, switches, choosers, and input boxes) and the same number of steps.
 2. It compares the result's grids with the run on screen, bit for bit.
 3. Only when they are the same is the run kept, in `runs/<name>/` beside the model. A kept run is therefore the same,
    byte for byte, as a fresh run of the same settings and seed.
@@ -165,8 +165,8 @@ shown as it was kept, and Logos does not claim to know whether the model has cha
       picture.png              the picture in Kept runs
 ```
 
-- **The folder name** is made from the run's name. It uses lowercase a to z, 0 to 9 and dashes, at most 48
-  characters. It is never one of the names Windows keeps for itself (con, nul, com1 and so on). A name that is taken
+- **The folder name** is made from the run's name. It uses lowercase a to z, 0 to 9, and dashes, at most 48
+  characters. It is never one of the names Windows keeps for itself (con, nul, com1, and so on). A name that is taken
   gets `-2`, `-3`, and so on. The name as typed, accents and all, is kept in `run.toml`.
 - **The stamp** (`model_sha256`, `"stamp": 2` in `recording.json` and `stamp = 2` in `run.toml`) covers what can
   change a run's results, and nothing else (`crates/logos-landscape-record/src/stamp.rs`). It is SHA-256 of one text
@@ -177,7 +177,7 @@ shown as it was kept, and Logos does not claim to know whether the model has cha
     a plot's code;
   - the SHA-256 of each data file the model reads (the `logos.toml` inputs, and files the code names by a quoted
     path).
-  It leaves out the Info tab and each widget's position, size, label and look, so editing the Legend and labels or the
+  It leaves out the Info tab and each widget's position, size, label, and look, so editing the Legend and labels or the
   Info tab leaves the runs current. A recording with no `stamp` (or a lower one) reads as an older stamp, never as
   current and never as changed.
 - **Packaging.** A published package carries `reference/` always, and offers each kept run with a tick
@@ -194,5 +194,5 @@ shown as it was kept, and Logos does not claim to know whether the model has cha
 ## For walkthroughs
 
 Every control a lesson points at has a `data-tour` anchor (listed in [walkthroughs.md](walkthroughs.md)). The bar, the
-end card, the line above both sides, the open panels and the title carry `data-tour-keep`, so the walkthrough card
+end card, the line above both sides, the open panels, and the title carry `data-tour-keep`, so the walkthrough card
 never covers them. The top-right corner of the view is kept free for the card.

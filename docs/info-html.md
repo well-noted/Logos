@@ -8,21 +8,21 @@ tables, which NetLogo's Markdown has none of.
 
 NetLogo's Info tab turns Markdown into HTML (no tables extension, so a `| a | b |` table shows as
 plain text) and draws the result in a Swing HTML pane: HTML 3.2 with a little CSS. Tested in the
-real app, off screen, in the light, dark and classic themes:
+real app, off screen, in the light, dark, and classic themes:
 
 - **Drawn:** `table` with `tr`, `th`, `td`, `caption`, `thead`, `tbody`, `colgroup`, `border`,
   `cellpadding`, `cellspacing`, `width`, `align`, `valign`, `colspan`, `rowspan`, `bgcolor`,
   nested tables; `b i u s strike em strong sub sup small big tt kbd code`; `br`, `p`, `center`,
   `hr`, `blockquote`, `pre`, `h1`-`h6`, `ul`, `ol`, `li`; `font` (`color`, `size`, `face`); `a`;
   `div` and `span` with `style` for colors, background, border, padding, text-align, font size,
-  weight and family; `<img src="file:info/x.png">`; entities.
+  weight, and family; `<img src="file:info/x.png">`; entities.
 - **Not drawn:** `details` (the summary and the text just run together), `iframe`, event
   handlers, `script` (hidden), remote images (a broken-image icon), `border-collapse`. A `style`
   block's text shows as text.
 - **Markdown inside an HTML block is not processed** (`**bold**` shows as typed), and a table
   indented four spaces is a code block.
 - **Colors:** NetLogo's pane follows the system theme, but draws table text, `center`, `font`
-  runs and `blockquote` text black, so with no colors they are unreadable in the dark theme. A
+  runs, and `blockquote` text black, so with no colors they are unreadable in the dark theme. A
   cell with its own background **and** its own text color reads in every theme.
 
 ## What Logos does
@@ -31,18 +31,18 @@ Logos filters the Info text's HTML tag by tag (`app/src/infohtml.ts`) and draws 
 draws, in the theme's own colors:
 
 - Kept: the tags above, with the attributes above. Dropped: everything else, with its contents
-  for `script`, `style`, `iframe`, `object`, `embed`, `svg`, `form` and similar; comments; all
-  event handlers, `class` and `id`.
+  for `script`, `style`, `iframe`, `object`, `embed`, `svg`, `form`, and similar; comments; all
+  event handlers, `class`, and `id`.
 - `style` keeps color, background(-color), border, padding, margin, text-align, vertical-align,
   font-size, font-weight, font-style, font-family, text-decoration, width, height, white-space,
-  border-collapse and line-height, with plain values only: no `url(...)`, no `expression`, no
+  border-collapse, and line-height, with plain values only: no `url(...)`, no `expression`, no
   negative lengths.
 - A background (`bgcolor` or `background-color`) with no text color gets black or white text,
   whichever reads better, so it is readable in a light or a dark theme.
-- Links go to the web, a mail address, a file (`file:`) or the same page; `javascript:` and
+- Links go to the web, a mail address, a file (`file:`), or the same page; `javascript:` and
   `data:` links lose their address.
 - `<img>` follows the rules of a Markdown image: `file:` paths beside the model, web images wait
-  for "Load images" (`infoorigin.ts`). Only the Info tab draws HTML; notes, notebooks and the phone
+  for "Load images" (`infoorigin.ts`). Only the Info tab draws HTML; notes, notebooks, and the phone
   still show it as text.
 - A table with no `border` gets Logos's light rules and stripes; `border="1"` draws a grid; a row
   or cell with a color of its own keeps it.
@@ -67,13 +67,13 @@ inside an HTML block.
 
 - Give every row a `bgcolor` and its text a `font color` (header: white on `#336699`; body:
   black on `#eeeeee` and `#dddddd`).
-- Write `<b>`, `<i>`, `<code>` and `<a href>` inside a cell.
+- Write `<b>`, `<i>`, `<code>`, and `<a href>` inside a cell.
 - Put a picture in a cell as `<img src="file:info/x.png" width="120">`.
 - Keep the table's lines together, with no blank line inside and no indent of four spaces.
 
 **Don't**
 
-- Don't use `<details>`, `<style>`, scripts, frames or event handlers (NetLogo draws them
+- Don't use `<details>`, `<style>`, scripts, frames, or event handlers (NetLogo draws them
   wrongly or not at all; Logos drops them).
 - Don't put Markdown (`**bold**`, backticks, `[links](...)`) inside an HTML block.
 - Don't rely on `border-collapse`, classes, or a style that loads something (`url(...)`).
@@ -142,7 +142,7 @@ as its text; the label can't hold a `|` or a `>`.
 | Target | Goes to |
 | --- | --- |
 | `#a heading` | the heading with that text in this Info; the id rule is below |
-| `tab:code` | a tab of the model: `interface`, `info`, `code`, `flowchart` or `landscape` |
+| `tab:code` | a tab of the model: `interface`, `info`, `code`, `flowchart`, or `landscape` |
 | `code:name` (or `procedure:name`) | that procedure, variable or breed in the Code tab |
 
 A target that names nothing is drawn dimmed and struck through, and does nothing. Put a jump

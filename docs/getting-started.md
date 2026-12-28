@@ -22,7 +22,7 @@ guide) covers the window and the experiment steps in more detail.
      assistant and stops every call Logos itself makes to a language model provider.
      **GABM features** is a separate switch, for models whose agents ask a language model (the
      LLM bridge).
-   - **About you.** Student, Instructor or Researcher, as many as apply; you can skip it.
+   - **About you.** Student, Instructor, or Researcher, as many as apply; you can skip it.
    - **Done.** Finish saves your choices.
 
 ## 2. Open and run a model
@@ -34,7 +34,7 @@ guide) covers the window and the experiment steps in more detail.
    **Speed** slider slows the run without changing its results. F10 steps one tick and F6
    pauses.
 3. The status bar names the engine running the model and the model's label: **Verified**,
-   **Supported** or **NetLogo only** (the README explains them).
+   **Supported**, or **NetLogo only** (the README explains them).
 4. **File > Save** (Ctrl+S). A model you haven't changed is saved byte for byte as it was.
 
 ## 3. Change the model
@@ -44,8 +44,8 @@ guide) covers the window and the experiment steps in more detail.
 2. **Model > Apply code changes** (Ctrl+Shift+Enter) gives the running model the new code. If
    applying would clear the world (a removed variable or breed), Logos says so first.
 3. **Edit > Undo model change** (Ctrl+Z) takes it back. One undo history covers the code, Info,
-   the Interface and experiments.
-4. **Edit > Edit the interface** lets you move, resize, add and delete widgets and change their
+   the Interface, and experiments.
+4. **Edit > Edit the interface** lets you move, resize, add, and delete widgets and change their
    settings.
 5. Save. The model still opens in NetLogo 7.0.4.
 
@@ -58,7 +58,7 @@ guide) covers the window and the experiment steps in more detail.
    page shows the progress, one run per worker at a time.
 3. When it's done, the run page's **Results** tab shows the table and a quick chart. The numbers
    are kept in a results folder next to the model, as NetLogo's table and as Parquet, with the
-   model's hash, the seeds, the settings and the engine that ran them.
+   model's hash, the seeds, the settings, and the engine that ran them.
 4. **Open in new notebook** writes a Jupyter notebook whose cells read the results and draw
    the experiment's analyses. Press **Run all**; the first start of Python takes up to a minute.
 
@@ -104,4 +104,4 @@ guide) covers the window and the experiment steps in more detail.
 ## 9. Notebooks of a model
 
 When a model's folder (or its `analysis/` folder) holds Jupyter notebooks, a **Notebooks** tab
-appears beside Interface, Info, Code, Flowchart and 3D view. See [Notebooks tab](notebooks-tab.md).
+appears beside Interface, Info, Code, Flowchart, and 3D view. See [Notebooks tab](notebooks-tab.md).

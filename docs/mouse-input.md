@@ -2,7 +2,7 @@
 
 ## In the app
 
-A model's 2D view takes the mouse as NetLogo's does. A press, a drag and a release with the left
+A model's 2D view takes the mouse as NetLogo's does. A press, a drag, and a release with the left
 button go to the model's `mouse-down?`, `mouse-inside?`, `mouse-xcor` and `mouse-ycor`, so a
 model that lights a fire or picks a house where you click works.
 
@@ -15,7 +15,7 @@ model that lights a fire or picks a house where you click works.
   - one entry for each turtle under the pointer, named as NetLogo prints it (`house 13`), whose
     submenu inspects it in the Inspectors panel.
 
-  NetLogo's Copy View, Export View... and Copy Widget aren't in the menu: the app has no
+  NetLogo's Copy View, Export View..., and Copy Widget aren't in the menu: the app has no
   function for them yet.
 - **A tap** on a touch screen is a click for the model. A hover card's Inspect button still
   inspects its turtle.
@@ -36,13 +36,13 @@ The rules are NetLogo's (its dictionary):
   is always a patch of the world.
 
 On the NetLogo engine, and anywhere without a view (`logos run`, experiments, BehaviorSpace, the
-comparisons with NetLogo), the four report false, false, 0 and 0, as headless NetLogo does. Equality
+comparisons with NetLogo), the four report false, false, 0, and 0, as headless NetLogo does. Equality
 with headless NetLogo is unchanged.
 
 ## Replaying a run
 
 Run, **Replay the run** makes the run since the last setup again, in the same view, with the same
-buttons, commands, slider changes and clicks. At the end a message says whether it was exactly the
+buttons, commands, slider changes, and clicks. At the end a message says whether it was exactly the
 same run: the same commands and iterations, the same mouse reads, and the same world, compared by its
 hash.
 

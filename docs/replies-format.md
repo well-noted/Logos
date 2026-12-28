@@ -2,13 +2,13 @@
 
 A file of replies holds an experiment's recorded language model calls and what a replay needs:
 the model's and input files' SHA-256, the engine, each run's seed and measurements, and every
-call (request, settings, reply, tokens and reasoning status). It holds no keys: recordings never
+call (request, settings, reply, tokens, and reasoning status). It holds no keys: recordings never
 store authentication headers or key query parameters, and secret values are replaced wherever
 they appear. Export scrubs the calls again with the provider keys in its
 environment and the project's secrets.
 
 `logos replies export RESULTS` writes one; `logos replies import FILE [FOLDER] --replay`
-checks it against a model and replays it with no keys, network or compute. The capabilities are
+checks it against a model and replays it with no keys, network, or compute. The capabilities are
 `experiment.export_replies` and `experiment.import_replies` (`protocol/API.md`).
 
 The file is Logos's own format (the manifest and the call files, which import reads) and an
@@ -48,7 +48,7 @@ import and `show` read a folder as they read a zip. Files the manifest doesn't l
 the package's own, are ignored.
 
 **Across tools.** The format names no tool's particulars: the manifest names the
-tool, its version, the engine that ran and its version; seeds are integers of any size; a
+tool, its version, the engine that ran, and its version; seeds are integers of any size; a
 call record is the provider's request and response, whatever made the call. NetLogo is the
 only tool today; Mesa and others write the same format when they come.
 
@@ -136,7 +136,7 @@ is the same for the same results:
   `datePublished` (the day the experiment was recorded), `license` (the license's SPDX page,
   when there is one), `author` (each a `Person`, by ORCID iD when given), `isBasedOn` the model,
   and `hasPart` every file of the zip but the descriptor;
-- one `File` per part with `name`, `encodingFormat`, `contentSize` and `sha256` (the context
+- one `File` per part with `name`, `encodingFormat`, `contentSize`, and `sha256` (the context
   adds the Workflow Run RO-Crate's `sha256` term);
 - the model: with `--with-model` its file is also a `SoftwareSourceCode` in NetLogo; without,
   a `SoftwareSourceCode` entity `#model` named by `sha256:...`, published separately.
@@ -162,13 +162,13 @@ it:
 | `stream` | For a streamed response, each chunk with its arrival time in milliseconds |
 | `model`, `settings` | The model asked for, and the request's settings other than the prompt (temperature, token limits, thinking) |
 | `text` | The reply's text, assembled from a stream |
-| `tokens` | `input`, `output` and `reasoning` as the provider counted them |
+| `tokens` | `input`, `output`, and `reasoning` as the provider counted them |
 | `reasoning` | `status` (`returned`, `summarized-by-provider`, `redacted-or-encrypted`, `not-provided`) and the `text` when there is one |
 | `agent`, `step` | From the `X-Logos-Tag` header: which agent asked, at which tick |
 | `cached`, `replayed` | Answered from the experiment's cache, or from a recording |
 | `error` | Why the provider couldn't be reached or the proxy refused the call |
 
-A replay compares each request's method, path and body with the recorded call at the same
+A replay compares each request's method, path, and body with the recorded call at the same
 position, and answers with the recorded status, content type and body (the stream chunk by
 chunk). Headers aren't compared: they carry library versions and retry counts.
 

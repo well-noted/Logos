@@ -2,7 +2,7 @@
 
 The Windows installer's program is built with the `llm-and-publishing` feature on. This page says what that
 adds, what it does with your data, and where it stops. A model that does not use these features
-runs exactly as it does without them: the same seed gives the same numbers, pictures and errors
+runs exactly as it does without them: the same seed gives the same numbers, pictures, and errors
 (checked on the models library with the feature off and on).
 
 ## NetLogo's `llm:` extension
@@ -72,7 +72,7 @@ can prepare a git repository from it.
   and a Zenodo draft made with a token you stored in Logos's credential store (it is a draft;
   you publish it on Zenodo yourself).
 - **Protected data is checked before a package is written.** A dataset that is `unreviewed`,
-  withdrawn or restricted refuses the package, and every text file is scanned for the raw values
+  withdrawn, or restricted refuses the package, and every text file is scanned for the raw values
   of protected columns. A package that fails the scan is not written.
 
 ## ODD

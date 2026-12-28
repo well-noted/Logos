@@ -19,7 +19,7 @@ Every page in this folder, grouped by what you want to do. New here? Read
 | [learn-abm.md](learn-abm.md) | The Learn ABM course: seven units, each a built-in walkthrough |
 | [accessibility-cards.md](accessibility-cards.md) | How the Learn ABM cards are named for screen readers |
 | [logos-extensions.md](logos-extensions.md) | The two kinds of extension under Tools > Extensions |
-| [installer.md](installer.md) | The Windows installer: how it is built, tested and released |
+| [installer.md](installer.md) | The Windows installer: how it is built, tested, and released |
 
 ### Running models and sharing them
 
@@ -44,7 +44,7 @@ Every page in this folder, grouped by what you want to do. New here? Read
 | [view-hover.md](view-hover.md) | Hover and tap cards on turtles and links |
 | [view-overlays.md](view-overlays.md) | Layers drawn over the view from patch values |
 | [view3d-network.md](view3d-network.md) | A network drawn as floors, one for each layer |
-| [multilayer-networks.md](multilayer-networks.md) | Building, reading and breaking a layered network with the `multiplex` extension |
+| [multilayer-networks.md](multilayer-networks.md) | Building, reading, and breaking a layered network with the `multiplex` extension |
 | [view3d-points.md](view3d-points.md) | A conversation drawn as a bubble for each turn |
 | [feature-labels.md](feature-labels.md) | Names on the map for canals, rivers, and places |
 | [landscape-roads-and-lakes.md](landscape-roads-and-lakes.md) | Roads and lakes in a place model |

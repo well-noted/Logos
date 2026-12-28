@@ -9,12 +9,12 @@ process in a model is one **kind** with one or more of that kind's **models**:
 - **Wind erosion**: the Wind Erosion Equation's first three steps with Chepil's monthly climatic
   factor, the Revised Wind Erosion Equation (RWEQ), and four saltation flux laws. The WEQ's
   field length and vegetation steps (E4, E5) have no published equations: Woodruff and Siddoway
-  (1965) give them as charts, the computer solution (Skidmore, Fisher and Woodruff 1970) solves
+  (1965) give them as charts, the computer solution (Skidmore, Fisher, and Woodruff 1970) solves
   E4 with a table read from the chart and E5 with a subroutine of its program (WEROS, ARS
   41-174) that isn't printed, and Skidmore (1983) gives E5 only as slide-rule scales. They are
   not modeled; reading them off the figures would give approximate values.
-- The papers the equations were taken from: Chepil, Siddoway and Armbrust (1962), Woodruff and Siddoway (1965), Woodruff and
-  Armbrust (1968), Skidmore, Fisher and Woodruff (1970), Skidmore (1983), and Fryrear, Chen and
+- The papers the equations were taken from: Chepil, Siddoway, and Armbrust (1962), Woodruff and Siddoway (1965), Woodruff and
+  Armbrust (1968), Skidmore, Fisher, and Woodruff (1970), Skidmore (1983), and Fryrear, Chen and
   Lester (2001).
 - **Soil quality**: Janssen's (2010) regrowth and depletion by use, in his three published cases.
 
@@ -106,8 +106,8 @@ same bins. Chepil's factor was defined on mean wind and uses it.
 
 | Kind | Id | Model | What it computes |
 | --- | --- | --- | --- |
-| wind-erosion | `chepil-1962` | C = 34.483 V^3 / (P-E)^2 (Chepil, Siddoway and Armbrust 1962) in Woodruff and Armbrust's (1968) monthly form: the month's mean wind with the annual Thornthwaite P-E index | The WEQ's E3 = I x K' x C / 100 (Woodruff and Siddoway 1965) for a wide, unsheltered field, for the step's share of a year |
-| wind-erosion | `rweq-1998` | Qmax = 109.8 (WF EF SCF K' COG), s = 150.71 (WF EF SCF K' COG)^-0.3711 (Fryrear and others 1998, as Fryrear, Chen and Lester 2001 give it) | Mean loss over a field of length L, Qmax (1 - exp(-(L/s)^2)) / L, in periods of at most 15 days |
+| wind-erosion | `chepil-1962` | C = 34.483 V^3 / (P-E)^2 (Chepil, Siddoway, and Armbrust 1962) in Woodruff and Armbrust's (1968) monthly form: the month's mean wind with the annual Thornthwaite P-E index | The WEQ's E3 = I x K' x C / 100 (Woodruff and Siddoway 1965) for a wide, unsheltered field, for the step's share of a year |
+| wind-erosion | `rweq-1998` | Qmax = 109.8 (WF EF SCF K' COG), s = 150.71 (WF EF SCF K' COG)^-0.3711 (Fryrear and others 1998, as Fryrear, Chen, and Lester 2001 give it) | Mean loss over a field of length L, Qmax (1 - exp(-(L/s)^2)) / L, in periods of at most 15 days |
 | wind-erosion | `bagnold-1941` | q = C (d/D)^1/2 (rho/g) u*^3 above u*t, C = 1.8 (Bagnold 1941) | Saltation flux |
 | wind-erosion | `owen-1964` | q = (0.25 + w/(3 u*)) (rho/g) u*^3 (1 - u*t^2/u*^2) (Owen 1964) | Saltation flux |
 | wind-erosion | `kawamura-1951` | q = C (rho/g) (u* - u*t)(u* + u*t)^2, C = 2.78 (Kawamura 1951) | Saltation flux |
@@ -119,7 +119,7 @@ same bins. Chepil's factor was defined on mean wind and uses it.
 The flux laws share how they get u* and u*t, so that they differ only in the flux: u* from the
 wind at 10 m by the log law with the input roughness length; u*t for dry, smooth soil from the
 grain diameter (Shao and Lu 2000), raised by soil moisture above what the clay holds (Fecan,
-Marticorena and Bergametti 1999) and by roughness elements (Raupach, Gillette and Leys 1993);
+Marticorena, and Bergametti 1999) and by roughness elements (Raupach, Gillette, and Leys 1993);
 Owen's settling velocity from Ferguson and Church (2004). A flux q in kg/m/s becomes a field's
 mean loss as q times the step's seconds over the field length, on the bare share of the ground
 (1 - vegetation cover). This is the wind's transport capacity: supply limits (crusts, clods,
@@ -138,7 +138,7 @@ from flat small grain residue (Skidmore's 1983 equation 3), for when E5 is model
 weather factor takes winds above 5 m/s at 2 m (the 10 m wind brought down by the log law, since
 the paper doesn't give its conversion) and the soil wetness from rain, rain days, temperature
 and solar radiation; its soil factors come from texture; its roughness from ridges and clods;
-its crop factor from flat residue, standing silhouette and the vegetation cover taken as crop
+its crop factor from flat residue, standing silhouette, and the vegetation cover taken as crop
 canopy. Wind barriers, hills, and the decay of roughness and residue that RWEQ's management
 files track are not modeled.
 
@@ -165,9 +165,9 @@ model can include both libraries.
 - Without NetLogo (`cargo test -p logos-capabilities`): the settings round-trip through TOML; the
   generated code parses with no errors for every model alone and all together; every `logos-`
   name it uses is declared; the output mapping subtracts a loss and adds a change within its
-  bounds; unknown inputs, mixed kinds and bad process names are refused; every model has a
-  reference, assumptions, known inputs and sourced parameters with defaults in range; applying
-  adds the include, the patch variables, the sliders and the chooser, and applying again changes
+  bounds; unknown inputs, mixed kinds, and bad process names are refused; every model has a
+  reference, assumptions, known inputs, and sourced parameters with defaults in range; applying
+  adds the include, the patch variables, the sliders, and the chooser, and applying again changes
   nothing; the tournament writes an experiment of models x replicates with matched seeds and its
   analyses, and keeps the host's mapping (on a copy of AA4).
 - In NetLogo 7.0.4 (`cargo test -p logos-capabilities --test ecology -- --ignored
@@ -176,7 +176,7 @@ model can include both libraries.
   - each flux law gives its closed form at steady wind, to 1e-9;
   - Bagnold's flux and Chepil's factor rise exactly with the cube of wind speed; Kawamura's and
     White's go with it far above the threshold; nothing moves below the threshold;
-  - the wind bins' mean cube is the Weibull distribution's for k = 1.5, 2 and 3, to 1e-6;
+  - the wind bins' mean cube is the Weibull distribution's for k = 1.5, 2, and 3, to 1e-6;
   - Chepil's loss matches its formula and falls with the square of P-E; Garden City (13.5 mph,
     P-E 29) comes out at 100% within 1%; the P-E helper matches Thornthwaite's sum and the
     erodibility helper matches Table 1 (25% over 0.84 mm is 86 t/ac/yr, the paper's example);
@@ -200,9 +200,9 @@ On a copy of a Dust Bowl homesteading model, outside the repository, through `lo
 Python client:
 
 - `ecology.apply` added two processes. **wind-erosion** runs White (1979), with Owen, Bagnold,
-  Kawamura, Chepil and RWEQ compiled in. Its inputs are the model's own: the month's relative wind
+  Kawamura, Chepil, and RWEQ compiled in. Its inputs are the model's own: the month's relative wind
   times Dodge City's mean wind (`wind * mean normal-wind`), the days in the month, `cover`, soil
-  moisture taken as 0 to 20% by weight, the month's rain and a mean temperature 7.5 C below the
+  moisture taken as 0 to 20% by weight, the month's rain, and a mean temperature 7.5 C below the
   mean daily maximum. Clay 20%, grains 200 micrometres, roughness length 0.002 m, a 402 m field
   and an erodibility index of 48 are rough values for the area's silt loams. Its output takes
   topsoil, 1 being 0.2 m of soil at 1.3 t/m^3 (260 kg/m^2), from the share of the transport
@@ -240,11 +240,11 @@ to December 1939), with the hand-written rules for comparison (10 seeds), means 
 | `rweq-1998` | 29 | 0.78 | 1.2 | 11.0 |
 
 With the same topsoil lost overall, White's law drives three times as many families out as the
-hand-written rules: its losses come in dry, bare months and on storm days, the threshold
+hand-written rules: its losses come in dry, bare months, and on storm days, the threshold
 sparing the rest. Owen's flux is about a quarter of White's here, since his coefficient,
 0.25 + w/(3 u*), is well below White's 2.61. The WEQ's E3 with Chepil's monthly factor, unscaled,
 takes about what the hand-written rules took (which were set by hand, partly from Chepil and
-others' 1963 dust storm counts). RWEQ takes less than half as much: its crust, clod and canopy factors
+others' 1963 dust storm counts). RWEQ takes less than half as much: its crust, clod, and canopy factors
 protect fields that the other models treat as bare and loose. The figures rest on the rough
 soil values above and are not a calibration to the record.
 

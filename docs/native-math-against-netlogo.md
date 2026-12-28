@@ -2,7 +2,7 @@
 
 The rule: *Logos is a scientific tool and numbers must match.* Every
 number the native engine's math primitives give must be NetLogo 7.0.4's, to the last bit, and the
-tree interpreter's, the closures' and the machine code's must be the same. This note records how
+tree interpreter's, the closures', and the machine code's must be the same. This note records how
 each function was checked, what is exact, and the one place where the last places can't be
 pinned (the matrix forecasts, below).
 
@@ -16,7 +16,7 @@ pinned (the matrix forecasts, below).
 - **`tools/java-trig/Trig.java` and `Funcs.java`** are small Java programs that write
   `StrictMath`'s results as hex bits: 886,850 values of `sin` and `cos` (whole and fractional
   degrees, arguments up to 1e300, arguments next to multiples of pi/2) and 997,532 of `tan`,
-  `asin`, `acos` and `pow` (including `pow`'s special cases). The tests
+  `asin`, `acos`, and `pow` (including `pow`'s special cases). The tests
   `java_trig_matches_bit_for_bit` and `java_math_matches_bit_for_bit` (`strict.rs`) compare
   every one. CI makes the files with Java 17 and sets `LOGOS_JAVA_TRIG` and `LOGOS_JAVA_MATH`
   (the Linux CI workflows); a run without Java says it skipped them and passes.
@@ -51,9 +51,9 @@ pinned (the matrix forecasts, below).
 `matrix:forecast-compound-growth` and `matrix:forecast-continuous-growth` take the logarithms of
 the data, fit a line, and take an exponential and a power of the fit. NetLogo's matrix
 extension does this with something other than `StrictMath`: the engine's fdlibm ports miss 87 of 300
-recorded forecasts (29%), the platform's `log`, `exp` and `pow` miss 4 of 300 (1.3%), always in the
+recorded forecasts (29%), the platform's `log`, `exp`, and `pow` miss 4 of 300 (1.3%), always in the
 last places (the biggest in the recorded set is under 2,000 steps of the number format, usually
-one or two). The extension seems to call `java.lang.Math`, whose `log`, `exp` and `pow` the
+one or two). The extension seems to call `java.lang.Math`, whose `log`, `exp`, and `pow` the
 HotSpot JVM replaces with its own routines (Intel's libm in assembly) where the processor has
 what they need. Those routines are not fdlibm: on random inputs `Math.exp` differs from
 `StrictMath.exp` for 9.7% of arguments (measured, Java 17, 3 million values), and which routine
