@@ -34,6 +34,8 @@ env:
   RUST_BACKTRACE: "1"
   # The tests that start NetLogo's HubNet server keep it to this computer.
   LOGOS_HUBNET_ADDRESS: 127.0.0.1
+  # The runner has no GPU; the GPU tests then have nothing to compare, which is fine there.
+  LOGOS_GPU_ALLOW_NONE: "1"
 
 jobs:
   checks:

@@ -22,7 +22,7 @@ use sha2::{Digest, Sha256};
 
 use crate::place::fetch::{
     Approved, FetchError, Fetched, PlannedItem, Progress, Request, Size, Transport, human_bytes,
-    now_unix, source_dir, write_whole,
+    modified_unix, now_unix, source_dir, write_whole,
 };
 use crate::place::sources;
 use crate::{Error, Result};
@@ -257,7 +257,8 @@ fn fetch_one(
             bytes,
             sha256,
             from_cache,
-            fetched_unix: now_unix(),
+            // When it was downloaded, not now: a cached file is from an earlier run.
+            fetched_unix: modified_unix(path).unwrap_or_else(now_unix),
         })
     };
     // A whole file already in the cache is used when its size is the one the server gave (a

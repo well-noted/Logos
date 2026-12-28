@@ -386,7 +386,8 @@ fn the_import_step_runs_the_whole_press_and_records_it_in_logos_toml() {
     assert!(toml.contains(&sha));
 
     // A second import changes nothing and fetches nothing new; the files are its own to
-    // replace, and the provider changed nothing.
+    // replace, and the provider changed nothing. A later second on the clock is no change.
+    std::thread::sleep(std::time::Duration::from_millis(1100));
     let again = run(&opts, &transport, &AtomicBool::new(false), |_| {}).unwrap();
     assert_eq!((again.downloaded_files, again.from_cache), (0, 3));
     assert!(again.changes.is_empty(), "{:?}", again.changes);

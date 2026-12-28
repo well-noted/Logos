@@ -441,6 +441,9 @@ pub fn fetch(
                 (data, false)
             }
         };
+        // When the file was downloaded, which for a cached file was an earlier run: what is
+        // written from it then says the same date every time.
+        let fetched_unix = modified_unix(&path).unwrap_or_else(now_unix);
         let fetched = Fetched {
             source: item.source,
             url: item.url.clone(),
@@ -449,7 +452,7 @@ pub fn fetch(
             bytes: bytes.len() as u64,
             sha256: sha256_hex(&bytes),
             from_cache,
-            fetched_unix: now_unix(),
+            fetched_unix,
         };
         progress(Progress::Done {
             index,
@@ -481,6 +484,12 @@ pub(crate) fn write_whole(dir: &Path, path: &Path, data: &[u8]) -> Result<()> {
     let part = path.with_extension("part");
     std::fs::write(&part, data).map_err(io(&part))?;
     std::fs::rename(&part, path).map_err(io(path))
+}
+
+pub(crate) fn modified_unix(path: &Path) -> Option<u64> {
+    let modified = std::fs::metadata(path).ok()?.modified().ok()?;
+    let since = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some(since.as_secs())
 }
 
 pub(crate) fn now_unix() -> u64 {
