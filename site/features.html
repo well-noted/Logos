@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Features -- Logos</title>
-  <meta name="description" content="What Logos adds around a NetLogo model: recording, machine code, 3D, export, notebooks, teaching and more.">
+  <meta name="description" content="What Logos adds around a NetLogo model: recording, machine code, 3D, export, notebooks, teaching, and more.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
@@ -44,8 +44,8 @@
 <ol>
   <li><a href="#recorder">The run recorder</a></li>
   <li><a href="#machine-code">Machine code and parallel runs</a></li>
-  <li><a href="#view3d">3D view, hover cards and run comparison</a></li>
-  <li><a href="#landscapes">Landscapes, networks and place models</a></li>
+  <li><a href="#view3d">3D view, hover cards, and run comparison</a></li>
+  <li><a href="#landscapes">Landscapes, networks, and place models</a></li>
   <li><a href="#citations">Data dictionaries and citations</a></li>
   <li><a href="#export">Export to NetLogo and to one web page</a></li>
   <li><a href="#notebooks">Notebooks and the Files pane</a></li>
@@ -96,7 +96,7 @@
 </tbody></table></div>
 <p>Machine code is on by default on x86-64 Windows and Linux, and off everywhere else, macOS included. Turning it off costs speed, not correctness.</p>
 
-<h2 id="view3d">3D view, hover cards and run comparison</h2>
+<h2 id="view3d">3D view, hover cards, and run comparison</h2>
 <p><strong>Explore a 2D NetLogo model in 3D, configured by comment lines NetLogo ignores.</strong></p>
 <div class="table-scroll"><table><thead><tr><th scope="col">Hint line</th><th scope="col">What it gives you</th></tr></thead><tbody>
 <tr><th scope="row"><code>; @view3d-network</code>, <code>; @view3d-floor</code></th><td><strong>Network floors:</strong> one translucent floor per layer, nodes in the same place on each, links as arcs, up to 96 floors</td></tr>
@@ -114,14 +114,14 @@
   <li><strong>The player bar:</strong> Compare two runs side by side, Keep this run, and Kept runs (<a href="https://github.com/well-noted/Logos/blob/main/docs/3d-player.md">docs/3d-player.md</a>).</li>
   <li><strong>Info tab extras:</strong> an image titled <code>video:&lt;path&gt;</code> plays a video, and a contents block becomes a margin table of contents.</li>
 </ul>
-<p>Guides: <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-network.md">network floors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-points.md">meaning space</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view-hover.md">hover cards</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/widget-wrap.md">wrapping monitors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/3d-player.md">the 3D player</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/feature-labels.md">names on the map</a> and <a href="https://github.com/well-noted/Logos/blob/main/docs/view-overlays.md">view overlays</a>.</p>
+<p>Guides: <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-network.md">network floors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-points.md">meaning space</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view-hover.md">hover cards</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/widget-wrap.md">wrapping monitors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/3d-player.md">the 3D player</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/feature-labels.md">names on the map</a>, and <a href="https://github.com/well-noted/Logos/blob/main/docs/view-overlays.md">view overlays</a>.</p>
 
-<h2 id="landscapes">Landscapes, networks and place models</h2>
+<h2 id="landscapes">Landscapes, networks, and place models</h2>
 <p><strong>Shape terrain and water, work with multilayer networks, and build place models that also run in NetLogo 7.0.4.</strong></p>
 <ul>
   <li><strong><code>landscape</code> primitives</strong> on the native engine, specified as data in <a href="https://github.com/well-noted/Logos/blob/main/landscape/primitives.toml">landscape/primitives.toml</a>: 55 primitive tables, 29 of them Rust functions in the landscape crate and 26 the native engine's own code for the settings and the world a model's folder holds. A test fails if the file and the crate's table disagree.</li>
   <li><strong><code>multiplex</code> primitives</strong> on the native engine, specified in <a href="https://github.com/well-noted/Logos/blob/main/multiplex/primitives.toml">multiplex/primitives.toml</a> (39 primitive tables). <a href="https://github.com/well-noted/Logos/blob/main/docs/multilayer-networks.md">Working with multilayer networks</a> builds a small layered network, reads it, breaks it, and says where the extension stops.</li>
-  <li><strong><code>logos landscape export</code></strong> writes a landscape model's world as ASCII grids, GeoJSON (with <code>.prj</code>) and <code>world.json</code>, for QGIS and other tools.</li>
+  <li><strong><code>logos landscape export</code></strong> writes a landscape model's world as ASCII grids, GeoJSON (with <code>.prj</code>), and <code>world.json</code>, for QGIS and other tools.</li>
   <li><strong>Place models:</strong> a new place model starts with a group of agents. A data page adds elevation and rain, with a rain monitor and plot; as the model runs, rain follows the series' years.</li>
   <li><strong>Plain NetLogo underneath:</strong> place models read elevation and rain with plain NetLogo, so they run in NetLogo 7.0.4 and on the native engine.</li>
   <li><strong>Find places by name</strong> from a bundled Natural Earth list that works offline, with city dots, names, and wheel zoom anchored under the pointer.</li>
@@ -132,9 +132,9 @@
 <h2 id="citations">Data dictionaries and citations</h2>
 <p><strong>Document where your model's data came from, and make the model easy to cite.</strong></p>
 <ul>
-  <li>Each data file a model ships has a <code>.dictionary.toml</code> beside it recording source, columns, units and SHA-256.</li>
+  <li>Each data file a model ships has a <code>.dictionary.toml</code> beside it recording source, columns, units, and SHA-256.</li>
   <li>Naming and acknowledgement rules for models that use sensitive data are kept in the project's own records.</li>
-  <li>Import references from BibTeX, RIS and CSL-JSON into the Info tab's References block.</li>
+  <li>Import references from BibTeX, RIS, and CSL-JSON into the Info tab's References block.</li>
   <li>Cite comments in the code become reference buttons, with warnings for missing and uncited keys.</li>
   <li>Export the model's own citation from the Info tab's "How to cite" line (<a href="https://github.com/well-noted/Logos/blob/main/docs/citations.md">guide</a>).</li>
 </ul>
@@ -148,8 +148,8 @@
 <h2 id="export">Export to NetLogo and to one web page</h2>
 <p><strong>Hand someone a <code>.nlogox</code>, or a single HTML file that runs your model in their browser.</strong></p>
 <ul>
-  <li><code>logos export MODEL OUT.nlogox</code> writes a <code>.nlogox</code> for NetLogo 7.0.4. It reports what it translated, carried or disabled before it writes anything; add <code>--dry-run</code> to see the report and write nothing. <code>logos import</code> restores the Logos features from an exported file.</li>
-  <li><kbd>File</kbd> &gt; <kbd>Export as web page&hellip;</kbd> writes one page that runs offline: interface, Info, code, plots, output and walkthroughs. The page carries the model's data files.</li>
+  <li><code>logos export MODEL OUT.nlogox</code> writes a <code>.nlogox</code> for NetLogo 7.0.4. It reports what it translated, carried, or disabled before it writes anything; add <code>--dry-run</code> to see the report and write nothing. <code>logos import</code> restores the Logos features from an exported file.</li>
+  <li><kbd>File</kbd> &gt; <kbd>Export as web page&hellip;</kbd> writes one page that runs offline: interface, Info, code, plots, output, and walkthroughs. The page carries the model's data files.</li>
   <li><kbd>File</kbd> &gt; <kbd>Export series as web page&hellip;</kbd> puts several models in one page.</li>
   <li>Runs in Safari 16.4, Chrome 80, Firefox 113 or later.</li>
 </ul>
@@ -161,11 +161,11 @@
 <p><strong>Analysis next to the model, in the same window.</strong></p>
 <ul>
   <li>A model's notebooks are standard <strong>Jupyter notebooks</strong> (<code>.ipynb</code> files) kept with the model, so any Jupyter tool can open them too.</li>
-  <li>A <strong>Notebooks</strong> tab sits beside Interface, Info, Code, Flowchart and 3D whenever the model's folder (or a folder two levels down, <code>analysis/</code> being the usual place) holds at least one <code>.ipynb</code> file. It lists each notebook with its name, first line, folder, size and last change.</li>
+  <li>A <strong>Notebooks</strong> tab sits beside Interface, Info, Code, Flowchart, and 3D whenever the model's folder (or a folder two levels down, <code>analysis/</code> being the usual place) holds at least one <code>.ipynb</code> file. It lists each notebook with its name, first line, folder, size, and last change.</li>
   <li>Open a notebook in its own tab to edit it and run it with a Python kernel. The kernel is the Python on your computer, with <code>jupyter_client</code> and <code>ipykernel</code> installed.</li>
   <li><kbd>File</kbd> &gt; <kbd>New notebook</kbd> makes an empty Python notebook beside the open model, in <code>analysis/</code> when the model has that folder.</li>
   <li>Write inline and display math in Markdown cells; it is typeset as in the Info tab.</li>
-  <li>The <strong>Files</strong> pane shows the model's folder as a read-only tree, with text, image and video views, even for a folder that isn't a project.</li>
+  <li>The <strong>Files</strong> pane shows the model's folder as a read-only tree, with text, image, and video views, even for a folder that isn't a project.</li>
 </ul>
 <figure><img src="assets/notebook.png" alt="A notebook in Logos, dark scheme: a first-level heading, two smaller ones, a code cell, a plot of 40 running means closing in on 42, and printed results" width="1100" height="764" loading="lazy"><figcaption>A notebook in Logos, run in place. The data are made up: every number comes from a seeded random generator, and the notebook says so. Guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/notebooks-tab.md">docs/notebooks-tab.md</a>.</figcaption></figure>
 
@@ -186,7 +186,7 @@
   <figure><img src="assets/walkthrough-step.png" alt="A guided tour step pointing at part of the app" width="1100" height="688" loading="lazy"><figcaption>A guided tour step.</figcaption></figure>
 </div>
 <details><summary>How locked settings work</summary>
-<p>In an experiment made from a preset, a locked setting is grayed out with the reason. Clicking it asks first ("Locked by the assignment"); <strong>Enable anyway</strong> unlocks it and records when. From then on, the report, a notebook exported from the results and the results folder's <code>assignment.json</code> each list every unlocked setting and every value that differs from the assignment, beside the assignment's value. A setting changed outside the app without being unlocked stops <strong>Run</strong>, which names it, so a change can't go unrecorded. Locks that block outright are not available. Guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/classroom.md">docs/classroom.md</a>.</p>
+<p>In an experiment made from a preset, a locked setting is grayed out with the reason. Clicking it asks first ("Locked by the assignment"); <strong>Enable anyway</strong> unlocks it and records when. From then on, the report, a notebook exported from the results, and the results folder's <code>assignment.json</code> each list every unlocked setting and every value that differs from the assignment, beside the assignment's value. A setting changed outside the app without being unlocked stops <strong>Run</strong>, which names it, so a change can't go unrecorded. Locks that block outright are not available. Guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/classroom.md">docs/classroom.md</a>.</p>
 </details>
 
 <h2 id="llm">Language-model calls, recorded and replayed</h2>
@@ -214,9 +214,9 @@
 <p><strong>Classic or Modern, light or dark, or colors of your own.</strong></p>
 <ul>
   <li><strong>Two looks</strong>, Classic and Modern, each with any theme.</li>
-  <li><strong>Five built-in themes:</strong> Light, Dark, Classic blue, High contrast light and High contrast dark. Or follow Windows' light or dark mode.</li>
+  <li><strong>Five built-in themes:</strong> Light, Dark, Classic blue, High contrast light, and High contrast dark. Or follow Windows' light or dark mode.</li>
   <li><strong>Your own themes:</strong> start from a built-in theme and change any color. The editor says whether every text and control color meets the WCAG 2.2 AA contrast guideline; you can save either way. A theme exports as a file someone else can import.</li>
-  <li><strong>Widget colors:</strong> sliders, switches, choosers and input boxes can each be given a color of their own, so every wolf setting can be violet and every sheep setting orange. Logos stores each color as a comment line that NetLogo ignores (<a href="https://github.com/well-noted/Logos/blob/main/docs/widget-colors.md">docs/widget-colors.md</a>).</li>
+  <li><strong>Widget colors:</strong> sliders, switches, choosers, and input boxes can each be given a color of their own, so every wolf setting can be violet and every sheep setting orange. Logos stores each color as a comment line that NetLogo ignores (<a href="https://github.com/well-noted/Logos/blob/main/docs/widget-colors.md">docs/widget-colors.md</a>).</li>
   <li><strong>Interface background:</strong> a model can keep its own background color, chosen on its Interface tab.</li>
 </ul>
 <div class="grid">
@@ -227,7 +227,7 @@
 </div>
 <div class="grid">
   <figure><img src="assets/style-picker.png" alt="The style picker" width="633" height="189" loading="lazy"><figcaption>The style picker, in Settings &gt; Appearance.</figcaption></figure>
-  <figure><img src="assets/widget-colors.png" alt="The Dust Bowl model's Interface in a dark scheme, with its sliders, switches, choosers and input boxes in blue, brown, orange, teal and lime groups" width="1296" height="1069" loading="lazy"><figcaption>Widget colors in the Dust Bowl model: each group of settings has its own color.</figcaption></figure>
+  <figure><img src="assets/widget-colors.png" alt="The Dust Bowl model's Interface in a dark scheme, with its sliders, switches, choosers, and input boxes in blue, brown, orange, teal, and lime groups" width="1296" height="1069" loading="lazy"><figcaption>Widget colors in the Dust Bowl model: each group of settings has its own color.</figcaption></figure>
 </div>
 
 <h2 id="gpu">GPU diffusion</h2>
@@ -260,7 +260,7 @@
 <ul>
   <li><strong>Experiments:</strong> BehaviorSpace experiments with their results.</li>
   <li><strong>Flowchart:</strong> generate a flowchart from a model's code, or turn a flowchart into code with <strong>Build code</strong>: breeds, variables, procedures, decisions, <code>setup</code> and <code>go</code>, with anything the chart doesn't say marked "TODO (fill in)". It is one edit, so Undo takes it back. The chart is redrawn from the code each time it opens, so the two stay tied.</li>
-  <li><strong>Local API, Python client and MCP server:</strong> drive Logos from your own scripts, notebooks and AI tools, through a local API, a Python client and a Model Context Protocol (MCP) server.</li>
+  <li><strong>Local API, Python client, and MCP server:</strong> drive Logos from your own scripts, notebooks, and AI tools, through a local API, a Python client, and a Model Context Protocol (MCP) server.</li>
   <li><strong>Assistant:</strong> it proposes edits to the model, and you approve or reject each one.</li>
   <li><strong>Mobile companion:</strong> follow a run from a phone.</li>
 </ul>
@@ -269,15 +269,15 @@
   <figure><img src="assets/assistant-edit.png" alt="An assistant's proposed code change, with Approve and Reject buttons" width="380" height="842" loading="lazy"><figcaption>An assistant edit.</figcaption></figure>
   <figure><img src="assets/companion.png" alt="The mobile companion following a run on a phone" width="409" height="735" loading="lazy"><figcaption>The mobile companion.</figcaption></figure>
 </div>
-<details><summary>Language models, publishing and ODD</summary>
+<details><summary>Language models, publishing, and ODD</summary>
 <p>The Windows installer and a build from source have the same features; there is no checkbox for these. (The installer's components page offers only the <code>logos</code> command, ticked, and adding it to the <code>PATH</code>, unticked.) Nothing is sent to a language-model server until a model calls <code>llm:</code> and you approve that server.</p><ul><li>Publishing a model for CoMSES (<code>logos publish</code>), and pushing that package to a new private GitHub repository with your own <code>gh</code> login.</li><li>NetLogo's <code>llm:</code> extension on the native engine; without it, such a model runs on NetLogo only.</li><li>ODD (Overview, Design concepts, and Details) model documentation as structured data in the app.</li></ul><p>Recording language-model calls from the native engine, and the call log in the app, are in every build. Map backgrounds are opt-in downloads, checked against fixed SHA-256 values. More: <a href="https://github.com/well-noted/Logos/blob/main/docs/installer.md">docs/installer.md</a>.</p>
 </details>
 
 <h2 id="languages">Languages</h2>
-<p>The app is also available in Spanish, Simplified Chinese, Arabic, Hindi, Brazilian Portuguese, Russian, German, Swahili and Korean, and so are the Learn ABM units. These are machine drafts that no native speaker has reviewed yet, and the language picker says so. If you read one of these languages, <a href="faq.html#translations">corrections are very welcome</a>.</p>
+<p>The app is also available in Spanish, Simplified Chinese, Arabic, Hindi, Brazilian Portuguese, Russian, German, Swahili, and Korean, and so are the Learn ABM units. These are machine drafts that no native speaker has reviewed yet, and the language picker says so. If you read one of these languages, <a href="faq.html#translations">corrections are very welcome</a>.</p>
 
 <h2 id="cli">The command line</h2>
-<p><strong>Run experiments, record runs, compare engines and export models from the command line.</strong></p>
+<p><strong>Run experiments, record runs, compare engines, and export models from the command line.</strong></p>
 <div class="table-scroll"><table><thead><tr><th scope="col">Command</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead><tbody>
 <tr><th scope="row"><code>logos run</code></th><td>Runs an experiment; records or replays language-model calls</td><td><code>logos run EXPERIMENT --record-llm</code></td></tr>
 <tr><th scope="row"><code>logos check</code></th><td>Checks a model; prints the engine label</td><td><code>logos check MODEL</code></td></tr>
@@ -303,11 +303,11 @@
     <div class="wrap cols">
       <section aria-labelledby="f-license">
         <h2 id="f-license">License</h2>
-        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+        <p>The Rust code, the protocol, the Python client, and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
       </section>
       <section aria-labelledby="f-problems">
         <h2 id="f-problems">Report a problem</h2>
-        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected, and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
       </section>
       <section aria-labelledby="f-about">
         <h2 id="f-about">About</h2>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Platforms and limits -- Logos</title>
-  <meta name="description" content="Supported platforms, native-engine coverage and known limits of Logos Preview v0.1.3.">
+  <meta name="description" content="Supported platforms, native-engine coverage, and known limits of Logos Preview v0.1.3.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
@@ -48,7 +48,7 @@
 </tbody></table></div>
 <details><summary>What has and has not been checked on macOS</summary>
 <ul>
-  <li><strong>Checked (by a GitHub-hosted Apple-silicon runner):</strong> the app and the <code>logos</code> command build; the disk image mounts and holds the bridge jar, the models and the licenses; the ad-hoc signature verifies; the app's libraries are all system ones; <code>logos --version</code> runs from the image.</li>
+  <li><strong>Checked (by a GitHub-hosted Apple-silicon runner):</strong> the app and the <code>logos</code> command build; the disk image mounts and holds the bridge jar, the models, and the licenses; the ad-hoc signature verifies; the app's libraries are all system ones; <code>logos --version</code> runs from the image.</li>
   <li><strong>Not checked:</strong> that a person has opened the app on a Mac, double-clicked a <code>.lga</code> file, or seen a model drawn.</li>
   <li><strong>Not checked:</strong> no comparison with NetLogo has been run on a Mac.</li>
   <li><strong>Not checked:</strong> machine code on Apple silicon. The code generator is in the source, and it is off by default on macOS until it has been checked on a Mac.</li>
@@ -78,7 +78,7 @@
 <p class="small">Coverage means a model ran without an error within 60 seconds (setup plus up to 100 steps at seed 42). It does not say the numbers equal NetLogo's; <a href="equality.html">Equality</a> covers that. Labels: Verified 23, Supported 552, NetLogo only 0. Per model: <a href="https://github.com/well-noted/Logos/blob/main/docs/native-coverage.md">docs/native-coverage.md</a>.</p>
 
 <h2 id="limits">Known limits</h2>
-<div class="note"><p><strong>This preview makes no stability promise:</strong> features, file formats and protocols may change between versions.</p></div>
+<div class="note"><p><strong>This preview makes no stability promise:</strong> features, file formats, and protocols may change between versions.</p></div>
 <ul>
   <li><strong>Platforms:</strong> Windows is the supported release. Linux has a download for Ubuntu 26.04 and newer and otherwise builds from source; the Mac disk image is experimental and unsigned.</li>
   <li><strong>NetLogo 7.0.4</strong> is needed for the NetLogo engine and for any model the native engine can't run. Logos finds it, or downloads its installer on a click.</li>
@@ -102,11 +102,11 @@
     <div class="wrap cols">
       <section aria-labelledby="f-license">
         <h2 id="f-license">License</h2>
-        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+        <p>The Rust code, the protocol, the Python client, and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
       </section>
       <section aria-labelledby="f-problems">
         <h2 id="f-problems">Report a problem</h2>
-        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected, and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
       </section>
       <section aria-labelledby="f-about">
         <h2 id="f-about">About</h2>

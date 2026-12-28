@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Get started -- Logos</title>
-  <meta name="description" content="Install Logos, open a NetLogo model, run it and record it.">
+  <meta name="description" content="Install Logos, open a NetLogo model, run it, and record it.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
@@ -44,13 +44,13 @@
 <p><strong>Linux (Ubuntu 26.04 and newer) and macOS (Apple silicon, experimental):</strong> see <a href="platforms.html#platforms">Platforms and limits</a>. All files are on the <a href="https://github.com/well-noted/Logos/releases">releases page</a>.</p>
 
 <h2 id="open">2. Open a model</h2>
-<p>Start Logos and choose <strong>Browse the Models Library&hellip;</strong> on the Welcome page, or open your own <code>.nlogox</code> with <strong>File &gt; Open model&hellip;</strong> (<kbd>Ctrl</kbd>+<kbd>O</kbd>). The status bar shows the model's engine label: <strong>Verified</strong>, <strong>Supported</strong> or <strong>NetLogo only</strong> (<a href="platforms.html#coverage">what the labels mean</a>).</p>
+<p>Start Logos and choose <strong>Browse the Models Library&hellip;</strong> on the Welcome page, or open your own <code>.nlogox</code> with <strong>File &gt; Open model&hellip;</strong> (<kbd>Ctrl</kbd>+<kbd>O</kbd>). The status bar shows the model's engine label: <strong>Verified</strong>, <strong>Supported</strong>, or <strong>NetLogo only</strong> (<a href="platforms.html#coverage">what the labels mean</a>).</p>
 <div class="note"><p><strong>No NetLogo?</strong> Models the native engine runs don't need it. To add NetLogo 7.0.4, the <strong>Get NetLogo 7.0.4</strong> button (shown only while NetLogo isn't found) downloads NetLogo's own installer over https after a click, checks its pinned length and SHA-256, and leaves running it to a second click. Nothing downloads at startup, and NetLogo is not bundled.</p></div>
 <p>Have a NetLogo 6 <code>.nlogo</code> model? <code>logos convert FILE.nlogo</code> converts it to <code>.nlogox</code>.</p>
 
 <h2 id="run">3. Run it</h2>
 <p>Press <code>setup</code>, then <code>go</code>, as in NetLogo.</p>
-<figure><img src="assets/run.gif" alt="Wolf Sheep Predation running: sheep, wolves and grass in the view" width="680" height="385" loading="lazy"><figcaption>Wolf Sheep Predation running.</figcaption></figure>
+<figure><img src="assets/run.gif" alt="Wolf Sheep Predation running: sheep, wolves, and grass in the view" width="680" height="385" loading="lazy"><figcaption>Wolf Sheep Predation running.</figcaption></figure>
 
 <h2 id="record">4. Record it</h2>
 <p>In the app, press the run strip's Record button, or choose <strong>Record the run&hellip;</strong> (<kbd>F7</kbd>) from the Run menu. From the command line:</p>
@@ -91,7 +91,7 @@ logos record "Wolf Sheep Predation.nlogox" wolf-sheep.mp4 --steps 200 --seed 42<
 <p>The models that come with Logos, always there. Opening one opens your own copy of its folder under Documents, so the shipped model stays as it is.</p>
 <div class="table-scroll"><table><thead><tr><th scope="col">Category</th><th scope="col">Model</th><th scope="col">What it is</th></tr></thead><tbody>
 <tr><th scope="row">Archaeology</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/corded-ware">Corded Ware households and patrilines</a></td><td>Three ways a patriline can narrow, run against the same archaeological record</td></tr>
-<tr><th scope="row">Environment and climate</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/dustbowl-real-place">Dust Bowl on a real place: Morton County, Kansas</a></td><td>Farm families, drought and wind erosion on twelve miles of real Kansas land, with the county's soils, elevation, weather and census</td></tr>
+<tr><th scope="row">Environment and climate</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/dustbowl-real-place">Dust Bowl on a real place: Morton County, Kansas</a></td><td>Farm families, drought, and wind erosion on twelve miles of real Kansas land, with the county's soils, elevation, weather, and census</td></tr>
 <tr><th scope="row">Environment and climate</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/heatwave-fires">Heatwave fires, 1941 and 2021</a></td><td>Fire spread on real ground under two summers' weather</td></tr>
 <tr><th scope="row">Socioecological systems</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/irrigation-game">Irrigation Game</a></td><td>A replication of Janssen and Baggio (2017)</td></tr>
 <tr><th scope="row">Computer science</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/cap-theorem">The CAP theorem</a></td><td>What a network cut costs</td></tr>
@@ -100,7 +100,7 @@ logos record "Wolf Sheep Predation.nlogox" wolf-sheep.mp4 --steps 200 --seed 42<
 <tr><th scope="row">Teaching</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/learn-abm">Learn ABM</a></td><td>A course's first unit</td></tr>
 <tr><th scope="row">Teaching</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/classroom">Wolf Sheep Predation (classroom)</a></td><td>A worked classroom assignment</td></tr>
 </tbody></table></div>
-<p>The folder also has categories for Memetics, Economics, Ecology and Networks. Each model's folder has the model, a license, an Info tab with its sources, and, beside every data file, a dictionary that says where the file came from and under what terms.</p>
+<p>The folder also has categories for Memetics, Economics, Ecology, and Networks. Each model's folder has the model, a license, an Info tab with its sources, and, beside every data file, a dictionary that says where the file came from and under what terms.</p>
 <p>Licenses differ by model, and each folder's <code>LICENSE.md</code> says which; <a href="https://github.com/well-noted/Logos/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a> lists them. Some models use data about land and people. Their Info tabs say where the data came from and how to credit it, and each data file's dictionary records its source.</p>
 <h3>NetLogo Models Library</h3>
 <p>Read from your NetLogo 7.0.4 install, with nothing copied. Without NetLogo, a note in its place says how to install it or point Logos at an install.</p>
@@ -126,11 +126,11 @@ cargo build -p logos-cli --release</code></pre>
     <div class="wrap cols">
       <section aria-labelledby="f-license">
         <h2 id="f-license">License</h2>
-        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+        <p>The Rust code, the protocol, the Python client, and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
       </section>
       <section aria-labelledby="f-problems">
         <h2 id="f-problems">Report a problem</h2>
-        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected, and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
       </section>
       <section aria-labelledby="f-about">
         <h2 id="f-about">About</h2>

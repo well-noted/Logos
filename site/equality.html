@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Equality -- Logos</title>
-  <meta name="description" content="How Logos is checked against NetLogo 7.0.4: conformance, side-by-side library runs, fast-path checks, seeds and a test for your own model.">
+  <meta name="description" content="How Logos is checked against NetLogo 7.0.4: conformance, side-by-side library runs, fast-path checks, seeds, and a test for your own model.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="assets/logos-mark-square.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
@@ -37,9 +37,9 @@
     <div class="wrap">
 
 <h1>Equality, measured</h1>
-<div class="rule" role="note" aria-label="The rule"><p><strong>The rule:</strong> the same seed gives the same numbers, the same pictures and the same error messages as NetLogo 7.0.4, bit for bit.</p></div>
-<p class="lede">Same seed, same numbers and the same error messages as NetLogo 7.0.4, bit for bit. Pictures are compared pixel by pixel and match, apart from a known drawing quirk of only a few pixels in 15 models.</p>
-<p>Each check is all or nothing: a model counts as identical only when every compared value matches. The sweep compares the whole world (turtles, patches, links, globals, ticks, plots, output, drawing and the random number generator's state) after setup and after every step.</p>
+<div class="rule" role="note" aria-label="The rule"><p><strong>The rule:</strong> the same seed gives the same numbers, the same pictures, and the same error messages as NetLogo 7.0.4, bit for bit.</p></div>
+<p class="lede">Same seed, same numbers, and the same error messages as NetLogo 7.0.4, bit for bit. Pictures are compared pixel by pixel and match, apart from a known drawing quirk of only a few pixels in 15 models.</p>
+<p>Each check is all or nothing: a model counts as identical only when every compared value matches. The sweep compares the whole world (turtles, patches, links, globals, ticks, plots, output, drawing, and the random number generator's state) after setup and after every step.</p>
 
 <figure><img src="assets/platform-proof.png" alt="Side by side: the Fire model finished in the Logos interface and in NetLogo 7.0.4, with identical burned-tree patterns and 15.9 percent burned." width="1366" height="776" loading="lazy"><figcaption>Fire from the NetLogo Models Library, seed 42: the same run in Logos and NetLogo 7.0.4 ends at tick 210 with the same 5,682 burned trees and identical patches. At tick 80 the views differ in 1,756 of 252,004 pixels (0.7%) -- Logos draws the embers at the burning front darker, the known drawing quirk.</figcaption></figure>
 
@@ -64,13 +64,13 @@
 
 <h2 id="exceptions">Known exceptions</h2>
 <ul>
-  <li><strong>Cannot be compared (72 models):</strong> HubNet models that wait for clients (about 38), models that run on the clock (about 14), models NetLogo fails to run or that ask the user (about 8), and 12 the native engine could not run on the cluster (the <code>sr</code> and <code>py</code> models, which need R and Python, and the Arduino example). They count neither as identical nor as different.</li>
+  <li><strong>Cannot be compared (72 models):</strong> HubNet models that wait for clients (about 38), models that run on the clock (about 14), models NetLogo fails to run, or that ask the user (about 8), and 12 the native engine could not run on the cluster (the <code>sr</code> and <code>py</code> models, which need R and Python, and the Arduino example). They count neither as identical nor as different.</li>
   <li><strong>Not repeatable (1 model):</strong> Matrix Example doesn't end the same way twice on NetLogo itself.</li>
   <li><strong>The drawing quirk (15 models):</strong> identical numbers, drawings a few pixels apart. At most 0.56% of a drawing's pixels differ (Ticket Sales), and 0.1% or less in 12 of the 15. The other 485 compared models match every pixel at every step. Per model: <a href="https://github.com/well-noted/Logos/blob/main/docs/equality-sweep.md">docs/equality-sweep.md</a>.</li>
-  <li><strong>Checked by the maintainer before each release:</strong> tree, closures and machine code are compared on every 10th library model, and the whole library is compared as well. These runs are not on public CI, so their logs are not public.</li>
+  <li><strong>Checked by the maintainer before each release:</strong> tree, closures, and machine code are compared on every 10th library model, and the whole library is compared as well. These runs are not on public CI, so their logs are not public.</li>
   <li><strong>Web page engine:</strong> the WebAssembly engine is checked for the same numbers on a sample, by the maintainer before each release.</li>
   <li><strong>Recording:</strong> a check confirms that recording changes no world.</li>
-  <li><strong>Error texts and orders</strong> match NetLogo for agents asked to run code that isn't theirs, <code>of</code> with the wrong agent kind, <code>die</code> run by a patch and <code>in-radius</code> order on wrapping worlds.</li>
+  <li><strong>Error texts and orders</strong> match NetLogo for agents asked to run code that isn't theirs, <code>of</code> with the wrong agent kind, <code>die</code> run by a patch, and <code>in-radius</code> order on wrapping worlds.</li>
   <li><strong>Drawing:</strong> pen lines, stamps, blends, <code>gis:draw</code> and turtle-shape strokes are drawn as NetLogo 7.0.4 draws them with Java2D, tested against NetLogo-recorded data.</li>
 </ul>
 
@@ -101,11 +101,11 @@
     <div class="wrap cols">
       <section aria-labelledby="f-license">
         <h2 id="f-license">License</h2>
-        <p>The Rust code, the protocol, the Python client and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
+        <p>The Rust code, the protocol, the Python client, and the documentation are MIT or Apache-2.0, at your option. The JVM bridge, which runs inside NetLogo's process, is GPL-3.0-or-later. The models in <code>corpus/</code> are CC BY-NC-SA 3.0. Details: <a href="documents.html#license">License</a>.</p>
       </section>
       <section aria-labelledby="f-problems">
         <h2 id="f-problems">Report a problem</h2>
-        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
+        <p>Bug reports are welcome on the repository's <a href="https://github.com/well-noted/Logos/issues">issue tracker</a>. Say what you did, what you expected, and what happened, and attach the model if you can share it. Don't attach files that contain keys or other secrets.</p>
       </section>
       <section aria-labelledby="f-about">
         <h2 id="f-about">About</h2>
