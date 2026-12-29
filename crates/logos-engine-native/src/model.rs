@@ -101,7 +101,10 @@ pub struct Model {
     /// compiled from, to compile it again when the host changes its mind.
     #[cfg(feature = "jit")]
     jit: Option<bool>,
-    #[cfg(feature = "jit")]
+    /// Whether the code is compiled with NetLogo's reporter input bug
+    /// ([`Model::set_netlogo_let_quirk`]).
+    netlogo_let_quirk: bool,
+    /// The code the model was compiled from, to compile it again when the host changes how.
     compiled_from: (Vec<String>, Interface),
 }
 
@@ -138,6 +141,8 @@ pub struct Snippets {
     /// The commands the observer ran last, by their text: a forever button runs the same ones
     /// again and again. Out of their place while they run ([`Snippets::take_commands`]).
     last: Option<(String, Arc<Procedure>)>,
+    /// How the model's own code was compiled ([`Scope::netlogo_let_quirk`]).
+    netlogo_let_quirk: bool,
     /// The model's machine code, which code compiled from text joins (`closure/jit.rs`).
     #[cfg(feature = "jit")]
     jit: Option<Arc<crate::closure::JitStore>>,
@@ -348,6 +353,7 @@ impl Snippets {
                 observer,
                 snippet: true,
                 model: false,
+                netlogo_let_quirk: self.netlogo_let_quirk,
             },
         )?;
         if let Some(u) = unsupported.first() {
@@ -405,6 +411,7 @@ impl Model {
             &language,
             sources,
             interface,
+            true,
             #[cfg(feature = "jit")]
             None,
         )?;
@@ -435,6 +442,7 @@ impl Model {
                     compiled: HashMap::default(),
                     recent: Default::default(),
                     last: None,
+                    netlogo_let_quirk: true,
                     #[cfg(feature = "jit")]
                     jit,
                 }),
@@ -453,7 +461,7 @@ impl Model {
             },
             #[cfg(feature = "jit")]
             jit: None,
-            #[cfg(feature = "jit")]
+            netlogo_let_quirk: true,
             compiled_from: (
                 sources.iter().map(|s| s.to_string()).collect(),
                 interface.clone(),
@@ -493,6 +501,11 @@ impl Model {
         if has == on {
             return Ok(());
         }
+        self.compile_again()
+    }
+
+    /// Compiles the model's code again, on the same world.
+    fn compile_again(&mut self) -> Result<(), String> {
         let (sources, interface) = self.compiled_from.clone();
         let sources: Vec<&str> = sources.iter().map(String::as_str).collect();
         match self.replace_code(&sources, &interface) {
@@ -500,6 +513,32 @@ impl Model {
             Ok(false) => Err("the model's declarations changed".into()),
             Err(e) => Err(e.to_string()),
         }
+    }
+
+    /// Sets whether the model's code, and text it runs, has NetLogo 7.0.4's bug: an anonymous
+    /// reporter's input with the name of a `let` from a block that has ended reads that `let`.
+    /// On unless set off. The code is compiled again, on the same world. The models LevelSpace
+    /// has opened for this one are set the same way, and the ones it opens later.
+    pub fn set_netlogo_let_quirk(&mut self, on: bool) -> Result<(), String> {
+        if let Some(ls) = self.io.ls.as_mut() {
+            // A child that can't be compiled again keeps the code it has.
+            ls.each_model(|child| drop(child.set_netlogo_let_quirk(on)));
+        }
+        if self.netlogo_let_quirk == on {
+            return Ok(());
+        }
+        self.netlogo_let_quirk = on;
+        let done = self.compile_again();
+        if done.is_err() {
+            self.netlogo_let_quirk = !on;
+        }
+        done
+    }
+
+    /// Whether the model's code has NetLogo's reporter input bug
+    /// ([`Model::set_netlogo_let_quirk`]).
+    pub fn netlogo_let_quirk(&self) -> bool {
+        self.netlogo_let_quirk
     }
 
     /// Whether a model whose host doesn't say ([`Model::set_jit`]) gets machine code: in a
@@ -573,19 +612,17 @@ impl Model {
             &language,
             sources,
             interface,
+            self.netlogo_let_quirk,
             #[cfg(feature = "jit")]
             self.jit,
         )?;
         if compiled.layout != *self.world.layout() {
             return Ok(false);
         }
-        #[cfg(feature = "jit")]
-        {
-            self.compiled_from = (
-                sources.iter().map(|s| s.to_string()).collect(),
-                interface.clone(),
-            );
-        }
+        self.compiled_from = (
+            sources.iter().map(|s| s.to_string()).collect(),
+            interface.clone(),
+        );
         self.program = Arc::new(compiled.program);
         self.native_blocks = compiled.native_blocks;
         self.library_notes = compiled.library_notes;
@@ -596,6 +633,7 @@ impl Model {
             compiled: HashMap::default(),
             recent: Default::default(),
             last: None,
+            netlogo_let_quirk: self.netlogo_let_quirk,
             #[cfg(feature = "jit")]
             jit: compiled.jit,
         });
@@ -613,6 +651,7 @@ impl Model {
         language: &Arc<Language>,
         sources: &[&str],
         interface: &Interface,
+        netlogo_let_quirk: bool,
         #[cfg(feature = "jit")] wanted: Option<bool>,
     ) -> Result<Compiled, ModelError> {
         // Each compiled model has a store of its own for its machine code, when the host
@@ -690,6 +729,7 @@ impl Model {
             observer: false,
             snippet: false,
             model: false,
+            netlogo_let_quirk,
         };
         let model_scope = Scope {
             model: true,

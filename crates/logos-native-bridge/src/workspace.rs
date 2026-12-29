@@ -454,6 +454,8 @@ struct Workspace {
     /// Machine code for the model's procedures as the client asked
     /// (`workspace.engineOptions`); `None` until it says, which leaves the engine's default.
     jit: Option<bool>,
+    /// NetLogo's reporter input bug as `workspace.engineOptions` set it.
+    netlogo_let_quirk: bool,
     /// The Pythons the `py` extension uses (`workspace.engineOptions`).
     python: logos_engine_native::PythonSetting,
     replies: Arc<Replies>,
@@ -542,6 +544,7 @@ impl Workspace {
             parallel: None,
             gpu: false,
             jit: None,
+            netlogo_let_quirk: true,
             python: Default::default(),
             replies,
             flow,
@@ -695,6 +698,7 @@ impl Workspace {
         if let Some(on) = self.jit {
             let _ = self.model.set_jit(on);
         }
+        let _ = self.model.set_netlogo_let_quirk(self.netlogo_let_quirk);
     }
 
     /// `workspace.engineOptions`: parallel mode ("off", "exact" or "fast") and GPU diffusion
@@ -772,6 +776,16 @@ impl Workspace {
         #[cfg(feature = "gpu")]
         self.model
             .set_gpu(if self.gpu { shared_gpu().ok() } else { None });
+        self.netlogo_let_quirk = p["netlogoLetQuirk"].as_bool().unwrap_or(true);
+        self.model.set_netlogo_let_quirk(self.netlogo_let_quirk)?;
+        if !self.netlogo_let_quirk {
+            notes.push(
+                "NetLogo's reporter input bug is off for this model, as Settings asks: an \
+                 anonymous reporter's input reads the value it is given, so results can differ \
+                 from NetLogo's."
+                    .to_owned(),
+            );
+        }
         // Machine code: on or off as asked here, or left to the engine's default. A note
         // says so when that isn't what a model gets anyway.
         let by_default = logos_engine_native::Model::jit_default();
@@ -1690,8 +1704,12 @@ impl Workspace {
     /// `workspace.recordStart`: records the view into a file from now on. Params: `path`
     /// (`.gif`, or `.mp4`), and optionally `everyTicks` (a frame at the end of a tick or
     /// command once that many ticks have passed, as well as at each `display`; absent: only
-    /// at `display` and the end of a run), `maxFrames`, `scale` (up to 1), `fps` (default 10),
-    /// `maxBytes`. A recording under way is ended first.
+    /// at `display` and the end of a run), `ticksWithoutDisplay` (without `everyTicks`: a
+    /// frame at each tick for a model whose `go` calls no `display`, [`Every::Auto`]),
+    /// `maxFrames`, `scale` (up to 1), `fps` (default 10), `maxBytes`. A recording under way
+    /// is ended first.
+    ///
+    /// [`Every::Auto`]: crate::recorder::Every::Auto
     fn record_start(&mut self, id: u64, p: &Json) {
         let pulses = match &p["clicks"] {
             Json::Null => Ok(false),
@@ -1752,6 +1770,11 @@ impl Workspace {
                     .ok_or_else(|| format!("{key} must be a whole number")),
             }
         };
+        match &p["ticksWithoutDisplay"] {
+            Json::Null | Json::Bool(false) => {}
+            Json::Bool(true) => spec.every = crate::recorder::Every::Auto,
+            _ => return Err("ticksWithoutDisplay must be true or false".into()),
+        }
         if let Some(n) = number("everyTicks")? {
             spec.every = crate::recorder::Every::Ticks(n);
         }
@@ -1801,11 +1824,13 @@ impl Workspace {
         let Some(r) = guard.as_mut() else {
             return;
         };
+        let iteration = progress.is_some();
         let progress = progress.or_else(|| self.model.world().ticks());
         if r.tick_due(progress) {
             sample_overlay_for(&mut self.model, r);
         }
-        r.at_tick(self.model.world(), self.model.perspective(), progress);
+        let perspective = self.model.perspective();
+        r.at_tick(self.model.world(), perspective, progress, iteration);
     }
 
     /// An iteration ended part way (an error, a halt): the end of the run takes its state.

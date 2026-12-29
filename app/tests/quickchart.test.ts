@@ -103,6 +103,7 @@ test("box statistics and ticks", () => {
   assert.deepEqual(niceTicks(0, 1), [0, 0.25, 0.5, 0.75, 1]);
   assert.deepEqual(niceTicks(3, 97), [0, 25, 50, 75, 100].filter((v) => v >= 3 && v <= 97));
   assert.deepEqual(niceTicks(2, 2), [2]);
+  assert.deepEqual(niceTicks(0.3, 0.1 + 0.2), [0.3]);
 });
 
 test("a metric that reports a list is drawn as each run's last list against its position", () => {

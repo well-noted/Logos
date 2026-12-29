@@ -56,6 +56,21 @@ unchanged. `crates/logos-app/tauri.bundle.conf.json` is merged over it by
 types and the resources. The version is in `tauri.conf.json` and `crates/logos-app/Cargo.toml`
 (and `Cargo.lock`, `app/package.json`); the workflow refuses a build where they disagree.
 
+## Paths of the building computer
+
+Anything that is published is built through `cargo xtask release-build`, which runs the command
+it is given with this computer's home, cargo, rustup, source and target folders rewritten, so the
+programs carry none of them. A build on your own computer, from the repository root:
+
+```powershell
+cargo xtask release-build -- cargo build --release -p logos-web --target wasm32-unknown-unknown
+cd app; npm run build; cd ..
+cargo xtask release-build -- cargo build --release -p logos-cli
+$env:LOGOS_CLI_EXE = "$PWD\target\release\logos.exe"
+cd crates\logos-app
+cargo xtask release-build -- tauri build --config tauri.bundle.conf.json --bundles nsis
+```
+
 ## Features and license texts
 
 The installer is built with the default features, as a source build is: that includes `llm-and-publishing` (the `llm:` extension, publishing, and the ODD data). It ships `THIRD-PARTY-LICENSES.txt` beside the program; the workflow runs `cargo xtask licenses --check` first.

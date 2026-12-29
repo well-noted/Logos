@@ -30,6 +30,7 @@ import { warningFor } from "../interface/backgroundui";
 import { GROUPS, pagesOn, pageOf, resolveTarget, searchSettings, type PageId } from "./settingspages";
 import { RealPlacesPage } from "../datastep/RealPlacesPage";
 import { OpenDataPage } from "./opendata";
+import { UpdatesPage } from "../update/update";
 import { addActivity, customThemes, loadCustomThemes, model, openModel, project, refreshTheme, saveSettings, settings, settingsOpen, showToast, theme } from "../state";
 import { confirmDialog } from "../shell/dialog";
 import { RolePicker } from "../roles/rolepicker";
@@ -169,6 +170,7 @@ export function SettingsDialog() {
               {page === "opendata" && <OpenDataPage />}
               {page === "flowchart" && <FlowchartPage />}
               {page === "teaching" && <TeachingPage />}
+              {page === "updates" && <UpdatesPage />}
               {page === "ai" && <AiPage />}
               {page === "providers" && <ProvidersPage />}
               {page === "programs" && <ProgramsPage />}
@@ -379,6 +381,11 @@ function RunningPage() {
             <option value="netlogo">{$t("settings.netlogo")}</option>
             <option value="native">{$t("settings.logos_native_engine")}</option>
           </select>
+        </Row>
+        <Row id="let-quirk" note={
+          "For the native engine; NetLogo always has this bug. On unless you turn it off. With it off, a model's results can differ from NetLogo's. "
+          + "Each experiment's results record which was used. A model that is open changes the next time it opens."}>
+          <Toggle id="let-quirk" on={s.netlogoLetQuirk !== false} onChange={(on) => saveSettings({ netlogoLetQuirk: on })} />
         </Row>
         <GetNetLogo />
       </Section>

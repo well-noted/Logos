@@ -419,10 +419,20 @@ pub type Settings = Vec<(String, logos_landscape_record::SetValue)>;
 pub type ChooseEngine = Arc<dyn Fn(&Path) -> EngineKind + Send + Sync>;
 
 /// Parallel mode ("off", "exact" or "fast"), GPU diffusion and machine code for a model on the
-/// native engine: its project's `[engine]` keys, else the Settings; and the Pythons
+/// native engine: its project's `[engine]` keys, else the Settings; NetLogo's reporter input bug
+/// as Settings has it; and the Pythons
 /// its `py` extension uses.
 pub type NativeOptions = Arc<
-    dyn Fn(&Path) -> (String, bool, bool, logos_experiment::native::PythonSetting) + Send + Sync,
+    dyn Fn(
+            &Path,
+        ) -> (
+            String,
+            bool,
+            bool,
+            bool,
+            logos_experiment::native::PythonSetting,
+        ) + Send
+        + Sync,
 >;
 
 /// Starts NetLogo's bridge, the first time a model needs it; the error says why it can't.
@@ -501,6 +511,11 @@ pub fn current_value(data: &WidgetData) -> Option<WidgetValue> {
 impl Session {
     pub fn workspace(&self) -> WorkspaceId {
         *self.workspace.lock().unwrap()
+    }
+
+    /// The bridge the model is on, which stays the same when the engine starts again.
+    pub(crate) fn bridge(&self) -> Arc<Bridge> {
+        self.bridge.clone()
     }
 
     /// The names of the program the workspace runs, for a session that may only read. A
@@ -741,15 +756,6 @@ impl Sessions {
             .unwrap_or_else(|| self.native.clone())
     }
 
-    /// The bridge a workspace is on.
-    pub fn bridge_of(&self, ws: WorkspaceId) -> Arc<Bridge> {
-        if ws.0 >= logos_native_bridge::server::FIRST_WORKSPACE {
-            self.native.clone()
-        } else {
-            self.bridge()
-        }
-    }
-
     /// NetLogo's bridge, started now if it isn't running.
     pub(crate) fn netlogo_bridge(&self) -> Result<Arc<Bridge>, String> {
         if let Some(b) = self.netlogo.lock().unwrap().as_ref() {
@@ -760,19 +766,54 @@ impl Sessions {
         Ok(self.netlogo.lock().unwrap().get_or_insert(started).clone())
     }
 
-    /// The bridges to read from: the native engine's, and NetLogo's when it is running.
+    /// The bridges to read from: the native engine's, NetLogo's when it is running, and those
+    /// that models opened before the engine last started again are still on.
     fn bridges(&self) -> Vec<Arc<Bridge>> {
         let mut out = vec![self.native.clone()];
         out.extend(self.netlogo.lock().unwrap().clone());
+        for s in self.models.lock().unwrap().values() {
+            if !out.iter().any(|b| Arc::ptr_eq(b, &s.bridge)) {
+                out.push(s.bridge.clone());
+            }
+        }
         out
     }
 
-    pub fn shutdown(&self) {
-        self.quit.store(true, Ordering::SeqCst);
+    /// Whether any model is open. While one is, these sessions stay when the engine starts
+    /// again: replacing them would end the model here while the page still shows it, and its
+    /// unsaved edits couldn't be saved.
+    pub(crate) fn has_models(&self) -> bool {
+        !self.models.lock().unwrap().is_empty()
+    }
+
+    /// The native engine's bridge.
+    pub(crate) fn native_bridge(&self) -> Arc<Bridge> {
+        self.native.clone()
+    }
+
+    /// Before the engine starts again with models open: stops their runs, and forgets
+    /// NetLogo's bridge so that models opened from now on get the new one. An open model
+    /// keeps the bridge it is on until it closes.
+    pub(crate) fn prepare_restart(&self) {
+        self.stop_runs();
+        *self.netlogo.lock().unwrap() = None;
+    }
+
+    /// NetLogo's bridge, started again.
+    pub(crate) fn use_netlogo(&self, bridge: Arc<Bridge>) {
+        *self.netlogo.lock().unwrap() = Some(bridge);
+    }
+
+    fn stop_runs(&self) {
         let models: Vec<Arc<Session>> = self.models.lock().unwrap().values().cloned().collect();
         for m in models {
             let _ = self.stop(m.id);
         }
+    }
+
+    pub fn shutdown(&self) {
+        self.quit.store(true, Ordering::SeqCst);
+        self.stop_runs();
     }
 
     pub fn get(&self, id: u64) -> AppResult<Arc<Session>> {
@@ -784,12 +825,13 @@ impl Sessions {
             .ok_or_else(|| AppError::new(format!("no open model {id}")))
     }
 
-    fn by_workspace(&self, ws: u64) -> Option<Arc<Session>> {
+    /// The model in workspace `ws` of `bridge`. Each bridge numbers its own workspaces.
+    fn by_workspace(&self, bridge: &Arc<Bridge>, ws: u64) -> Option<Arc<Session>> {
         self.models
             .lock()
             .unwrap()
             .values()
-            .find(|s| s.workspace().0 == ws)
+            .find(|s| s.workspace().0 == ws && Arc::ptr_eq(&s.bridge, bridge))
             .cloned()
     }
 
@@ -809,13 +851,13 @@ impl Sessions {
                 };
                 if let Some(frame) = frame {
                     busy = true;
-                    self.frame(frame);
+                    self.frame(bridge, frame);
                 }
             }
             for bridge in &bridges {
                 while let Some(n) = bridge.try_notification() {
                     busy = true;
-                    self.notification(&n.method, &n.params);
+                    self.notification(bridge, &n.method, &n.params);
                 }
             }
             if bridges.len() > 1 && !busy {
@@ -828,12 +870,12 @@ impl Sessions {
     }
 
     /// Sends a view or agent frame to the model whose workspace it is from.
-    fn frame(&self, frame: DataFrame) {
+    fn frame(&self, bridge: &Arc<Bridge>, frame: DataFrame) {
         let (ws, bytes) = match &frame {
             DataFrame::View(v) => (v.workspace, encode_view(v)),
             DataFrame::Agents(a) => (a.workspace, encode_agents(a)),
         };
-        if let Some(s) = self.by_workspace(u64::from(ws)) {
+        if let Some(s) = self.by_workspace(bridge, u64::from(ws)) {
             if let DataFrame::View(v) = &frame {
                 *s.last_ticks.lock().unwrap() = v.ticks;
             }
@@ -943,9 +985,9 @@ impl Sessions {
         }
     }
 
-    fn notification(&self, method: &str, p: &Json) {
+    fn notification(&self, bridge: &Arc<Bridge>, method: &str, p: &Json) {
         let ws = p.get("workspace").and_then(Json::as_u64).unwrap_or(0);
-        let session = self.by_workspace(ws);
+        let session = self.by_workspace(bridge, ws);
         match method {
             "workspace.output" => {
                 if let Some(s) = session {
@@ -1363,11 +1405,12 @@ impl Sessions {
         if engine == EngineKind::Native
             && let Some(options) = options
         {
-            let (parallel, gpu, jit, python) = options(path);
+            let (parallel, gpu, jit, netlogo_let_quirk, python) = options(path);
             // Sent when anything differs from what a model gets unasked.
             if parallel != "off"
                 || gpu
                 || jit != logos_experiment::native::jit_default()
+                || !netlogo_let_quirk
                 || python != Default::default()
             {
                 let python = json!({
@@ -1382,6 +1425,7 @@ impl Sessions {
                         "parallel": parallel,
                         "gpu": gpu,
                         "jit": jit,
+                        "netlogoLetQuirk": netlogo_let_quirk,
                         "python": python,
                     }),
                     Duration::from_secs(60),
@@ -1790,7 +1834,8 @@ impl Sessions {
     /// (`workspace.recordFramesStart`) that [`Sessions::record_stop`] encodes. Either way the
     /// recorder only reads the world and draws no random number, so the run is the same with
     /// it. `every_ticks` takes a frame at the end of each that many ticks; without it frames
-    /// come at each `display`. The limits are the native recorder's (600 frames, 64 MiB).
+    /// come at each `display`, and at each tick for a model whose `go` calls none
+    /// ([`Every::Auto`](logos_native_bridge::recorder::Every::Auto)). The limits are the native recorder's (600 frames, 64 MiB).
     /// `pulses` draws a ring that grows and fades where each click in the view was into the
     /// frames (the "Clicks in recordings" setting); only the native engine's view takes clicks,
     /// and on NetLogo the frames are NetLogo's own. Returns the summary of a recording this one
@@ -1819,8 +1864,9 @@ impl Sessions {
             return self.record_start_netlogo(&s, path, every_ticks);
         }
         let mut params = json!({ "workspace": s.workspace(), "path": path.to_string_lossy() });
-        if let Some(n) = every_ticks {
-            params["everyTicks"] = json!(n);
+        match every_ticks {
+            Some(n) => params["everyTicks"] = json!(n),
+            None => params["ticksWithoutDisplay"] = json!(true),
         }
         if pulses {
             params["clicks"] = json!("pulse");
@@ -1846,9 +1892,7 @@ impl Sessions {
             _ => path.to_path_buf(),
         };
         let mut spec = RecordSpec::new(path);
-        if let Some(n) = every_ticks {
-            spec.every = Every::Ticks(n as f64);
-        }
+        spec.every = every_ticks.map_or(Every::Auto, |n| Every::Ticks(n as f64));
         ViewRecorder::for_frames(spec.clone()).map_err(AppError::new)?;
         static SPOOLS: AtomicU64 = AtomicU64::new(0);
         let spool = std::env::temp_dir().join(format!(
@@ -1862,8 +1906,9 @@ impl Sessions {
             "spool": spool.to_string_lossy(),
             "maxFrames": spec.max_frames,
         });
-        if let Some(n) = every_ticks {
-            params["everyTicks"] = json!(n);
+        match every_ticks {
+            Some(n) => params["everyTicks"] = json!(n),
+            None => params["ticksWithoutDisplay"] = json!(true),
         }
         let r = s.bridge.call(
             "workspace.recordFramesStart",

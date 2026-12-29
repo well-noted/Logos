@@ -198,9 +198,16 @@ final class Experiments {
         out.put("postExperiment", p.postExperimentCommands());
         out.put("metrics", CollectionConverters.asJava(p.metrics()));
         List<Object> variables = new ArrayList<>();
-        scala.collection.immutable.List<RefValueSet> first = p.valueSets().head();
-        for (RefValueSet set : CollectionConverters.asJava(first)) {
-            variables.add(set.variableName());
+        // valueSets holds the constants first; a variable only sub-experiments set is in the
+        // runs' settings, which all list every variable in the table's column order.
+        if (l.runs.isEmpty()) {
+            for (RefValueSet set : CollectionConverters.asJava(p.valueSets().head())) {
+                variables.add(set.variableName());
+            }
+        } else {
+            for (Tuple2<String, Object> t : CollectionConverters.asJava(l.runs.get(0))) {
+                variables.add(t._1());
+            }
         }
         out.put("variables", variables);
         List<Object> runs = new ArrayList<>(l.runs.size());

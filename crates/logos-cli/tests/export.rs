@@ -94,3 +94,28 @@ fn import_restores_what_export_carried() {
     assert!(ok);
     assert!(stdout.contains("Nothing to restore"), "{stdout}");
 }
+
+/// From the model's own folder a bare file name has an empty parent; `data/` still travels.
+#[test]
+fn export_of_a_bare_file_name_copies_the_data() {
+    let dir = tempfile::tempdir().unwrap();
+    let from = dir.path().join("from");
+    std::fs::create_dir_all(from.join("data")).unwrap();
+    std::fs::write(from.join("m.nlogox"), MODEL).unwrap();
+    std::fs::write(from.join("data/a.csv"), "x\n1\n").unwrap();
+    for (model, out) in [("m.nlogox", "bare"), ("./m.nlogox", "dotted")] {
+        let to = dir.path().join(out);
+        let target = to.join("m.nlogox");
+        let run = Command::new(env!("CARGO_BIN_EXE_logos"))
+            .args(["export", model, target.to_str().unwrap(), "--no-compile"])
+            .current_dir(&from)
+            .output()
+            .unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert!(to.join("data/a.csv").is_file(), "{model}");
+    }
+}

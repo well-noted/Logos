@@ -42,6 +42,7 @@ fn recorded() -> (tempfile::TempDir, PathBuf) {
         engine: None,
         tool: None,
         tool_version: None,
+        netlogo_let_quirk: None,
         bridge_version: "native".into(),
         java_version: String::new(),
         java_vendor: String::new(),
@@ -173,7 +174,7 @@ fn exports_and_imports() {
     // The build id is the version and the short commit, as `logos --version` prints them.
     assert_eq!(p.manifest.logos_version, build_id());
     let (version, commit) = p.manifest.logos_version.split_once(" (").unwrap();
-    assert_eq!(version, "0.1.3");
+    assert_eq!(version, "0.1.4");
     let commit = commit.strip_suffix(')').unwrap();
     let id = commit.strip_suffix("-dirty").unwrap_or(commit);
     assert!(

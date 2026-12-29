@@ -398,9 +398,15 @@ pub fn logos_models_dir() -> Option<PathBuf> {
         .into_iter()
         .flat_map(Path::ancestors)
         .map(|a| a.join("examples"));
-    let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    // The source tree this was built from; none in a release package, which carries no path of
+    // the computer that built it (`cargo xtask release-build`).
+    const CHECKOUT: Option<&str> = match option_env!("LOGOS_PACKAGED") {
+        None => Some(env!("CARGO_MANIFEST_DIR")),
+        Some(_) => None,
+    };
+    let built = CHECKOUT.map(|c| Path::new(c).join("../../examples"));
     from_exe
-        .chain(std::iter::once(built))
+        .chain(built)
         .find(|d| listed(d))
         .map(|d| std::fs::canonicalize(&d).map(strip_verbatim).unwrap_or(d))
 }

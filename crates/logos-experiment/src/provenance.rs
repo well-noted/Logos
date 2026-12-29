@@ -104,6 +104,11 @@ pub struct Provenance {
     /// The version of that tool the results are compatible with (NetLogo 7.0.4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_version: Option<String>,
+    /// For a native run: whether the model had NetLogo 7.0.4's reporter input bug
+    /// (`netlogo` results have it, being NetLogo's). Results made before this was recorded
+    /// have none, and had it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub netlogo_let_quirk: Option<bool>,
     pub bridge_version: String,
     pub java_version: String,
     pub java_vendor: String,
@@ -234,6 +239,15 @@ impl Provenance {
                 self.netlogo_version, now.netlogo_version
             ));
         }
+        let quirk = |p: &Provenance| p.netlogo_let_quirk.unwrap_or(true);
+        if quirk(self) != quirk(now) {
+            let word = |on: bool| if on { "on" } else { "off" };
+            out.push(format!(
+                "NetLogo's reporter input bug {} then, {} now",
+                word(quirk(self)),
+                word(quirk(now))
+            ));
+        }
         if self.bridge_version != now.bridge_version {
             out.push(format!(
                 "bridge {} then, {} now",
@@ -330,6 +344,7 @@ mod tests {
             engine: None,
             tool: None,
             tool_version: None,
+            netlogo_let_quirk: None,
             bridge_version: "0.0.0".into(),
             java_version: "17".into(),
             java_vendor: "x".into(),
@@ -338,6 +353,21 @@ mod tests {
             files,
             secrets: vec!["OPENAI_API_KEY".into()],
         }
+    }
+
+    #[test]
+    fn results_with_netlogos_reporter_input_bug_differ_from_results_without() {
+        let mut then = provenance(Vec::new());
+        // Results from before it was recorded had it.
+        let mut now = then.clone();
+        now.netlogo_let_quirk = Some(true);
+        assert!(then.differences(&now).is_empty());
+        then.netlogo_let_quirk = Some(true);
+        now.netlogo_let_quirk = Some(false);
+        assert_eq!(
+            then.differences(&now),
+            vec!["NetLogo's reporter input bug on then, off now"]
+        );
     }
 
     #[test]

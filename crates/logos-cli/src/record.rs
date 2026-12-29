@@ -26,7 +26,8 @@ pub const USAGE: &str = "\
 
   record         run a model and record its view as a GIF (or an MP4, when OUT ends in .mp4):
                  a frame at every `display` the code runs, including the ones in the middle of
-                 a procedure, and one of the final state.
+                 a procedure, and one of the final state. A model whose `go` calls no `display`
+                 gets a frame at every tick.
                  The run is the same with and without recording: same seed, same numbers.
                  Prints one line: frames, size, whether a limit cut it short, and the time.
     --steps N      run `go` N times
@@ -37,13 +38,14 @@ pub const USAGE: &str = "\
                    its quotes (--set 'region=\"north\"'); repeat for more
     --setup CMD    the setup commands (default: setup)
     --go CMD       the commands repeated (default: go)
-    --every WHEN   display (the default): frames at `display` and at the end; ticks=N: also
-                   one when N more ticks have passed at the end of a `go`
+    --every WHEN   display: frames at `display` and at the end only; ticks=N: also one when
+                   N more ticks have passed at the end of a `go`. Without --every: as
+                   display, or as ticks=1 when `go` calls no `display`
     --scale S      the picture's size relative to the view, up to 1 (default 1; 0.5 is half as
                    wide and high)
     --fps F        frames a second when played (default 10; an MP4 is always 25)
     --max-frames N frames kept before the rest are dropped (default 600)
-    --max-bytes N  a GIF stops at this many bytes (default 64 MiB)
+    --max-bytes N  the file stops at this many bytes (default 64 MiB)
     --report R     print the value of reporter R when the run ends (repeat for more)
     --engine KIND  native (the default: the view as Logos draws it, with its overlays) or
                    netlogo (NetLogo 7.0.4's own export-view of each frame, without overlays)
@@ -68,7 +70,8 @@ struct Args {
     sets: Vec<(String, String)>,
     setup: String,
     go: String,
-    every_ticks: Option<f64>,
+    /// `--every`; `None` when it isn't given ([`Every::Auto`]).
+    every: Option<Every>,
     scale: Option<f64>,
     fps: Option<f64>,
     max_frames: Option<u64>,
@@ -93,7 +96,7 @@ fn parse(args: &[&str]) -> Result<Args, String> {
         sets: Vec::new(),
         setup: "setup".into(),
         go: "go".into(),
-        every_ticks: None,
+        every: None,
         scale: None,
         fps: None,
         max_frames: None,
@@ -128,7 +131,7 @@ fn parse(args: &[&str]) -> Result<Args, String> {
             "--every" => {
                 let w = value("--every")?;
                 match w.as_str() {
-                    "display" => a.every_ticks = None,
+                    "display" => a.every = Some(Every::Display),
                     t => {
                         let n = t
                             .strip_prefix("ticks=")
@@ -137,7 +140,7 @@ fn parse(args: &[&str]) -> Result<Args, String> {
                         if !(n.is_finite() && n > 0.0) {
                             return Err("--every ticks=N needs N above 0".into());
                         }
-                        a.every_ticks = Some(n);
+                        a.every = Some(Every::Ticks(n));
                     }
                 }
             }
@@ -261,8 +264,10 @@ fn start_recording(
         |r: Result<Value, ClientError>| r.map_err(|e| format!("can't start recording: {}", err(e)));
     if a.engine == Engine::Native {
         let mut spec = json!({ "workspace": ws, "path": out.display().to_string() });
-        if let Some(n) = a.every_ticks {
-            spec["everyTicks"] = json!(n);
+        match a.every {
+            None | Some(Every::Auto) => spec["ticksWithoutDisplay"] = json!(true),
+            Some(Every::Ticks(n)) => spec["everyTicks"] = json!(n),
+            Some(Every::Display) => {}
         }
         if let Some(n) = a.max_frames {
             spec["maxFrames"] = json!(n);
@@ -280,9 +285,7 @@ fn start_recording(
         return Ok(Recording::Native);
     }
     let mut spec = RecordSpec::new(out);
-    if let Some(n) = a.every_ticks {
-        spec.every = Every::Ticks(n);
-    }
+    spec.every = a.every.unwrap_or(Every::Auto);
     if let Some(n) = a.max_frames {
         spec.max_frames = usize::try_from(n).unwrap_or(usize::MAX);
     }
@@ -301,8 +304,10 @@ fn start_recording(
         "spool": spool.display().to_string(),
         "maxFrames": spec.max_frames,
     });
-    if let Some(n) = a.every_ticks {
-        params["everyTicks"] = json!(n);
+    match spec.every {
+        Every::Auto => params["ticksWithoutDisplay"] = json!(true),
+        Every::Ticks(n) => params["everyTicks"] = json!(n),
+        Every::Display => {}
     }
     started(bridge.call(
         "workspace.recordFramesStart",

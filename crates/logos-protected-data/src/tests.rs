@@ -1617,3 +1617,11 @@ fn r5_a_link_target_is_walked_once_per_search() {
         "a fresh walk would say no"
     );
 }
+
+/// The parent of a bare file name is empty: the search is of the current folder, not of nothing.
+#[test]
+fn an_empty_model_folder_is_the_current_folder() {
+    let bare = ProtectedInputs::of_model_folder(Path::new(""));
+    let dot = ProtectedInputs::of_model_folder(Path::new("."));
+    assert_eq!(bare.refusals(), dot.refusals());
+}

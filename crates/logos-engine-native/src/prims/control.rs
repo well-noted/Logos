@@ -72,7 +72,7 @@ impl Machine<'_> {
     /// The commands of `carefully`'s first block, counted as open while they run.
     fn careful_block(&mut self, block: &[Stmt], env: Env) -> Exec {
         self.careful += 1;
-        let ran = self.exec_block(block, env);
+        let ran = self.aside(|m| m.exec_block(block, env));
         self.careful -= 1;
         ran
     }
@@ -196,7 +196,7 @@ impl Machine<'_> {
             Prim::WithoutInterruption => {
                 let block = commands(args, 0)?;
                 return block_stop(
-                    self.exclusively(|m| m.exec_block(block, env)),
+                    self.aside(|m| m.exclusively(|m| m.exec_block(block, env))),
                     args.len() > 1,
                 );
             }
@@ -318,7 +318,7 @@ impl Machine<'_> {
             self.world.rng().put_back(main);
         }
         self.io.local_randomness += 1;
-        let result = self.exec_block(block, env);
+        let result = self.aside(|m| m.exec_block(block, env));
         self.io.local_randomness -= 1;
         if outermost {
             self.io.local_main = None;

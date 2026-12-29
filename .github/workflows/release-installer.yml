@@ -106,10 +106,12 @@ jobs:
 
       # The engine a model exported as a web page carries (crates/logos-web, WebAssembly): the front
       # end's build puts it in the page template (app/dist/web), which the app ships.
+      # Every build of something the installer ships goes through `cargo xtask release-build`, which
+      # leaves no path of this computer in it.
       - name: Web page engine (wasm32)
         run: |
           rustup target add wasm32-unknown-unknown
-          cargo build --release -p logos-web --target wasm32-unknown-unknown
+          cargo xtask release-build -- cargo build --release -p logos-web --target wasm32-unknown-unknown
 
       - name: Front end
         working-directory: app
@@ -154,7 +156,7 @@ jobs:
       # installer.nsi reads its path from LOGOS_CLI_EXE). Built here with the same features as the app.
       - name: The logos command
         run: |
-          cargo build --release -p logos-cli
+          cargo xtask release-build -- cargo build --release -p logos-cli
           cli="$PWD/target/release/logos.exe"
           sha=$(git rev-parse HEAD | cut -c1-12)
           want="logos ${{ inputs.version || '0.1.0' }} ($sha)"
@@ -175,7 +177,7 @@ jobs:
       # features as a plain source build.
       - name: Build the app and the installer
         working-directory: crates/logos-app
-        run: tauri build --config tauri.bundle.conf.json --bundles nsis
+        run: cargo xtask release-build -- tauri build --config tauri.bundle.conf.json --bundles nsis
 
       - name: Find the installer, hash it
         id: installer

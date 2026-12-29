@@ -41,6 +41,7 @@ fn provenance(p: &Path, label: &str) -> Provenance {
         engine: None,
         tool: None,
         tool_version: None,
+        netlogo_let_quirk: None,
         bridge_version: "native".into(),
         java_version: String::new(),
         java_vendor: String::new(),

@@ -130,6 +130,81 @@ pub struct Procedure {
     /// What a call does about values kept while a reporter that only reads runs
     /// (`closure/steady.rs`).
     pub steady: crate::closure::Steady,
+    /// Whether a procedure that ends with `stop` may end the job whose commands these are
+    /// ([`stops_with_calls`]).
+    pub stops_with_calls: bool,
+    /// The body as the tree runs it for a job: with closures, what has no say in whether the job
+    /// stops is compiled ([`crate::closure::job_body`]).
+    pub job: Block,
+}
+
+/// Whether these commands call a command procedure themselves, not from the commands of an `ask`
+/// or the like, or run an anonymous command that isn't written there and may do so; or have a
+/// `stop` in an anonymous command.
+pub(crate) fn stops_with_calls(block: &[Stmt]) -> bool {
+    block.iter().any(|stmt| match &stmt.kind {
+        StmtKind::Call(..) => true,
+        StmtKind::Let(_, value) | StmtKind::Set(_, value) => lambda_calls(value),
+        StmtKind::Prim(prim, args) => {
+            let own = matches!(
+                prim,
+                Prim::If
+                    | Prim::IfElse
+                    | Prim::Repeat
+                    | Prim::While
+                    | Prim::Loop
+                    | Prim::Every
+                    | Prim::Carefully
+                    | Prim::Nw(_)
+            );
+            let runs = match prim {
+                Prim::Run => true,
+                Prim::Foreach => !matches!(args.last(), Some(Node::Lambda(_))),
+                _ => false,
+            };
+            runs || args.iter().any(|arg| match arg {
+                Node::Commands(block) if own => stops_with_calls(block),
+                Node::Commands(block) => block.iter().any(stops_in_lambda),
+                arg => lambda_calls(arg),
+            })
+        }
+        StmtKind::Unsupported(_) => false,
+        StmtKind::Compiled(c) => stops_with_calls(std::slice::from_ref(&c.stmt)),
+    })
+}
+
+/// Whether a `stop` is written in an anonymous command of this statement.
+fn stops_in_lambda(stmt: &Stmt) -> bool {
+    fn node(n: &Node) -> bool {
+        match n {
+            Node::Lambda(lambda) => lambda.has_stop,
+            Node::Commands(block) => block.iter().any(stops_in_lambda),
+            Node::Reporter(value) => node(value),
+            Node::Call(_, args) | Node::Prim(_, args) => args.iter().any(node),
+            _ => false,
+        }
+    }
+    match &stmt.kind {
+        StmtKind::Let(_, value) | StmtKind::Set(_, value) => node(value),
+        StmtKind::Call(_, args) | StmtKind::Prim(_, args) => args.iter().any(node),
+        StmtKind::Unsupported(_) => false,
+        StmtKind::Compiled(c) => stops_in_lambda(&c.stmt),
+    }
+}
+
+/// Whether an anonymous command written in this expression does so.
+fn lambda_calls(node: &Node) -> bool {
+    match node {
+        Node::Lambda(lambda) => {
+            lambda.has_stop
+                || match &lambda.body {
+                    LambdaBody::Commands(block) => stops_with_calls(block),
+                    LambdaBody::Reporter(value) => lambda_calls(value),
+                }
+        }
+        Node::Call(_, args) | Node::Prim(_, args) => args.iter().any(lambda_calls),
+        _ => false,
+    }
 }
 
 #[derive(Debug)]
@@ -257,6 +332,9 @@ pub struct Program {
     pub procedures: Vec<Procedure>,
     pub plots: Vec<PlotCode>,
     pub unsupported: Vec<Unsupported>,
+    /// Whether it was compiled with [`crate::compile::Scope::netlogo_let_quirk`], which the
+    /// models LevelSpace opens follow.
+    pub(crate) netlogo_let_quirk: bool,
     /// With the `jit` feature: the number of the code store the procedures' machine code is
     /// in (`closure/jit.rs`), or 0 when they have none.
     #[cfg(feature = "jit")]

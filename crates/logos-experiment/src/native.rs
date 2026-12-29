@@ -59,11 +59,24 @@ pub enum NativeError {
     Unsupported(Vec<String>),
     #[error("no primitive table: {0}")]
     NoPrimitiveTable(String),
+    /// Some sub-experiment leaves a variable unset, which NetLogo gives no value in its runs.
+    #[error(
+        "experiment `{experiment}` doesn't set {variable} in every sub-experiment. NetLogo \
+         leaves it with no value in the others, which the native engine can't do: run it on \
+         NetLogo (--engine netlogo)"
+    )]
+    UnsetVariable {
+        experiment: String,
+        variable: String,
+    },
 }
 
 impl From<NativeError> for RunnerError {
     fn from(e: NativeError) -> RunnerError {
-        RunnerError::Compile(e.to_string())
+        match e {
+            NativeError::UnsetVariable { .. } => RunnerError::NativeEngine(e.to_string()),
+            _ => RunnerError::Compile(e.to_string()),
+        }
     }
 }
 
@@ -320,6 +333,20 @@ pub fn load_experiment(
                 experiment.name, v.name
             )));
         }
+    }
+    // NetLogo's runs hold no value at all for a variable only other sub-experiments set,
+    // and the engine has no such value: whatever it left there would give different numbers.
+    let only_some_set = &experiment.variables[experiment.constants..];
+    if let Some(v) = only_some_set.iter().find(|v| {
+        experiment
+            .sub_experiments
+            .iter()
+            .any(|sub| sub.iter().all(|s| s.name != v.name))
+    }) {
+        return Err(NativeError::UnsetVariable {
+            experiment: experiment.name.clone(),
+            variable: v.name.clone(),
+        });
     }
     let runs = experiment
         .runs()
@@ -853,6 +880,10 @@ pub struct NativeOptions {
     /// feature, or where machine code can't be made, the models run as they would without it
     /// and the log says why.
     pub jit: bool,
+    /// NetLogo 7.0.4's reporter input bug: an anonymous reporter's input with the name of a
+    /// `let` from a block that has ended reads that `let`. On, as in NetLogo, unless turned
+    /// off; the results record which ([`crate::provenance::Provenance::netlogo_let_quirk`]).
+    pub netlogo_let_quirk: bool,
     /// The project's Python and Logos's, which `py:python3` reports before NetLogo's search.
     pub python: PythonSetting,
 }
@@ -863,6 +894,7 @@ impl Default for NativeOptions {
             parallel: None,
             gpu: false,
             jit: jit_default(),
+            netlogo_let_quirk: true,
             python: PythonSetting::default(),
         }
     }
@@ -881,6 +913,7 @@ struct Acceleration {
     parallel: Option<Parallel>,
     /// Whether each model is asked for machine code.
     jit: bool,
+    netlogo_let_quirk: bool,
     python: PythonSetting,
     #[cfg(feature = "gpu")]
     gpu: Option<Arc<logos_engine_native::gpu::Gpu>>,
@@ -973,9 +1006,17 @@ impl Acceleration {
                     false
                 }
             };
+        if !options.netlogo_let_quirk {
+            hooks.note(
+                "NetLogo's reporter input bug is off: an anonymous reporter's input reads the \
+                 value it is given, even where an ended let has its name, so results can differ \
+                 from NetLogo's.",
+            );
+        }
         Acceleration {
             parallel,
             jit,
+            netlogo_let_quirk: options.netlogo_let_quirk,
             python: options.python.clone(),
             #[cfg(feature = "gpu")]
             gpu,
@@ -993,6 +1034,9 @@ impl Acceleration {
         let mut python = self.python.clone();
         python.env.extend(env.iter().cloned());
         model.set_python(python);
+        model
+            .set_netlogo_let_quirk(self.netlogo_let_quirk)
+            .map_err(NativeError::Model)?;
         // Asked for both ways: a model that isn't told has machine code or not by the
         // engine's default.
         model.set_jit(self.jit).map_err(NativeError::Model)?;

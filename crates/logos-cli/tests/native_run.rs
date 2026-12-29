@@ -217,3 +217,36 @@ fn without_netlogos_table_the_run_uses_logos_own() {
         "{csv}"
     );
 }
+
+#[test]
+fn a_run_records_whether_it_had_netlogos_reporter_input_bug() {
+    let model = MODEL
+        .replace("to setup\n", "to-report seen\n  if true [ let n 100 ]\n  report sum map [ [n] -> n ] [1 2]\nend\nto setup\n")
+        .replace("<metric>count turtles</metric>", "<metric>seen</metric>");
+    for (flag, on, value) in [
+        (None, true, "\"200\""),
+        (Some("--no-netlogo-let-quirk"), false, "\"3\""),
+    ] {
+        let dir = project(&model, "native");
+        let mut args = vec!["count"];
+        args.extend(flag);
+        let o = logos(&args, dir.path(), table().as_deref());
+        let out = text(&o);
+        assert!(o.status.success(), "{out}");
+        let folder = results(dir.path());
+        let csv = std::fs::read_to_string(folder.join("table.csv")).unwrap();
+        assert!(csv.contains(value), "{csv}");
+        let meta = std::fs::read_to_string(folder.join("experiment.json")).unwrap();
+        let meta: serde_json::Value = serde_json::from_str(&meta).unwrap();
+        assert_eq!(meta["provenance"]["netlogoLetQuirk"], on, "{meta}");
+        for entry in std::fs::read_dir(folder.join("runs")).unwrap() {
+            let run = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+            assert!(
+                run.contains(&format!("\"netlogoLetQuirk\": {on}"))
+                    || run.contains(&format!("\"netlogoLetQuirk\":{on}")),
+                "{run}"
+            );
+        }
+        assert_eq!(out.contains("reporter input bug is off"), !on, "{out}");
+    }
+}

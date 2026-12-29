@@ -86,8 +86,13 @@ pub fn folder() -> Option<PathBuf> {
     if let Some(named) = std::env::var_os(ENVIRONMENT) {
         return Some(PathBuf::from(named));
     }
-    let shipped = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/alaska-mixed-economies/data/alaska");
+    // The source tree this was built from; none in a release package, which carries no path of
+    // the computer that built it (`cargo xtask release-build`).
+    const CHECKOUT: Option<&str> = match option_env!("LOGOS_PACKAGED") {
+        None => Some(env!("CARGO_MANIFEST_DIR")),
+        Some(_) => None,
+    };
+    let shipped = Path::new(CHECKOUT?).join("../../examples/alaska-mixed-economies/data/alaska");
     shipped.is_dir().then_some(shipped)
 }
 

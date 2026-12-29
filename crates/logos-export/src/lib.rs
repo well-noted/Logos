@@ -119,11 +119,17 @@ impl Template {
                 format!("{e} (looked in {}, from LOGOS_WEB_TEMPLATE)", dir.display())
             });
         }
-        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/dist/web");
+        // The source tree this was built from; none in a release package, which carries no path of
+        // the computer that built it (`cargo xtask release-build`).
+        const CHECKOUT: Option<&str> = match option_env!("LOGOS_PACKAGED") {
+            None => Some(env!("CARGO_MANIFEST_DIR")),
+            Some(_) => None,
+        };
+        let source = CHECKOUT.map(|c| Path::new(c).join("../../app/dist/web"));
         let found = resources
             .iter()
             .map(|d| d.join(TEMPLATE_FOLDER))
-            .chain([source])
+            .chain(source)
             .find(|d| d.join(TEMPLATE_FILES[0]).is_file());
         match found {
             Some(dir) => {

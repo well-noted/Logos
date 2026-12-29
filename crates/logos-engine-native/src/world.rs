@@ -588,6 +588,8 @@ struct TableList {
     /// How many were made since `clear-all`, which decides when the list turns round.
     made: usize,
     capacity: usize,
+    /// The list's length at which dead entries are next looked for.
+    sweep_at: usize,
 }
 
 impl Default for TableList {
@@ -597,6 +599,7 @@ impl Default for TableList {
             order: std::collections::VecDeque::new(),
             made: 0,
             capacity: 16,
+            sweep_at: 64,
         }
     }
 }
@@ -628,12 +631,14 @@ impl TableIds {
             l.order.make_contiguous().reverse();
         }
         // Tables gone, when they outnumber the living, leave the list; the order of the rest
-        // stays.
-        if l.order.len() >= 64 && l.order.len().is_multiple_of(64) {
+        // stays. The list is searched only when it has doubled since the last search, so that
+        // making many tables that stay alive costs no more than a constant each.
+        if l.order.len() >= l.sweep_at {
             let alive = l.order.iter().filter(|(_, t)| t.strong_count() > 0).count();
             if alive * 2 < l.order.len() {
                 l.order.retain(|(_, t)| t.strong_count() > 0);
             }
+            l.sweep_at = (l.order.len() * 2).max(64);
         }
         table
     }
@@ -673,6 +678,8 @@ struct ArrayList {
     next: u64,
     /// The arrays, in the order they were made.
     made: Vec<(u64, std::sync::Weak<crate::prims::ExtValue>)>,
+    /// The list's length at which dead entries are next looked for (64 when 0).
+    sweep_at: usize,
 }
 
 impl Clone for ArrayIds {
@@ -692,12 +699,14 @@ impl ArrayIds {
         let id = l.next;
         l.next += 1;
         l.made.push((id, std::sync::Arc::downgrade(array)));
-        // Arrays gone, when they outnumber the living, leave the list.
-        if l.made.len() >= 64 && l.made.len().is_multiple_of(64) {
+        // Arrays gone, when they outnumber the living, leave the list. The list is searched
+        // only when it has doubled since the last search.
+        if l.made.len() >= l.sweep_at.max(64) {
             let alive = l.made.iter().filter(|(_, a)| a.strong_count() > 0).count();
             if alive * 2 < l.made.len() {
                 l.made.retain(|(_, a)| a.strong_count() > 0);
             }
+            l.sweep_at = (l.made.len() * 2).max(64);
         }
     }
 

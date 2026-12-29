@@ -246,6 +246,32 @@ class RecordTest {
     }
 
     @Test
+    void tickFramesWithoutDisplayAreSkippedOnceAGoCallsDisplay(@TempDir Path dir)
+            throws Exception {
+        try (TestClient c = new TestClient()) {
+            long ws = openString(c, WorkspaceTest.model(PENS));
+            command(c, ws, "random-seed 2 setup");
+            start(c, ws, dir.resolve("q.frames"), "ticksWithoutDisplay", true);
+            run(c, ws, 5);
+            Map<String, Object> s = stop(c, ws);
+            assertEquals(5L, s.get("frames"));
+            assertEquals(List.of(), s.get("skip"));
+        }
+        try (TestClient c = new TestClient()) {
+            long ws = openString(c, WorkspaceTest.model(DISPLAYS));
+            start(c, ws, dir.resolve("d.frames"), "ticksWithoutDisplay", true);
+            command(c, ws, "random-seed 2 setup");
+            command(c, ws, "go");
+            Map<String, Object> s = stop(c, ws);
+            // The `go`'s display and no tick frame; the one after `setup` is skipped.
+            @SuppressWarnings("unchecked")
+            List<Object> skip = (List<Object>) s.get("skip");
+            assertEquals(1, skip.size());
+            assertEquals(frames(dir.resolve("d.frames")).size() - 1L, s.get("frames"));
+        }
+    }
+
+    @Test
     void aNewRecordingEndsTheOneUnderWayAndDisposeClosesTheSpool(@TempDir Path dir)
             throws Exception {
         try (TestClient c = new TestClient()) {

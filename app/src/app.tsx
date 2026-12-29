@@ -63,6 +63,7 @@ import {
 } from "./state";
 import { $t, tOr } from "./i18n";
 import { saveCopyHint, writeErrorWords } from "./library/librarylogic";
+import { UpdateNotice } from "./update/update";
 
 /** "Opening Dust-Bowl-fixed…" while a model opens, with the time it has taken. */
 function OpeningNote() {
@@ -452,6 +453,7 @@ export function App() {
           <button class="btn small" aria-label={$t("app.dismiss")} onClick={() => { saveFailure.value = null; }}>{$t("app.dismiss")}</button>
         </div>
       )}
+      <UpdateNotice />
       {toast.value && <div class="toast" role="alert">{toast.value}</div>}
     </>
   );

@@ -278,11 +278,17 @@ pub fn find_bridge_jar() -> Option<PathBuf> {
 pub fn locate_bridge_jar() -> Result<PathBuf, BridgeJarNotFound> {
     let env = std::env::var_os(BRIDGE_JAR_ENV).map(PathBuf::from);
     let exe = std::env::current_exe().ok();
-    let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bridge/build/libs");
+    // The source tree this was built from; none in a release package, which carries no path of
+    // the computer that built it (`cargo xtask release-build`).
+    const CHECKOUT: Option<&str> = match option_env!("LOGOS_PACKAGED") {
+        None => Some(env!("CARGO_MANIFEST_DIR")),
+        Some(_) => None,
+    };
+    let built = CHECKOUT.map(|c| Path::new(c).join("../../bridge/build/libs"));
     search_bridge_jar(
         env.as_deref(),
         exe.as_deref(),
-        std::slice::from_ref(&built),
+        built.as_slice(),
         &known_install_dirs(),
     )
 }

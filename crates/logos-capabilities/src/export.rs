@@ -140,7 +140,11 @@ pub fn export_to(
         ))
     })?;
     let code = model.code().unwrap_or_default();
-    let dir = path.parent().unwrap_or(Path::new(""));
+    // A bare file name's parent is empty, which names no folder to `canonicalize` or `read_dir`.
+    let dir = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
     let model_name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())

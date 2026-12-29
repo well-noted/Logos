@@ -391,7 +391,7 @@ fn command_ended(model: &mut Model, shared: &Shared) {
     if r.tick_due(progress) {
         sample_overlay(model, r);
     }
-    r.at_tick(model.world(), model.perspective(), progress);
+    r.at_tick(model.world(), model.perspective(), progress, false);
 }
 
 fn sample_overlay(model: &mut Model, r: &mut ViewRecorder) {

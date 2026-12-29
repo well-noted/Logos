@@ -137,6 +137,12 @@ impl Settings {
         self.other.get("jit").and_then(|v| v.as_bool())
     }
 
+    /// NetLogo's reporter input bug on the native engine as chosen in Settings, kept as
+    /// `netlogoLetQuirk`. `None` until chosen: on, as NetLogo does.
+    pub fn netlogo_let_quirk(&self) -> Option<bool> {
+        self.other.get("netlogoLetQuirk").and_then(|v| v.as_bool())
+    }
+
     /// The Python the `py` extension uses on the native engine when the project names none
     /// kept as `python`; `None` until set.
     pub fn python(&self) -> Option<String> {
@@ -171,6 +177,24 @@ impl Settings {
             .get("interfaceBackground")
             .and_then(|v| v.as_str())
             .and_then(logos_project::background::valid)
+    }
+
+    /// Whether Logos looks for a newer version by itself, kept as `updateCheck`; on until the
+    /// user turns it off in Settings (`update.rs`).
+    pub fn update_check(&self) -> bool {
+        self.other
+            .get("updateCheck")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true)
+    }
+
+    /// The version the user chose to skip, kept as `updateSkip`: its notice isn't shown again,
+    /// and a later version's is.
+    pub fn update_skipped(&self) -> Option<String> {
+        self.other
+            .get("updateSkip")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned)
     }
 
     /// The sorts of calls remembered for a client in a project, if the user allowed it there.
@@ -426,6 +450,20 @@ mod tests {
             vec![PathBuf::from("/m/a.nlogox"), PathBuf::from("/m/b.nlogox")]
         );
         assert_eq!(back.other["future"]["a"], 1);
+    }
+
+    #[test]
+    fn the_update_check_is_on_until_turned_off_and_a_skipped_version_is_kept() {
+        let s = Settings::default();
+        assert!(s.update_check());
+        assert_eq!(s.update_skipped(), None);
+        let s: Settings =
+            serde_json::from_str(r#"{"updateCheck":false,"updateSkip":"0.1.4"}"#).unwrap();
+        assert!(!s.update_check());
+        assert_eq!(s.update_skipped().as_deref(), Some("0.1.4"));
+        // Anything but a boolean leaves it on.
+        let s: Settings = serde_json::from_str(r#"{"updateCheck":"no"}"#).unwrap();
+        assert!(s.update_check());
     }
 
     #[test]

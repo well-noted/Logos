@@ -9,16 +9,18 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use logos_bridge_client::protocol::{LabRunEnd, LabRunResult, LoadedExperiment};
+use logos_bridge_client::protocol::{LabRunEnd, LabRunResult, LoadedExperiment, NlValue};
 use logos_experiment::ExperimentOutcome;
 use logos_experiment::native::{find_primitive_table, run_native, unsupported_primitives};
+use logos_experiment::parquet::{FileInfo, read_parquet, write_parquet};
+use logos_experiment::provenance::EngineIdentity;
 use logos_experiment::runner::{ExperimentSource, RunHooks, RunOptions, RunOutcome, RunStart};
-use logos_experiment::table::TableWriter;
+use logos_experiment::table::{Table, TableWriter};
 use logos_syntax::Language;
 
 const MODEL: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <model version="NetLogo 7.0.4" snapToGrid="true">
-  <code><![CDATA[globals [ base total ]
+  <code><![CDATA[globals [ base total extra ]
 to setup
   clear-turtles
   clear-patches
@@ -107,6 +109,29 @@ end]]></code>
       <setup>setup</setup>
       <go>let x 1 / 0</go>
       <metrics><metric>ticks</metric></metrics>
+    </experiment>
+    <experiment name="sub" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics><metric>count turtles</metric><metric>base</metric></metrics>
+      <constants>
+        <enumeratedValueSet variable="n"><value value="3"></value></enumeratedValueSet>
+        <enumeratedValueSet variable="base"><value value="1"></value><value value="2"></value></enumeratedValueSet>
+      </constants>
+      <subExperiments>
+        <subExperiment><enumeratedValueSet variable="n"><value value="4"></value><value value="5"></value></enumeratedValueSet></subExperiment>
+        <subExperiment><enumeratedValueSet variable="base"><value value="7"></value></enumeratedValueSet></subExperiment>
+      </subExperiments>
+    </experiment>
+    <experiment name="sub-unset" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics><metric>count turtles</metric></metrics>
+      <constants><enumeratedValueSet variable="n"><value value="3"></value></enumeratedValueSet></constants>
+      <subExperiments>
+        <subExperiment><enumeratedValueSet variable="n"><value value="4"></value></enumeratedValueSet></subExperiment>
+        <subExperiment><enumeratedValueSet variable="extra"><value value="9"></value></enumeratedValueSet></subExperiment>
+      </subExperiments>
     </experiment>
   </experiments>
 </model>"#;
@@ -719,4 +744,80 @@ fn a_hubnet_activity_built_from_its_file_knows_its_client_widgets() {
         err.to_string(),
         "no-such-widget is not a valid tag on the client."
     );
+}
+
+/// A sub-experiment's value for a constant goes under that constant's column, as in NetLogo
+/// 7.0.4's table.
+#[test]
+fn sub_experiment_settings_are_written_under_their_own_columns() {
+    let f = fixture();
+    let (outcome, runs) = run(&f, "sub", 1);
+    let mut table = TableWriter::new(
+        Vec::new(),
+        "native-0.0.0",
+        "test.nlogox",
+        &outcome.experiment,
+    )
+    .unwrap();
+    for r in &runs {
+        table.write_run(r).unwrap();
+    }
+    let table = Table::parse(&String::from_utf8(table.into_inner()).unwrap()).unwrap();
+    assert_eq!(
+        table.columns,
+        [
+            "[run number]",
+            "n",
+            "base",
+            "[step]",
+            "count turtles",
+            "base"
+        ]
+    );
+    let expected = [
+        ["1", "4", "1", "1", "4", "1"],
+        ["2", "4", "2", "1", "4", "2"],
+        ["3", "5", "1", "1", "5", "1"],
+        ["4", "5", "2", "1", "5", "2"],
+        ["5", "3", "7", "1", "3", "7"],
+    ];
+    assert_eq!(table.rows, expected);
+
+    let path = f.model.with_file_name("results.parquet");
+    let refs: Vec<&LabRunResult> = runs.iter().collect();
+    let identity = EngineIdentity::from_label("native-0.0.0");
+    let info = FileInfo {
+        model_path: "test.nlogox",
+        netlogo_version: "native-0.0.0",
+        identity: &identity,
+    };
+    write_parquet(&path, &outcome.experiment, &refs, &info).unwrap();
+    let back = read_parquet(&path).unwrap();
+    assert_eq!(back.columns[1..3], ["n", "base"]);
+    let number = |x: f64| Some(NlValue::Number(x));
+    assert_eq!(back.rows[0][1..3], [number(4.0), number(1.0)]);
+    assert_eq!(back.rows[4][1..3], [number(3.0), number(7.0)]);
+}
+
+/// NetLogo gives a variable no value in the runs of a sub-experiment that doesn't set it,
+/// which the native engine can't do, so it refuses before any run.
+#[test]
+fn a_variable_some_sub_experiments_leave_unset_is_refused() {
+    let f = fixture();
+    let source = ExperimentSource {
+        model: f.model.clone(),
+        name: "sub-unset".into(),
+        file: None,
+    };
+    let hooks = Collect::default();
+    let why = run_native(&f.language, &source, &RunOptions::default(), &hooks)
+        .map(|_| ())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        why.starts_with("experiment `sub-unset` doesn't set extra"),
+        "{why}"
+    );
+    assert!(why.contains("--engine netlogo"), "{why}");
+    assert!(hooks.runs.into_inner().unwrap().is_empty());
 }

@@ -502,7 +502,7 @@ pub fn experiment_xml_with_rows(
     }
     for row in rows {
         out.push_str("    <subExperiment>\n");
-        for (name, val) in varied_names.iter().zip(row) {
+        for (name, val) in varied_names.iter().zip(row).filter(|(_, v)| !v.is_empty()) {
             out.push_str(&format!(
                 "      <enumeratedValueSet variable=\"{}\">\n        <value value=\"{}\"></value>\n      </enumeratedValueSet>\n",
                 xml_escape_attr(name),
@@ -566,9 +566,20 @@ pub fn design_string_rows(
         one_rep.repetitions = 1;
         let runs = one_rep.runs();
         let names: Vec<String> = base.variables.iter().map(|v| v.name.clone()).collect();
+        // A run of a sub-experiment may leave a variable unset: an empty cell.
         let rows: Vec<Vec<String>> = runs
             .into_iter()
-            .map(|r| r.values.into_iter().map(|(_, v)| v).collect())
+            .map(|r| {
+                names
+                    .iter()
+                    .map(|name| {
+                        r.values
+                            .iter()
+                            .find(|(n, _)| n == name)
+                            .map_or_else(String::new, |(_, v)| v.clone())
+                    })
+                    .collect()
+            })
             .collect();
         return Ok((names, rows));
     }

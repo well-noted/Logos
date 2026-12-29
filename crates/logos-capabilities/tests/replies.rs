@@ -51,6 +51,7 @@ fn recorded(dir: &Path) {
         engine: None,
         tool: None,
         tool_version: None,
+        netlogo_let_quirk: None,
         bridge_version: "0.0.0".into(),
         java_version: "21".into(),
         java_vendor: "test".into(),

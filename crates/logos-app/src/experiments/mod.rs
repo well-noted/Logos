@@ -532,6 +532,7 @@ fn provenance(
     engine: &(String, String, String),
     netlogo_version: &str,
     secrets: Vec<String>,
+    netlogo_let_quirk: Option<bool>,
 ) -> AppResult<Provenance> {
     let mut files = vec![HashedFile::new(
         &recorded_path(project_dir, model),
@@ -564,6 +565,7 @@ fn provenance(
         engine: None,
         tool: None,
         tool_version: None,
+        netlogo_let_quirk,
         bridge_version: engine.0.clone(),
         java_version: engine.1.clone(),
         java_vendor: engine.2.clone(),
@@ -664,6 +666,8 @@ pub struct StartRequest {
     /// `[engine] jit` replaces; `None` is the engine's default
     /// (`logos_experiment::native::jit_default`).
     pub jit: Option<bool>,
+    /// NetLogo's reporter input bug on the native engine as Settings has it; `None` is on.
+    pub netlogo_let_quirk: Option<bool>,
     /// Logos's Python from Settings, which the `py` extension uses on the native engine when
     /// the project names none.
     pub python: Option<String>,
@@ -1056,6 +1060,7 @@ fn run_study(
         } else {
             secret_names
         },
+        native.is_some().then_some(native_options.netlogo_let_quirk),
     )?;
     if let Some(e) = inputs_changed(earlier, &provenance, replay.is_some()) {
         for b in bridges {
@@ -1458,7 +1463,13 @@ impl StudyRun<'_> {
         let jit_chosen = project
             .and_then(|p| p.engine_jit().ok().flatten())
             .or(req.jit);
+        // NetLogo's reporter input bug: as earlier results had it, else Settings, else on.
+        let netlogo_let_quirk = earlier
+            .and_then(|r| r.meta.provenance.as_ref()?.netlogo_let_quirk)
+            .or(req.netlogo_let_quirk)
+            .unwrap_or(true);
         let native_options = logos_experiment::native::NativeOptions {
+            netlogo_let_quirk,
             parallel: match parallel {
                 ParallelSetting::Off => None,
                 ParallelSetting::Exact => Some(logos_experiment::native::ParallelMode::Exact),
@@ -1481,6 +1492,12 @@ impl StudyRun<'_> {
         {
             self.study.view.lock().unwrap().engine_log.push(
                 "Parallel mode, GPU diffusion and machine code are for the native engine; these runs are on NetLogo without them."
+                    .into(),
+            );
+        }
+        if native.is_none() && !netlogo_let_quirk {
+            self.study.view.lock().unwrap().engine_log.push(
+                "NetLogo's reporter input bug can only be turned off on the native engine; these runs are on NetLogo, which has it."
                     .into(),
             );
         }

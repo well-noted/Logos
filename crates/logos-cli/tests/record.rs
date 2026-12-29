@@ -164,6 +164,135 @@ fn stops_at_a_condition() {
     assert!(out.contains("after 3 steps"), "{out}");
 }
 
+/// Records `model` for `steps` steps with `more` options; the printed line and the file.
+fn recorded(dir: &Path, model: &str, name: &str, steps: &str, more: &[&str]) -> (String, Vec<u8>) {
+    let path = dir.join(format!("{name}.nlogox"));
+    std::fs::write(&path, model).unwrap();
+    let out = dir.join(format!("{name}.gif"));
+    let mut args = vec![
+        "record",
+        path.to_str().unwrap(),
+        out.to_str().unwrap(),
+        "--seed",
+        "7",
+        "--steps",
+        steps,
+    ];
+    args.extend_from_slice(more);
+    let (ok, line, e) = logos(&args);
+    assert!(ok, "{e}");
+    (line, std::fs::read(&out).unwrap())
+}
+
+/// Without `--every`, a `go` that calls no `display` leaves a frame at each tick, as
+/// `--every ticks=1` does; `--every display` keeps only the final state.
+#[test]
+fn a_go_without_display_leaves_a_frame_at_each_tick() {
+    let dir = tempfile::tempdir().unwrap();
+    let quiet = MODEL.replace("  display\n", "");
+    let (line, default) = recorded(dir.path(), &quiet, "a", "6", &[]);
+    // The state after `setup` and after each of six ticks.
+    assert!(line.contains("(7 frames,"), "{line}");
+    let (_, ticks) = recorded(dir.path(), &quiet, "b", "6", &["--every", "ticks=1"]);
+    assert_eq!(default, ticks);
+    let (line, _) = recorded(dir.path(), &quiet, "c", "6", &["--every", "display"]);
+    assert!(line.contains("(1 frames,"), "{line}");
+    let (line, _) = recorded(dir.path(), &quiet, "d", "6", &["--max-frames", "3"]);
+    assert!(
+        line.contains("(3 frames,") && line.contains("truncated: frameCap"),
+        "{line}"
+    );
+    // A `display` in `setup` alone is one frame more.
+    let in_setup = quiet.replace("  reset-ticks\n", "  reset-ticks\n  display\n");
+    let (line, _) = recorded(dir.path(), &in_setup, "e", "6", &[]);
+    assert!(line.contains("(8 frames,"), "{line}");
+    // Without a tick counter, each `go` is a frame.
+    let tickless = quiet.replace("  reset-ticks\n", "").replace("  tick\n", "");
+    let (line, _) = recorded(dir.path(), &tickless, "f", "6", &[]);
+    assert!(line.contains("(6 frames,"), "{line}");
+}
+
+/// A `go` that calls `display`, every time or once, records the same file without `--every`
+/// as with `--every display`.
+#[test]
+fn a_go_with_display_records_as_every_display_does() {
+    let dir = tempfile::tempdir().unwrap();
+    let once = MODEL.replace("  display\n", "  if ticks = 3 [ display ]\n");
+    for (model, more) in [
+        (MODEL, &[][..]),
+        (MODEL, &["--max-frames", "3"][..]),
+        (&once, &[][..]),
+    ] {
+        let (line, default) = recorded(dir.path(), model, "a", "6", more);
+        let mut display = more.to_vec();
+        display.extend_from_slice(&["--every", "display"]);
+        let (other, strict) = recorded(dir.path(), model, "b", "6", &display);
+        assert_eq!(default, strict, "{line}{other}");
+    }
+    // The one `display` and the final state.
+    let (line, _) = recorded(dir.path(), &once, "c", "6", &[]);
+    assert!(line.contains("(2 frames,"), "{line}");
+}
+
+/// A "go once" button runs as a command: it is a `go` when the tick counter goes up.
+#[test]
+fn go_once_commands_are_ticks_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let quiet = MODEL.replace("  display\n", "");
+    for (model, frames) in [(quiet.as_str(), 4), (MODEL, 4)] {
+        let path = dir.path().join("m.nlogox");
+        std::fs::write(&path, model).unwrap();
+        let bridge = logos_native_bridge::start().unwrap();
+        let ws = bridge.open(&path).unwrap().workspace;
+        let t = Duration::from_secs(600);
+        let gif = dir.path().join("o.gif");
+        bridge
+            .call(
+                "workspace.recordStart",
+                json!({ "workspace": ws, "path": gif.display().to_string(),
+                        "ticksWithoutDisplay": true }),
+                t,
+            )
+            .unwrap();
+        for command in ["setup", "go", "go", "go"] {
+            bridge.command(ws, command).unwrap();
+        }
+        let s = bridge
+            .call("workspace.recordStop", json!({ "workspace": ws }), t)
+            .unwrap();
+        // Without `display`: after `setup` and each `go`. With it: the tick frame after
+        // `setup` is thrown away at the first `go`, which leaves its three `display`s.
+        let frames = if model == MODEL { frames - 1 } else { frames };
+        assert_eq!(s["frames"].as_u64(), Some(frames), "{s}");
+    }
+}
+
+/// `--max-bytes` cuts an MP4 too, and the line says so.
+#[test]
+fn an_mp4_stops_at_max_bytes() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = small_model(dir.path());
+    let out = dir.path().join("o.mp4");
+    let (ok, line, e) = logos(&[
+        "record",
+        model.to_str().unwrap(),
+        out.to_str().unwrap(),
+        "--seed",
+        "7",
+        "--steps",
+        "60",
+        "--max-bytes",
+        "30000",
+    ]);
+    assert!(ok, "{e}");
+    assert!(line.contains("truncated: sizeLimit"), "{line}");
+    let size = std::fs::metadata(&out).unwrap().len();
+    assert!(
+        size <= 30_000 || line.contains("(1 frames,"),
+        "{size} {line}"
+    );
+}
+
 /// The values a run ends with, with or without a recording of it.
 fn ended_with(model: &Path, steps: u64, reporters: &[&str], record: bool) -> Vec<String> {
     let bridge = logos_native_bridge::start().unwrap();
@@ -176,7 +305,8 @@ fn ended_with(model: &Path, steps: u64, reporters: &[&str], record: bool) -> Vec
         bridge
             .call(
                 "workspace.recordStart",
-                json!({ "workspace": ws, "path": path.display().to_string() }),
+                json!({ "workspace": ws, "path": path.display().to_string(),
+                        "ticksWithoutDisplay": true }),
                 t,
             )
             .unwrap();
@@ -304,8 +434,8 @@ fn records_a_netlogo_run_without_changing_it() {
             corpus("Biology/Wolf Sheep Predation.nlogox"),
             40,
             vec!["count sheep", "count wolves", "random-float 1"],
-            // No `display`: only the final state.
-            "(1 frames, ",
+            // No `display`: the state after `setup` and after each tick.
+            "(41 frames, ",
         ),
     ];
     for (model, steps, reporters, frames) in cases {

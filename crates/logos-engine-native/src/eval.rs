@@ -778,6 +778,16 @@ pub struct Machine<'a> {
     /// open, where there is none.
     pub(crate) deferred: Option<String>,
     pub(crate) careful: u32,
+    /// Whether the last procedure that a job's own commands called, or the last text they ran,
+    /// ended with `stop`: the job has stopped then when its commands end. And how far the code
+    /// running is from those commands ([`Machine::apart`]): 0 is in them.
+    job_stopped: bool,
+    apart: u32,
+    /// Whether an anonymous command the observer ran has ended with a `stop` in text: the job
+    /// has stopped then whatever is called later. And how many blocks are open in which one has
+    /// no part in that ([`Machine::aside`]).
+    text_stopped: bool,
+    aside: u32,
     /// The host's frame flag, read at every turn of a loop or an `ask`
     /// ([`Machine::frame_turn`]).
     frame: FrameFlag,
@@ -844,6 +854,10 @@ impl<'a> Machine<'a> {
             lambda_runner: None,
             deferred: None,
             careful: 0,
+            job_stopped: false,
+            apart: 1,
+            text_stopped: false,
+            aside: 0,
             frame: FrameFlag::of(io),
             #[cfg(feature = "jit")]
             halt: crate::closure::HaltFlag::of(io.halt.as_ref()),
@@ -919,8 +933,10 @@ impl<'a> Machine<'a> {
     }
 
     /// Runs a command procedure without inputs as the observer, the way a button runs its
-    /// commands. True if it ended with `stop`, either its own or that of a procedure it
-    /// calls directly, which is what stops a forever button (NetLogo's dictionary, `stop`).
+    /// commands. True if it stopped, which is what stops a forever button (NetLogo's
+    /// dictionary, `stop`). Its own `stop` ends it at once. After a procedure it calls has ended
+    /// with `stop`, its other commands still run, and it has stopped unless a procedure called
+    /// later ended without one (NetLogo 7.0.4, `tests/stop_in_a_job.rs`).
     pub fn run(&mut self, procedure: &Procedure) -> Result<bool> {
         // A button that only calls a procedure with its locals in slots: called as compiled
         // code calls it, which has no use for a frame.
@@ -935,29 +951,18 @@ impl<'a> Machine<'a> {
                 myself: None,
                 frames: &[],
             };
-            let ran = match self.call_slotted(*i, body, &[], &[], env) {
-                Ok(Flow::Next) => Ok(false),
-                Ok(Flow::Stop) => Ok(true),
-                Ok(Flow::Report(_)) => Err(report_outside()),
-                Err(e) => Err(e),
-            };
+            let ran = self.call_slotted(*i, body, &[], &[], env);
             return self.ended(ran);
         }
-        // A button's own commands, as compiled when they are. Where one of them calls a procedure,
-        // a `stop` in that ends them too, so those go one by one below.
-        let calls = |s: &Stmt| matches!(s.kind, StmtKind::Call(..));
-        if !procedure.body.iter().any(calls) {
+        // A button's own commands, as compiled when they are. Where they call a procedure, the
+        // tree runs them, which follows how each call ends.
+        if !procedure.stops_with_calls {
             let env = Env {
                 agent: Agent::Observer,
                 myself: None,
                 frames: &[],
             };
-            let ran = match self.run_text_procedure(procedure, &[], None, env) {
-                Ok(Flow::Next) => Ok(false),
-                Ok(Flow::Stop) => Ok(true),
-                Ok(Flow::Report(_)) => Err(report_outside()),
-                Err(e) => Err(e),
-            };
+            let ran = self.run_text_procedure(procedure, &[], None, env);
             return self.ended(ran);
         }
         // A spare frame when there is one, filled as a new one is.
@@ -967,18 +972,66 @@ impl<'a> Machine<'a> {
             procedure.frame_size,
         );
         let frames = [frame];
-        let ran = self.run_in(procedure, &frames);
+        let ran = self.run_job(procedure, &frames);
         let [frame] = frames;
         self.give_back(frame);
         self.ended(ran)
     }
 
+    /// Runs a block in which no `stop` stops the job, as `carefully`'s.
+    pub(crate) fn aside<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
+        self.aside += 1;
+        let ran = self.apart(run);
+        self.aside -= 1;
+        ran
+    }
+
+    /// A `stop` in text has ended an anonymous command that `runner` ran.
+    #[cold]
+    pub(crate) fn text_stopped(&mut self, runner: Agent) {
+        self.text_stopped |= self.aside == 0 && runner == Agent::Observer;
+    }
+
+    /// Runs code that isn't a job's own commands, such as a procedure they call.
+    #[inline]
+    pub(crate) fn apart<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
+        self.apart += 1;
+        let ran = run(self);
+        self.apart -= 1;
+        ran
+    }
+
+    /// Whether the code running is a job's own commands, which [`Machine::run_job`] runs: not
+    /// what an agent runs, or a procedure they call.
+    #[inline]
+    fn in_job(&self, env: &Env) -> bool {
+        self.apart == 0 && env.agent == Agent::Observer
+    }
+
+    /// A procedure or text that ran for `env` has ended, with `stop` or without. In a job's
+    /// commands that decides whether the job has stopped, and a refusal that waits
+    /// ([`Machine::stop_in_lambda`]) comes now.
+    #[inline]
+    fn returned(&mut self, env: &Env, stopped: bool) -> Result<()> {
+        if self.in_job(env) {
+            self.job_stopped = stopped;
+            if let Some(message) = self.deferred.take() {
+                return Err(Error::runtime(message));
+            }
+        }
+        Ok(())
+    }
+
     /// What [`Machine::run`] gives for commands that ended as `ran` says.
-    fn ended(&mut self, ran: Result<bool>) -> Result<bool> {
+    fn ended(&mut self, ran: Exec) -> Result<bool> {
+        let by_text = std::mem::take(&mut self.text_stopped);
+        let stopped = std::mem::take(&mut self.job_stopped) || by_text;
         let ran = match ran {
-            Err(Error::StopProcedure | Error::StopRun) => Ok(true),
+            Ok(Flow::Next) => Ok(stopped),
+            Ok(Flow::Stop) | Err(Error::StopProcedure | Error::StopRun) => Ok(true),
+            Ok(Flow::Report(_)) => Err(report_outside()),
             Err(Error::Died) => Err(Error::runtime("only turtles and links can die")),
-            ran => ran,
+            Err(e) => Err(e),
         };
         // A `stop` in an anonymous procedure run by the wrong agent ended its procedure; the
         // refusal comes when the whole command has ended.
@@ -988,28 +1041,18 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// [`Machine::run`] with the commands' frame made.
-    fn run_in(&mut self, procedure: &Procedure, frames: &[Frame; 1]) -> Result<bool> {
+    /// [`Machine::run`] with the commands' frame made: the tree runs them, and follows how the
+    /// procedures they call end.
+    fn run_job(&mut self, procedure: &Procedure, frames: &[Frame; 1]) -> Exec {
         let env = Env {
             agent: Agent::Observer,
             myself: None,
             frames,
         };
-        for stmt in procedure.body.iter() {
-            let stopped = match &stmt.kind {
-                StmtKind::Call(i, args) => self.call_command(*i, args, env),
-                _ => match self.exec(stmt, env) {
-                    Ok(Flow::Next) => Ok(false),
-                    Ok(Flow::Stop) => Ok(true),
-                    Ok(Flow::Report(_)) => Err(report_outside()),
-                    Err(e) => Err(e),
-                },
-            };
-            if stopped? {
-                return Ok(true);
-            }
-        }
-        Ok(false)
+        let outer = std::mem::replace(&mut self.apart, 0);
+        let ran = self.exec_block(&procedure.job, env);
+        self.apart = outer;
+        ran
     }
 
     /// Runs every plot's setup or update code, plot by plot, each plot's own code before its
@@ -1026,6 +1069,8 @@ impl<'a> Machine<'a> {
         if !plotting {
             self.world.swap_generators();
         }
+        self.apart += 1;
+        self.aside += 1;
         let current = self.io.current_plot;
         let mut result = Ok(());
         'plots: for (i, plot) in program.plots.iter().enumerate() {
@@ -1068,6 +1113,8 @@ impl<'a> Machine<'a> {
                 }
             }
         }
+        self.apart -= 1;
+        self.aside -= 1;
         self.io.current_plot = current;
         if !plotting {
             self.world.swap_generators();
@@ -1189,7 +1236,8 @@ impl<'a> Machine<'a> {
                 self.assign(place, v, env)?;
             }
             StmtKind::Call(i, args) => {
-                self.call_command(*i, args, env)?;
+                let stopped = self.apart(|m| m.call_command(*i, args, env))?;
+                self.returned(&env, stopped)?;
             }
             StmtKind::Prim(prim, args) => {
                 #[cfg(feature = "profile")]
@@ -1197,6 +1245,10 @@ impl<'a> Machine<'a> {
                 return self.exec_prim(*prim, args, env);
             }
             StmtKind::Unsupported(name) => return Err(unsupported(name)),
+            // In a job's own commands, one that has no say in whether the job stops.
+            StmtKind::Compiled(c) if self.apart == 0 => {
+                return self.apart(|m| (c.cmd)(m, &env));
+            }
             StmtKind::Compiled(c) => return (c.cmd)(self, &env),
         }
         Ok(Flow::Next)
@@ -1241,7 +1293,11 @@ impl<'a> Machine<'a> {
             Node::Local(slot) => Ok(self.local(*slot, env)),
             Node::Global(i) => Ok(self.world.global(*i).clone()),
             Node::Var(var) => self.get_var(*var, env.agent),
-            Node::Call(i, args) => self.call_reporter(*i, args, env),
+            Node::Call(i, args) => {
+                let value = self.apart(|m| m.call_reporter(*i, args, env))?;
+                self.returned(&env, false)?;
+                Ok(value)
+            }
             Node::Prim(prim, args) => {
                 #[cfg(feature = "profile")]
                 let _timed = profiled(crate::profile::Site::Prim(*prim), node);
@@ -1791,7 +1847,10 @@ impl<'a> Machine<'a> {
             self.run_closure_in(closure, args, env)
         };
         match ran {
-            Err(Error::StopRun) => Ok(Flow::Next),
+            Err(Error::StopRun) => {
+                self.text_stopped(env.agent);
+                Ok(Flow::Next)
+            }
             other => other,
         }
     }
@@ -1803,8 +1862,11 @@ impl<'a> Machine<'a> {
                 closure.lambda.text
             )));
         };
+        // The tree follows how the procedures called in a job's commands end.
+        let in_job = self.in_job(&env);
         if let (Some(crate::closure::LambdaCode::Commands(body)), None) =
             (&closure.lambda.slotted, &self.io.parallel)
+            && !in_job
         {
             return self.in_lambda_slots(closure, args, env, |m, inner| m.run_body(body, &inner));
         }
@@ -1815,7 +1877,9 @@ impl<'a> Machine<'a> {
             frames: &frames,
         };
         let ran = match &closure.lambda.compiled {
-            Some(crate::closure::LambdaCode::Commands(body)) => self.run_body(body, &inner),
+            Some(crate::closure::LambdaCode::Commands(body)) if !in_job => {
+                self.run_body(body, &inner)
+            }
             _ => self.exec_block(block, inner),
         };
         self.give_back_list(frames);
@@ -1845,8 +1909,10 @@ impl<'a> Machine<'a> {
                 closure.lambda.text
             )));
         };
+        let in_job = self.in_job(&env);
         if let (Some(crate::closure::LambdaCode::Reporter(f)), None) =
             (&closure.lambda.slotted, &self.io.parallel)
+            && !in_job
         {
             return self.exclusively(|m| {
                 m.in_lambda_slots(closure, args, env, |m, inner| f.report(m, &inner))
@@ -1859,7 +1925,7 @@ impl<'a> Machine<'a> {
             frames: &frames,
         };
         let value = self.exclusively(|m| match &closure.lambda.compiled {
-            Some(crate::closure::LambdaCode::Reporter(f)) => f.report(m, &inner),
+            Some(crate::closure::LambdaCode::Reporter(f)) if !in_job => f.report(m, &inner),
             _ => m.eval(node, inner),
         });
         self.give_back_list(frames);
@@ -2023,14 +2089,18 @@ impl<'a> Machine<'a> {
         let commands = snippets
             .take(text, false, names, self.world.layout())
             .map_err(text_error)?;
-        let ran = self.run_text_procedure(&commands.procedure, scope, own, env);
+        let ran = self.apart(|m| m.run_text_procedure(&commands.procedure, scope, own, env));
         if let Some(snippets) = &mut self.io.snippets {
             snippets.give_back(commands);
         }
-        match ran? {
-            Flow::Report(_) => Err(report_outside()),
-            Flow::Stop => Err(Error::StopRun),
-            Flow::Next => Ok(Flow::Next),
+        match ran {
+            Ok(Flow::Report(_)) => Err(report_outside()),
+            Ok(Flow::Stop) | Err(Error::StopProcedure) => Err(Error::StopRun),
+            Ok(Flow::Next) => {
+                self.returned(&env, false)?;
+                Ok(Flow::Next)
+            }
+            Err(e) => Err(e),
         }
     }
 
@@ -2078,9 +2148,14 @@ impl<'a> Machine<'a> {
         let reporter = snippets
             .take(text, true, names, self.world.layout())
             .map_err(text_error)?;
-        let ran = self.exclusively(|m| m.run_text_procedure(&reporter.procedure, scope, own, env));
+        let ran = self.apart(|m| {
+            m.exclusively(|m| m.run_text_procedure(&reporter.procedure, scope, own, env))
+        });
         if let Some(snippets) = &mut self.io.snippets {
             snippets.give_back(reporter);
+        }
+        if ran.is_ok() {
+            self.returned(&env, false)?;
         }
         match ran? {
             // Java's null: text reading a `let` slot no `let` has filled (`compile/shared_lets.rs`).
@@ -2495,13 +2570,14 @@ impl Machine<'_> {
     /// that runs the procedure around the anonymous one, it ends that whole procedure; run by
     /// another agent, it errors when the procedure's agent is the observer ("this code can't be
     /// run by a turtle, only by the observer") and otherwise ends the anonymous procedure only
-    /// (NetLogo 7.0.4, probed in `tests/stop_in_lambda.rs`).
+    /// (NetLogo 7.0.4, probed in `tests/stop_in_lambda.rs`), as it does in a job's own commands
+    /// (`tests/stop_in_a_job.rs`).
     pub(crate) fn stop_in_lambda(&mut self) -> Exec {
         let runner = self.lambda_runner.unwrap_or(self.proc_owner);
         if runner == self.proc_owner {
             return Err(Error::StopProcedure);
         }
-        if self.proc_owner == Agent::Observer && self.careful == 0 {
+        if self.proc_owner == Agent::Observer && self.careful == 0 && self.apart > 0 {
             let me = match runner {
                 Agent::Observer => "the observer",
                 Agent::Turtle(_) => "a turtle",

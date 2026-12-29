@@ -73,13 +73,14 @@ pub fn run(args: &[&str]) -> Result<(), String> {
             }
         })
         .unwrap_or(Path::new("."));
+    // In full, so that a bare file name run from inside data/private is seen to be there.
+    let full = std::path::absolute(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let out_dir = match out {
         Some(o) => PathBuf::from(o),
-        None if under_private(file) => source_dir
-            .parent()
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| PathBuf::from(".")),
-        None => source_dir.to_path_buf(),
+        None => match full.parent() {
+            Some(dir) if under_private(&full) => dir.parent().unwrap_or(dir).to_path_buf(),
+            _ => source_dir.to_path_buf(),
+        },
     };
     let project_dir = match project {
         Some(p) => Some(PathBuf::from(p)),

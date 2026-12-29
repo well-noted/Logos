@@ -10,6 +10,7 @@ mod extra_commands;
 mod license_texts;
 mod licenses;
 mod netlogo;
+mod release_build;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -51,6 +52,9 @@ commands:
                             from cargo metadata and app/package-lock.json; --check fails on
                             a licence that is not allowed, a package with no text, or a file
                             out of date
+  release-build [--] COMMAND...
+                            run a release build command (cargo, tauri) with this computer's
+                            folders rewritten, so the programs carry no path of it
   check-encoding            find text saved with the wrong encoding (UTF-8 read as
                             Windows-1252) and byte-order marks in tracked files
   check-engine-interface    fail, naming the method, when protocol/PROTOCOL.md, the Engine
@@ -86,6 +90,7 @@ fn run(args: &[String]) -> Result<bool> {
         ["native-coverage", rest @ ..] => native_coverage(rest),
         ["native-speed", rest @ ..] => native_speed(rest),
         ["licenses", rest @ ..] => licenses::run(rest),
+        ["release-build", rest @ ..] => release_build::run(&repo_root(), rest),
         ["check-encoding"] => {
             let problems = encoding::check(&repo_root())?;
             for p in &problems {

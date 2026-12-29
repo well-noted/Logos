@@ -7,7 +7,7 @@
 
 use std::io::Write;
 
-use logos_bridge_client::protocol::{LabRunEnd, LabRunResult, LoadedExperiment};
+use logos_bridge_client::protocol::{LabRunEnd, LabRunResult, LoadedExperiment, Setting};
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum TableError {
@@ -139,10 +139,16 @@ pub fn export_date() -> String {
         .to_string()
 }
 
+/// A run's setting for a column. NetLogo tells names apart by case.
+pub(crate) fn setting<'a>(settings: &'a [Setting], name: &str) -> Option<&'a Setting> {
+    settings.iter().find(|s| s.name == name)
+}
+
 /// Writes table output as runs finish. Rows appear in the order runs are written, as in
 /// NetLogo, where parallel runs write in the order they finish.
 pub struct TableWriter<W: Write> {
     out: W,
+    variables: Vec<String>,
     metrics: usize,
 }
 
@@ -172,6 +178,7 @@ impl<W: Write> TableWriter<W> {
         out.flush()?;
         Ok(TableWriter {
             out,
+            variables: experiment.variables.clone(),
             metrics: experiment.metrics.len(),
         })
     }
@@ -180,6 +187,7 @@ impl<W: Write> TableWriter<W> {
     pub fn append(out: W, experiment: &LoadedExperiment) -> TableWriter<W> {
         TableWriter {
             out,
+            variables: experiment.variables.clone(),
             metrics: experiment.metrics.len(),
         }
     }
@@ -190,7 +198,9 @@ impl<W: Write> TableWriter<W> {
         let mut text = String::new();
         let prefix = |step: u64| {
             std::iter::once(run.run_number.to_string())
-                .chain(run.settings.iter().map(|s| s.cell.text.clone()))
+                .chain(self.variables.iter().map(|name| {
+                    setting(&run.settings, name).map_or_else(String::new, |s| s.cell.text.clone())
+                }))
                 .chain(std::iter::once(step.to_string()))
         };
         for m in &run.measurements {

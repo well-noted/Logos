@@ -433,8 +433,9 @@ impl Host for AppHost {
     fn compile(&self, model: &Path, code: &str) -> Option<Vec<ModelError>> {
         let sessions = self.sessions().ok()?;
         let id = sessions.id_of(model)?;
-        let ws = sessions.get(id).ok()?.workspace();
-        Some(sessions.bridge_of(ws).check(ws, code).ok()?.errors)
+        let session = sessions.get(id).ok()?;
+        let ws = session.workspace();
+        Some(session.bridge().check(ws, code).ok()?.errors)
     }
 
     fn environment(&self, project_dir: &Path) -> Box<dyn Environment + '_> {
@@ -634,10 +635,7 @@ impl Engine for AppHost {
         let ws = session.workspace();
         let ask = |reporters: &[String]| {
             let names: Vec<&str> = reporters.iter().map(String::as_str).collect();
-            let r = sessions
-                .bridge_of(ws)
-                .observe(ws, &names)
-                .map_err(engine_error)?;
+            let r = session.bridge().observe(ws, &names).map_err(engine_error)?;
             Ok(reporters
                 .iter()
                 .zip(r.values)
@@ -666,15 +664,16 @@ impl Engine for AppHost {
         // NetLogo's own PNG of its own drawing; `export-view` draws no random numbers.
         let sessions = self.sessions()?;
         let id = self.open_id(model)?;
-        let ws = sessions.get(id).map_err(app_error)?.workspace();
+        let session = sessions.get(id).map_err(app_error)?;
+        let ws = session.workspace();
         let file =
             std::env::temp_dir().join(format!("logos-app-view-{}-{id}.png", std::process::id()));
         let command = format!(
             "export-view {}",
             logos_nlogox::widgets::netlogo_string(&file.to_string_lossy())
         );
-        sessions
-            .bridge_of(ws)
+        session
+            .bridge()
             .command_with_timeout(ws, &command, std::time::Duration::from_secs(60))
             .map_err(engine_error)?;
         let png = std::fs::read(&file).map_err(engine_error);
@@ -760,6 +759,7 @@ impl Engine for AppHost {
             parallel: self.core.store.load().parallel(),
             gpu: self.core.store.load().gpu(),
             jit: self.core.store.load().jit(),
+            netlogo_let_quirk: self.core.store.load().netlogo_let_quirk(),
             python: self.core.store.load().python(),
         };
         let id = self
@@ -803,6 +803,7 @@ impl Engine for AppHost {
             parallel: self.core.store.load().parallel(),
             gpu: self.core.store.load().gpu(),
             jit: self.core.store.load().jit(),
+            netlogo_let_quirk: self.core.store.load().netlogo_let_quirk(),
             python: self.core.store.load().python(),
         };
         let id = self

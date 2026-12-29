@@ -29,6 +29,7 @@ import { NO_NOTES, type Notes, type OneFactor, monitorsOf, resultsReadyText } fr
 
 const sameCode = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
 import { estimateLeft, liveSeconds, offerStopNow } from "./sweepestimate";
+import { pickSettings, shownSettings } from "./runcolumns";
 import { $t } from "../i18n";
 
 interface LlmSettings {
@@ -1195,14 +1196,11 @@ export function DashboardDoc({ runId, dir }: { runId: number; dir?: string }) {
   const state = live ? live.state : results ? (rows.length >= total ? "finished" : "stopped") : "reading";
   const name = live?.name ?? results?.meta.experiment ?? "";
   // Show the variables that change between runs; the others are in each run's record.
-  const allParams = rows[0]?.settings.map(([n]) => n) ?? [];
-  const variedIdx = allParams.map((_, i) => i).filter((i) => new Set(rows.map((r) => r.settings[i]?.[1])).size > 1);
-  const shownIdx = variedIdx.length ? variedIdx : allParams.map((_, i) => i).slice(0, 4);
   // Structural variants first, marked, then the parameters.
   const structural = experiments.value?.find((x) => x.name === name)?.settings.structural ?? [];
-  shownIdx.sort((a, b) => Number(structural.includes(allParams[b])) - Number(structural.includes(allParams[a])));
-  const params = shownIdx.map((i) => allParams[i]);
-  const pick = (r: RunRow) => shownIdx.map((i) => r.settings[i] ?? ["", ""]);
+  const params = shownSettings(rows);
+  params.sort((a, b) => Number(structural.includes(b)) - Number(structural.includes(a)));
+  const pick = (r: RunRow) => pickSettings(r, params);
   const running = rows.filter((r) => r.status === "running");
   // Steps are known once a run has reported some or ended.
   const showSteps = rows.some((r) => r.steps > 0 || r.status === "done" || r.status === "failed");

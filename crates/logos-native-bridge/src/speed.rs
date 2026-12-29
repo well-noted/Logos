@@ -912,8 +912,16 @@ pub fn spawn_bridge(home: &Path) -> Result<Bridge, String> {
     let jar = std::env::var_os("LOGOS_BRIDGE_JAR")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../bridge/build/libs/logos-bridge-0.0.0.jar")
+            // The source tree this was built from; none in a release package, which carries no path of
+            // the computer that built it (`cargo xtask release-build`).
+            const CHECKOUT: Option<&str> = match option_env!("LOGOS_PACKAGED") {
+                None => Some(env!("CARGO_MANIFEST_DIR")),
+                Some(_) => None,
+            };
+            // Without a checkout the path stays empty, and starting the bridge says so.
+            CHECKOUT
+                .map(|c| Path::new(c).join("../../bridge/build/libs/logos-bridge-0.0.0.jar"))
+                .unwrap_or_default()
         });
     Bridge::spawn(&logos_bridge_client::BridgeConfig::new(
         home.into(),

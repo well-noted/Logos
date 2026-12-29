@@ -15,6 +15,8 @@
 
 mod common;
 
+use logos_engine_native::{Model, Parallel, ParallelMode};
+
 /// The error of the null where a number is taken.
 const NPE_NUMBER: &str = "java.lang.NullPointerException: Cannot invoke \"java.lang.Double.doubleValue()\" because \"<local2>\" is null";
 /// The error of the null where a TRUE/FALSE is taken.
@@ -392,4 +394,111 @@ fn reporter_inputs_read_ended_lets_as_netlogo_does() {
         }
     }
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+/// With the bug off ([`Model::set_netlogo_let_quirk`]): the value of `p` in the same code.
+const OFF: &[(&str, &str)] = &[
+    ("block ran", "[2 4 6]"),
+    ("block did not run", "[2 4 6]"),
+    ("unbracketed input", "[2 4 6]"),
+    ("names in other cases", "[7 8]"),
+    ("command procedure", "[2 4 6]"),
+    ("null as a value", "[1 2 3]"),
+    ("two lets ran", "[7 8]"),
+    ("set after the let", "[0]"),
+    ("read as the reporter runs", "0"),
+    ("loop", "[0]"),
+    ("ask after a let", "[0]"),
+    ("reporter in an ask", "[7]"),
+    ("reduce, second input", "6"),
+    ("sort-by", "[1 2 3]"),
+    ("n-values", "[0 1]"),
+    ("outer input read by a nested reporter", "[[8 9] [9 10]]"),
+    // Text given to `run` reads the procedure's `let`s either way.
+    ("runresult text, two lets", "1"),
+];
+
+/// The code of the case named `what`, with the globals the cases use.
+fn case(what: &str) -> (String, &'static str) {
+    let (_, code, want) = CASES
+        .iter()
+        .find(|(w, _, _)| *w == what)
+        .unwrap_or_else(|| panic!("no case {what}"));
+    (format!("globals [ out g ]\n{code}"), want)
+}
+
+/// `p` of `m` after `clear-all`, as NetLogo writes it readably, or the error's message.
+fn p(m: &mut Model) -> String {
+    m.run("clear-all").unwrap();
+    match m.report("p") {
+        Ok(v) => logos_engine_native::dump::dump(m.world(), &v, true),
+        Err(e) => e.to_string(),
+    }
+}
+
+#[test]
+fn with_netlogos_bug_off_an_input_reads_its_value_in_every_mode() {
+    let mut wrong = Vec::new();
+    for (what, off) in OFF {
+        let (code, on) = case(what);
+        for jit in [false, true] {
+            let mut m = common::blank(&code);
+            // A build without machine code runs the closures or the tree.
+            let jit = jit && m.set_jit(true).is_ok() && Model::jit_available().is_ok();
+            m.set_netlogo_let_quirk(false).unwrap();
+            assert!(!m.netlogo_let_quirk());
+            for round in 0..40 {
+                let got = p(&mut m);
+                if got != *off {
+                    wrong.push(format!(
+                        "{what} (jit {jit}, run {round}): got {got}, want {off}"
+                    ));
+                    break;
+                }
+            }
+            // And back on, NetLogo's value.
+            m.set_netlogo_let_quirk(true).unwrap();
+            let got = p(&mut m);
+            if got != on {
+                wrong.push(format!(
+                    "{what} (jit {jit}, on again): got {got}, NetLogo {on}"
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+#[test]
+fn text_compiled_later_follows_the_setting() {
+    let asked = "to go if true [ let n 5 ] show map [ [n] -> n ] [7] end";
+    for (on, want) in [(true, "[5]"), (false, "[7]"), (true, "[5]")] {
+        let mut m = common::blank(asked);
+        m.set_netlogo_let_quirk(on).unwrap();
+        m.run("go").unwrap();
+        assert!(m.output().contains(want), "on {on}: {}", m.output());
+    }
+}
+
+#[test]
+fn parallel_mode_follows_the_setting() {
+    let code = "turtles-own [ v ]
+        to-report p
+          if true [ let n 5 ]
+          crt 4000
+          ask turtles [ set v first map [ [n] -> n ] [7] ]
+          report remove-duplicates [v] of turtles
+        end";
+    for (on, want) in [(true, "[5]"), (false, "[7]")] {
+        for mode in [ParallelMode::Exact, ParallelMode::Fast] {
+            let mut m = common::blank(code);
+            m.set_netlogo_let_quirk(on).unwrap();
+            m.set_parallel(Some(Parallel {
+                mode,
+                ..Parallel::threads(4)
+            }))
+            .unwrap();
+            assert_eq!(p(&mut m), want, "on {on}, {mode:?}");
+        }
+    }
 }

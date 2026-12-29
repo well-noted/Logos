@@ -166,6 +166,7 @@ fn request(model: &Path, engine: Option<EngineKind>) -> StartRequest {
         parallel: None,
         gpu: None,
         jit: None,
+        netlogo_let_quirk: None,
         python: None,
     }
 }

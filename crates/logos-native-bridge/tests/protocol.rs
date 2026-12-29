@@ -776,6 +776,42 @@ fn parallel_mode_runs_in_a_workspace_and_says_what_it_does() {
     assert_eq!(exact, off);
 }
 
+/// NetLogo's reporter input bug in a workspace (`workspace.engineOptions`): on unless asked
+/// off, and then a note says so.
+#[test]
+fn netlogos_reporter_input_bug_can_be_turned_off_in_a_workspace() {
+    let bridge = logos_native_bridge::start().unwrap();
+    let fire = std::fs::read_to_string(fire()).unwrap();
+    let ws = bridge.open_string(&fire).expect("open").workspace;
+    let seen = || {
+        bridge
+            .command(
+                ws,
+                "if true [ let n 5 ] ask patch 0 0 [ set pcolor first map [ [n] -> n ] [7] ]",
+            )
+            .expect("run");
+        let seen = bridge
+            .observe(ws, &["[pcolor] of patch 0 0"])
+            .expect("observe");
+        number(&seen.values[0])
+    };
+    let set = |on: bool| {
+        bridge
+            .call(
+                "workspace.engineOptions",
+                serde_json::json!({ "workspace": ws, "netlogoLetQuirk": on }),
+                Duration::from_secs(30),
+            )
+            .expect("engineOptions")
+    };
+    assert_eq!(seen(), 5.0);
+    let note = set(false)["notes"].to_string();
+    assert!(note.contains("reporter input bug is off"), "{note}");
+    assert_eq!(seen(), 7.0);
+    assert!(!set(true)["notes"].to_string().contains("reporter input"));
+    assert_eq!(seen(), 5.0);
+}
+
 /// Machine code in a workspace's runs (`workspace.engineOptions`): a note says it is on, or
 /// why it is off, when that isn't what a model gets unasked; the results are the same either
 /// way, and the report says what was made.

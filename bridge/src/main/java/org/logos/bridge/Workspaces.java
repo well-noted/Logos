@@ -542,7 +542,8 @@ final class Workspaces {
             Recording r = h.recording;
             if (r != null) {
                 double t = h.ws.world().ticks();
-                r.atTick(h.ws::exportView, t < 0 ? null : t);
+                Double ticks = t < 0 ? null : t;
+                r.atTick(h.ws::exportView, ticks, ticks, false);
             }
         }
         return Map.of();
@@ -666,12 +667,18 @@ final class Workspaces {
             }
             everyTicks = n.doubleValue();
         }
+        Object without = params.get("ticksWithoutDisplay");
+        if (without != null && !(without instanceof Boolean)) {
+            throw new RpcException(RpcException.INVALID_PARAMS,
+                    "ticksWithoutDisplay must be true or false");
+        }
         long maxFrames = positiveLong(params, "maxFrames", Recording.DEFAULT_MAX_FRAMES);
         long maxSpoolBytes = positiveLong(params, "maxSpoolBytes",
                 Recording.DEFAULT_MAX_SPOOL_BYTES);
         Recording r;
         try {
-            r = new Recording(Path.of(spool), everyTicks, maxFrames, maxSpoolBytes);
+            r = new Recording(Path.of(spool), everyTicks, Boolean.TRUE.equals(without),
+                    maxFrames, maxSpoolBytes);
         } catch (IOException | RuntimeException e) {
             throw new RpcException(RpcException.INVALID_PARAMS,
                     "the frames can't be written to " + spool + ": " + e.getMessage());
@@ -1158,7 +1165,8 @@ final class Workspaces {
         double progress = progress(h, st.iterations);
         Recording rec = h.recording;
         if (rec != null) {
-            rec.atTick(h.ws::exportView, progress);
+            double t = h.ws.world().ticks();
+            rec.atTick(h.ws::exportView, progress, t < 0 ? null : t, true);
         }
         // Settings may have replaced an emitter between iterations.
         Emitter v = run.view;

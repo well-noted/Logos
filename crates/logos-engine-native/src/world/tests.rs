@@ -977,3 +977,44 @@ fn a_link_is_held_where_the_index_says() {
         check(&w, &made);
     }
 }
+
+mod table_ids {
+    use super::super::TableIds;
+    use crate::prims::ExtValue;
+    use std::sync::Arc;
+
+    fn array() -> Arc<ExtValue> {
+        Arc::new(ExtValue::Array(std::sync::Mutex::new(Vec::new())))
+    }
+
+    #[test]
+    fn many_living_tables_are_made_in_linear_time() {
+        let ids = TableIds::default();
+        let started = std::time::Instant::now();
+        let kept: Vec<_> = (0..200_000).map(|_| ids.add(|_| array())).collect();
+        assert_eq!(ids.living().len(), kept.len());
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(20),
+            "making tables took {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn dropped_tables_leave_the_list_and_the_rest_keep_their_order() {
+        let ids = TableIds::default();
+        let mut kept = Vec::new();
+        for i in 0..1000 {
+            let t = ids.add(|_| array());
+            if i % 5 == 0 {
+                kept.push(t);
+            }
+        }
+        let living = ids.living();
+        assert_eq!(living.len(), kept.len());
+        assert!(
+            kept.iter()
+                .all(|k| living.iter().any(|l| Arc::ptr_eq(k, l)))
+        );
+    }
+}

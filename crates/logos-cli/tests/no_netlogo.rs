@@ -124,6 +124,34 @@ fn a_native_project_checks_and_runs_its_experiment_without_netlogo() {
 }
 
 #[test]
+fn without_netlogo_the_default_engine_says_how_to_use_the_native_one() {
+    let dir = project();
+    std::fs::write(
+        dir.path().join("logos.toml"),
+        "[project]\nmodel = \"m.nlogox\"\n",
+    )
+    .unwrap();
+    let config = tempfile::tempdir().unwrap();
+    for args in [&["check"][..], &["run", "count"][..]] {
+        let out = logos(dir.path(), config.path())
+            .args(args)
+            .arg(dir.path())
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned()
+            + &String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success(), "{text}");
+        assert!(text.contains("--engine native"), "{text}");
+    }
+    let out = logos(dir.path(), config.path())
+        .args(["run", "count", "--engine", "native"])
+        .arg(dir.path())
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+}
+
+#[test]
 fn logos_mcp_runs_a_native_model_without_netlogo() {
     let dir = project();
     let config = tempfile::tempdir().unwrap();

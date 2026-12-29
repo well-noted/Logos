@@ -41,6 +41,7 @@ mod settings;
 mod share;
 mod state;
 mod terminal;
+mod update;
 mod values;
 mod view3d;
 mod workspace;
@@ -140,6 +141,12 @@ fn setup(app: &mut App) {
         companion::addresses,
     ));
     app.manage(core.clone());
+    // Looking for a newer Logos: once soon after start, then daily, unless turned off.
+    app.manage(update::Updater::default());
+    // Install and restart: the updater plugin, only when tauri.conf.json carries the public key
+    // (`update::register_plugin`); without one, Logos starts as before and links to the page.
+    update::register_plugin(app.handle());
+    update::start(app.handle().clone(), core.clone());
     #[cfg(feature = "pgo-train")]
     pgo_train(app.handle());
     // Logos IDE extensions' templates join the analysis catalog.

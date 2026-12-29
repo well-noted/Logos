@@ -1813,6 +1813,12 @@ impl ProtectedInputs {
     }
 
     fn build(dir: &Path, excluded: &[PathBuf]) -> ProtectedInputs {
+        // The parent of a bare file name is empty: it is the current folder.
+        let dir = if dir.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            dir
+        };
         let mut me = ProtectedInputs {
             datasets: Vec::new(),
             refusals: Vec::new(),

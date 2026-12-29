@@ -29,6 +29,7 @@ import { listenToApi } from "./assistant/apievents";
 import { listenToApprovals } from "./assistant/approvals";
 import { listenToProposals } from "./flow/concept";
 import { listenLlmCalls } from "./assistant/calllog";
+import { watchUpdates } from "./update/update";
 
 const uiLog = (level: string, text: string) => { invoke("ui_log", { level, text }).catch(() => {}); };
 window.addEventListener("error", (e) => uiLog("error", `${e.message} at ${e.filename}:${e.lineno}`));
@@ -46,6 +47,8 @@ refreshTheme();
 installShortcuts();
 interceptLinks();
 installRecovery();
+// A newer Logos, when the host's check finds one (Settings > Updates).
+watchUpdates();
 // The walkthrough opens once settings are loaded, on first launch only; so do the text size
 // and the panels remembered per kind of document.
 init().then(() => { applyZoom(); installPanelMemory(); return maybeOpenWalkthrough(); }).catch((e) => console.error(e));

@@ -75,6 +75,9 @@ pub struct Scope<'a> {
     /// refuses (contexts, folded constants, input types), so these errors are raised for it as
     /// for code typed to the observer.
     pub model: bool,
+    /// An anonymous reporter's input with the name of a `let` from a block that has ended reads
+    /// that `let`, as in NetLogo 7.0.4 ([`shared_lets`]); off, it reads what it is given.
+    pub netlogo_let_quirk: bool,
 }
 
 /// Compiles a program made of these sources (a model's code and its `__includes` files).
@@ -105,6 +108,7 @@ pub fn compile(sources: &[&str], scope: &Scope) -> Result<Program> {
         procedures,
         plots: Vec::new(),
         unsupported,
+        netlogo_let_quirk: scope.netlogo_let_quirk,
         #[cfg(feature = "jit")]
         jit: 0,
     })
@@ -494,7 +498,7 @@ impl Lower<'_> {
         let body_node = p.body();
         self.sharing = body_node
             .as_ref()
-            .and_then(|b| shared_lets::sharing(b, &self.references));
+            .and_then(|b| shared_lets::sharing(b, &self.references, self.scope.netlogo_let_quirk));
         self.shared_slots.clear();
         let mut body = match &body_node {
             Some(b) => self.statements(b)?,
@@ -530,6 +534,12 @@ impl Lower<'_> {
             None => (None, usize::from(level.size)),
         };
         let kept_inputs = crate::closure::kept_inputs(&body, params.len());
+        let stops_with_calls = self.scope.observer && crate::code::stops_with_calls(&body);
+        let job = if stops_with_calls && crate::closure::enabled() {
+            crate::closure::job_body(&body)
+        } else {
+            body.clone()
+        };
         Ok(Procedure {
             name,
             reporter: p.is_reporter(),
@@ -541,6 +551,8 @@ impl Lower<'_> {
             slotted_size,
             kept_inputs,
             steady: Default::default(),
+            stops_with_calls,
+            job,
         })
     }
 

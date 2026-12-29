@@ -8,7 +8,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import javax.imageio.ImageIO;
@@ -25,7 +27,9 @@ import javax.imageio.ImageIO;
  * <p>When a frame is taken follows the native recorder ({@code recorder.rs}): at every
  * {@code display}; at the end of a tick or command once {@code everyTicks} have passed since
  * the last such frame, or when the progress went back; and at the end of a run unless the
- * last frame was taken at the end of its last iteration. Frames past {@code maxFrames}, or
+ * last frame was taken at the end of its last iteration. With {@code ticksWithoutDisplay}
+ * (the native {@code Every::Auto}) tick frames are taken at each tick until a {@code go}
+ * calls {@code display}; {@link #close} then lists them in {@code skip}. Frames past {@code maxFrames}, or
  * once the spool holds {@code maxSpoolBytes}, are counted and not drawn.
  *
  * <p>Taking a frame only reads the world: {@code exportView} draws no random number and runs
@@ -50,6 +54,18 @@ final class Recording {
     private final long maxSpoolBytes;
     private final OutputStream out;
 
+    /** Whether tick frames are taken only for a {@code go} without a {@code display}. */
+    private final boolean auto;
+    /** A {@code display} since the last end of a tick or command; a {@code go} called it. */
+    private boolean displayed;
+    private boolean shows;
+    /** The tick counter at the last end of a tick or command. */
+    private Double ticksSeen;
+    /** The spool's frames that are tick frames of an {@code auto} recording. */
+    private final List<Long> tickFrames = new ArrayList<>();
+    /** Tick frames of an {@code auto} recording left out at a limit. */
+    private long droppedTicks;
+
     private long frames;
     private long dropped;
     private long bytes;
@@ -61,10 +77,11 @@ final class Recording {
     private boolean closed;
     private String error;
 
-    Recording(Path spool, double everyTicks, long maxFrames, long maxSpoolBytes)
+    Recording(Path spool, double everyTicks, boolean auto, long maxFrames, long maxSpoolBytes)
             throws IOException {
         this.spool = spool;
-        this.everyTicks = everyTicks;
+        this.auto = auto && Double.isNaN(everyTicks);
+        this.everyTicks = this.auto ? 1 : everyTicks;
         this.maxFrames = maxFrames;
         this.maxSpoolBytes = maxSpoolBytes;
         this.out = new BufferedOutputStream(Files.newOutputStream(spool), 1 << 16);
@@ -72,36 +89,47 @@ final class Recording {
 
     /** A {@code display} in the model's code: always a frame. */
     synchronized void atDisplay(Supplier<BufferedImage> view) {
-        frame(view, false);
+        displayed = true;
+        frame(view, false, false);
     }
 
     /**
      * The end of a tick or command, with how far the run has got (ticks, else iterations;
-     * null when there is neither): a frame when one is due.
+     * null when there is neither), the tick counter (null before {@code reset-ticks}) and
+     * whether it was an iteration of a run: a frame when one is due.
      */
-    synchronized void atTick(Supplier<BufferedImage> view, Double progress) {
+    synchronized void atTick(Supplier<BufferedImage> view, Double progress, Double ticks,
+            boolean iteration) {
         calls++;
+        boolean wentUp = ticksSeen != null && ticks != null && ticks > ticksSeen;
+        ticksSeen = ticks;
+        if (displayed && (iteration || wentUp)) {
+            shows = true;
+        }
+        displayed = false;
         if (tickDue(progress)) {
             lastProgress = progress;
-            frame(view, true);
+            frame(view, true, auto);
         }
     }
 
     /** An iteration ended part way (an error, a halt): the end of the run takes its state. */
     synchronized void markChanged() {
         calls++;
+        shows |= displayed;
+        displayed = false;
     }
 
     /** The end of a run: its final state, unless the last frame is that. */
     synchronized void atEnd(Supplier<BufferedImage> view) {
         if (lastTickFrame != calls) {
-            frame(view, true);
+            frame(view, true, false);
         }
     }
 
     /** Whether {@link #atTick} with this progress takes a frame (the native {@code tick_due}). */
     boolean tickDue(Double progress) {
-        if (Double.isNaN(everyTicks) || progress == null) {
+        if (Double.isNaN(everyTicks) || auto && shows || progress == null) {
             return false;
         }
         if (lastProgress == null) {
@@ -110,12 +138,21 @@ final class Recording {
         return progress < lastProgress || progress - lastProgress >= everyTicks;
     }
 
-    private void frame(Supplier<BufferedImage> view, boolean tick) {
+    /**
+     * A frame; {@code held} for a tick frame of an {@code auto} recording, which may be
+     * skipped, so it has its own count towards the cap.
+     */
+    private void frame(Supplier<BufferedImage> view, boolean tick, boolean held) {
         if (closed || error != null) {
             return;
         }
-        if (frames >= maxFrames || bytes >= maxSpoolBytes) {
-            dropped++;
+        long counted = held ? frames : frames - tickFrames.size();
+        if (counted >= maxFrames || bytes >= maxSpoolBytes) {
+            if (held) {
+                droppedTicks++;
+            } else {
+                dropped++;
+            }
             return;
         }
         try {
@@ -127,6 +164,9 @@ final class Recording {
             out.write(new byte[] {(byte) n, (byte) (n >>> 8), (byte) (n >>> 16),
                     (byte) (n >>> 24)});
             png.writeTo(out);
+            if (held) {
+                tickFrames.add(frames);
+            }
             frames++;
             bytes += 4L + n;
             lastTickFrame = tick ? calls : -1;
@@ -138,7 +178,8 @@ final class Recording {
     /**
      * Closes the spool and says what it holds: {@code spool}, {@code frames}, {@code dropped}
      * (frames left out at a limit), {@code truncated} ("sizeLimit" when the spool's limit
-     * stopped it, else null) and {@code error}.
+     * stopped it, else null) and {@code error}; and {@code skip}, the spool's frames (from 0)
+     * that are not part of the recording, which {@code frames} doesn't count.
      */
     synchronized Map<String, Object> close() {
         if (!closed) {
@@ -153,9 +194,12 @@ final class Recording {
         }
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("spool", spool.toString());
-        r.put("frames", frames);
-        r.put("dropped", dropped);
-        r.put("truncated", dropped > 0 && bytes >= maxSpoolBytes ? "sizeLimit" : null);
+        List<Long> skip = shows ? tickFrames : List.of();
+        long left = shows ? dropped : dropped + droppedTicks;
+        r.put("frames", frames - skip.size());
+        r.put("skip", skip);
+        r.put("dropped", left);
+        r.put("truncated", left > 0 && bytes >= maxSpoolBytes ? "sizeLimit" : null);
         r.put("error", error);
         return r;
     }

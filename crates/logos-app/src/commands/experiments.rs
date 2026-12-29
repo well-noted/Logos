@@ -434,6 +434,7 @@ pub(crate) async fn submission_rerun(
                 parallel: store.parallel(),
                 gpu: store.gpu(),
                 jit: store.jit(),
+                netlogo_let_quirk: store.netlogo_let_quirk(),
                 python: store.python(),
             };
             let study = core.studies.start(req, core.emit.clone())?;
@@ -716,6 +717,7 @@ pub(crate) async fn calibration_start(
             parallel: core.store.load().parallel(),
             gpu: core.store.load().gpu(),
             jit: core.store.load().jit(),
+            netlogo_let_quirk: core.store.load().netlogo_let_quirk(),
             python: core.store.load().python(),
             repetitions: e.repetitions,
             sequential: e.sequential_run_order,
@@ -833,6 +835,7 @@ pub(crate) async fn experiment_run(
             parallel: core.store.load().parallel(),
             gpu: core.store.load().gpu(),
             jit: core.store.load().jit(),
+            netlogo_let_quirk: core.store.load().netlogo_let_quirk(),
             python: core.store.load().python(),
         };
         core.studies.start(req, core.emit.clone())

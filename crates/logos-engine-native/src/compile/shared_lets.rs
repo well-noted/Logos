@@ -43,7 +43,13 @@ pub(super) struct Sharing {
 }
 
 /// What a procedure's body shares, or `None` where nothing would show it (most procedures).
-pub(super) fn sharing(body: &SyntaxNode, references: &HashMap<usize, Target>) -> Option<Sharing> {
+/// Without `inputs_read_lets` ([`super::Scope::netlogo_let_quirk`]) anonymous reporters' inputs
+/// read what they are given, and only text run shares.
+pub(super) fn sharing(
+    body: &SyntaxNode,
+    references: &HashMap<usize, Target>,
+    inputs_read_lets: bool,
+) -> Option<Sharing> {
     let mut walk = Walk {
         references,
         lets: Vec::new(),
@@ -55,6 +61,9 @@ pub(super) fn sharing(body: &SyntaxNode, references: &HashMap<usize, Target>) ->
         lambdas: Vec::new(),
     };
     walk.node(body, 0);
+    if !inputs_read_lets {
+        walk.input_uses.clear();
+    }
     if walk.input_uses.is_empty() && !walk.runs_text {
         return None;
     }

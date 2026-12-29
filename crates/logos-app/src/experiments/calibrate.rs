@@ -67,6 +67,7 @@ pub struct Base {
     pub gpu: Option<bool>,
     /// Machine code on the native engine, as Settings has it.
     pub jit: Option<bool>,
+    pub netlogo_let_quirk: Option<bool>,
     /// Logos's Python from Settings, for the `py` extension.
     pub python: Option<String>,
     /// Repetitions and run order of the experiment, to find each run's parameter set.
@@ -231,6 +232,7 @@ impl Calibrations {
                                     parallel: base.parallel,
                                     gpu: base.gpu,
                                     jit: base.jit,
+                                    netlogo_let_quirk: base.netlogo_let_quirk,
                                     python: base.python.clone(),
                                 },
                                 emit.clone(),

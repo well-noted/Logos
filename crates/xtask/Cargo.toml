@@ -9,6 +9,7 @@ description = "Build and repository automation for Logos (cargo xtask ...)"
 
 [dependencies]
 anyhow = "1"
+flate2 = "1"
 logos-bridge-client = { path = "../logos-bridge-client" }
 # The web page template a release package carries.
 logos-export = { path = "../logos-export" }

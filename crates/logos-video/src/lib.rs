@@ -182,6 +182,53 @@ impl Recording {
         }
     }
 
+    /// As [`Recording::save`], but the file is at most `max_bytes`: frames are left off the
+    /// end until it fits, except that the first is always written. Says which wrote it and
+    /// how many frames it holds.
+    pub fn save_within(self, path: &Path, max_bytes: u64) -> io::Result<(Writer, usize)> {
+        #[cfg(all(windows, feature = "media"))]
+        {
+            self.save_within_trying(path, max_bytes, encode::save)
+        }
+        #[cfg(not(all(windows, feature = "media")))]
+        {
+            let mut recording = self;
+            let kept = recording.write_uncompressed(path, max_bytes)?;
+            Ok((Writer::Rust { why: None }, kept))
+        }
+    }
+
+    /// As [`Recording::save_within`], with `encoder` in place of Windows' encoder. The size
+    /// of a compressed file is known only once it is written, so one that is too large is
+    /// encoded again with fewer frames.
+    #[cfg_attr(not(all(windows, feature = "media")), allow(dead_code))]
+    fn save_within_trying(
+        mut self,
+        path: &Path,
+        max_bytes: u64,
+        mut encoder: impl FnMut(&mut Recording, &Path) -> Result<(), String>,
+    ) -> io::Result<(Writer, usize)> {
+        self.check()?;
+        let all = self.frames;
+        loop {
+            if let Err(why) = encoder(&mut self, path) {
+                self.frames = all;
+                let kept = self.write_uncompressed(path, max_bytes)?;
+                return Ok((Writer::Rust { why: Some(why) }, kept));
+            }
+            let size = std::fs::metadata(path)?.len();
+            if size <= max_bytes || self.frames == 1 {
+                return Ok((Writer::MediaFoundation, self.frames));
+            }
+            // The frames that would fit if all were of one size, a little fewer so that the
+            // next try usually fits.
+            let fit = self.frames as u128 * u128::from(max_bytes) * 97 / (u128::from(size) * 100);
+            self.frames = usize::try_from(fit)
+                .unwrap_or(usize::MAX)
+                .clamp(1, self.frames - 1);
+        }
+    }
+
     /// As [`Recording::save`], with `encoder` in place of Windows' encoder.
     #[cfg_attr(not(all(windows, feature = "media")), allow(dead_code))]
     fn save_trying(
@@ -212,18 +259,32 @@ impl Recording {
     /// Writes the recording as an MP4 file at `path` with Logos's own writer, every frame's
     /// pixels uncompressed ([`mp4`]); an error when it has no frames.
     pub fn save_uncompressed(mut self, path: &Path) -> io::Result<()> {
+        self.write_uncompressed(path, u64::MAX).map(|_| ())
+    }
+
+    /// [`Recording::save_uncompressed`] of as many of the first frames as fit a file of
+    /// `max_bytes`, and at least one; says how many.
+    fn write_uncompressed(&mut self, path: &Path, max_bytes: u64) -> io::Result<usize> {
         self.check()?;
         let mut sizes = Vec::with_capacity(self.frames);
         self.each_frame(|i, p| {
             sizes.push(mp4::planes_sample(p.split(), (p.mbw, p.mbh), i).len() as u32);
             Ok(())
         })?;
-        let (head, tail) = mp4::container(self.width, self.height, &sizes);
+        let mut samples: u64 = sizes.iter().map(|&n| u64::from(n)).sum();
+        let (mut head, mut tail) = mp4::container(self.width, self.height, &sizes);
+        // One frame at a time: the container's own size shrinks a little with each.
+        while sizes.len() > 1 && samples + (head.len() + tail.len()) as u64 > max_bytes {
+            samples -= u64::from(sizes.pop().unwrap_or(0));
+            (head, tail) = mp4::container(self.width, self.height, &sizes);
+        }
+        self.frames = sizes.len();
         let mut out = BufWriter::new(File::create(path)?);
         out.write_all(&head)?;
         self.each_frame(|i, p| out.write_all(&mp4::planes_sample(p.split(), (p.mbw, p.mbh), i)))?;
         out.write_all(&tail)?;
-        out.flush()
+        out.flush()?;
+        Ok(self.frames)
     }
 }
 
@@ -279,6 +340,49 @@ mod tests {
                 .save_uncompressed(&path)
                 .is_err()
         );
+    }
+
+    /// A limit leaves frames off the end, in the uncompressed file and with an encoder.
+    #[test]
+    fn a_limit_leaves_frames_off_the_end() {
+        let gray = [128u8; 3 * 34 * 18];
+        let frame = || mp4::Frame {
+            width: 34,
+            height: 18,
+            rgb: &gray,
+        };
+        let three = mp4::mp4(34, 18, &[frame(), frame(), frame()]);
+        let path = test_path("within");
+        for (max, expected) in [
+            (u64::MAX, 6),
+            (three.len() as u64, 3),
+            (three.len() as u64 - 1, 2),
+            (1, 1),
+        ] {
+            let mut recording = Recording::new(34, 18).unwrap();
+            for _ in 0..6 {
+                recording.add(&gray).unwrap();
+            }
+            let (_, kept) = recording
+                .save_within_trying(&path, max, |_, _| Err("no encoder".into()))
+                .unwrap();
+            assert_eq!(kept, expected, "{max}");
+            let size = std::fs::metadata(&path).unwrap().len();
+            assert!(size <= max || kept == 1, "{size} > {max}");
+        }
+        // An encoder whose file is 1000 bytes a frame is run again with fewer.
+        let mut recording = Recording::new(34, 18).unwrap();
+        for _ in 0..50 {
+            recording.add(&gray).unwrap();
+        }
+        let (writer, kept) = recording
+            .save_within_trying(&path, 10_000, |r, p| {
+                std::fs::write(p, vec![0; 1000 * r.frames()]).map_err(|e| e.to_string())
+            })
+            .unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(writer, Writer::MediaFoundation);
+        assert!((9..=10).contains(&kept), "{kept}");
     }
 
     /// An encoder that fails leaves the file to Logos's writer, which says why.

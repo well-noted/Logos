@@ -123,3 +123,30 @@ fn protect_errors_name_the_row_not_the_value() {
     }
     assert!(!dir.path().join("sites.derived.csv").exists());
 }
+
+#[test]
+fn protect_of_a_bare_file_name_in_data_private_writes_beside_it() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("logos.toml"), "").unwrap();
+    let private = dir.path().join("data/private");
+    std::fs::create_dir_all(&private).unwrap();
+    std::fs::write(private.join("sites.csv"), DATA).unwrap();
+    std::fs::write(private.join("sites.dictionary.toml"), DICTIONARY).unwrap();
+    let out = logos(
+        &private,
+        &[
+            "data",
+            "protect",
+            "sites.csv",
+            "--dictionary",
+            "sites.dictionary.toml",
+        ],
+    );
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(dir.path().join("data/sites.derived.csv").is_file());
+    assert!(!private.join("sites.derived.csv").exists());
+}

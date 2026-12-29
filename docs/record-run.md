@@ -6,7 +6,8 @@ on NetLogo with `--engine netlogo` (see [On NetLogo](#on-netlogo)). It is the co
 of the run recorder: the
 same recorder the app and `workspace.recordStart` use (see `protocol/PROTOCOL.md`), with the same
 view drawing, so a frame is made at every `display` the code runs, including those in the middle
-of a procedure (a storm's streaks, say), and one more of the final state.
+of a procedure (a storm's streaks, say), and one more of the final state. A model whose `go`
+calls no `display` gets a frame at every tick, so that it doesn't record as a single picture.
 
 ```
 logos record MODEL OUT.gif|OUT.mp4 [--steps N] [--until REPORTER] [--seed S]
@@ -19,10 +20,20 @@ logos record MODEL OUT.gif|OUT.mp4 [--steps N] [--until REPORTER] [--seed S]
   then `go` (or `--go`) repeated `--steps` times, or until `--until` reports true, whichever
   comes first. One of the two is needed.
 * `--set` values are NetLogo code: `--set show-wind?=true`, `--set 'region="north"'`.
-* `--every ticks=N` also takes a frame at the end of a `go` once N more ticks have passed.
+* Without `--every`, frames are taken at every `display` and at the end. When `go` calls no
+  `display`, one is also taken after `setup` and at every tick (each `go`, for a model without
+  ticks), as with `--every ticks=1`; a `display` in `setup` doesn't change that. A `go` that
+  calls `display` even once is recorded at its `display`s and the end only.
+* `--every display` takes frames at `display` and at the end only. `--every ticks=N` also takes
+  a frame at the end of a `go` once N more ticks have passed.
 * `--scale 0.5` makes the picture half as wide and high (whole blocks of pixels averaged).
   `--max-frames` (600) and `--max-bytes` (64 MiB) stop a recording that grows too long; the
-  summary line says `truncated: frameCap` or `sizeLimit`.
+  summary line says `truncated: frameCap` or `sizeLimit`. A GIF takes no more frames once it
+  has reached the bytes. An MP4's size is known only once it is written, so frames are left off
+  its end until it fits (the first is always kept).
+* An MP4 is compressed by Windows' own H.264 encoder on Windows. On Linux and macOS Logos
+  writes it uncompressed, about 1.5 bytes a pixel a frame: 64 MiB holds about 130 frames of a
+  562x562 view. A GIF, or `--scale 0.5`, holds more.
 * `--report R` prints the value of reporter R when the run ends.
 * `--engine native` (the default) refuses a model the native engine can't run, with the reason;
   `--engine netlogo` records it on NetLogo 7.0.4, which `logos record` finds as `logos check`
@@ -47,7 +58,8 @@ engines (see [On NetLogo](#on-netlogo) for the differences).
 
 1. Open a model.
 2. Press Record (or F7). Choose the format (GIF, or MP4 at 25 frames a second) and when to take
-   a frame: at every `display` the code runs, or at the end of each tick.
+   a frame: at every `display` the code runs (at every tick when `go` calls none), or at the
+   end of each tick. A `go` is Go, Step, or a button that advances the ticks.
 3. Press Choose file and start…, and pick where to save. The save dialog starts in the model's
    folder, with a name such as `Fire-run.gif`. A name that doesn't end in `.gif` or `.mp4` gets
    the chosen format's ending.
@@ -70,7 +82,7 @@ A model that runs on NetLogo (the Java bridge) records the same way, in the app 
 message or summary line at the end. Each frame is NetLogo's own
 picture of the view, the one NetLogo's `export-view` writes, taken at the same moments: every
 `display` (in a run or in a command such as `setup`), the end of each tick when you chose
-"Every tick", and the end of a run. The pictures are handed to the native engine's GIF and MP4
+"Every tick" (or when `go` calls no `display`, as above), and the end of a run. The pictures are handed to the native engine's GIF and MP4
 writer, so the file is encoded the same way on both engines.
 
 What differs:

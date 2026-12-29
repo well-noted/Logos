@@ -1495,6 +1495,7 @@ impl Checker {
             parallel: None,
             gpu: None,
             jit: None,
+            netlogo_let_quirk: None,
             python: None,
         };
         let study = self

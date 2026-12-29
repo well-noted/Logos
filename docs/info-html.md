@@ -147,7 +147,7 @@ as its text; the label can't hold a `|` or a `>`.
 
 A target that names nothing is drawn dimmed and struck through, and does nothing. Put a jump
 on a line of its own, or inside a sentence; either way NetLogo shows only the text around it,
-so write the sentence to read well without the link (`Press setup. `).
+so write the sentence to read well without the link (`Press setup. <!--jump: Read the setup code | code:setup-->`).
 Notes and the phone's Info show the comment as text.
 
 **Scrolling.** A jump to a heading scrolls the Info text pane and nothing else (the tab strip and
@@ -163,13 +163,13 @@ a Tufte margin note, and the link of the section on show is marked. The comments
 Info text as written, so NetLogo, which draws no comments, shows the text without them. A jump
 inside a sentence, a run of one or two, a run inside a code fence, and any run after the first
 stay ordinary links where they are. To make a shorter list (one or two entries) the contents,
-put a line `` just before it; that line draws nothing, here or in NetLogo.
+put a line `<!--toc-->` just before it; that line draws nothing, here or in NetLogo.
 
 **Heading ids.** Every Info heading gets a stable id from its text, and a jump's `#target` is
 written as the heading's text or as that id without its `info-` prefix. The rule: lower-case the
 text, drop any HTML tags, turn each run of characters that aren't letters or digits (any
 language) into one hyphen, trim hyphens from both ends, and put `info-` in front; a heading with
 nothing left is `info-section`. A second heading with the same id gets `-2`, a third `-3`, in
-order. So `## Setup & go` has the id `info-setup-go`, and `` and
-`` both reach it; to reach the second `## Setup`, write `#setup-2`.
+order. So `## Setup & go` has the id `info-setup-go`, and `<!--jump: Setup | #Setup & go-->` and
+`<!--jump: Setup | #setup-go-->` both reach it; to reach the second `## Setup`, write `#setup-2`.
 Rewording a heading changes its id, and a jump to the old one then shows dimmed.

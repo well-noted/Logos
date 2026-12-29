@@ -527,7 +527,7 @@ impl Machine<'_> {
     /// error with these words (`tests/time.rs`); the observer's ends its commands.
     fn run_for(&mut self, agent: Agent, commands: &Closure, env: Env) -> Result<()> {
         let flow = match agent {
-            Agent::Observer => match self.run_closure(commands, &[], env) {
+            Agent::Observer => match self.aside(|m| m.run_closure(commands, &[], env)) {
                 Err(Error::Died) => return Err(Error::runtime("only turtles and links can die")),
                 // `stop` ends the procedure around the commands, which for the file's code is
                 // the one that runs them: the event, and the queue goes on.

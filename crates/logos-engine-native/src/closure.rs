@@ -402,7 +402,8 @@ impl Inline {
                 list[i].copy_to(slot);
             }
             match m.run_body(body, env) {
-                Ok(Flow::Next) | Err(Error::StopRun) => {}
+                Ok(Flow::Next) => {}
+                Err(Error::StopRun) => m.text_stopped(env.agent),
                 other => return other,
             }
         }
@@ -682,6 +683,98 @@ fn text_scope(cx: &Ctx, scope: &[(std::sync::Arc<str>, Slot)]) -> Option<u16> {
         let _ = cx.place(*slot);
     }
     Some(cx.own)
+}
+
+/// A job's commands as the tree runs them, which follows how the procedures they call end
+/// (`Machine::run_job`): each statement that has no say in that is compiled, with its locals in the
+/// tree's frames.
+pub(crate) fn job_body(block: &[Stmt]) -> crate::code::Block {
+    let cx = Ctx {
+        slots: false,
+        own: 0,
+        failed: std::cell::Cell::new(false),
+        walk: std::cell::Cell::new(false),
+    };
+    block.iter().map(|st| job_stmt(&cx, st)).collect()
+}
+
+fn job_stmt(cx: &Ctx, stmt: &Stmt) -> Stmt {
+    let kind = match &stmt.kind {
+        StmtKind::Let(..) | StmtKind::Set(..) | StmtKind::Prim(..) if no_say(stmt, false) => {
+            StmtKind::Compiled(std::sync::Arc::new(CompiledStmt {
+                cmd: cmd(cx, stmt),
+                stmt: stmt.clone(),
+            }))
+        }
+        // The blocks that the job itself runs.
+        StmtKind::Prim(
+            prim
+            @ (Prim::If | Prim::IfElse | Prim::Repeat | Prim::While | Prim::Loop | Prim::Every),
+            args,
+        ) => {
+            let args = args.iter().map(|arg| match arg {
+                Node::Commands(block) => {
+                    Node::Commands(block.iter().map(|st| job_stmt(cx, st)).collect())
+                }
+                other => other.clone(),
+            });
+            StmtKind::Prim(*prim, args.collect())
+        }
+        other => other.clone(),
+    };
+    Stmt {
+        kind,
+        span: stmt.span.clone(),
+    }
+}
+
+/// Whether nothing in this statement of a job decides whether the job has stopped: it calls no
+/// procedure, but for what agents run (`agents`), and nowhere runs text or an anonymous command
+/// that isn't written there or has a `stop`.
+fn no_say(stmt: &Stmt, agents: bool) -> bool {
+    fn node(n: &Node, agents: bool) -> bool {
+        match n {
+            Node::Call(_, args) => agents && args.iter().all(|a| node(a, agents)),
+            Node::Prim(Prim::RunResult, _) | Node::Scope(_) | Node::Unsupported(_) => false,
+            Node::Prim(_, args) => args.iter().all(|a| node(a, agents)),
+            Node::Commands(block) => block.iter().all(|st| no_say(st, agents)),
+            Node::Reporter(value) => node(value, agents),
+            Node::Lambda(lambda) => {
+                !lambda.has_stop
+                    && match &lambda.body {
+                        crate::code::LambdaBody::Reporter(value) => node(value, agents),
+                        crate::code::LambdaBody::Commands(block) => {
+                            block.iter().all(|st| no_say(st, agents))
+                        }
+                    }
+            }
+            Node::Const(_) | Node::Local(_) | Node::Global(_) | Node::Var(_) => true,
+            Node::Compiled(_) => false,
+        }
+    }
+    match &stmt.kind {
+        StmtKind::Let(_, value) | StmtKind::Set(_, value) => node(value, agents),
+        StmtKind::Call(_, args) => agents && args.iter().all(|a| node(a, agents)),
+        StmtKind::Prim(Prim::Run, _) => false,
+        StmtKind::Prim(Prim::Foreach, args) if !matches!(args.last(), Some(Node::Lambda(_))) => {
+            false
+        }
+        StmtKind::Prim(prim, args) => args.iter().all(|arg| match arg {
+            Node::Commands(block) => {
+                let agents = agents
+                    || matches!(
+                        prim,
+                        Prim::Ask
+                            | Prim::CreateTurtles(_)
+                            | Prim::CreateOrderedTurtles(_)
+                            | Prim::Sprout(_)
+                    );
+                block.iter().all(|st| no_say(st, agents))
+            }
+            arg => node(arg, agents),
+        }),
+        StmtKind::Unsupported(_) | StmtKind::Compiled(_) => false,
+    }
 }
 
 /// The tree's evaluator runs the statement, a primitive's with its inputs compiled.

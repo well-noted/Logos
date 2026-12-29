@@ -262,6 +262,7 @@ pub fn run(args: &[&str]) -> Result<(), String> {
         make_derived(&project);
     }
     let mut findings = check(&project, &machine);
+    suggest_native(&mut findings);
     if compile_too {
         let version = project
             .engine()
@@ -284,6 +285,19 @@ pub fn run(args: &[&str]) -> Result<(), String> {
         Err("the project is not ready to run".into())
     } else {
         Ok(())
+    }
+}
+
+/// Where the project needs NetLogo and there is none, says how to use the native engine.
+fn suggest_native(findings: &mut [Finding]) {
+    for f in findings {
+        if f.subject == "engine" && f.message.ends_with("set LOGOS_NETLOGO_HOME") {
+            f.message.push_str(
+                ". Or use the native engine, which needs neither NetLogo nor Java: set \
+                 kind = \"native\" under [engine] in logos.toml, or add --engine native to \
+                 logos run.",
+            );
+        }
     }
 }
 

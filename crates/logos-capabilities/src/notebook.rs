@@ -4834,7 +4834,13 @@ fn find_python() -> &'static str {
 }
 
 fn repo_python_src() -> Option<PathBuf> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // The source tree this was built from; none in a release package, which carries no path of
+    // the computer that built it (`cargo xtask release-build`).
+    const CHECKOUT: Option<&str> = match option_env!("LOGOS_PACKAGED") {
+        None => Some(env!("CARGO_MANIFEST_DIR")),
+        Some(_) => None,
+    };
+    let manifest = Path::new(CHECKOUT?);
     let p = manifest.parent()?.parent()?.join("python").join("src");
     p.is_dir().then_some(p)
 }

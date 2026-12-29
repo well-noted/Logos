@@ -6,9 +6,9 @@ A model's Info can cite sources by key and carry its reference list with it. The
 
 1. In the Info tab press **Import references** and pick a `.bib`, `.ris` or `.json` file. A message says how many entries were added, updated, or skipped; what was skipped, and why, stays listed under the toolbar.
 2. Cite in the Info text with the visible author-year and a comment after it:
-   `(Madsen et al. 2026) `. Several keys: ``.
+   `(Madsen et al. 2026) <!--cite: madsen2026-->`. Several keys: `<!--cite: a, b-->`.
 3. In Logos the comment is a small **ref** button (hover for the reference; Enter, Space, or a click opens it; Escape closes it). In NetLogo 7.0.4 the comment is not drawn, so the page reads `(Madsen et al. 2026)`.
-4. The list is a `## REFERENCES` section at the end of the Info between `` and ``. To put it elsewhere, put those two lines where you want it before importing. Importing again replaces entries with the same key and adds the new ones; the list stays sorted by first author and year. Each line ends with a hidden comment holding the record, so edit the visible text freely but do not delete the comment.
+4. The list is a `## REFERENCES` section at the end of the Info between `<!--references:begin-->` and `<!--references:end-->`. To put it elsewhere, put those two lines where you want it before importing. Importing again replaces entries with the same key and adds the new ones; the list stays sorted by first author and year. Each line ends with a hidden comment holding the record, so edit the visible text freely but do not delete the comment.
 5. The toolbar warns, and never blocks, when a cited key has no entry, when an entry is never cited, or when a line of the list cannot be read.
 
 BibTeX: `@article`, `@book`, `@inproceedings`, `@misc`, `@software` and the other standard kinds; braces and quotes, `#` joins, `and` author lists, `and others`, LaTeX accents. `@string` definitions are ignored (a field that uses a macro keeps its name as text) and said so. An entry that is cut off, has no key or title, or repeats an earlier key is skipped with its line number; the rest still import.

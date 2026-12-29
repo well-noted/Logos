@@ -23,6 +23,9 @@ pub enum RunnerError {
     Client(#[from] ClientError),
     #[error("the model has compile errors: {0}")]
     Compile(String),
+    /// The native engine can't run the experiment.
+    #[error("{0}")]
+    NativeEngine(String),
     /// The model's language model calls can't be pointed at the recording proxy.
     #[cfg(feature = "llm-and-publishing")]
     #[error("{0}")]

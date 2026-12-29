@@ -43,13 +43,14 @@ pub struct Experiment {
     pub post_run: String,
     pub post_experiment: String,
     pub metrics: Vec<String>,
-    /// Every variable the runs set, in the order they appear in the file: the experiment's
-    /// constants (the first `constants`), then the variables only its sub-experiments set,
-    /// with every value they give them.
+    /// Every variable the runs set, in the order of the output's columns: the experiment's
+    /// constants (the first `constants`), then the variables only its sub-experiments set, in
+    /// the order they first appear and with every value they give them. Names that differ in
+    /// case are different variables, as in NetLogo's table.
     pub variables: Vec<Variable>,
     pub constants: usize,
-    /// Sub-experiments (a design's rows, say): each runs the constants it doesn't set with its
-    /// own value sets, one after another.
+    /// Sub-experiments (a design's rows, say): each runs the constants with its own value
+    /// sets in place of those of the same name, one after another.
     pub sub_experiments: Vec<Vec<Variable>>,
 }
 
@@ -65,7 +66,8 @@ pub struct Variable {
 pub struct RunSettings {
     /// BehaviorSpace's run number, starting at 1.
     pub run_number: u64,
-    /// (variable, NetLogo literal) pairs in the experiment's variable order.
+    /// (variable, NetLogo literal) pairs in the experiment's variable order. A variable that
+    /// only other sub-experiments set has no pair here.
     pub values: Vec<(String, String)>,
 }
 
@@ -103,20 +105,26 @@ impl Experiment {
     /// repeated `repetitions` times before moving to the next one. Otherwise the first variable
     /// changes fastest and the whole set of combinations is repeated.
     ///
-    /// With sub-experiments, each one's combinations come in turn: the constants it doesn't
-    /// set, then its own variables (`LabProtocol.refElements`).
+    /// With sub-experiments, each one's combinations come in turn. A sub-experiment's value set
+    /// takes the place of the constant of that name (the first one, if it names a variable
+    /// twice), so the order of the variables, and which of them changes fastest, stays
+    /// [`Experiment::variables`]'.
     pub fn runs(&self) -> Vec<RunSettings> {
         let elements: Vec<Vec<(String, String)>> = if self.sub_experiments.is_empty() {
             self.combinations(&self.variables.iter().collect::<Vec<_>>())
         } else {
-            let constants = &self.variables[..self.constants.min(self.variables.len())];
             self.sub_experiments
                 .iter()
                 .flat_map(|sub| {
-                    let sets: Vec<&Variable> = constants
+                    let sets: Vec<&Variable> = self
+                        .variables
                         .iter()
-                        .filter(|c| !sub.iter().any(|v| v.name.eq_ignore_ascii_case(&c.name)))
-                        .chain(sub)
+                        .enumerate()
+                        .filter_map(|(i, v)| {
+                            sub.iter()
+                                .find(|s| s.name == v.name)
+                                .or((i < self.constants).then_some(v))
+                        })
                         .collect();
                     self.combinations(&sets)
                 })
@@ -392,10 +400,10 @@ fn parse(xml: &str, strict: bool, only: Option<&str>) -> Result<Vec<Experiment>,
                         for v in exp.sub_experiments.iter().flatten() {
                             let at = exp.variables[exp.constants..]
                                 .iter()
-                                .position(|x| x.name.eq_ignore_ascii_case(&v.name));
+                                .position(|x| x.name == v.name);
                             let known = exp.variables[..exp.constants]
                                 .iter()
-                                .any(|x| x.name.eq_ignore_ascii_case(&v.name));
+                                .any(|x| x.name == v.name);
                             match at {
                                 Some(i) => {
                                     let into = &mut exp.variables[exp.constants + i].values;
@@ -839,11 +847,11 @@ set x 1]]></setup>
             // The first sub-experiment: kind × b (constant) × a = 1.
             "kind=\"x\" b=0.5 a=1",
             "kind=\"y\" b=0.5 a=1",
-            // The second sets b itself.
-            "kind=\"x\" a=2 b=0",
-            "kind=\"x\" a=2 b=1",
-            "kind=\"y\" a=2 b=0",
-            "kind=\"y\" a=2 b=1",
+            // The second sets b itself, which keeps the constant's place.
+            "kind=\"x\" b=0 a=2",
+            "kind=\"x\" b=1 a=2",
+            "kind=\"y\" b=0 a=2",
+            "kind=\"y\" b=1 a=2",
             // An empty one runs the constants.
             "kind=\"x\" b=0.5",
             "kind=\"y\" b=0.5",
@@ -854,6 +862,47 @@ set x 1]]></setup>
             .collect();
         assert_eq!(runs, twice);
         assert!(parse_experiments(xml).is_ok());
+    }
+
+    /// The expected runs are NetLogo 7.0.4's table for the same sub-experiments: a value set
+    /// for a constant takes its place, names match by case, and the first of two sets for one
+    /// variable counts.
+    #[test]
+    fn a_sub_experiments_values_take_the_constants_places() {
+        let set = |name: &str, values: &[&str]| {
+            let values: String = values
+                .iter()
+                .map(|v| format!("<value value=\"{v}\"/>"))
+                .collect();
+            format!("<enumeratedValueSet variable=\"{name}\">{values}</enumeratedValueSet>")
+        };
+        let xml = format!(
+            "<experiments><experiment name=\"D\" repetitions=\"1\"><setup/><go/>\
+             <constants>{}{}{}</constants><subExperiments>\
+             <subExperiment>{}{}</subExperiment>\
+             <subExperiment>{}{}{}</subExperiment>\
+             </subExperiments></experiment></experiments>",
+            set("a", &["1"]),
+            set("b", &["2", "4"]),
+            set("c", &["3"]),
+            set("c", &["30", "31"]),
+            set("a", &["12"]),
+            set("A", &["7"]),
+            set("b", &["8"]),
+            set("b", &["9", "10"]),
+        );
+        let e = find_experiment_full(&xml, "D").unwrap();
+        let names: Vec<&str> = e.variables.iter().map(|v| v.name.as_str()).collect();
+        assert_eq!(names, ["a", "b", "c", "A"]);
+        let runs: Vec<String> = e.runs().iter().map(|r| r.set_commands()).collect();
+        let expected = [
+            "set a 12\nset b 2\nset c 30",
+            "set a 12\nset b 2\nset c 31",
+            "set a 12\nset b 4\nset c 30",
+            "set a 12\nset b 4\nset c 31",
+            "set a 1\nset b 8\nset c 3\nset A 7",
+        ];
+        assert_eq!(runs, expected);
     }
 
     #[test]

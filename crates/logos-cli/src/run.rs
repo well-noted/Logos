@@ -19,7 +19,8 @@ use logos_syntax::Language;
 pub const USAGE: &str =
     "  logos run EXPERIMENT [FOLDER] [--workers N] [--setup-file FILE] [--out DIR]
             [--update-plots] [--engine KIND] [--parallel MODE] [--gpu | --no-gpu]
-            [--jit | --no-jit] [--record-llm] [--llm-cache] [--budget-tokens N]
+            [--jit | --no-jit] [--netlogo-let-quirk | --no-netlogo-let-quirk]
+            [--record-llm] [--llm-cache] [--budget-tokens N]
             [--budget-cost X] [--calls-per-minute PROVIDER=N,...] [--strict]
   logos run --resume DIR [--workers N] [--parallel MODE] [--gpu | --no-gpu]
             [--jit | --no-jit]
@@ -55,6 +56,11 @@ pub const USAGE: &str =
                      project's [engine] jit, else on under 64-bit Intel and AMD Windows and
                      Linux and off elsewhere. The run says how much was compiled and how
                      much still ran as before, or why none was
+    --netlogo-let-quirk, --no-netlogo-let-quirk
+                     on the native engine, give NetLogo 7.0.4's bug, or not: an anonymous
+                     reporter's input with the name of a let from a block that has ended
+                     reads that let instead of its value. Without them on, as NetLogo does
+                     (or as the resumed results had it). The results record which
     --strict         exit with status 1 when any run finished with runtime errors, after
                      printing and writing everything as usual. Without it such a run still
                      exits 0, as NetLogo's BehaviorSpace does; the errors are counted in the
@@ -101,6 +107,7 @@ struct Args {
     parallel: Option<ParallelSetting>,
     gpu: Option<bool>,
     jit: Option<bool>,
+    netlogo_let_quirk: Option<bool>,
     resume: Option<PathBuf>,
     record_llm: bool,
     replay: Option<PathBuf>,
@@ -125,6 +132,7 @@ fn parse(args: &[&str]) -> Result<Args, String> {
     let mut parallel = None;
     let mut gpu = None;
     let mut jit = None;
+    let mut netlogo_let_quirk = None;
     let mut resume = None;
     let mut record_llm = false;
     let mut replay = None;
@@ -175,6 +183,8 @@ fn parse(args: &[&str]) -> Result<Args, String> {
             "--no-gpu" => gpu = Some(false),
             "--jit" => jit = Some(true),
             "--no-jit" => jit = Some(false),
+            "--netlogo-let-quirk" => netlogo_let_quirk = Some(true),
+            "--no-netlogo-let-quirk" => netlogo_let_quirk = Some(false),
             "--record-llm" => record_llm = true,
             "--llm-cache" => llm_cache = true,
             "--strict" => strict = true,
@@ -261,6 +271,7 @@ fn parse(args: &[&str]) -> Result<Args, String> {
         parallel,
         gpu,
         jit,
+        netlogo_let_quirk,
         resume,
         record_llm,
         replay,
@@ -439,6 +450,7 @@ fn provenance(
         engine: None,
         tool: None,
         tool_version: None,
+        netlogo_let_quirk: None,
         bridge_version: engine.bridge_version.clone(),
         java_version: engine.java_version.clone(),
         java_vendor: engine.java_vendor.clone(),
@@ -761,8 +773,15 @@ pub fn run(args: &[&str]) -> Result<(), String> {
     let project = open_project(&project_dir)?;
     let earlier = resume.as_ref().or(replay.as_ref());
     let (native, native_options) = choose_engine(&a, &project, &project_dir, &model, earlier)?;
+    // Suggest the native engine only where `--engine native` would be taken: not for resumed
+    // or replayed results, nor when the native engine was asked for and can't run the model.
+    let suggest_native = earlier.is_none()
+        && match a.engine {
+            Some(engine) => engine == EngineKind::NetLogo,
+            None => !matches!(project.engine_kind(), Ok(Some(EngineKind::Native))),
+        };
     let (version, config, secret_names) =
-        netlogo_config(&project, native.is_some(), replay.is_none())?;
+        netlogo_config(&project, native.is_some(), replay.is_none(), suggest_native)?;
     let env: &[(String, EnvValue)] = config.as_ref().map(|c| c.env.as_slice()).unwrap_or(&[]);
 
     let out_dir = results_folder(
@@ -861,7 +880,7 @@ pub fn run(args: &[&str]) -> Result<(), String> {
             EngineIdentity::native(),
         ),
     };
-    let provenance = provenance(
+    let mut provenance = provenance(
         &project,
         &project_dir,
         &model,
@@ -870,6 +889,7 @@ pub fn run(args: &[&str]) -> Result<(), String> {
         &netlogo_version,
         secret_names,
     )?;
+    provenance.netlogo_let_quirk = native.is_some().then_some(native_options.netlogo_let_quirk);
     if let Err(e) = same_inputs(resume.as_ref(), replay.as_ref(), &provenance) {
         for b in bridges {
             let _ = b.shutdown();
@@ -1120,7 +1140,14 @@ fn choose_engine(
     // default.
     let jit_chosen = a.jit.or(project.engine_jit().map_err(|e| e.to_string())?);
     let jit = jit_chosen.unwrap_or_else(logos_experiment::native::jit_default);
+    // NetLogo's reporter input bug: the command line, then what the results being resumed
+    // or replayed had, else on.
+    let netlogo_let_quirk = a
+        .netlogo_let_quirk
+        .or(earlier.and_then(|r| r.meta.provenance.as_ref()?.netlogo_let_quirk))
+        .unwrap_or(true);
     let native_options = NativeOptions {
+        netlogo_let_quirk,
         parallel: match parallel {
             ParallelSetting::Off => None,
             ParallelSetting::Exact => Some(ParallelMode::Exact),
@@ -1134,6 +1161,11 @@ fn choose_engine(
     if native.is_none() && (native_options.parallel.is_some() || gpu || jit_chosen == Some(true)) {
         println!(
             "Parallel mode, GPU diffusion and machine code are for the native engine; this experiment runs on NetLogo without them."
+        );
+    }
+    if native.is_none() && !netlogo_let_quirk {
+        println!(
+            "NetLogo's reporter input bug can only be turned off on the native engine; this experiment runs on NetLogo, which has it."
         );
     }
     Ok((native, native_options))
@@ -1174,6 +1206,7 @@ fn netlogo_config(
     project: &Project,
     native: bool,
     require_secrets: bool,
+    suggest_native: bool,
 ) -> Result<(String, Option<BridgeConfig>, Vec<String>), String> {
     let version = project
         .engine()
@@ -1183,7 +1216,17 @@ fn netlogo_config(
         (None, Vec::new())
     } else {
         let home = find_netlogo_home(&version).ok_or_else(|| {
-            format!("NetLogo {version} not found; install it or set LOGOS_NETLOGO_HOME")
+            let missing = format!("NetLogo {version} not found");
+            if suggest_native {
+                format!(
+                    "{missing}. To run on the native engine, which needs neither NetLogo nor \
+                     Java, add --engine native to this command (or set kind = \"native\" under \
+                     [engine] in logos.toml). To run on NetLogo, install it or set \
+                     LOGOS_NETLOGO_HOME."
+                )
+            } else {
+                format!("{missing}; install it or set LOGOS_NETLOGO_HOME")
+            }
         })?;
         let jar = crate::check::bridge_jar().ok_or(
             "bridge jar not found; build it (cd bridge; .\\gradlew.bat jar) or set LOGOS_BRIDGE_JAR",
@@ -1514,6 +1557,15 @@ mod tests {
         assert_eq!(parse(&["e", "--jit"]).unwrap().jit, Some(true));
         let p = parse(&["--resume", "results/x", "--no-jit"]).unwrap();
         assert_eq!(p.jit, Some(false));
+    }
+
+    #[test]
+    fn netlogos_reporter_input_bug_is_chosen_on_the_command_line() {
+        assert_eq!(parse(&["e"]).unwrap().netlogo_let_quirk, None);
+        let p = parse(&["e", "--no-netlogo-let-quirk"]).unwrap();
+        assert_eq!(p.netlogo_let_quirk, Some(false));
+        let p = parse(&["--resume", "results/x", "--netlogo-let-quirk"]).unwrap();
+        assert_eq!(p.netlogo_let_quirk, Some(true));
     }
 
     #[test]

@@ -150,7 +150,7 @@ fn the_limits_and_the_bridges_dropped_frames_are_in_the_summary() {
     let report = SpoolReport {
         dropped: 1,
         size_limit: true,
-        error: None,
+        ..SpoolReport::default()
     };
     let s = encode_spool(&sp, RecordSpec::new(dir.join("size.gif")), &report).unwrap();
     assert_eq!(s.truncated, Some(Truncation::SizeLimit));

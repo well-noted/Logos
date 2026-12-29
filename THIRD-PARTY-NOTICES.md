@@ -199,6 +199,7 @@ is a data licence.
 - Rust `imbl-sized-chunks` 0.2.0: MPL-2.0+
 - Rust `option-ext` 0.2.0: MPL-2.0
 - Rust `selectors` 0.38.0: MPL-2.0
+- Rust `webpki-root-certs` 1.0.12: CDLA-Permissive-2.0
 - Rust `webpki-roots` 1.0.9: CDLA-Permissive-2.0
 - npm `@fontsource/ibm-plex-mono` 5.3.0: OFL-1.1
 - npm `@fontsource/ibm-plex-sans` 5.3.0: OFL-1.1
@@ -243,7 +244,7 @@ client is not part of the app's binaries.
 - `pyarrow` >=14, optional: Apache-2.0
 - `pandas` >=2, optional: BSD-3-Clause
 
-#### Rust crates (787)
+#### Rust crates (802)
 
 By licence:
 
@@ -254,8 +255,8 @@ By licence:
 - Apache-2.0 / MIT: 1
 - Apache-2.0 AND ISC: 1
 - Apache-2.0 AND MIT: 2
-- Apache-2.0 OR ISC OR MIT: 1
-- Apache-2.0 OR MIT: 61
+- Apache-2.0 OR ISC OR MIT: 3
+- Apache-2.0 OR MIT: 62
 - Apache-2.0 WITH LLVM-exception: 20
 - Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT: 5
 - Apache-2.0/MIT: 7
@@ -271,22 +272,22 @@ By licence:
 - BSL-1.0: 2
 - CC0-1.0: 1
 - CC0-1.0 OR MIT-0 OR Apache-2.0: 1
-- CDLA-Permissive-2.0: 1
+- CDLA-Permissive-2.0: 2
 - ISC: 5
-- MIT: 170
+- MIT: 172
 - MIT / Apache-2.0: 1
-- MIT OR Apache-2.0: 362
+- MIT OR Apache-2.0: 369
 - MIT OR Apache-2.0 OR LGPL-2.1-or-later: 2
 - MIT OR Apache-2.0 OR Zlib: 4
 - MIT OR Zlib OR Apache-2.0: 2
-- MIT/Apache-2.0: 25
+- MIT/Apache-2.0: 26
 - MPL-2.0: 5
 - MPL-2.0+: 2
 - Unicode-3.0: 18
 - Unlicense OR MIT: 11
 - Unlicense/MIT: 2
 - Zlib: 4
-- Zlib OR Apache-2.0 OR MIT: 25
+- Zlib OR Apache-2.0 OR MIT: 26
 
 All:
 
@@ -494,6 +495,7 @@ All:
 - fax 0.2.7: MIT
 - fdeflate 0.3.7: MIT OR Apache-2.0
 - field-offset 0.3.6: MIT OR Apache-2.0
+- filetime 0.2.30: MIT/Apache-2.0
 - find-msvc-tools 0.1.14: MIT OR Apache-2.0
 - fixedbitset 0.5.7: MIT OR Apache-2.0
 - flatbuffers 25.12.19: Apache-2.0
@@ -571,6 +573,7 @@ All:
 - httparse 1.10.1: MIT OR Apache-2.0
 - hybrid-array 0.4.15: MIT OR Apache-2.0
 - hyper 1.12.0: MIT
+- hyper-rustls 0.27.11: Apache-2.0 OR ISC OR MIT
 - hyper-util 0.1.21: MIT
 - i_float 1.16.0: MIT
 - i_key_sort 0.10.3: MIT
@@ -652,6 +655,7 @@ All:
 - mimalloc 0.1.52: MIT
 - mime 0.3.17: MIT OR Apache-2.0
 - minimal-lexical 0.2.1: MIT/Apache-2.0
+- minisign-verify 0.3.2: MIT
 - miniz_oxide 0.8.9: MIT OR Zlib OR Apache-2.0
 - miniz_oxide 0.9.1: MIT OR Zlib OR Apache-2.0
 - mio 1.2.4: MIT
@@ -698,6 +702,7 @@ All:
 - objc2-foundation 0.3.2: MIT
 - objc2-io-surface 0.3.2: Zlib OR Apache-2.0 OR MIT
 - objc2-metal 0.3.2: Zlib OR Apache-2.0 OR MIT
+- objc2-osa-kit 0.3.2: Zlib OR Apache-2.0 OR MIT
 - objc2-quartz-core 0.3.2: Zlib OR Apache-2.0 OR MIT
 - objc2-ui-kit 0.3.2: Zlib OR Apache-2.0 OR MIT
 - objc2-user-notifications 0.3.2: Zlib OR Apache-2.0 OR MIT
@@ -705,10 +710,12 @@ All:
 - oid-registry 0.8.1: MIT OR Apache-2.0
 - once_cell 1.21.4: MIT OR Apache-2.0
 - open 5.4.4: MIT
+- openssl-probe 0.2.2: MIT OR Apache-2.0
 - option-ext 0.2.0: MPL-2.0
 - ordered-float 5.5.1: MIT
 - ordered-stream 0.2.0: MIT OR Apache-2.0
 - os_pipe 1.2.3: MIT
+- osakit 0.3.1: MIT OR Apache-2.0
 - owned_ttf_parser 0.25.1: Apache-2.0
 - pango 0.18.3: MIT
 - pango-sys 0.18.0: MIT
@@ -799,11 +806,15 @@ All:
 - rusticata-macros 4.1.0: MIT/Apache-2.0
 - rustix 1.1.5: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 - rustls 0.23.45: Apache-2.0 OR ISC OR MIT
+- rustls-native-certs 0.8.5: Apache-2.0 OR ISC OR MIT
 - rustls-pki-types 1.15.1: MIT OR Apache-2.0
+- rustls-platform-verifier 0.7.1: MIT OR Apache-2.0
+- rustls-platform-verifier-android 0.2.0: MIT OR Apache-2.0
 - rustls-webpki 0.103.15: ISC
 - rustversion 1.0.23: MIT OR Apache-2.0
 - safe_arch 0.7.4: Zlib OR Apache-2.0 OR MIT
 - same-file 1.0.6: Unlicense/MIT
+- schannel 0.1.31: MIT
 - schemars 0.8.22: MIT
 - schemars 0.9.0: MIT
 - schemars 1.2.2: MIT
@@ -871,6 +882,7 @@ All:
 - system-deps 6.2.2: MIT OR Apache-2.0
 - tao 0.37.1: Apache-2.0
 - tao-macros 0.1.4: MIT OR Apache-2.0
+- tar 0.4.47: MIT OR Apache-2.0
 - target-lexicon 0.12.16: Apache-2.0 WITH LLVM-exception
 - target-lexicon 0.13.5: Apache-2.0 WITH LLVM-exception
 - tauri 2.12.3: Apache-2.0 OR MIT
@@ -882,6 +894,7 @@ All:
 - tauri-plugin-dialog 2.8.2: Apache-2.0 OR MIT
 - tauri-plugin-fs 2.7.0: Apache-2.0 OR MIT
 - tauri-plugin-opener 2.7.1: Apache-2.0 OR MIT
+- tauri-plugin-updater 2.14.1: Apache-2.0 OR MIT
 - tauri-runtime 2.12.1: Apache-2.0 OR MIT
 - tauri-runtime-wry 2.12.1: Apache-2.0 OR MIT
 - tauri-utils 2.10.1: Apache-2.0 OR MIT
@@ -904,6 +917,7 @@ All:
 - tinystr 0.8.4: Unicode-3.0
 - tinyvec 1.13.3: Zlib OR Apache-2.0 OR MIT
 - tokio 1.53.2: MIT
+- tokio-rustls 0.26.6: MIT OR Apache-2.0
 - tokio-util 0.7.20: MIT
 - toml 0.8.23: MIT OR Apache-2.0
 - toml 1.1.8+spec-1.1.0: MIT OR Apache-2.0
@@ -976,6 +990,7 @@ All:
 - web_atoms 0.2.6: MIT OR Apache-2.0
 - webkit2gtk 2.0.2: MIT
 - webkit2gtk-sys 2.0.2: MIT
+- webpki-root-certs 1.0.12: CDLA-Permissive-2.0
 - webpki-roots 1.0.9: CDLA-Permissive-2.0
 - webview2-com 0.39.1: MIT
 - webview2-com-macros 0.8.1: MIT
@@ -1051,6 +1066,7 @@ All:
 - x11rb 0.13.2: MIT OR Apache-2.0
 - x11rb-protocol 0.13.2: MIT OR Apache-2.0
 - x509-parser 0.18.1: MIT OR Apache-2.0
+- xattr 1.6.1: MIT OR Apache-2.0
 - xml-rs 0.8.29: MIT
 - yasna 0.6.0: MIT OR Apache-2.0
 - yoke 0.8.3: Unicode-3.0

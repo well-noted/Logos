@@ -7,7 +7,7 @@ import { S } from "../datastep/strings";
 import { featureOn } from "../features";
 import { tOr } from "../i18n";
 
-export type PageId = "appearance" | "running" | "places" | "opendata" | "flowchart" | "teaching" | "ai" | "providers" | "programs" | "companion";
+export type PageId = "appearance" | "running" | "places" | "opendata" | "flowchart" | "teaching" | "updates" | "ai" | "providers" | "programs" | "companion";
 
 export interface Page { id: PageId; name: string; icon: string; group: string; title: string;
   /** The build feature the page needs; without it the page and its settings are hidden. */
@@ -22,6 +22,7 @@ export const PAGES: Page[] = [
   { id: "opendata", name: "Open data", icon: "key", group: "Logos", title: "Open data", feature: "open-data" },
   { id: "flowchart", name: "Flowchart", icon: "flow", group: "Logos", title: "Flowchart" },
   { id: "teaching", name: "Roles and walkthroughs", icon: "experiments", group: "Logos", title: "Roles and walkthroughs" },
+  { id: "updates", name: "Updates", icon: "refresh", group: "Logos", title: "Updates" },
   { id: "ai", name: "AI features", icon: "assistant", group: "AI", title: "AI features" },
   { id: "providers", name: "Providers and keys", icon: "key", group: "AI", title: "Providers and keys" },
   { id: "programs", name: "Programs and agents", icon: "link", group: "Connections", title: "Programs and agents" },
@@ -80,6 +81,9 @@ export const SETTINGS: Setting[] = [
   { id: "engine", page: "running", section: "Engine", name: "Engine",
     desc: "What opens and runs models and their experiments. A model that is open can reopen on the new choice at once; a project can choose its own on its Project page, which comes first.",
     words: "netlogo native java behaviorspace" },
+  { id: "let-quirk", page: "running", section: "Engine", name: "Match NetLogo's reporter input bug",
+    desc: "In NetLogo 7.0.4, an anonymous reporter's input with the same name as a let from a block that has ended reads that let instead of the value it was given. On, the native engine does the same; off, the input reads the value it was given.",
+    words: "netlogo bug quirk let anonymous reporter input compatibility" },
   { id: "parallel", page: "running", section: "Speed on the native engine", name: "Parallel mode",
     desc: "Whether the native engine runs an ask's agents on several processor cores.", words: "cores threads cpu fast exact speed" },
   { id: "gpu", page: "running", section: "Speed on the native engine", name: "Diffuse on the graphics card",
@@ -125,6 +129,14 @@ export const SETTINGS: Setting[] = [
   { id: "walkthroughs", page: "teaching", section: "Walkthroughs", name: "Walkthroughs you added",
     desc: "Guided tours from walkthrough files (*.lgw), which anyone can write and share. Help › Walkthroughs lists them with Logos's own.",
     words: "tour guide tutorial lgw help learn" },
+
+  // Updates (app/src/update)
+  { id: "update-check", page: "updates", section: "Updates", name: "Look for new versions",
+    desc: "Once a day, Logos asks GitHub whether a newer version is out. The request carries nothing about you or your models; GitHub sees your network address, as it does for any download. Nothing is downloaded until you choose Install and restart.",
+    words: "update upgrade new version release download install automatic check github offline privacy" },
+  { id: "update-now", page: "updates", section: "Updates", name: "Check now",
+    desc: "Asks right away, even with the switch off.",
+    words: "update upgrade new version release" },
 
   // AI features
   { id: "ai-features", page: "ai", section: "On or off", name: "AI features",

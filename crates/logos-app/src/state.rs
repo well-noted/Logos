@@ -218,23 +218,39 @@ impl Core {
     /// neither NetLogo nor Java, and NetLogo's run bridge when the Engine setting
     /// is NetLogo. With the native setting, NetLogo's bridge starts only when a model needs it
     /// ([`Core::start_netlogo`]). Called at startup and when the user picks a different
-    /// install.
+    /// install. With models open, their sessions stay and each model stays on the bridge it
+    /// is on ([`Sessions::prepare_restart`]).
     pub(crate) fn start_engine(self: &Arc<Self>) {
         *self.language.lock().unwrap() = None;
         self.tables.lock().unwrap().clear();
-        if let Some(old) = self.sessions.lock().unwrap().take() {
-            old.shutdown();
-        }
-        let native = match logos_native_bridge::start() {
-            Ok(bridge) => Arc::new(bridge),
-            Err(e) => {
-                self.set_engine(EngineStatus {
-                    state: "failed".into(),
-                    error: Some(format!("The native engine didn't start: {e}")),
-                    ..EngineStatus::default()
-                });
-                return;
+        let kept = {
+            let mut sessions = self.sessions.lock().unwrap();
+            match sessions.clone().filter(|s| s.has_models()) {
+                Some(kept) => Some(kept),
+                None => {
+                    if let Some(old) = sessions.take() {
+                        old.shutdown();
+                    }
+                    None
+                }
             }
+        };
+        if let Some(kept) = &kept {
+            kept.prepare_restart();
+        }
+        let native = match &kept {
+            Some(kept) => kept.native_bridge(),
+            None => match logos_native_bridge::start() {
+                Ok(bridge) => Arc::new(bridge),
+                Err(e) => {
+                    self.set_engine(EngineStatus {
+                        state: "failed".into(),
+                        error: Some(format!("The native engine didn't start: {e}")),
+                        ..EngineStatus::default()
+                    });
+                    return;
+                }
+            },
         };
         let (installs, chosen) = self.netlogo_install();
         let base = EngineStatus {
@@ -294,7 +310,15 @@ impl Core {
             let core = weak.upgrade().ok_or("the app is closing")?;
             core.start_netlogo()
         });
-        let sessions = Sessions::new(native, netlogo, choose, start_netlogo, self.emit.clone());
+        let sessions = match kept {
+            Some(kept) => {
+                if let Some(bridge) = netlogo {
+                    kept.use_netlogo(bridge);
+                }
+                kept
+            }
+            None => Sessions::new(native, netlogo, choose, start_netlogo, self.emit.clone()),
+        };
         sessions.set_llm_owner(self.llm_owner.clone());
         let weak = Arc::downgrade(self);
         sessions.set_native_options(Arc::new(move |path: &Path| {
@@ -319,6 +343,10 @@ impl Core {
                 .and_then(|p| p.engine_jit().ok().flatten())
                 .or(saved.as_ref().and_then(|s| s.jit()))
                 .unwrap_or_else(logos_experiment::native::jit_default);
+            let netlogo_let_quirk = saved
+                .as_ref()
+                .and_then(|s| s.netlogo_let_quirk())
+                .unwrap_or(true);
             let mut python = settings::python_setting(
                 assistant::confirmations().as_deref(),
                 path.parent(),
@@ -327,7 +355,13 @@ impl Core {
             if let Some(s) = &saved {
                 python.env.extend(s.llm_limit_env());
             }
-            (parallel.as_str().to_owned(), gpu, jit, python)
+            (
+                parallel.as_str().to_owned(),
+                gpu,
+                jit,
+                netlogo_let_quirk,
+                python,
+            )
         }));
         // Whether a model whose native run stopped can reopen on NetLogo.
         let weak = Arc::downgrade(self);
@@ -568,5 +602,58 @@ mod tests {
         assert!(core.language_table(&["gis".into()]).is_none());
         let code = "extensions [ gis ]\nto-report n report count turtles + 1 end\n";
         assert_eq!(returns(&core, code), [("n".into(), None)]);
+    }
+
+    /// A native core with a saved copy of Fire open, and an edit to its Info not yet saved.
+    fn edited_model() -> (Arc<Core>, tempfile::TempDir, u64, std::path::PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let core = Arc::new(Core::new(
+            dir.path().join("data"),
+            Arc::new(|_: &str, _: Json| {}),
+        ));
+        core.settings
+            .lock()
+            .unwrap()
+            .other
+            .insert("engine".into(), serde_json::json!("native"));
+        core.start_engine();
+        let fire = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../corpus/conformance-models/Sample Models/Earth Science/Fire.nlogox");
+        let model = dir.path().join("Fire.nlogox");
+        std::fs::copy(fire, &model).unwrap();
+        let sessions = core.sessions().unwrap();
+        let id = sessions.open(&model).unwrap().id;
+        sessions.set_info(id, "An edit not yet saved.").unwrap();
+        (core, dir, id, model)
+    }
+
+    /// The edit is saved under the id the page holds, and the model still runs.
+    fn assert_kept(core: &Core, id: u64, model: &std::path::Path) {
+        let sessions = core.sessions().unwrap();
+        sessions.command(id, "setup").unwrap();
+        sessions.save(id).unwrap();
+        let text = std::fs::read_to_string(model).unwrap();
+        assert!(text.contains("An edit not yet saved."));
+    }
+
+    #[test]
+    fn a_restart_of_the_engine_keeps_the_open_model() {
+        let (core, _dir, id, model) = edited_model();
+        core.start_engine();
+        assert_kept(&core, id, &model);
+        // A model opened afterwards doesn't take the number of the one kept.
+        let other = model.with_file_name("Other.nlogox");
+        std::fs::copy(&model, &other).unwrap();
+        let second = core.sessions().unwrap().open(&other).unwrap().id;
+        assert_ne!(second, id);
+    }
+
+    #[test]
+    fn a_restart_on_netlogo_keeps_the_open_model() {
+        let (core, _dir, id, model) = edited_model();
+        core.settings.lock().unwrap().other.remove("engine");
+        // Whether NetLogo starts here or isn't found, the open model stays.
+        core.start_engine();
+        assert_kept(&core, id, &model);
     }
 }

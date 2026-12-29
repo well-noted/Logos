@@ -11,8 +11,8 @@
 //!   nothing anywhere else.
 //! * The frame sources: [`ViewRecorder::at_display`] (every `display` is a frame, however
 //!   close together: the recorder is not a stream and has no `maxFps`),
-//!   [`ViewRecorder::at_tick`] (the end of a tick or command, for [`Every::Ticks`]) and
-//!   [`ViewRecorder::at_end`] (the final state of a run).
+//!   [`ViewRecorder::at_tick`] (the end of a tick or command, for [`Every::Ticks`] and
+//!   [`Every::Auto`]) and [`ViewRecorder::at_end`] (the final state of a run).
 //! * [`attach`] gives a [`Model`] without a workspace (the command line) the display hook;
 //!   a [`crate::workspace`] does the same itself and answers `workspace.recordStart` and
 //!   `workspace.recordStop` (PROTOCOL.md).
@@ -57,6 +57,13 @@ pub enum Every {
     /// Also at the end of a tick or command once this many ticks (or, with no tick counter,
     /// iterations) have passed since the last such frame.
     Ticks(f64),
+    /// As [`Every::Display`] for a model whose `go` calls `display`, else as
+    /// [`Every::Ticks`] with 1: such a model would otherwise leave only its final state. A
+    /// `go` is an iteration of a run, or a command during which the tick counter went up (a
+    /// "go once" button); `setup`'s `display`s don't count. Which it is shows only as the
+    /// model runs, so the tick frames are held, compressed, until a `go` calls `display`
+    /// (they are thrown away) or the recording ends (they are written).
+    Auto,
 }
 
 /// What to record.
@@ -73,7 +80,9 @@ pub struct RecordSpec {
     pub scale: f64,
     /// Frames a second when played back.
     pub fps: f64,
-    /// A GIF stops at this many bytes (the writer's default, 64 MiB, when `None`).
+    /// The file stops at this many bytes (64 MiB when `None`): a GIF takes no more frames
+    /// once it has reached them; an MP4, whose size is known only when it is written, is cut
+    /// after the last frame that fits.
     pub max_bytes: Option<u64>,
 }
 
@@ -167,6 +176,31 @@ enum Sink {
     Mp4(logos_video::Recording, usize),
 }
 
+/// A frame [`Every::Auto`] holds, as a PNG; `tick` frames are thrown away when the model
+/// turns out to show its own.
+struct HeldFrame {
+    png: Vec<u8>,
+    tick: bool,
+}
+
+/// What [`Every::Auto`] holds, in the order the frames came.
+#[derive(Default)]
+struct Held {
+    frames: Vec<HeldFrame>,
+    /// Frames here that are not tick frames.
+    kept: usize,
+    /// Tick frames not drawn because the frame cap was reached.
+    over: usize,
+}
+
+/// Why a frame is taken.
+#[derive(Clone, Copy, PartialEq)]
+enum Source {
+    Display,
+    Tick,
+    End,
+}
+
 /// A recording under way.
 pub struct ViewRecorder {
     spec: RecordSpec,
@@ -179,6 +213,13 @@ pub struct ViewRecorder {
     size: Option<(u32, u32)>,
     /// Hundredths of a second not yet given to a frame's delay.
     carry: f64,
+    /// For [`Every::Auto`]: whether a `display` came since the last end of a tick or command,
+    /// whether a `go` has called it (no more tick frames), and the tick counter then.
+    displayed: bool,
+    shows: bool,
+    ticks_seen: Option<f64>,
+    /// The frames from the first tick frame of [`Every::Auto`] on, while `shows` is false.
+    held: Option<Held>,
     /// The progress at the last tick frame.
     last_progress: Option<f64>,
     /// How many ends of ticks and commands ([`ViewRecorder::at_tick`]) there have been, and
@@ -270,6 +311,10 @@ impl ViewRecorder {
             sink: None,
             size: None,
             carry: 0.0,
+            displayed: false,
+            shows: false,
+            ticks_seen: None,
+            held: None,
             last_progress: None,
             calls: 0,
             last_tick_frame: None,
@@ -296,6 +341,18 @@ impl ViewRecorder {
     /// in an error part way through its iteration): the end of the run takes its state.
     pub fn mark_changed(&mut self) {
         self.calls += 1;
+        if std::mem::take(&mut self.displayed) {
+            self.model_shows();
+        }
+    }
+
+    /// A `go` called `display`: under [`Every::Auto`] the tick frames held are thrown away,
+    /// and no more are taken.
+    fn model_shows(&mut self) {
+        if self.spec.every == Every::Auto && !self.shows {
+            self.shows = true;
+            self.release(false);
+        }
     }
 
     /// Draws the view overlays the model's `code` declares (`; @view-overlay ...`) into each
@@ -353,6 +410,10 @@ impl ViewRecorder {
 
     /// Frames taken so far.
     pub fn frames(&self) -> usize {
+        self.encoded() + self.held.as_ref().map_or(0, |h| h.frames.len())
+    }
+
+    fn encoded(&self) -> usize {
         match &self.sink {
             Some(Sink::Gif(g)) => g.frames_accepted(),
             #[cfg(feature = "video")]
@@ -363,16 +424,30 @@ impl ViewRecorder {
 
     /// A `display` in the model's code: a frame, always, as the view is now.
     pub fn at_display(&mut self, world: &World, perspective: Perspective) {
-        self.frame(world, perspective, false);
+        self.displayed = true;
+        self.frame(world, perspective, Source::Display);
     }
 
-    /// The end of a tick or command, with how far the run has got (ticks, else iterations):
-    /// a frame for [`Every::Ticks`] when enough has passed.
-    pub fn at_tick(&mut self, world: &World, perspective: Perspective, progress: Option<f64>) {
+    /// The end of a tick or command, with how far the run has got (ticks, else iterations)
+    /// and whether it was an iteration of a run: a frame for [`Every::Ticks`] and
+    /// [`Every::Auto`] when enough has passed.
+    pub fn at_tick(
+        &mut self,
+        world: &World,
+        perspective: Perspective,
+        progress: Option<f64>,
+        iteration: bool,
+    ) {
         self.calls += 1;
+        let ticks = world.ticks();
+        let went_up = matches!((self.ticks_seen, ticks), (Some(a), Some(b)) if b > a);
+        self.ticks_seen = ticks;
+        if std::mem::take(&mut self.displayed) && (iteration || went_up) {
+            self.model_shows();
+        }
         if self.tick_due(progress) {
             self.last_progress = progress;
-            self.frame(world, perspective, true);
+            self.frame(world, perspective, Source::Tick);
         }
     }
 
@@ -380,8 +455,10 @@ impl ViewRecorder {
     /// since the last tick frame, or the progress went back (after `setup`, or in a new run
     /// counting iterations).
     pub fn tick_due(&self, progress: Option<f64>) -> bool {
-        let Every::Ticks(n) = self.spec.every else {
-            return false;
+        let n = match self.spec.every {
+            Every::Ticks(n) => n,
+            Every::Auto if !self.shows => 1.0,
+            _ => return false,
         };
         match (progress, self.last_progress) {
             (None, _) => false,
@@ -399,7 +476,7 @@ impl ViewRecorder {
     /// The end of a run: its final state, unless the last frame is that.
     pub fn at_end(&mut self, world: &World, perspective: Perspective) {
         if self.end_due() {
-            self.frame(world, perspective, true);
+            self.frame(world, perspective, Source::End);
         }
     }
 
@@ -415,7 +492,7 @@ impl ViewRecorder {
 
     /// Draws the frame, and turns a panic in drawing into the end of the recording, so the
     /// run goes on as it would without one.
-    fn frame(&mut self, world: &World, perspective: Perspective, tick: bool) {
+    fn frame(&mut self, world: &World, perspective: Perspective, source: Source) {
         if self.error.is_some() {
             return;
         }
@@ -424,7 +501,24 @@ impl ViewRecorder {
             return;
         };
         // Past a limit nothing more is drawn: the writer would drop the frame.
-        if self.limit_reached() {
+        let held_tick = source == Source::Tick && self.spec.every == Every::Auto;
+        if let Some(h) = self.held.as_mut() {
+            let waiting = if held_tick { h.frames.len() } else { h.kept };
+            let full = match &self.sink {
+                Some(Sink::Gif(g)) => g.frames_accepted() + waiting,
+                #[cfg(feature = "video")]
+                Some(Sink::Mp4(_, n)) => *n + waiting,
+                None => waiting,
+            } >= self.spec.max_frames;
+            if full {
+                if held_tick {
+                    h.over += 1;
+                } else {
+                    self.dropped += 1;
+                }
+                return;
+            }
+        } else if self.limit_reached() {
             self.dropped += 1;
             return;
         }
@@ -444,11 +538,52 @@ impl ViewRecorder {
         }));
         match drawn {
             Ok((width, height, rgba)) => {
-                self.last_tick_frame = tick.then_some(self.calls);
-                self.push_guarded(width, height, rgba);
+                self.last_tick_frame = (source != Source::Display).then_some(self.calls);
+                if held_tick || self.held.is_some() {
+                    self.hold(width, height, &rgba, held_tick);
+                } else {
+                    self.push_guarded(width, height, rgba);
+                }
             }
             Err(_) => self.error = Some("drawing a frame failed".into()),
         }
+    }
+
+    /// Keeps a frame of [`Every::Auto`] until it is known which frames the file has.
+    fn hold(&mut self, width: u32, height: u32, rgba: &[u8], tick: bool) {
+        match rgba_png(width, height, rgba) {
+            Ok(png) => {
+                let held = self.held.get_or_insert_default();
+                held.kept += usize::from(!tick);
+                held.frames.push(HeldFrame { png, tick });
+            }
+            Err(e) => self.error = Some(e),
+        }
+    }
+
+    /// Encodes the frames held, in order, with the tick frames or without them.
+    fn release(&mut self, ticks: bool) {
+        let Some(held) = self.held.take() else {
+            return;
+        };
+        if ticks {
+            self.dropped += held.over;
+        }
+        // An error from before doesn't keep the frames taken before it out of the file.
+        let earlier = self.error.take();
+        for f in held.frames {
+            if f.tick && !ticks {
+                continue;
+            }
+            match png_rgba(&f.png) {
+                Some((width, height, rgba)) => self.push_guarded(width, height, rgba),
+                None => self.error = Some("a frame held back can't be read".into()),
+            }
+            if self.error.is_some() {
+                break;
+            }
+        }
+        self.error = earlier.or_else(|| self.error.take());
     }
 
     /// The view as `export-view` draws it: the drawing layer with what was drawn since it
@@ -608,7 +743,16 @@ impl ViewRecorder {
     }
 
     fn finish_inner(&mut self) -> Result<Summary, String> {
+        if !self.broken {
+            self.release(true);
+        }
         let path = self.spec.path.clone();
+        #[cfg(feature = "video")]
+        let max_bytes = self
+            .spec
+            .max_bytes
+            .or(GifOptions::default().max_bytes)
+            .unwrap_or(u64::MAX);
         let (resized, dropped) = (self.resized, self.dropped);
         let error = self.error.take();
         let sink = self.sink.take();
@@ -621,7 +765,15 @@ impl ViewRecorder {
             return Err(error.unwrap_or_else(|| "encoding a frame failed".into()));
         }
         match catch_unwind(AssertUnwindSafe(|| {
-            finish_sink(sink, path, resized, dropped, error)
+            finish_sink(
+                sink,
+                path,
+                resized,
+                dropped,
+                error,
+                #[cfg(feature = "video")]
+                max_bytes,
+            )
         })) {
             Ok(r) => r,
             Err(_) => Err("writing the file failed".into()),
@@ -636,6 +788,7 @@ fn finish_sink(
     resized: usize,
     dropped: usize,
     error: Option<String>,
+    #[cfg(feature = "video")] max_bytes: u64,
 ) -> Result<Summary, String> {
     {
         match sink {
@@ -666,18 +819,25 @@ fn finish_sink(
                     return Err(e);
                 }
                 let (w, h) = rec.size();
-                let writer = rec.save(&path).map_err(|e| e.to_string())?;
+                let (writer, kept) = rec
+                    .save_within(&path, max_bytes)
+                    .map_err(|e| e.to_string())?;
+                let cut = n - kept;
                 let bytes = std::fs::metadata(&path).map_or(0, |m| m.len());
                 Ok(Summary {
                     path,
-                    frames: n,
-                    frames_written: n,
-                    frames_dropped: dropped,
+                    frames: kept,
+                    frames_written: kept,
+                    frames_dropped: dropped + cut,
                     frames_skipped_resized: resized,
                     width: w,
                     height: h,
                     bytes,
-                    truncated: (dropped > 0).then_some(Truncation::FrameCap),
+                    truncated: if cut > 0 {
+                        Some(Truncation::SizeLimit)
+                    } else {
+                        (dropped > 0).then_some(Truncation::FrameCap)
+                    },
                     size_warning: false,
                     writer: Some(writer.to_string()),
                 })
@@ -691,7 +851,7 @@ fn finish_sink(
 /// it has, with the one held back and the trailer.
 impl Drop for ViewRecorder {
     fn drop(&mut self) {
-        if self.sink.is_some() {
+        if self.sink.is_some() || self.held.is_some() {
             let _ = catch_unwind(AssertUnwindSafe(|| self.finish_inner()));
         }
     }
@@ -733,12 +893,30 @@ fn to_even_rgb(rgba: &[u8], width: u32, height: u32, n: u32) -> (Vec<u8>, u32, u
     (out, ew as u32, eh as u32)
 }
 
+/// RGBA pixels as a PNG, compressed quickly.
+fn rgba_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    let done = encoder.write_header().and_then(|mut w| {
+        w.write_image_data(rgba)?;
+        w.finish()
+    });
+    done.map_err(|e| format!("a frame can't be kept: {e}"))?;
+    Ok(out)
+}
+
 /// What the Java bridge says of the frames it wrote (`workspace.recordFramesStop`,
 /// PROTOCOL.md).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SpoolReport {
     /// Frames it did not draw because a limit was reached first.
     pub dropped: usize,
+    /// Frames of the spool, counting from 0 and in order, that are not to be encoded: the
+    /// tick frames of a `go` that turned out to call `display`.
+    pub skip: Vec<usize>,
     /// The spool's own size limit stopped it (else a dropped frame was the frame cap).
     pub size_limit: bool,
     /// Drawing or writing a frame failed; the frames before it are in the spool.
@@ -753,6 +931,11 @@ impl SpoolReport {
             dropped: r["dropped"]
                 .as_u64()
                 .map_or(0, |n| usize::try_from(n).unwrap_or(usize::MAX)),
+            skip: r["skip"].as_array().map_or_else(Vec::new, |a| {
+                a.iter()
+                    .filter_map(|n| n.as_u64().and_then(|n| usize::try_from(n).ok()))
+                    .collect()
+            }),
             size_limit: r["truncated"].as_str() == Some("sizeLimit"),
             error: r["error"].as_str().map(str::to_owned),
         }
@@ -772,6 +955,8 @@ pub fn encode_spool(
     let mut r = ViewRecorder::for_frames(spec)?;
     let bytes = std::fs::read(spool).map_err(|e| format!("the frames can't be read: {e}"))?;
     let mut rest = bytes.as_slice();
+    let mut index = 0;
+    let mut skip = report.skip.iter().copied().peekable();
     while !rest.is_empty() {
         let Some((len, tail)) = rest.split_first_chunk::<4>() else {
             return Err("the frames end part way through one".into());
@@ -781,10 +966,14 @@ pub fn encode_spool(
             return Err("the frames end part way through one".into());
         }
         let (png, tail) = tail.split_at(len);
+        rest = tail;
+        index += 1;
+        if skip.next_if_eq(&(index - 1)).is_some() {
+            continue;
+        }
         let (width, height, rgba) =
             png_rgba(png).ok_or_else(|| "a frame isn't a picture this can read".to_string())?;
         r.push_rgba(width, height, rgba);
-        rest = tail;
     }
     r.count_dropped(report.dropped);
     if let Some(e) = &report.error {
@@ -915,6 +1104,28 @@ mod tests {
         let g = lock_recorder(&shared, &on);
         assert!(g.is_none());
         assert!(!on.load(Ordering::Relaxed));
+    }
+
+    /// The frames the Java bridge lists in `skip` are not encoded.
+    #[test]
+    fn skipped_frames_of_a_spool_are_left_out() {
+        let dir = std::env::temp_dir().join(format!("logos-skip-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut spool = Vec::new();
+        for shade in [0u8, 80, 160, 240] {
+            let png = rgba_png(8, 8, &[shade, shade, shade, 255].repeat(64)).unwrap();
+            spool.extend_from_slice(&(png.len() as u32).to_le_bytes());
+            spool.extend_from_slice(&png);
+        }
+        std::fs::write(dir.join("s.frames"), spool).unwrap();
+        let report = SpoolReport::from_reply(&serde_json::json!({ "skip": [0, 2] }));
+        let done = encode_spool(
+            &dir.join("s.frames"),
+            RecordSpec::new(dir.join("o.gif")),
+            &report,
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(done.unwrap().frames, 2);
     }
 
     /// A writer that fails by panicking once, after a few writes (a panic again in a

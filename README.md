@@ -420,8 +420,8 @@ The 20 are evenly spaced through the ranking by ratio, fastest and slowest inclu
 - `logos record MODEL OUT.gif` writes a GIF; a path ending in `.mp4` writes an MP4 at 25 frames a second.
 - It records on the native engine by default, or on NetLogo 7.0.4 with `--engine netlogo`.
 - Stop after `--steps N` or `--until REPORTER`; fix `--seed S`; set sliders with `--set VAR=VALUE`.
-- Capture on every display or every N ticks with `--every display|ticks=N`. The default is `display`: a model that never calls `display` needs `--every ticks=1`, or only the final frame is kept.
-- Cap length with `--max-frames N` (600 by default). `--max-bytes N` (64 MiB by default) also caps a GIF's size; it does not limit an MP4.
+- A frame is taken at every `display`; a model whose `go` calls none gets one at every tick. `--every display|ticks=N` chooses instead.
+- Cap size with `--max-frames N` (600 by default) and `--max-bytes N` (64 MiB by default), for GIF and MP4.
 - Measured on 2026-12-01: all 522 models that take a step kept identical worlds with the recorder on.
 
 <details>
@@ -436,7 +436,7 @@ logos record MODEL OUT.gif|OUT.mp4 [--steps N] [--until REPORTER] [--seed S]
   [--engine native|netlogo]
 ```
 
-- An MP4 holds uncompressed H.264, about 1.5 bytes per pixel per frame, so it is much larger than a GIF of the same run.
+- On Windows, MP4 is compressed by Windows' own H.264 encoder (Media Foundation). On Linux and macOS it is written uncompressed, so it is much larger and reaches the size limit sooner.
 - Recording only reads the world: it draws no random number, so a run gives the same numbers with and without it.
 - On NetLogo, each frame is NetLogo's own drawing, and view overlays are left out.
 - Full guide: [docs/record-run.md](docs/record-run.md).
@@ -993,7 +993,7 @@ Example models open from the Models Library's **Logos models** folder, as your o
 - **`py` and `sr` need Python 3.12 and R installed.** They run your own Python and R; Logos bundles neither. The notebook kernel also uses your Python and needs `jupyter_client` and `ipykernel` (without them a notebook still runs, in a simpler loop).
 - **Equality:** in the library run, 499 of 575 models are identical in every number and every drawing pixel, 15 more have identical numbers and a known drawing quirk of only a few pixels, 58 cannot be compared, none differ, and 3 are not repeatable on NetLogo itself ([Equality](#equality-measured)).
 - **GPU diffusion** is experimental and off by default; its speed is not measured, and OpenGL on Linux was not tested ([GPU diffusion](#gpu-diffusion)).
-- **Recording to MP4** uses Windows' own encoder, so it needs Windows. Recordings made on NetLogo leave out view overlays.
+- **Recording to MP4** is compressed only on Windows; on Linux and macOS the file is uncompressed. Recordings made on NetLogo leave out view overlays.
 - **Web pages** can't run HubNet, BehaviorSpace, file primitives, `user-*`, or several extensions ([the list](#export-to-netlogo-and-to-one-web-page)).
 - **Language-model recordings** replay the recorded answers, on the native engine, on the build that made them ([details](#language-model-calls-recorded-and-replayed)).
 - **Keyboard:** <kbd>Tab</kbd> walks every region in page order (menu bar, sidebar, tabs, toolbar, Interface widgets, bottom panel). There are no keys yet to jump from region to region.

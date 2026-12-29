@@ -150,7 +150,6 @@ pub struct LevelSpace {
 
 impl LevelSpace {
     /// Each child model, in the order of their numbers.
-    #[cfg(feature = "jit")]
     pub(crate) fn each_model(&mut self, mut f: impl FnMut(&mut Model)) {
         for child in self.models.values_mut() {
             f(&mut child.model);
@@ -449,6 +448,7 @@ impl Machine<'_> {
             // The child has machine code when its parent does, whatever a model that doesn't
             // say would get: the parent's host chose for both. A child that can't be
             // compiled again keeps the code it opened with.
+            let _ = model.set_netlogo_let_quirk(self.program.netlogo_let_quirk);
             #[cfg(feature = "jit")]
             let _ = model.set_jit(self.program.jit != 0);
             let seed = self.world.rng().next_bits(32);

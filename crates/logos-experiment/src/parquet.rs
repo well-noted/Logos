@@ -28,6 +28,8 @@ use arrow_buffer::{NullBuffer, OffsetBuffer};
 use arrow_schema::{DataType, Field, Schema};
 use logos_bridge_client::protocol::{Cell, LabRunResult, LoadedExperiment, NlValue};
 
+use crate::table::setting;
+
 #[derive(Debug, thiserror::Error)]
 pub enum ParquetError {
     #[error(transparent)]
@@ -196,7 +198,8 @@ fn build(ty: &ColumnType, values: &[Option<&NlValue>]) -> ArrayRef {
 /// One column of the output: its name, type and cells.
 struct Column<'a> {
     name: String,
-    cells: Vec<&'a Cell>,
+    /// None where the run has no such setting.
+    cells: Vec<Option<&'a Cell>>,
 }
 
 /// Column names as in table output, made unique (a metric may appear twice) by adding
@@ -268,17 +271,20 @@ pub fn write_parquet(
     }
 
     let mut columns: Vec<Column> = Vec::new();
-    for (i, name) in experiment.variables.iter().enumerate() {
+    for name in &experiment.variables {
         columns.push(Column {
             name: name.clone(),
-            cells: settings.iter().map(|s| &s[i].cell).collect(),
+            cells: settings
+                .iter()
+                .map(|s| setting(s, name).map(|s| &s.cell))
+                .collect(),
         });
     }
     let first_metric = columns.len();
     for (i, name) in experiment.metrics.iter().enumerate() {
         columns.push(Column {
             name: name.clone(),
-            cells: metric_cells.iter().map(|m| &m[i]).collect(),
+            cells: metric_cells.iter().map(|m| Some(&m[i])).collect(),
         });
     }
 
@@ -300,16 +306,17 @@ pub fn write_parquet(
         Arc::new(Int64Array::from(run_numbers.clone())),
     );
     let column = |c: &Column| {
-        let ty = column_type(c.cells.iter().copied());
+        let ty = column_type(c.cells.iter().copied().flatten());
         let array: ArrayRef = if ty == ColumnType::Text {
             Arc::new(StringArray::from(
                 c.cells
                     .iter()
-                    .map(|cell| value(cell).map(|_| cell.text.as_str()))
+                    .map(|cell| cell.and_then(|c| value(c).map(|_| c.text.as_str())))
                     .collect::<Vec<_>>(),
             ))
         } else {
-            let values: Vec<Option<&NlValue>> = c.cells.iter().map(|cell| value(cell)).collect();
+            let values: Vec<Option<&NlValue>> =
+                c.cells.iter().map(|cell| cell.and_then(value)).collect();
             build(&ty, &values)
         };
         (ty.data_type(), array)
