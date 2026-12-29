@@ -148,9 +148,10 @@ jobs:
           STAGE="$RUNNER_TEMP/dmgroot"
           APP="$STAGE/Logos.app"
           RES="$APP/Contents/Resources"
-          mkdir -p "$APP/Contents/MacOS" "$RES"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$RES"
           cp "$REL/logos-app" "$APP/Contents/MacOS/Logos"
-          cp "$REL/logos" "$APP/Contents/MacOS/logos"
+          # Not beside the app: macOS file names ignore case, so "logos" in MacOS/ would replace "Logos".
+          cp "$REL/logos" "$APP/Contents/Helpers/logos"
           cp jar/logos-bridge-0.0.0.jar "$RES/"
           cp -R examples "$RES/models"
           # The web page template, which `logos export-page` reads; the app holds its own copy.
@@ -196,6 +197,7 @@ jobs:
           iconutil -c icns "$ICONS" -o "$RES/icon.icns"
           # Ad-hoc signature, deliberately with no --options runtime: the hardened runtime would
           # refuse the JIT's mprotect(PROT_EXEC) on its own memory.
+          codesign --force --sign - "$APP/Contents/Helpers/logos"
           codesign --force --deep --sign - "$APP"
           cp tools/mac/OPEN-FIRST.txt "$STAGE/OPEN FIRST.txt"
           NAME="Logos_${VERSION}_aarch64.dmg"
@@ -213,7 +215,7 @@ jobs:
           APP="$MNT/Logos.app"
           ls -la "$MNT"
           fail=0
-          for f in Contents/Info.plist Contents/MacOS/Logos Contents/MacOS/logos Contents/Resources/icon.icns \
+          for f in Contents/Info.plist Contents/MacOS/Logos Contents/Helpers/logos Contents/Resources/icon.icns \
                    Contents/Resources/logos-bridge-0.0.0.jar Contents/Resources/THIRD-PARTY-LICENSES.txt \
                    Contents/Resources/web/page.js Contents/Resources/web/page.css Contents/Resources/web/worker.js \
                    Contents/Resources/web/logos_web.wasm.gz Contents/Resources/web/label-font.ttf; do
@@ -228,14 +230,15 @@ jobs:
           if grep -qi "flags=.*runtime" "$RUNNER_TEMP/codesign.txt"; then echo "::error::hardened runtime is on; the JIT would not run"; fail=1; fi
           file "$APP/Contents/MacOS/Logos" | tee "$RUNNER_TEMP/file.txt"
           grep -q arm64 "$RUNNER_TEMP/file.txt" || { echo "::error::the app is not arm64"; fail=1; }
-          for b in Logos logos; do
+          if cmp -s "$APP/Contents/MacOS/Logos" "$APP/Contents/Helpers/logos"; then echo "::error::the app and the command are the same program"; fail=1; fi
+          for b in MacOS/Logos Helpers/logos; do
             echo "--- otool -L $b"
-            otool -L "$APP/Contents/MacOS/$b" | tail -n +2 | tee "$RUNNER_TEMP/otool-$b.txt"
-            if grep -vE '^\s*(/usr/lib/|/System/Library/)' "$RUNNER_TEMP/otool-$b.txt" | grep -q .; then
+            otool -L "$APP/Contents/$b" | tail -n +2 | tee "$RUNNER_TEMP/otool-${b##*/}.txt"
+            if grep -vE '^\s*(/usr/lib/|/System/Library/)' "$RUNNER_TEMP/otool-${b##*/}.txt" | grep -q .; then
               echo "::error::$b links a library outside /usr/lib and /System"; fail=1
             fi
           done
-          out=$("$APP/Contents/MacOS/logos" --version); echo "$out"
+          out=$("$APP/Contents/Helpers/logos" --version); echo "$out"
           [ "$out" = "logos $VERSION ($LOGOS_SHA12)" ] || { echo "::error::logos --version from the image said '$out'"; fail=1; }
           {
             echo "- image contents, signature, plist, libraries: $([ $fail = 0 ] && echo passed || echo FAILED)"

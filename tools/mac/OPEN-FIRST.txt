@@ -11,7 +11,7 @@ Logos for Mac (Apple silicon), unsigned
      then open the app again.
    (On macOS 15 and later, the older "right-click, Open" shortcut no longer skips the block.)
 3. The "logos" command-line program is inside the app. To use it from Terminal:
-         sudo ln -s /Applications/Logos.app/Contents/MacOS/logos /usr/local/bin/logos
+         sudo ln -s /Applications/Logos.app/Contents/Helpers/logos /usr/local/bin/logos
    or run it by its full path.
 
 This build is experimental. It was built and checked by an automated Apple-silicon runner, and has
