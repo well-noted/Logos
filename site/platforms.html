@@ -83,16 +83,15 @@
   <li><strong>Platforms:</strong> Windows is the supported release. Linux has a download for Ubuntu 26.04 and newer and otherwise builds from source; the Mac disk image is experimental and unsigned.</li>
   <li><strong>NetLogo 7.0.4</strong> is needed for the NetLogo engine and for any model the native engine can't run. Logos finds it, or downloads its installer on a click.</li>
   <li><strong>The installers are not signed</strong>, so SmartScreen warns on first run on Windows, and macOS blocks the disk image until you click "Open Anyway".</li>
-  <li><strong>Speed:</strong> 15 of the 457 library models timed took more than 5% longer than on NetLogo (<a href="speed.html">speed</a>).</li>
+  <li><strong>Speed:</strong> models that mostly wait take as long as on NetLogo; none of the 458 library models timed took longer (<a href="speed.html">speed</a>).</li>
   <li><strong>Library coverage:</strong> 14 models error (11 of them only because the test cluster had no R or numpy), 5 hit the time limit, and none is unsupported on the native engine.</li>
   <li><strong><code>py</code> and <code>sr</code> need Python 3.12 and R installed.</strong> They run your own Python and R; Logos bundles neither. The notebook kernel also uses your Python and needs <code>jupyter_client</code> and <code>ipykernel</code> (without them a notebook still runs, in a simpler loop).</li>
-  <li><strong>Equality:</strong> in the library run, 485 of 575 models are identical in every number and every drawing pixel, 15 more have identical numbers and a known drawing quirk of only a few pixels, 72 cannot be compared, 2 differ in plot rows (two hardware-extension models), and 1 is not repeatable on NetLogo itself (<a href="equality.html">Equality</a>).</li>
+  <li><strong>Equality:</strong> in the library run, 499 of 575 models are identical in every number and every drawing pixel, 15 more have identical numbers and a known drawing quirk of only a few pixels, 58 cannot be compared, none differ, and 3 are not repeatable on NetLogo itself (<a href="equality.html">Equality</a>).</li>
   <li><strong>GPU diffusion</strong> is experimental and off by default; its speed is not measured, and OpenGL on Linux was not tested (<a href="features.html#gpu">GPU diffusion</a>).</li>
-  <li><strong>Recording to MP4</strong> uses Windows' own encoder, so it needs Windows. Recordings made on NetLogo leave out view overlays.</li>
+  <li><strong>Recording to MP4</strong> is compressed only on Windows; on Linux and macOS the file is uncompressed. Recordings made on NetLogo leave out view overlays.</li>
   <li><strong>Web pages</strong> can't run HubNet, BehaviorSpace, file primitives, <code>user-*</code> or several extensions (<a href="features.html#export">the list</a>).</li>
   <li><strong>Language-model recordings</strong> replay the recorded answers, on the native engine, on the build that made them (<a href="features.html#llm">details</a>).</li>
   <li><strong>Keyboard:</strong> <kbd>Tab</kbd> walks every region in page order (menu bar, sidebar, tabs, toolbar, Interface widgets, bottom panel). There are no keys yet to jump from region to region.</li>
-  <li><strong>No seed control on the run strip</strong> yet; fix a seed with <code>random-seed</code> (<a href="equality.html#seeds">how</a>).</li>
 </ul>
 <nav class="pager" aria-label="Next and previous pages"><a href="get-started.html">&larr; Get started</a><a href="faq.html">FAQ &rarr;</a></nav>
 

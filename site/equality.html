@@ -46,14 +46,16 @@
 <h2 id="library">The checks</h2>
 <div class="table-scroll"><table><thead><tr><th scope="col">Check</th><th scope="col">Compared with</th><th scope="col" class="num">Models</th><th scope="col" class="num">Identical</th><th scope="col" class="num">Not repeatable</th><th scope="col" class="num">Different</th></tr></thead><tbody>
 <tr><th scope="row">Conformance suite</th><td>Recorded NetLogo 7.0.4 snapshots</td><td class="num">24</td><td class="num"><strong>24</strong></td><td class="num">--</td><td class="num"><strong>0</strong></td></tr>
-<tr><th scope="row">Library: whole world and drawing, up to 100 steps</th><td>NetLogo 7.0.4 itself</td><td class="num">575</td><td class="num"><strong>485</strong> (500 with identical numbers; 15 with a known drawing quirk of only a few pixels)</td><td class="num">1</td><td class="num"><strong>2</strong> (plot rows of two hardware-extension models); 72 cannot be compared</td></tr>
-<tr><th scope="row">Library: closures</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>575</strong></td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>
-<tr><th scope="row">Library: machine code</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>575</strong></td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>
-<tr><th scope="row">Library: machine code compiled at once</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>575</strong></td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>
-<tr><th scope="row">Library: shipped configuration</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>575</strong></td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library: whole world and drawing, up to 100 steps</th><td>NetLogo 7.0.4 itself</td><td class="num">575</td><td class="num"><strong>499</strong> (514 with identical numbers; 15 with a known drawing quirk of only a few pixels)</td><td class="num">3</td><td class="num"><strong>0</strong>; 58 cannot be compared</td></tr>
+<tr><th scope="row">Library: closures</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>573</strong></td><td class="num">2</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library: machine code</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>573</strong></td><td class="num">2</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library: machine code compiled at once</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>573</strong></td><td class="num">2</td><td class="num"><strong>0</strong></td></tr>
+<tr><th scope="row">Library: shipped configuration</th><td>Logos tree-walking engine</td><td class="num">575</td><td class="num"><strong>573</strong></td><td class="num">2</td><td class="num"><strong>0</strong></td></tr>
 <tr><th scope="row">Library, recorder on (models that take a step)</th><td>Same run, recorder off</td><td class="num">522</td><td class="num"><strong>522</strong></td><td class="num">--</td><td class="num"><strong>0</strong></td></tr>
 </tbody></table></div>
-<p class="small">Library rows measured 2026-12-01, on a research computing cluster running Linux, with NetLogo 7.0.4 jars identical to the build machine's. NetLogo row: setup and up to 100 steps at <code>random-seed 42</code> (<a href="https://github.com/well-noted/Logos/blob/main/docs/equality-sweep.md">docs/equality-sweep.md</a>). Logos rows: the whole world after setup and after every step. With the recorder on, 14,374 frames were captured across the 522 models. Conformance: <a href="https://github.com/well-noted/Logos/blob/main/docs/conformance-report.md">docs/conformance-report.md</a>, 2026-10-26.</p>
+<p class="small">Library rows measured 2026-12-27 on the 0.1.3 source (commit cc29e30d), on a research computing cluster running Linux, with NetLogo 7.0.4 jars identical to the build machine's. NetLogo row: setup and up to 100 steps at <code>random-seed 42</code> (<a href="https://github.com/well-noted/Logos/blob/main/docs/equality-sweep.md">docs/equality-sweep.md</a>). Logos rows: <code>tools/worlds/compare.py --every 1 --steps 30</code>, the whole world after setup and after every step. The recorder row was measured on 2026-12-01: with the recorder on, 14,374 frames were captured across the 522 models. Conformance: <a href="https://github.com/well-noted/Logos/blob/main/docs/conformance-report.md">docs/conformance-report.md</a>, 2026-10-26.</p>
+
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="assets/equality-575-models.gif"><img src="assets/equality-575-models-light.gif" alt="Of the 575 NetLogo Models Library models, 514 gave the same numbers as NetLogo, 0 gave different ones, and 61 could not be compared." width="960" height="460" loading="lazy"></picture><figcaption>The 514 are 499 identical models and 15 with the same numbers and a small drawing difference; the 61 are 58 not compared and 3 not repeatable on NetLogo itself.</figcaption></figure>
 
 <h2 id="three-questions">Three different questions</h2>
 <ol>
@@ -64,12 +66,13 @@
 
 <h2 id="exceptions">Known exceptions</h2>
 <ul>
-  <li><strong>Cannot be compared (72 models):</strong> HubNet models that wait for clients (about 38), models that run on the clock (about 14), models NetLogo fails to run, or that ask the user (about 8), and 12 the native engine could not run on the cluster (the <code>sr</code> and <code>py</code> models, which need R and Python, and the Arduino example). They count neither as identical nor as different.</li>
-  <li><strong>Not repeatable (1 model):</strong> Matrix Example doesn't end the same way twice on NetLogo itself.</li>
-  <li><strong>The drawing quirk (15 models):</strong> identical numbers, drawings a few pixels apart. At most 0.56% of a drawing's pixels differ (Ticket Sales), and 0.1% or less in 12 of the 15. The other 485 compared models match every pixel at every step. Per model: <a href="https://github.com/well-noted/Logos/blob/main/docs/equality-sweep.md">docs/equality-sweep.md</a>.</li>
-  <li><strong>Checked by the maintainer before each release:</strong> tree, closures, and machine code are compared on every 10th library model, and the whole library is compared as well. These runs are not on public CI, so their logs are not public.</li>
+  <li><strong>Cannot be compared (58 models):</strong> HubNet models that wait for clients (39), models that run on the clock (14), models NetLogo fails to run (4), and the Arduino example, which the native engine could not run. They count neither as identical nor as different.</li>
+  <li><strong>Not repeatable (3 models):</strong> Matrix Example and the <code>sr</code> extension's Spearman and Wilcoxon examples don't end the same way twice on NetLogo itself.</li>
+  <li><strong>The drawing quirk (15 models):</strong> identical numbers, drawings a few pixels apart. At most 0.56% of a drawing's pixels differ (Ticket Sales), and 0.1% or less in 12 of the 15. The other 499 compared models match every pixel at every step. Per model: <a href="https://github.com/well-noted/Logos/blob/main/docs/equality-sweep.md">docs/equality-sweep.md</a>.</li>
+  <li><strong>Checked by the maintainer before each release:</strong> <code>tools/worlds/compare.py</code> compares tree, closures, and machine code on every 10th library model, and the whole library is compared as well. These runs are not on public CI, so their logs are not public.</li>
   <li><strong>Web page engine:</strong> the WebAssembly engine is checked for the same numbers on a sample, by the maintainer before each release.</li>
-  <li><strong>Recording:</strong> a check confirms that recording changes no world.</li>
+  <li><strong>Recording:</strong> <code>compare.py --recorded</code> checks that recording changes no world.</li>
+  <li><strong>Speed work:</strong> eight bit-identity tests guard it. A test that lists any known difference from NetLogo runs on every test run.</li>
   <li><strong>Error texts and orders</strong> match NetLogo for agents asked to run code that isn't theirs, <code>of</code> with the wrong agent kind, <code>die</code> run by a patch, and <code>in-radius</code> order on wrapping worlds.</li>
   <li><strong>Drawing:</strong> pen lines, stamps, blends, <code>gis:draw</code> and turtle-shape strokes are drawn as NetLogo 7.0.4 draws them with Java2D, tested against NetLogo-recorded data.</li>
 </ul>
@@ -79,11 +82,13 @@
 <p>Logos sets a new seed each time a <code>setup</code> button is pressed, so any run can be replicated: the seed is shown on <strong>Keep this run</strong> and in the run library as the start number. To fix one yourself:</p>
 <ul>
   <li>put <code>random-seed 42</code> (any number) in <code>setup</code>; it runs after Logos's own seed, so it wins;</li>
+  <li>or type a whole number from -2147483648 to 2147483647 in the <strong>Seed</strong> box on the run strip, before pressing <code>setup</code>. Logos then uses that seed instead of a new one, and the run is the one <code>random-seed 42 setup</code> gives. Leave the box empty for a new seed each time;</li>
   <li>or type <code>random-seed 42 setup</code> in the Command Center;</li>
   <li>or, on the command line, add <code>--seed 42</code>, as in <code>logos record MODEL OUT.gif --seed 42</code>.</li>
 </ul>
 <p>Classroom sweeps already give each run its own seed (1, 2, 3, &hellip;), and experiment designs and calibrations have a <strong>Random seed</strong> field.</p>
-<p><span class="badge planned">Planned</span> A control in the run strip that lets you set a seed for each model before <code>setup</code>. It isn't in this release.</p>
+
+<figure><img src="assets/same-seed-same-run.gif" alt="Illustration: two runs with seed 42 end the same, and a run with seed 43 ends differently." width="960" height="460" loading="lazy"></figure>
 
 <h2 id="your-model">Test equality on your own model</h2>
 <p><strong>Compare engines runs your model on both engines and tells you whether they agree.</strong></p>

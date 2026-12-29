@@ -54,8 +54,8 @@
 
 <h2 id="record">4. Record it</h2>
 <p>In the app, press the run strip's Record button, or choose <strong>Record the run&hellip;</strong> (<kbd>F7</kbd>) from the Run menu. From the command line:</p>
-<pre><code>logos record "Wolf Sheep Predation.nlogox" wolf-sheep.gif --steps 200 --seed 42
-logos record "Wolf Sheep Predation.nlogox" wolf-sheep.mp4 --steps 200 --seed 42</code></pre>
+<pre><code>logos record "Wolf Sheep Predation.nlogox" wolf-sheep.gif --steps 200 --seed 42 --every ticks=1
+logos record "Wolf Sheep Predation.nlogox" wolf-sheep.mp4 --steps 200 --seed 42 --every ticks=1</code></pre>
 <p>Then try one of the eight guided tours on the Welcome page.</p>
 <div class="grid">
   <figure><img src="assets/welcome-dark.png" alt="The Welcome page in the dark look, with recent models and guided tours" width="1100" height="688" loading="lazy"><figcaption>The Welcome page, dark.</figcaption></figure>
@@ -90,7 +90,8 @@ logos record "Wolf Sheep Predation.nlogox" wolf-sheep.mp4 --steps 200 --seed 42<
 <h3>Logos models</h3>
 <p>The models that come with Logos, always there. Opening one opens your own copy of its folder under Documents, so the shipped model stays as it is.</p>
 <div class="table-scroll"><table><thead><tr><th scope="col">Category</th><th scope="col">Model</th><th scope="col">What it is</th></tr></thead><tbody>
-<tr><th scope="row">Archaeology</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/corded-ware">Corded Ware households and patrilines</a></td><td>Three ways a patriline can narrow, run against the same archaeological record</td></tr>
+<tr><th scope="row">Socioecological systems</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/alaska-mixed-economies">Alaska mixed economies</a></td><td>Three Alaska communities as households joined by layers of food and help, and what is lost when parts of them go (after Baggio et al. 2016)</td></tr>
+<tr><th scope="row">Archaeology</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/corded-ware">Corded Ware households, graves, and patrilines</a></td><td>Three ways a patriline can narrow, run against the same grave record</td></tr>
 <tr><th scope="row">Environment and climate</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/dustbowl-real-place">Dust Bowl on a real place: Morton County, Kansas</a></td><td>Farm families, drought, and wind erosion on twelve miles of real Kansas land, with the county's soils, elevation, weather, and census</td></tr>
 <tr><th scope="row">Environment and climate</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/heatwave-fires">Heatwave fires, 1941 and 2021</a></td><td>Fire spread on real ground under two summers' weather</td></tr>
 <tr><th scope="row">Socioecological systems</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/irrigation-game">Irrigation Game</a></td><td>A replication of Janssen and Baggio (2017)</td></tr>
@@ -101,6 +102,7 @@ logos record "Wolf Sheep Predation.nlogox" wolf-sheep.mp4 --steps 200 --seed 42<
 <tr><th scope="row">Teaching</th><td><a href="https://github.com/well-noted/Logos/tree/main/examples/classroom">Wolf Sheep Predation (classroom)</a></td><td>A worked classroom assignment</td></tr>
 </tbody></table></div>
 <p>The folder also has categories for Memetics, Economics, Ecology, and Networks. Each model's folder has the model, a license, an Info tab with its sources, and, beside every data file, a dictionary that says where the file came from and under what terms.</p>
+<p><code>corpus/</code> is not part of the library. It holds the test models Logos is checked against NetLogo 7.0.4 on: <code>corpus/own/aa4-combined</code> is a modified version of the NetLogo Models Library's Artificial Anasazi (CC BY-NC-SA 3.0), and the other folders hold NetLogo's own sample models, and models published with journal articles, unchanged, each under its own license.</p>
 <p>Licenses differ by model, and each folder's <code>LICENSE.md</code> says which; <a href="https://github.com/well-noted/Logos/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a> lists them. Some models use data about land and people. Their Info tabs say where the data came from and how to credit it, and each data file's dictionary records its source.</p>
 <h3>NetLogo Models Library</h3>
 <p>Read from your NetLogo 7.0.4 install, with nothing copied. Without NetLogo, a note in its place says how to install it or point Logos at an install.</p>

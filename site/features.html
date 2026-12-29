@@ -65,8 +65,8 @@
   <li><code>logos record MODEL OUT.gif</code> writes a GIF; a path ending in <code>.mp4</code> writes an MP4 at 25 frames a second.</li>
   <li>It records on the native engine by default, or on NetLogo 7.0.4 with <code>--engine netlogo</code>.</li>
   <li>Stop after <code>--steps N</code> or <code>--until REPORTER</code>; fix <code>--seed S</code>; set sliders with <code>--set VAR=VALUE</code>.</li>
-  <li>Capture on every display or every N ticks with <code>--every display|ticks=N</code>.</li>
-  <li>Cap size with <code>--max-frames N</code> (600 by default) and <code>--max-bytes N</code> (64 MiB by default).</li>
+  <li>A frame is taken at every <code>display</code>; a model whose <code>go</code> calls none gets one at every tick. <code>--every display|ticks=N</code> chooses instead.</li>
+  <li>Cap size with <code>--max-frames N</code> (600 by default) and <code>--max-bytes N</code> (64 MiB by default), for GIF and MP4.</li>
   <li>In the app, the run strip has a Record button and the Run menu has <strong>Record the run&hellip;</strong> (<kbd>F7</kbd>). Both use the same recorder, on either engine.</li>
   <li>Recording only reads the world and draws no random number, so a run gives the same numbers with and without it. All 522 library models that take a step kept identical worlds with the recorder on.</li>
 </ul>
@@ -76,7 +76,7 @@
   [--scale S] [--fps F] [--max-frames N] [--max-bytes N] [--report REPORTER]...
   [--engine native|netlogo]</code></pre>
 <ul>
-  <li>MP4 uses Windows' own H.264 encoder (Media Foundation).</li>
+  <li>On Windows, MP4 is compressed by Windows' own H.264 encoder (Media Foundation). On Linux and macOS it is written uncompressed, so it is much larger and reaches the size limit sooner.</li>
   <li>On NetLogo, each frame is NetLogo's own drawing, and view overlays are left out.</li>
   <li>Full guide: <a href="https://github.com/well-noted/Logos/blob/main/docs/record-run.md">docs/record-run.md</a>.</li>
 </ul>
@@ -84,9 +84,10 @@
 
 <h2 id="machine-code">Machine code and parallel runs</h2>
 <p><strong>Your NetLogo code, compiled to machine code while it runs.</strong></p>
+<figure><img src="assets/machine-code.gif" alt="Illustration: a procedure that has run 32 times is compiled to machine code on a thread of its own while the model keeps running, with the same results." width="960" height="460" loading="lazy"></figure>
 <ul>
   <li>Procedures that run often are compiled to machine code on a thread of their own, once a body has run 32 times.</li>
-  <li>Machine code changes speed, not results: with it on, all 575 library models gave exactly the tree-walking engine's world (<a href="equality.html#library">Equality</a>).</li>
+  <li>Machine code changes speed, not results: with it on, 573 of 575 library models gave exactly the tree-walking engine's world, and the other 2 don't end the same way twice (<a href="equality.html#library">Equality</a>).</li>
   <li><strong>Parallel runs:</strong> native BehaviorSpace runs can spread across threads. In <code>exact</code> mode, all 24 conformance models gave the same world on 1 and on 8 threads; <code>fast</code> mode is checked by a statistical test against the recorded runs instead of bit for bit.</li>
 </ul>
 <div class="table-scroll"><table><thead><tr><th scope="col">Setting</th><th scope="col">Where</th><th scope="col">Values</th></tr></thead><tbody>
@@ -98,6 +99,7 @@
 
 <h2 id="view3d">3D view, hover cards, and run comparison</h2>
 <p><strong>Explore a 2D NetLogo model in 3D, configured by comment lines NetLogo ignores.</strong></p>
+<figure><img src="assets/netlogo-file-3d.gif" alt="Illustration: one comment line in a NetLogo file. NetLogo skips it and runs the model; Logos runs the same model and adds the 3D view." width="960" height="460" loading="lazy"></figure>
 <div class="table-scroll"><table><thead><tr><th scope="col">Hint line</th><th scope="col">What it gives you</th></tr></thead><tbody>
 <tr><th scope="row"><code>; @view3d-network</code>, <code>; @view3d-floor</code></th><td><strong>Network floors:</strong> one translucent floor per layer, nodes in the same place on each, links as arcs, up to 96 floors</td></tr>
 <tr><th scope="row"><code>; @view3d-points</code>, <code>; @view3d-marker</code>, <code>; @view3d-measure</code></th><td><strong>Meaning space:</strong> a bubble for each turn, meaning over time, speaker colors</td></tr>
@@ -114,7 +116,7 @@
   <li><strong>The player bar:</strong> Compare two runs side by side, Keep this run, and Kept runs (<a href="https://github.com/well-noted/Logos/blob/main/docs/3d-player.md">docs/3d-player.md</a>).</li>
   <li><strong>Info tab extras:</strong> an image titled <code>video:&lt;path&gt;</code> plays a video, and a contents block becomes a margin table of contents.</li>
 </ul>
-<p>Guides: <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-network.md">network floors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-points.md">meaning space</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view-hover.md">hover cards</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/widget-wrap.md">wrapping monitors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/3d-player.md">the 3D player</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/feature-labels.md">names on the map</a>, and <a href="https://github.com/well-noted/Logos/blob/main/docs/view-overlays.md">view overlays</a>.</p>
+<p>Guides: <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-network.md">network floors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view3d-points.md">meaning space</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view-hover.md">hover cards</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/widget-wrap.md">wrapping monitors</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/3d-player.md">the 3D player</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/feature-labels.md">names on the map</a>, <a href="https://github.com/well-noted/Logos/blob/main/docs/view-overlays.md">view overlays</a>, and <a href="https://github.com/well-noted/Logos/blob/main/docs/mouse-input.md">mouse input, and replaying a run with its clicks</a>.</p>
 
 <h2 id="landscapes">Landscapes, networks, and place models</h2>
 <p><strong>Shape terrain and water, work with multilayer networks, and build place models that also run in NetLogo 7.0.4.</strong></p>
@@ -147,6 +149,7 @@
 
 <h2 id="export">Export to NetLogo and to one web page</h2>
 <p><strong>Hand someone a <code>.nlogox</code>, or a single HTML file that runs your model in their browser.</strong></p>
+<figure><img src="assets/web-page-export.gif" alt="Wolf Sheep Predation running as one exported web page: it runs in a browser, works offline and needs nothing installed." width="960" height="466" loading="lazy"><figcaption>Wolf Sheep Predation from the NetLogo Models Library, exported as one web page.</figcaption></figure>
 <ul>
   <li><code>logos export MODEL OUT.nlogox</code> writes a <code>.nlogox</code> for NetLogo 7.0.4. It reports what it translated, carried, or disabled before it writes anything; add <code>--dry-run</code> to see the report and write nothing. <code>logos import</code> restores the Logos features from an exported file.</li>
   <li><kbd>File</kbd> &gt; <kbd>Export as web page&hellip;</kbd> writes one page that runs offline: interface, Info, code, plots, output, and walkthroughs. The page carries the model's data files.</li>
