@@ -16,7 +16,7 @@
   <tr>
     <td align="center"><b>Windows</b></td>
     <td align="center"><b>NetLogo 7.0.4 compatible</b></td>
-    <td align="center"><b>Preview v0.1.3</b></td>
+    <td align="center"><b>Preview v0.1.4</b></td>
     <td align="center"><a href="#equality-measured"><b>24 of 24 conformance models match</b></a></td>
   </tr>
 </table>
@@ -35,16 +35,16 @@
 </p>
 
 > [!IMPORTANT]
-> **Logos is a preview: v0.1.3, released 2026-12-28.** Windows is supported. Linux has a prebuilt download for Ubuntu 26.04 and newer, checked by the same equality sweep. macOS has an experimental disk image. Expect bugs and changes between versions, and back up your models before you open them in Logos. What isn't done yet is listed under [Known limits](#known-limits).
+> **Logos is a preview: v0.1.4, released 2026-12-29.** Windows is supported. Linux has a prebuilt download for Ubuntu 26.04 and newer, checked by the same equality sweep. macOS has an experimental disk image. Expect bugs and changes between versions, and back up your models before you open them in Logos. What isn't done yet is listed under [Known limits](#known-limits).
 
 <p align="center">
-  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.3/Logos_0.1.3_x64-setup.exe"><img src="docs/media/icons/windows.svg" alt="" width="20" height="20">&nbsp;<b>Windows</b></a>
+  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.4/Logos_0.1.4_x64-setup.exe"><img src="docs/media/icons/windows.svg" alt="" width="20" height="20">&nbsp;<b>Windows</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.3/logos-0.1.3-linux-x86_64.tar.gz"><img src="docs/media/icons/linux.svg" alt="" width="20" height="20">&nbsp;<b>Linux</b></a>
+  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.4/logos-0.1.4-linux-x86_64.tar.gz"><img src="docs/media/icons/linux.svg" alt="" width="20" height="20">&nbsp;<b>Linux</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.0/Logos_0.1.0_aarch64.dmg"><img src="docs/media/icons/apple.svg" alt="" width="20" height="20">&nbsp;<b>macOS</b></a>
+  <a href="https://github.com/well-noted/Logos/releases/download/v0.1.4/Logos_0.1.4_aarch64.dmg"><img src="docs/media/icons/apple.svg" alt="" width="20" height="20">&nbsp;<b>macOS</b></a>
   <br>
-  <sub>Windows installer <code>Logos_0.1.3_x64-setup.exe</code>, SHA-256 <code>00ece6d7fec60afd93cae3b247565c59af922ffa8239848db64bac99b8ba0258</code>. Linux: Ubuntu 26.04 and newer. macOS: Apple silicon, experimental. More under <a href="#platforms">Platforms</a>.</sub>
+  <sub>Windows installer <code>Logos_0.1.4_x64-setup.exe</code>, SHA-256 <code>8a8c929ce0c0a50cad35b30a85679f9be432c0f62410d6afbdfe0162edc3345a</code>. Linux: Ubuntu 26.04 and newer. macOS: Apple silicon, experimental. More under <a href="#platforms">Platforms</a>.</sub>
   <br>
   <sub>Platform icons: Apple and Linux from <a href="https://simpleicons.org">Simple Icons</a> (CC0 1.0); Windows from <a href="https://fontawesome.com">Font Awesome</a> Free 6.7.2 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</sub>
 </p>
@@ -134,7 +134,7 @@ Logos opens a NetLogo 7.0.4 model and runs it one of two ways: on NetLogo itself
 
 #### 1. Install
 
-Run `Logos_0.1.3_x64-setup.exe` from the [releases page](https://github.com/well-noted/Logos/releases). The installer is not signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
+Run `Logos_0.1.4_x64-setup.exe` from the [releases page](https://github.com/well-noted/Logos/releases). The installer is not signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**.
 
 #### 2. Open a model
 
@@ -955,8 +955,8 @@ Example models open from the Models Library's **Logos models** folder, as your o
 | Platform | Status | How to get it |
 | :--- | :--- | :--- |
 | Windows (x86-64) | **Supported** | The installer from the [releases page](https://github.com/well-noted/Logos/releases); built and tested by `ci.yml` on `windows-latest` on every push and pull request |
-| Linux (x86-64) | Prebuilt download | `logos-0.1.3-linux-x86_64.tar.gz` from the [releases page](https://github.com/well-noted/Logos/releases), for **Ubuntu 26.04 and newer** (it is built against that system's C library). It needs `libwebkit2gtk-4.1-0` and `libgtk-3-0`. Unpack it and run `./install.sh` (no administrator rights; `./install.sh --uninstall` removes it). Checked on Ubuntu 26.04: install, the `logos` command, a model run, uninstall. The library equality sweep runs on Linux. **Other distributions: build from source** ([CONTRIBUTING.md](CONTRIBUTING.md)) |
-| macOS (Apple silicon) | Experimental | `Logos_0.1.0_aarch64.dmg` from the [releases page](https://github.com/well-noted/Logos/releases). It is **unsigned and not notarized**, so macOS blocks it the first time: open System Settings, Privacy & Security, and click "Open Anyway" (or run `xattr -dr com.apple.quarantine /Applications/Logos.app`). Built and checked by an automated Apple-silicon runner only; nobody has tried it on a Mac yet. Intel Macs: [build it yourself](CONTRIBUTING.md#macos) |
+| Linux (x86-64) | Prebuilt download | `logos-0.1.4-linux-x86_64.tar.gz` from the [releases page](https://github.com/well-noted/Logos/releases), for **Ubuntu 26.04 and newer** (it is built against that system's C library). It needs `libwebkit2gtk-4.1-0` and `libgtk-3-0`. Unpack it and run `./install.sh` (no administrator rights; `./install.sh --uninstall` removes it). Checked on Ubuntu 26.04: install, the `logos` command, a model run, uninstall. The library equality sweep runs on Linux. **Other distributions: build from source** ([CONTRIBUTING.md](CONTRIBUTING.md)) |
+| macOS (Apple silicon) | Experimental | `Logos_0.1.4_aarch64.dmg` from the [releases page](https://github.com/well-noted/Logos/releases). It is **unsigned and not notarized**, so macOS blocks it the first time: open System Settings, Privacy & Security, and click "Open Anyway" (or run `xattr -dr com.apple.quarantine /Applications/Logos.app`). Built and checked by an automated Apple-silicon runner only; nobody has tried it on a Mac yet. Intel Macs: [build it yourself](CONTRIBUTING.md#macos) |
 | Browser | Exported web pages | Safari 16.4, Chrome 80, Firefox 113 or later |
 
 <details>
