@@ -1,0 +1,19 @@
+Logos for Mac (Apple silicon), unsigned
+=======================================
+
+1. Drag Logos.app into the Applications folder.
+2. Open it. macOS will refuse the first time, because the app is not signed by a registered
+   developer and has not been notarized by Apple. Do one of these:
+   - Open System Settings, then Privacy & Security, scroll to the message about "Logos" and click
+     "Open Anyway". Confirm with your password. You only do this once.
+   - Or, in Terminal:
+         xattr -dr com.apple.quarantine /Applications/Logos.app
+     then open the app again.
+   (On macOS 15 and later, the older "right-click, Open" shortcut no longer skips the block.)
+3. The "logos" command-line program is inside the app. To use it from Terminal:
+         sudo ln -s /Applications/Logos.app/Contents/MacOS/logos /usr/local/bin/logos
+   or run it by its full path.
+
+This build is experimental. It was built and checked by an automated Apple-silicon runner, and has
+not yet been tested on a Mac by a person. Machine code (the JIT) is off by default on macOS.
+NetLogo is not included; Logos offers to download it when a model needs it.

@@ -1,0 +1,291 @@
+# Builds the macOS disk image for Apple silicon and checks what a runner can check.
+# `docs/installer.md` says what it holds and what it does not prove.
+#
+# Starts by hand, or when a branch named `installer-mac/...` is pushed (it builds that branch's tip;
+# GitHub offers "Run workflow" only for a workflow file on the default branch). The name is not
+# `installer/...` on purpose: that would also start the Windows installer's run.
+#
+# Cost: a macOS minute counts ten times on a private repository (about 0.06 US dollars a minute when
+# bought). Apple silicon only. A cold run is estimated at 35 to 50 minutes, a warm one at 15 to 25.
+# The jar is built on Linux first (cheap). Nothing is signed except the ad-hoc signature Apple
+# silicon requires, made WITHOUT the hardened runtime (which would stop the JIT from making its
+# code executable). Nothing is notarized, published or tagged: the disk image is the run's artifact.
+
+name: Release macOS disk image
+
+on:
+  push:
+    branches:
+      - "installer-mac/**"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "The commit, tag or branch to build (blank: the commit this workflow was started on)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-macos-${{ github.event.inputs.ref || github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: never
+  CARGO_NET_RETRY: "10"
+  # NetLogo 7.0.4's Linux tarball: the bridge jar compiles against its jars (Java, so the same jar
+  # on every system). The SHA-256 is the one the app's own "Get NetLogo" button checks (netlogo_get.rs).
+  NETLOGO_TGZ_URL: https://downloads.netlogo.org/7.0.4/NetLogo-7.0.4-64.tgz
+  NETLOGO_TGZ_SHA256: 75636b8469ea4995ec051cfbc91e525f171be84b8f959b86bc080fbff702dfbc
+  TARGET: aarch64-apple-darwin
+  LOGOS_BUILD_SHA: a9f57b25
+
+jobs:
+  jar:
+    name: Bridge jar (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: NetLogo 7.0.4 (for the bridge's build only)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/nl.tgz" "$NETLOGO_TGZ_URL"
+          echo "$NETLOGO_TGZ_SHA256  $RUNNER_TEMP/nl.tgz" | sha256sum -c -
+          mkdir -p "$HOME/nl" && tar xzf "$RUNNER_TEMP/nl.tgz" -C "$HOME/nl"
+          ls "$HOME/nl"
+      - name: Build the jar
+        working-directory: bridge
+        run: |
+          NL=$(find "$HOME/nl" -maxdepth 6 -name 'netlogo-7.0.4.jar' -printf '%h\n' | head -1)
+          # the jar sits in app/ or lib/app/ below the NetLogo folder
+          case "$NL" in */lib/app) NLHOME="${NL%/lib/app}" ;; */app) NLHOME="${NL%/app}" ;; *) echo "::error::netlogo-7.0.4.jar not found"; exit 1 ;; esac
+          ./gradlew jar --no-daemon -q -PnetlogoHome="$NLHOME"
+          ls -l build/libs
+          test -s build/libs/logos-bridge-0.0.0.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bridge-jar
+          path: bridge/build/libs/logos-bridge-0.0.0.jar
+          retention-days: 7
+          if-no-files-found: error
+
+  dmg:
+    name: Logos.dmg (macOS, Apple silicon)
+    needs: jar
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: What is being built, and the version check
+        run: |
+          sha=a9f57b25  # the source commit the Windows and Linux packages were built from
+          echo "commit: $sha"
+          git log -1 --format='%h %s'
+          echo "LOGOS_SHA12=${sha:0:12}" >> "$GITHUB_ENV"
+          V=$(node -p "require('./crates/logos-app/tauri.conf.json').version")
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          for crate in logos-app logos-cli; do
+            cv=$(grep -m1 '^version' crates/$crate/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+            if [ "$cv" != "$V" ]; then echo "::error::$crate is $cv, tauri.conf.json is $V"; exit 1; fi
+          done
+          {
+            echo "### macOS disk image"
+            echo "- commit: \`$sha\`"
+            echo "- version: $V"
+          } >> "$GITHUB_STEP_SUMMARY"
+          sw_vers; uname -m
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - run: rustup target add "$TARGET" wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: macos-${{ env.TARGET }}
+          cache-on-failure: true
+
+      - name: Web page engine (wasm32)
+        run: cargo xtask release-build -- cargo build --release -p logos-web --target wasm32-unknown-unknown
+
+      - name: Front end
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: bridge-jar
+          path: jar
+
+      - name: The logos command and the app (default features, as a source build)
+        run: |
+          cargo xtask release-build -- cargo build --release --target "$TARGET" -p logos-cli
+          cargo xtask release-build -- cargo build --release --target "$TARGET" -p logos-app
+          out=$("target/$TARGET/release/logos" --version)
+          echo "$out"
+          want="logos $VERSION ($LOGOS_SHA12)"
+          if [ "$out" != "$want" ]; then echo "::error::logos --version printed '$out', expected '$want'"; exit 1; fi
+
+      - name: Make Logos.app (ad-hoc signed, no hardened runtime) and the disk image
+        run: |
+          REL="target/$TARGET/release"
+          STAGE="$RUNNER_TEMP/dmgroot"
+          APP="$STAGE/Logos.app"
+          RES="$APP/Contents/Resources"
+          mkdir -p "$APP/Contents/MacOS" "$RES"
+          cp "$REL/logos-app" "$APP/Contents/MacOS/Logos"
+          cp "$REL/logos" "$APP/Contents/MacOS/logos"
+          cp jar/logos-bridge-0.0.0.jar "$RES/"
+          cp -R examples "$RES/models"
+          # The web page template, which `logos export-page` reads; the app holds its own copy.
+          cp -R app/dist/web "$RES/web"
+          cp THIRD-PARTY-LICENSES.txt "$RES/"
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Logos</string>
+            <key>CFBundleDisplayName</key><string>Logos</string>
+            <key>CFBundleIdentifier</key><string>org.logos.app</string>
+            <key>CFBundleExecutable</key><string>Logos</string>
+            <key>CFBundleIconFile</key><string>icon</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+            <key>CFBundleDocumentTypes</key><array>
+              <dict>
+                <key>CFBundleTypeName</key><string>Logos assignment</string>
+                <key>CFBundleTypeExtensions</key><array><string>lga</string></array>
+                <key>CFBundleTypeRole</key><string>Editor</string>
+              </dict>
+              <dict>
+                <key>CFBundleTypeName</key><string>Logos submission</string>
+                <key>CFBundleTypeExtensions</key><array><string>lgs</string></array>
+                <key>CFBundleTypeRole</key><string>Editor</string>
+              </dict>
+            </array>
+          </dict></plist>
+          PLIST
+          ICONS="$RUNNER_TEMP/icon.iconset"
+          mkdir -p "$ICONS"
+          for s in 16 32 64 128 256; do
+            sips -z $s $s crates/logos-app/icons/icon.png --out "$ICONS/icon_${s}x${s}.png" >/dev/null
+          done
+          cp "$ICONS/icon_32x32.png" "$ICONS/icon_16x16@2x.png"
+          cp "$ICONS/icon_64x64.png" "$ICONS/icon_32x32@2x.png"
+          cp "$ICONS/icon_256x256.png" "$ICONS/icon_128x128@2x.png"
+          rm "$ICONS/icon_64x64.png"
+          iconutil -c icns "$ICONS" -o "$RES/icon.icns"
+          # Ad-hoc signature, deliberately with no --options runtime: the hardened runtime would
+          # refuse the JIT's mprotect(PROT_EXEC) on its own memory.
+          codesign --force --deep --sign - "$APP"
+          cp tools/mac/OPEN-FIRST.txt "$STAGE/OPEN FIRST.txt"
+          NAME="Logos_${VERSION}_aarch64.dmg"
+          mkdir -p dist-mac
+          hdiutil create -volname Logos -srcfolder "$STAGE" -ov -format UDZO "dist-mac/$NAME"
+          echo "DMG=dist-mac/$NAME" >> "$GITHUB_ENV"
+          ls -l dist-mac
+
+      # Everything below opens the finished disk image, not the folder it was made from.
+      - name: Check the disk image (mount, signature, plist, libraries, contents)
+        run: |
+          MNT="$RUNNER_TEMP/mnt"
+          mkdir -p "$MNT"
+          hdiutil attach "$DMG" -mountpoint "$MNT" -nobrowse -readonly
+          APP="$MNT/Logos.app"
+          ls -la "$MNT"
+          fail=0
+          for f in Contents/Info.plist Contents/MacOS/Logos Contents/MacOS/logos Contents/Resources/icon.icns \
+                   Contents/Resources/logos-bridge-0.0.0.jar Contents/Resources/THIRD-PARTY-LICENSES.txt \
+                   Contents/Resources/web/page.js Contents/Resources/web/page.css Contents/Resources/web/worker.js \
+                   Contents/Resources/web/logos_web.wasm.gz Contents/Resources/web/label-font.ttf; do
+            [ -s "$APP/$f" ] || { echo "::error::missing in the image: $f"; fail=1; }
+          done
+          [ -n "$(ls "$APP/Contents/Resources/models" 2>/dev/null)" ] || { echo "::error::no models in the image"; fail=1; }
+          [ -f "$MNT/OPEN FIRST.txt" ] || { echo "::error::OPEN FIRST.txt missing"; fail=1; }
+          plutil -lint "$APP/Contents/Info.plist" || fail=1
+          [ "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")" = "$VERSION" ] || { echo "::error::plist version is not $VERSION"; fail=1; }
+          codesign --verify --deep --strict --verbose=2 "$APP" || fail=1
+          codesign -dvv "$APP" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
+          if grep -qi "flags=.*runtime" "$RUNNER_TEMP/codesign.txt"; then echo "::error::hardened runtime is on; the JIT would not run"; fail=1; fi
+          file "$APP/Contents/MacOS/Logos" | tee "$RUNNER_TEMP/file.txt"
+          grep -q arm64 "$RUNNER_TEMP/file.txt" || { echo "::error::the app is not arm64"; fail=1; }
+          for b in Logos logos; do
+            echo "--- otool -L $b"
+            otool -L "$APP/Contents/MacOS/$b" | tail -n +2 | tee "$RUNNER_TEMP/otool-$b.txt"
+            if grep -vE '^\s*(/usr/lib/|/System/Library/)' "$RUNNER_TEMP/otool-$b.txt" | grep -q .; then
+              echo "::error::$b links a library outside /usr/lib and /System"; fail=1
+            fi
+          done
+          out=$("$APP/Contents/MacOS/logos" --version); echo "$out"
+          [ "$out" = "logos $VERSION ($LOGOS_SHA12)" ] || { echo "::error::logos --version from the image said '$out'"; fail=1; }
+          {
+            echo "- image contents, signature, plist, libraries: $([ $fail = 0 ] && echo passed || echo FAILED)"
+            echo "- \`$(codesign -dvv "$APP" 2>&1 | grep -E '^(Signature|Identifier|CodeDirectory)' | tr '\n' ' ')\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          hdiutil detach "$MNT" || true
+          exit $fail
+
+      # Soft: a runner may have no window server for a GUI program. The result goes in the summary
+      # either way, so a reader knows whether a launch was seen. The image is kept either way.
+      - name: Start the app from a copy of the image for 20 seconds (soft)
+        continue-on-error: true
+        run: |
+          MNT="$RUNNER_TEMP/mnt2"
+          mkdir -p "$MNT" "$HOME/Applications"
+          hdiutil attach "$DMG" -mountpoint "$MNT" -nobrowse -readonly
+          cp -R "$MNT/Logos.app" "$HOME/Applications/Logos.app"
+          hdiutil detach "$MNT" || true
+          "$HOME/Applications/Logos.app/Contents/MacOS/Logos" > "$RUNNER_TEMP/app.log" 2>&1 &
+          pid=$!
+          sleep 20
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "- app launch: still running after 20 s" >> "$GITHUB_STEP_SUMMARY"
+            kill "$pid" || true
+          else
+            echo "- app launch: EXITED within 20 s (see the log in the run)" >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/app.log" | head -40
+            exit 1
+          fi
+
+      # Informational: what Gatekeeper says about a quarantined copy (what a downloader gets).
+      - name: Gatekeeper's verdict on a quarantined copy (information only)
+        continue-on-error: true
+        run: |
+          cp -R "$HOME/Applications/Logos.app" "$RUNNER_TEMP/Logos-q.app"
+          xattr -w com.apple.quarantine "0081;00000000;Safari;" "$RUNNER_TEMP/Logos-q.app"
+          spctl --assess --type execute --verbose=4 "$RUNNER_TEMP/Logos-q.app" 2>&1 | tee "$RUNNER_TEMP/spctl.txt" || true
+          echo "- spctl on a quarantined copy: $(head -1 "$RUNNER_TEMP/spctl.txt")" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Hash it
+        run: |
+          cd dist-mac
+          shasum -a 256 "$(basename "$DMG")" | tee "$(basename "$DMG").sha256"
+          size=$(stat -f %z "$(basename "$DMG")")
+          echo "- image: \`$(basename "$DMG")\`, $size bytes ($((size / 1048576)) MB)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SHA-256: \`$(cut -d' ' -f1 "$(basename "$DMG").sha256")\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logos-macos-dmg
+          path: dist-mac
+          retention-days: 30
+          if-no-files-found: error
