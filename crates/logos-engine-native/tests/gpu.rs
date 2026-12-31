@@ -262,7 +262,7 @@ fn a_large_world_matches_the_cpu() {
 }
 
 /// Software renderers either pass `Gpu::new`'s check against the CPU or are refused by it.
-/// Microsoft Basic Render Driver is refused. Slow (minutes for that one, which
+/// Microsoft Basic Render Driver is refused, and on Windows on ARM isn't opened. Slow (minutes for that one, which
 /// compiles the shader when it first runs).
 ///
 /// ```text
@@ -278,7 +278,10 @@ fn software_renderers_match_or_are_refused() {
         };
         match Gpu::new(options) {
             Ok(_) => println!("{} ({}): passed the check", a.name, a.backend),
-            Err(e @ logos_engine_native::gpu::GpuError::WrongResults(_)) => {
+            Err(
+                e @ (logos_engine_native::gpu::GpuError::WrongResults(_)
+                | logos_engine_native::gpu::GpuError::Software(_)),
+            ) => {
                 println!("{} ({}): refused, {e}", a.name, a.backend)
             }
             Err(e) => panic!("{}: {e}", a.name),

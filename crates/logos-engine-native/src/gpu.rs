@@ -23,6 +23,11 @@ const WORKGROUP: u32 = 64;
 /// Values of this exponent field (2^1020) or more go to the CPU; see `diffuse.wgsl`.
 const LARGEST_EXPONENT: u64 = 1023 + 1020;
 
+/// Whether renderers that run on the CPU are left alone. On Windows on ARM, Microsoft Basic
+/// Render Driver, which stands in on a computer without a GPU of its own, stopped the whole
+/// program with an access violation in some runs. Elsewhere [`Gpu::new`]'s check refuses it.
+const NO_SOFTWARE: bool = cfg!(all(target_os = "windows", target_arch = "aarch64"));
+
 /// A GPU wgpu can run compute shaders on, as [`Gpu::adapters`] lists them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Adapter {
@@ -64,6 +69,9 @@ pub enum GpuError {
     NoAdapter,
     #[error("there is no GPU number {0}; wgpu found {1}")]
     NoSuchAdapter(usize, usize),
+    /// [`NO_SOFTWARE`].
+    #[error("{0} runs on the CPU, and is not used on Windows on ARM")]
+    Software(String),
     #[error("the GPU could not be opened: {0}")]
     Device(String),
     /// [`Gpu::new`]'s check found a result that differs from the CPU's.
@@ -243,6 +251,9 @@ impl Gpu {
                 (adapter, description)
             }
         };
+        if NO_SOFTWARE && description.software {
+            return Err(GpuError::Software(description.name));
+        }
         let limits = adapter.limits();
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("logos diffuse"),
