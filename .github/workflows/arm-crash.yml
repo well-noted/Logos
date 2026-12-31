@@ -24,7 +24,6 @@ env:
   RUST_BACKTRACE: "1"
   LOGOS_HUBNET_ADDRESS: 127.0.0.1
   LOGOS_GPU_ALLOW_NONE: "1"
-  WARP: "1.0.23"
   SHARED_RUN: "53007944033"
 
 defaults:
@@ -37,16 +36,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [with the change]
+        code: [before the fix, with the fix]
     runs-on: windows-11-arm
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
-      - name: Machine code as released
-        if: matrix.code == 'as released'
+      - name: Without the fix
+        if: matrix.code == 'before the fix'
         run: |
-          sed -i 's/target_os = "linux", target_os = "windows")/target_os = "linux")/' crates/logos-engine-native/src/closure/jit/layout.rs
-          git diff --stat
+          sed -i 's/^const NO_SOFTWARE: bool = .*/const NO_SOFTWARE: bool = false;/' crates/logos-engine-native/src/gpu.rs
+          git diff
           ! git diff --quiet
       - uses: actions/download-artifact@v4
         with:
@@ -67,7 +66,8 @@ jobs:
           exe=$(grep -oE 'target[^() ]*\.exe' build.log | tail -1 | tr '\\' '/')
           test -f "$exe"
           echo "EXE=$PWD/$exe" >> "$GITHUB_ENV"
-      - name: Under the debugger
+      - name: Dumps of the crash
+        if: matrix.code == 'before the fix'
         timeout-minutes: 30
         shell: pwsh
         working-directory: crates/logos-app
@@ -84,21 +84,14 @@ jobs:
           if ($exe -match '^\\([a-z])\\') { $exe = $exe -replace '^\\([a-z])\\', '$1:\' }
           $symbols = "$(Split-Path $exe);srv*$env:GITHUB_WORKSPACE\symbols*https://msdl.microsoft.com/download/symbols"
           $look = ".echo STOPPED; .lastevent; .exr -1; .ecxr; r; u @pc-20 L16; !address @pc; kn 60; .echo THREADS; ~*kn 30; lmv m d3d10warp; lm; q"
-          $few = '--skip', 'view3d', '--skip', 'workspace', '--skip', 'terminal'
-          $seen = 0
-          foreach ($i in 1..8) {
-            # -hd: the heap as it is without a debugger.
-            & $cdb -hd -g -G -y $symbols -c $look $exe @few > "$logs\debugger-$i.txt" 2>&1
-            $stopped = [bool](Select-String -Path "$logs\debugger-$i.txt" -Pattern '^STOPPED' -Quiet)
-            "=== debugger run $i, exit code $LASTEXITCODE, stopped: $stopped"
-            if ($stopped) { $seen++ }
-            if ($seen -ge 2) { break }
-          }
-          foreach ($i in 1..8) {
-            & $exe @few > "$logs\plain-$i.log" 2>&1
-            "=== plain run $i, exit code $LASTEXITCODE"
+          foreach ($i in 1..14) {
+            # The program has no console, so PowerShell waits for it only this way.
+            $p = Start-Process $exe -ArgumentList '--skip view3d --skip workspace --skip terminal' -PassThru -Wait -RedirectStandardOutput "$logs\plain-$i.log" -RedirectStandardError "$logs\plain-$i.err"
+            "=== plain run $i, exit code $($p.ExitCode)"
+            Start-Sleep 5
             if (@(Get-ChildItem $dumps -Filter *.dmp).Count -ge 2) { break }
           }
+          "$(@(Get-ChildItem $dumps -Filter *.dmp).Count) dumps"
           foreach ($dump in Get-ChildItem $dumps -Filter *.dmp | Select-Object -First 2) {
             & $cdb -z $dump.FullName -y $symbols -c $look > "$logs\dump-$($dump.BaseName).txt" 2>&1
             "=== dump $($dump.Name)"
@@ -115,23 +108,20 @@ jobs:
             local bad=0 i code
             for i in $(seq "$times"); do
               code=0
-              LOGOS_GPU_BACKENDS=$gpu timeout 400 "$EXE" "$@" --skip view3d --skip workspace --skip terminal > "$top/logs/$name-$i.log" 2>&1 || code=$?
+              LOGOS_GPU_BACKENDS=$gpu timeout 400 "$EXE" "$@" > "$top/logs/$name-$i.log" 2>&1 || code=$?
               if [ "$code" != 0 ]; then bad=$((bad + 1)); echo "$name, run $i: exit code $code"; else rm "$top/logs/$name-$i.log"; fi
             done
             echo "- $name: $bad of $times runs failed" | tee -a "$GITHUB_STEP_SUMMARY" "$top/logs/summary.md"
           }
-          try every-interface 6 ""
-          try dx12 6 dx12
-          try vulkan-and-gl 6 vulkan,gl
-          # The newest software renderer from Microsoft, beside the program.
-          curl -fsSL --retry 5 -o warp.zip "https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.warp/$WARP/microsoft.direct3d.warp.$WARP.nupkg"
-          unzip -o -q warp.zip -d warp
-          find warp -name d3d10warp.dll
-          cp "$(find warp -ipath '*arm64/*' -name d3d10warp.dll | grep -vi arm64ec | head -1)" "$(dirname "$EXE")/"
-          try dx12-newest-warp 6 dx12
+          if [ "${{ matrix.code }}" = "with the fix" ]; then
+            try everything 20 ""
+            test "$(cat "$top/logs/summary.md")" = "- everything: 0 of 20 runs failed"
+          else
+            try everything 6 ""
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: crash-${{ matrix.code == 'as released' && 'released' || 'change' }}
+          name: crash-${{ matrix.code == 'with the fix' && 'fixed' || 'before' }}
           path: logs
           if-no-files-found: ignore
