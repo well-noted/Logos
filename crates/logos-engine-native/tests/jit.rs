@@ -1271,7 +1271,7 @@ fn outcomes_of(name: &str, env: &[(&str, &str)]) -> (Vec<String>, u64) {
 const TREE: &[(&str, &str)] = &[("LOGOS_NATIVE_CLOSURES", "0")];
 /// Where machine code is on for a model that isn't told (`closure/jit/layout.rs`).
 const ON_BY_DEFAULT: bool = cfg!(all(
-    target_arch = "x86_64",
+    any(target_arch = "x86_64", target_arch = "aarch64"),
     any(target_os = "windows", target_os = "linux")
 ));
 /// The closures alone: machine code, which is on by default on some machines, turned off.

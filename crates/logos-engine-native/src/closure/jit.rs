@@ -40,8 +40,8 @@
 //!
 //! **The setting.** Machine code is made for a model whose host asks for it
 //! ([`crate::Model::set_jit`]). For one whose host doesn't say, `LOGOS_JIT` decides when it is
-//! set (`0` is off, anything else on); when it isn't, machine code is on under x86-64 Windows
-//! and Linux and off elsewhere ([`layout::ON_BY_DEFAULT`]). A model LevelSpace opens takes
+//! set (`0` is off, anything else on); when it isn't, machine code is on under Windows
+//! and Linux, x86-64 and arm64, and off elsewhere ([`layout::ON_BY_DEFAULT`]). A model LevelSpace opens takes
 //! its parent's. It can be made on x86-64 and arm64, with the engine's memory laid out as the
 //! generator expects ([`layout`]). It is made from the closures, so such a model's code is
 //! compiled to closures too, unless `LOGOS_NATIVE_CLOSURES=0` turns them off, and machine code

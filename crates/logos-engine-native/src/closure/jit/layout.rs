@@ -46,11 +46,11 @@ pub(super) const SUPPORTED: bool = cfg!(all(
 ));
 
 /// Whether machine code is on for a model whose host doesn't say and with `LOGOS_JIT` not
-/// set: on x86-64 under Windows and Linux, where the engine's suites, the jit tests and the
-/// comparison of worlds across the models library pass. Off on arm64, which has not been
-/// checked on macOS itself, and everywhere else.
+/// set: on x86-64 and arm64 under Windows and Linux, where the engine's suites, the jit tests
+/// and the comparison of worlds across the models library pass. Off under macOS, where it has
+/// not been checked, and everywhere else.
 pub(super) const ON_BY_DEFAULT: bool = cfg!(all(
-    target_arch = "x86_64",
+    any(target_arch = "x86_64", target_arch = "aarch64"),
     any(target_os = "windows", target_os = "linux")
 ));
 

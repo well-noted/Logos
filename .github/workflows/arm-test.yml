@@ -305,6 +305,8 @@ jobs:
           path: x64
       - name: Worlds, native
         if: success() || failure()
+        env:
+          LOGOS_JIT: "0"
         run: python3 tools/arm/measure.py worlds target/release/examples/worlds "$MODELS" "${RUNNER_OS,,}-arm64.tsv"
       - name: Worlds, native, machine code
         if: success() || failure()
@@ -319,9 +321,9 @@ jobs:
         run: |
           native=target/release/examples/speed
           if [ "$RUNNER_OS" = Windows ]; then
-            set -- "Translated x64, as shipped=x64/speed.exe" "Native ARM=$native.exe" "Native ARM with machine code=$native.exe,LOGOS_JIT=1"
+            set -- "Translated x64, as shipped=x64/speed.exe" "Native ARM, as shipped=$native.exe" "Native ARM without machine code=$native.exe,LOGOS_JIT=0"
           else
-            set -- "Native ARM, as shipped=$native" "Native ARM with machine code=$native,LOGOS_JIT=1"
+            set -- "Native ARM, as shipped=$native" "Native ARM without machine code=$native,LOGOS_JIT=0"
           fi
           python3 tools/arm/measure.py speed "$MODELS" "speed-$RUNNER_OS.json" "$@" | tee speed.md
           { echo "### Speed, $RUNNER_OS on ARM"; cat speed.md; } >> "$GITHUB_STEP_SUMMARY"
@@ -395,6 +397,16 @@ jobs:
             grep -E '^test .* FAILED|^error' test.log | sort -u | head -80 | sed 's/^/- /' || true
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit $code
+      - name: The app's tests, ten times more (Windows)
+        if: (success() || failure()) && runner.os == 'Windows'
+        run: |
+          bad=0
+          for i in $(seq 10); do
+            cargo test --workspace --release --bin logos-app > again.log 2>&1 || { bad=$((bad + 1)); grep -E 'FAILED|panicked|exit code' again.log | head -20 || true; }
+            grep '^test result' again.log || true
+          done
+          echo "- The app's tests again: $bad of 10 runs failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$bad" = 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
