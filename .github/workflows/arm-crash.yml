@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [with the change, as released]
+        code: [with the change]
     runs-on: windows-11-arm
     timeout-minutes: 120
     steps:
@@ -66,51 +66,46 @@ jobs:
           exe=$(grep -oE 'target[^() ]*\.exe' build.log | tail -1 | tr '\\' '/')
           test -f "$exe"
           echo "EXE=$PWD/$exe" >> "$GITHUB_ENV"
-      - name: Keep a dump of each crash
+      - name: Under the debugger
+        timeout-minutes: 20
         shell: pwsh
+        working-directory: crates/logos-app
         run: |
-          New-Item -ItemType Directory -Force "$PWD\dumps" | Out-Null
-          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
-          New-Item -Path $key -Force | Out-Null
-          New-ItemProperty -Path $key -Name DumpFolder -Value "$PWD\dumps" -PropertyType ExpandString -Force | Out-Null
-          New-ItemProperty -Path $key -Name DumpType -Value 1 -PropertyType DWord -Force | Out-Null
-          New-ItemProperty -Path $key -Name DumpCount -Value 20 -PropertyType DWord -Force | Out-Null
-      - name: Run them over and over
+          $logs = "$env:GITHUB_WORKSPACE\logs"
+          New-Item -ItemType Directory -Force $logs | Out-Null
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\arm64\cdb.exe'
+          $exe = $env:EXE -replace '/', '\'
+          if ($exe -match '^\\([a-z])\\') { $exe = $exe -replace '^\\([a-z])\\', '$1:\' }
+          $symbols = "$(Split-Path $exe);srv*$env:GITHUB_WORKSPACE\symbols*https://msdl.microsoft.com/download/symbols"
+          foreach ($i in 1..3) {
+            & $cdb -g -G -y $symbols -c ".echo STOPPED; .lastevent; r; kn 60; .echo THREADS; ~*kn 25; lm; q" $exe > "$logs\debugger-$i.txt" 2>&1
+            "=== debugger run $i, exit code $LASTEXITCODE"
+            $text = Get-Content "$logs\debugger-$i.txt"
+            $at = ($text | Select-String -SimpleMatch 'STOPPED' | Select-Object -Last 1).LineNumber
+            if ($at) { $text | Select-Object -Skip ($at - 6) -First 110 } else { $text | Select-Object -Last 15 }
+          }
+          exit 0
+      - name: Which part it takes
+        if: always()
         run: |
           top=$PWD
           mkdir -p logs
           cd crates/logos-app
           try() {
-            local name=$1 times=$2; shift 2
+            local name=$1 times=$2 gpu=$3; shift 3
             local bad=0 i code
             for i in $(seq "$times"); do
               code=0
-              timeout 600 "$EXE" "$@" > "$top/logs/$name-$i.log" 2>&1 || code=$?
-              if [ "$code" != 0 ]; then bad=$((bad + 1)); echo "$name, run $i: exit code $code"; tail -3 "$top/logs/$name-$i.log"; else rm "$top/logs/$name-$i.log"; fi
+              LOGOS_GPU_BACKENDS=$gpu timeout 400 "$EXE" "$@" > "$top/logs/$name-$i.log" 2>&1 || code=$?
+              if [ "$code" != 0 ]; then bad=$((bad + 1)); echo "$name, run $i: exit code $code"; grep -E "FAILED|panicked" "$top/logs/$name-$i.log" | head -5; else rm "$top/logs/$name-$i.log"; fi
             done
             echo "- $name: $bad of $times runs failed" | tee -a "$GITHUB_STEP_SUMMARY" "$top/logs/summary.md"
           }
-          echo "### ${{ matrix.code }}" >> "$GITHUB_STEP_SUMMARY"
-          try gpu 25 parallel_mode_and_the_gpu_come_from
-          try motion 25 the_page_gets_the_motion_within_a_tick
-          try terminal-secrets 25 v2_terminal_secrets_excluded
-          try terminal-keys 25 provider_keys_are_held_back
-          try together 25 parallel_mode_and_the_gpu_come_from the_page_gets_the_motion_within_a_tick v2_terminal_secrets_excluded provider_keys_are_held_back
-          try all 6
-      - name: Where the crashes were
-        if: always()
-        shell: pwsh
-        run: |
-          $dumps = @(Get-ChildItem "$PWD\dumps" -Filter *.dmp -ErrorAction SilentlyContinue)
-          "$($dumps.Count) dumps"
-          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\arm64\cdb.exe'
-          if (-not (Test-Path $cdb)) { "no cdb"; exit 0 }
-          $symbols = "$(Split-Path $env:EXE);srv*$PWD\symbols*https://msdl.microsoft.com/download/symbols"
-          foreach ($dump in $dumps | Select-Object -First 6) {
-            "=== $($dump.Name)"
-            & $cdb -z $dump.FullName -y $symbols -c ".ecxr; r; kn 40; ~*kn 12; q" | Tee-Object -FilePath "logs\$($dump.BaseName).txt" | Select-Object -Last 160
-          }
-          exit 0
+          try all-without-the-gpu-test 3 "" --skip parallel_mode_and_the_gpu_come_from
+          try all-dx12 3 dx12
+          try all-vulkan 3 vulkan
+          try all-gl 3 gl
+          try all 3 ""
       - uses: actions/upload-artifact@v4
         if: always()
         with:
