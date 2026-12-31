@@ -30,9 +30,9 @@ use crate::value::{AgentSet, PatchId, Value, Who};
 use crate::world::raw;
 
 /// Whether this build's processor and system are ones the generator was written and
-/// checked for: 64 bits, little-endian, and x86-64, or arm64 under macOS or Linux (their
-/// calling conventions are the ones the helpers are called with). Anywhere else nothing is
-/// compiled to machine code.
+/// checked for: 64 bits, little-endian, and x86-64, or arm64 under macOS, Linux or Windows
+/// (their calling conventions are the ones the helpers are called with). Anywhere else nothing
+/// is compiled to machine code.
 pub(super) const SUPPORTED: bool = cfg!(all(
     target_pointer_width = "64",
     target_endian = "little",
@@ -40,7 +40,7 @@ pub(super) const SUPPORTED: bool = cfg!(all(
         target_arch = "x86_64",
         all(
             target_arch = "aarch64",
-            any(target_os = "macos", target_os = "linux")
+            any(target_os = "macos", target_os = "linux", target_os = "windows")
         )
     )
 ));

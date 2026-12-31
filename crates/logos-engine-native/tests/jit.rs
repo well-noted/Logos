@@ -1269,15 +1269,6 @@ fn outcomes_of(name: &str, env: &[(&str, &str)]) -> (Vec<String>, u64) {
 }
 
 const TREE: &[(&str, &str)] = &[("LOGOS_NATIVE_CLOSURES", "0")];
-/// Where machine code can be made at all (`SUPPORTED` in `closure/jit/layout.rs`): not on arm64
-/// Windows, where these tests compare the tree with the closures alone.
-const CAN_BE_MADE: bool = cfg!(any(
-    target_arch = "x86_64",
-    all(
-        target_arch = "aarch64",
-        any(target_os = "macos", target_os = "linux")
-    )
-));
 /// Where machine code is on for a model that isn't told (`closure/jit/layout.rs`).
 const ON_BY_DEFAULT: bool = cfg!(all(
     target_arch = "x86_64",
@@ -1336,7 +1327,7 @@ fn machine_code_gives_what_the_tree_gives() {
     compare("the closures against the tree", &closures, &tree);
     let (jit, [made, direct, reporters]) = outcomes_and_counts("at-once", AT_ONCE);
     compare("machine code against the tree", &jit, &tree);
-    if CAN_BE_MADE {
+    if cfg!(any(target_arch = "x86_64", target_arch = "aarch64")) {
         assert!(
             made >= 150,
             "only {made} functions were compiled to machine code"
@@ -1378,7 +1369,7 @@ fn machine_code_gives_what_the_tree_gives() {
         &jit,
         &tree,
     );
-    if CAN_BE_MADE {
+    if cfg!(any(target_arch = "x86_64", target_arch = "aarch64")) {
         assert!(
             made >= 150,
             "only {made} functions were compiled when the host asked"
@@ -1409,7 +1400,7 @@ fn machine_code_made_on_another_thread_gives_the_same() {
         &jit,
         &tree,
     );
-    if CAN_BE_MADE {
+    if cfg!(any(target_arch = "x86_64", target_arch = "aarch64")) {
         assert!(
             made >= 150,
             "only {made} functions were compiled to machine code"
@@ -1430,7 +1421,7 @@ fn changing_to_machine_code_part_way_gives_the_same() {
     ];
     let (jit, made) = outcomes_of("warm", &env);
     compare("machine code after 32 runs against the tree", &jit, &tree);
-    if CAN_BE_MADE {
+    if cfg!(any(target_arch = "x86_64", target_arch = "aarch64")) {
         assert!(
             made >= 20,
             "only {made} functions were compiled to machine code"
@@ -1493,7 +1484,7 @@ fn generated_programs_give_what_the_tree_gives() {
         );
         let (jit, made) = outcomes_of(&label("at-once"), &with(AT_ONCE));
         compare_in(&suite, &format!("seed {seed}: machine code"), &jit, &tree);
-        if CAN_BE_MADE {
+        if cfg!(any(target_arch = "x86_64", target_arch = "aarch64")) {
             assert!(
                 made >= 100,
                 "only {made} functions were compiled to machine code"
@@ -1601,7 +1592,7 @@ fn the_switch_says_why_it_cannot_be_turned_on() {
             env.push(("LOGOS_NATIVE_CLOSURES", on));
         }
         let wrote = child("the_switch_says_why_it_cannot_be_turned_on", name, &env);
-        if CAN_BE_MADE {
+        if cfg!(any(target_arch = "x86_64", target_arch = "aarch64")) {
             assert_eq!(
                 wrote, "None 0 true true true None Number(720.0)",
                 "{name}: {wrote}"
@@ -1629,7 +1620,7 @@ fn the_switch_says_why_it_cannot_be_turned_on() {
             .and_then(|n| n.parse().ok())
             .unwrap_or_else(|| panic!("{wrote}"));
         assert!(unasked > 0, "{wrote}");
-    } else if CAN_BE_MADE {
+    } else if cfg!(target_arch = "aarch64") {
         assert_eq!(wrote, "None 0 true true true None Number(720.0)");
     }
     // What a host shows for a model that isn't told, in this process (the suite is also run
@@ -1986,7 +1977,7 @@ fn a_loop_in_machine_code_halts_and_a_dropped_model_frees_its_code() {
     let wrote = child("child_halts_and_frees", "halt", AT_ONCE);
     let lines: Vec<&str> = wrote.lines().collect();
     assert_eq!(lines[0], "The model was halted.", "{wrote}");
-    if CAN_BE_MADE {
+    if cfg!(any(target_arch = "x86_64", target_arch = "aarch64")) {
         let functions: u64 = lines[1].rsplit(' ').next().unwrap().parse().unwrap();
         assert!(functions >= 3, "{wrote}");
         assert_eq!(lines[2], "stores 1", "{wrote}");

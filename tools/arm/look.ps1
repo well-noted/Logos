@@ -11,7 +11,7 @@ $p = Start-Process -FilePath (Resolve-Path $Installer).Path -ArgumentList @("/S"
 if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
 
 & (Join-Path $dir "logos.exe") check (Resolve-Path $Model).Path
-Write-Host "logos check exited with $LASTEXITCODE"
+Write-Host "logos check exited with $LASTEXITCODE (1 without NetLogo on the computer)"
 
 $app = Start-Process -FilePath (Join-Path $dir "logos-app.exe") -ArgumentList "`"$((Resolve-Path $Model).Path)`"" -PassThru
 Start-Sleep -Seconds 30
@@ -28,10 +28,24 @@ foreach ($q in Get-Process -Name "logos-app", "msedgewebview2" -ErrorAction Sile
     Write-Host ("{0} ({1}): program for 0x{2:X4}, {3:N0} MB" -f $q.Name, $q.Id, $m, ($q.WorkingSet64 / 1MB))
 }
 
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$image = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+# The window itself, not the screen: a fresh runner shows Windows's own setup pages over everything.
+Add-Type -AssemblyName System.Drawing
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public struct Box { public int L, T, R, B; }
+public static class Win {
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out Box b);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);
+}
+"@
+$box = New-Object Box
+$null = [Win]::GetWindowRect($app.MainWindowHandle, [ref]$box)
+$image = New-Object System.Drawing.Bitmap ($box.R - $box.L), ($box.B - $box.T)
 $g = [System.Drawing.Graphics]::FromImage($image)
-$g.CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+$dc = $g.GetHdc()
+$drawn = [Win]::PrintWindow($app.MainWindowHandle, $dc, 2) # 2: with what the web view drew
+$g.ReleaseHdc($dc)
 $image.Save($Picture)
+Write-Host "window picture: $($image.Width) x $($image.Height), drawn: $drawn"
 Stop-Process -Id $app.Id -Force
+exit 0

@@ -127,7 +127,7 @@ pub fn available() -> std::result::Result<(), &'static str> {
         if super::asked() == Some(false) {
             Err("the engine's closures are turned off (LOGOS_NATIVE_CLOSURES=0)")
         } else if !layout::SUPPORTED {
-            Err("machine code is made on x86-64, and on arm64 under macOS and Linux, only")
+            Err("machine code is made on x86-64, and on arm64 under macOS, Linux and Windows, only")
         } else if layout::lay().is_none() {
             Err("the engine's memory is not laid out as the code generator expects")
         } else if store::target().is_none() {
