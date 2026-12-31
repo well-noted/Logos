@@ -1,0 +1,119 @@
+# Finds what stopped the app's tests with an access violation on Windows ARM: runs the tests that
+# were under way over and over, alone and together, with the ARM test's change to machine code and
+# without it, and prints where each crash was.
+#
+# Starts when a branch named `arm-crash/...` is pushed. The runners are GitHub's standard ones.
+
+name: ARM crash
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arm-crash/**"]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: never
+  CARGO_NET_RETRY: "10"
+  CARGO_PROFILE_RELEASE_DEBUG: "line-tables-only"
+  CARGO_PROFILE_RELEASE_STRIP: "none"
+  RUST_BACKTRACE: "1"
+  LOGOS_HUBNET_ADDRESS: 127.0.0.1
+  LOGOS_GPU_ALLOW_NONE: "1"
+  SHARED_RUN: "53007944033"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  crash:
+    name: App tests over and over (${{ matrix.code }})
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [with the change, as released]
+    runs-on: windows-11-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - name: Machine code as released
+        if: matrix.code == 'as released'
+        run: |
+          sed -i 's/target_os = "linux", target_os = "windows")/target_os = "linux")/' crates/logos-engine-native/src/closure/jit/layout.rs
+          git diff --stat
+          ! git diff --quiet
+      - uses: actions/download-artifact@v4
+        with:
+          name: shared
+          run-id: ${{ env.SHARED_RUN }}
+          github-token: ${{ github.token }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arm-crash
+          cache-on-failure: true
+      - name: Python packages for the notebook tests
+        continue-on-error: true
+        run: python3 -m pip install --disable-pip-version-check numpy pandas matplotlib
+      - name: Build the app's tests
+        run: |
+          set -o pipefail
+          cargo test --release -p logos-app --bin logos-app --no-run 2>&1 | tee build.log
+          exe=$(grep -oE 'target[^() ]*\.exe' build.log | tail -1 | tr '\\' '/')
+          test -f "$exe"
+          echo "EXE=$PWD/$exe" >> "$GITHUB_ENV"
+      - name: Keep a dump of each crash
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$PWD\dumps" | Out-Null
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpFolder -Value "$PWD\dumps" -PropertyType ExpandString -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpType -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpCount -Value 20 -PropertyType DWord -Force | Out-Null
+      - name: Run them over and over
+        run: |
+          top=$PWD
+          mkdir -p logs
+          cd crates/logos-app
+          try() {
+            local name=$1 times=$2; shift 2
+            local bad=0 i code
+            for i in $(seq "$times"); do
+              code=0
+              timeout 600 "$EXE" "$@" > "$top/logs/$name-$i.log" 2>&1 || code=$?
+              if [ "$code" != 0 ]; then bad=$((bad + 1)); echo "$name, run $i: exit code $code"; tail -3 "$top/logs/$name-$i.log"; else rm "$top/logs/$name-$i.log"; fi
+            done
+            echo "- $name: $bad of $times runs failed" | tee -a "$GITHUB_STEP_SUMMARY" "$top/logs/summary.md"
+          }
+          echo "### ${{ matrix.code }}" >> "$GITHUB_STEP_SUMMARY"
+          try gpu 25 parallel_mode_and_the_gpu_come_from
+          try motion 25 the_page_gets_the_motion_within_a_tick
+          try terminal-secrets 25 v2_terminal_secrets_excluded
+          try terminal-keys 25 provider_keys_are_held_back
+          try together 25 parallel_mode_and_the_gpu_come_from the_page_gets_the_motion_within_a_tick v2_terminal_secrets_excluded provider_keys_are_held_back
+          try all 6
+      - name: Where the crashes were
+        if: always()
+        shell: pwsh
+        run: |
+          $dumps = @(Get-ChildItem "$PWD\dumps" -Filter *.dmp -ErrorAction SilentlyContinue)
+          "$($dumps.Count) dumps"
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\arm64\cdb.exe'
+          if (-not (Test-Path $cdb)) { "no cdb"; exit 0 }
+          $symbols = "$(Split-Path $env:EXE);srv*$PWD\symbols*https://msdl.microsoft.com/download/symbols"
+          foreach ($dump in $dumps | Select-Object -First 6) {
+            "=== $($dump.Name)"
+            & $cdb -z $dump.FullName -y $symbols -c ".ecxr; r; kn 40; ~*kn 12; q" | Tee-Object -FilePath "logs\$($dump.BaseName).txt" | Select-Object -Last 160
+          }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crash-${{ matrix.code == 'as released' && 'released' || 'change' }}
+          path: logs
+          if-no-files-found: ignore
