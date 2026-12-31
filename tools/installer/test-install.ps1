@@ -96,6 +96,13 @@ function Uninstall-From([string] $dir) {
     if (-not (Wait-Until { -not (Test-Path $dir) } 120)) { Fail "the install folder $dir is still there after the uninstaller ran" }
 }
 
+# The processor a program is for, from its header.
+function Program-Arch([string] $path) {
+    $b = [IO.File]::ReadAllBytes($path)
+    $machine = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 0x3C) + 4)
+    switch ($machine) { 0x8664 { "x64" } 0xAA64 { "arm64" } default { "0x{0:X4}" -f $machine } }
+}
+
 function Stop-InstalledLogos {
     Get-Process -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and $_.Path.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) } |
@@ -104,9 +111,10 @@ function Stop-InstalledLogos {
 
 if (-not (Test-Path $Installer)) { Fail "installer not found: $Installer" }
 $Installer = (Resolve-Path $Installer).Path
-# The version to expect comes from the installer's file name (Logos_X.Y.Z_x64-setup.exe).
-if ((Split-Path $Installer -Leaf) -notmatch "^Logos_(\d+\.\d+\.\d+)_x64-setup\.exe$") { Fail "installer name is not Logos_X.Y.Z_x64-setup.exe: $Installer" }
+# The version to expect comes from the installer's file name (Logos_X.Y.Z_x64-setup.exe, or _arm64).
+if ((Split-Path $Installer -Leaf) -notmatch "^Logos_(\d+\.\d+\.\d+)_(x64|arm64)-setup\.exe$") { Fail "installer name is not Logos_X.Y.Z_x64-setup.exe or Logos_X.Y.Z_arm64-setup.exe: $Installer" }
 $ExpectVer = $Matches[1]
+$ExpectArch = $Matches[2]
 $VerRe = [regex]::Escape($ExpectVer)
 if (Test-Path $InstallDir) { Fail "$InstallDir already exists; the test needs an empty place to install" }
 Write-Host "Installer: $Installer ($([math]::Round((Get-Item $Installer).Length / 1MB, 1)) MB)"
@@ -136,6 +144,12 @@ Pass "the program is installed: $($exes[0].Name) ($([math]::Round($exes[0].Lengt
 # is unticked, so a silent install leaves the user's PATH alone.
 $cli = Join-Path $InstallDir "logos.exe"
 if (-not (Test-Path $cli)) { Fail "logos.exe is not installed by default" }
+# Both programs are for the processor the installer is named after.
+foreach ($f in @($exe, $cli)) {
+    $arch = Program-Arch $f
+    if ($arch -ne $ExpectArch) { Fail "$(Split-Path $f -Leaf) is a program for $arch, not $ExpectArch" }
+}
+Pass "the programs are for $ExpectArch"
 Pass "the logos command is installed by default ($([math]::Round((Get-Item $cli).Length / 1MB, 1)) MB)"
 $ver = (& $cli --version 2>&1 | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { Fail "logos --version exited with ${LASTEXITCODE}: $ver" }

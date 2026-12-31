@@ -1,0 +1,396 @@
+# Logos on ARM: does the released x64 installer run on Windows on ARM, do native Windows and Linux
+# ARM builds work, are their results those of the Intel builds, and how fast are they?
+#
+# Starts when a branch named `arm-test/...` is pushed, or by hand. The runners are GitHub's standard
+# ones, free on a public repository. Nothing is signed, released or tagged.
+
+name: ARM test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arm-test/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arm-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: never
+  CARGO_NET_RETRY: "10"
+  RUST_BACKTRACE: "1"
+  LOGOS_HUBNET_ADDRESS: 127.0.0.1
+  LOGOS_GPU_ALLOW_NONE: "1"
+  RELEASED: "0.1.4"
+  MODELS: corpus/conformance-models/Sample Models
+  FIRE: corpus/conformance-models/Sample Models/Earth Science/Fire.nlogox
+  NETLOGO_TGZ_URL: https://downloads.netlogo.org/7.0.4/NetLogo-7.0.4-64.tgz
+  NETLOGO_TGZ_SHA256: 75636b8469ea4995ec051cfbc91e525f171be84b8f959b86bc080fbff702dfbc
+  TAURI_CLI_VERSION: 2.12.3
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  released:
+    name: The released x64 installer on Windows ARM
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download it
+        run: |
+          mkdir dist && cd dist
+          curl -fsSLO --retry 5 "https://github.com/well-noted/Logos/releases/download/v$RELEASED/Logos_${RELEASED}_x64-setup.exe"
+          curl -fsSLO --retry 5 "https://github.com/well-noted/Logos/releases/download/v$RELEASED/Logos_${RELEASED}_x64-setup.exe.sha256"
+          sha256sum -c ./*.sha256
+      - name: Install test
+        shell: pwsh
+        run: ./tools/installer/test-install.ps1 -Installer "dist/Logos_${env:RELEASED}_x64-setup.exe"
+      - name: Look at it
+        if: success() || failure()
+        shell: pwsh
+        run: ./tools/arm/look.ps1 -Installer "dist/Logos_${env:RELEASED}_x64-setup.exe" -Model $env:FIRE -Picture "$PWD/released-x64.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-released-x64
+          path: released-x64.png
+          if-no-files-found: ignore
+
+  # What is the same on every system: the front end with the web page engine, and the bridge jar.
+  shared:
+    name: Front end and bridge jar
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arm-shared
+      - name: Web page engine (wasm32)
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo xtask release-build -- cargo build --release -p logos-web --target wasm32-unknown-unknown
+      - name: Front end
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+      - name: Bridge jar
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/nl.tgz" "$NETLOGO_TGZ_URL"
+          echo "$NETLOGO_TGZ_SHA256  $RUNNER_TEMP/nl.tgz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/nl" && tar xzf "$RUNNER_TEMP/nl.tgz" -C "$RUNNER_TEMP/nl"
+          jar=$(find "$RUNNER_TEMP/nl" -name netlogo-7.0.4.jar | head -1)
+          home=$(dirname "$jar"); home=${home%/app}; home=${home%/lib}
+          cd bridge && bash ./gradlew jar --no-daemon -q -PnetlogoHome="$home"
+          test -s build/libs/logos-bridge-0.0.0.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared
+          path: |
+            app/dist
+            bridge/build/libs/logos-bridge-0.0.0.jar
+          if-no-files-found: error
+
+  intel:
+    name: Intel worlds (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arm-intel
+      - name: Build the recorder and the speed tool
+        run: cargo build --release -p logos-native-bridge --features jit --example worlds --example speed
+      - name: Worlds
+        run: python3 tools/arm/measure.py worlds target/release/examples/worlds "$MODELS" "${RUNNER_OS,,}-x64.tsv" || python tools/arm/measure.py worlds target/release/examples/worlds "$MODELS" "${RUNNER_OS,,}-x64.tsv"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worlds-${{ runner.os }}-x64
+          path: "*.tsv"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: windows-x64-programs
+          path: |
+            target/release/examples/worlds.exe
+            target/release/examples/speed.exe
+          if-no-files-found: error
+
+  windows-build:
+    name: Native Windows ARM installer
+    needs: shared
+    runs-on: windows-11-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: shared
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arm-build
+          cache-on-failure: true
+      - name: Tools
+        run: |
+          rustc -vV
+          clang --version
+          npm install --global "@tauri-apps/cli@${TAURI_CLI_VERSION}"
+          tauri --version
+      - name: The logos command
+        run: |
+          cargo xtask release-build -- cargo build --release -p logos-cli
+          target/release/logos.exe --version
+          echo "LOGOS_CLI_EXE=$(cygpath -w "$PWD/target/release/logos.exe")" >> "$GITHUB_ENV"
+      - name: The app and the installer
+        working-directory: crates/logos-app
+        run: cargo xtask release-build -- tauri build --config tauri.bundle.conf.json --bundles nsis
+      - name: Find the installer
+        run: |
+          mkdir dist-installer
+          cp target/release/bundle/nsis/Logos_*_arm64-setup.exe dist-installer/
+          cd dist-installer && sha256sum ./*.exe | tee installer.sha256
+          echo "INSTALLER=dist-installer/$(ls ./*.exe | xargs basename)" >> "$GITHUB_ENV"
+      # The C compiler flags of `cargo xtask release-build` on Windows are for x86-64 alone
+      - name: No path of the building computer in the programs
+        run: |
+          home=$(cygpath -w "$HOME")
+          for f in target/release/logos.exe target/release/logos-app.exe; do
+            if grep -aqiF -- "$home" "$f"; then echo "::error::$f holds $home"; bad=1; fi
+          done
+          exit ${bad:-0}
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: logos-windows-arm64
+          path: dist-installer
+          if-no-files-found: ignore
+      - name: Install test
+        if: success() || failure()
+        shell: pwsh
+        run: ./tools/installer/test-install.ps1 -Installer $env:INSTALLER
+      - name: Look at it
+        if: success() || failure()
+        shell: pwsh
+        run: ./tools/arm/look.ps1 -Installer $env:INSTALLER -Model $env:FIRE -Picture "$PWD/native-arm64.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-native-arm64
+          path: native-arm64.png
+          if-no-files-found: ignore
+
+  linux-build:
+    name: Native Linux ARM app
+    needs: shared
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: shared
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libasound2-dev libudev-dev libssl-dev \
+            xvfb imagemagick x11-apps dbus-x11
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arm-build
+          cache-on-failure: true
+      - name: The logos command and the app
+        run: |
+          cargo xtask release-build -- cargo build --release -p logos-cli
+          cargo xtask release-build -- cargo build --release -p logos-app
+          file target/release/logos target/release/logos-app
+          target/release/logos --version
+          target/release/logos check "$FIRE"
+      # The folders of the released x86-64 tarball: bin, and lib/Logos with the resources
+      - name: The tarball
+        run: |
+          v=$(node -p "require('./crates/logos-app/tauri.conf.json').version")
+          d="dist-linux/logos-$v-linux-aarch64"
+          mkdir -p "$d/bin" "$d/lib/Logos"
+          cp target/release/logos target/release/logos-app "$d/bin/"
+          strip --strip-unneeded "$d"/bin/*
+          cp bridge/build/libs/logos-bridge-0.0.0.jar THIRD-PARTY-LICENSES.txt LICENSE-MIT LICENSE-APACHE "$d/lib/Logos/"
+          cp -R examples "$d/lib/Logos/models"
+          cp -R app/dist/web "$d/lib/Logos/web"
+          tar -C dist-linux -czf "$d.tar.gz" "$(basename "$d")"
+          sha256sum "$d.tar.gz"
+          echo "UNPACKED=$d" >> "$GITHUB_ENV"
+      - name: No path of the building computer in the programs
+        run: "! grep -aqF -- \"$HOME\" \"$UNPACKED/bin/logos\" \"$UNPACKED/bin/logos-app\""
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: logos-linux-arm64
+          path: dist-linux/*.tar.gz
+          if-no-files-found: ignore
+      - name: Export a page, then start the app and look at it
+        if: success() || failure()
+        run: |
+          "$UNPACKED/bin/logos" export-page "$FIRE" --out page.html && ls -l page.html
+          cat > look.sh <<'S'
+          "$UNPACKED/bin/logos-app" "$PWD/$FIRE" > app.log 2>&1 &
+          pid=$!
+          sleep 30
+          import -window root linux-arm64.png
+          if ! kill -0 $pid; then echo "::error::the app exited"; cat app.log; exit 1; fi
+          ps -eo comm,rss | grep -iE "logos|webkit"
+          kill $pid
+          S
+          LIBGL_ALWAYS_SOFTWARE=1 dbus-run-session xvfb-run -a -s "-screen 0 1440x900x24" bash look.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-linux-arm64
+          path: |
+            linux-arm64.png
+            app.log
+          if-no-files-found: ignore
+
+  measure:
+    name: Worlds and speed (${{ matrix.os }})
+    needs: intel
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arm-measure
+          cache-on-failure: true
+      - name: Build the recorder and the speed tool
+        run: cargo build --release -p logos-native-bridge --features jit --example worlds --example speed
+      - uses: actions/download-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: windows-x64-programs
+          path: x64
+      - name: Worlds, native
+        if: success() || failure()
+        run: python3 tools/arm/measure.py worlds target/release/examples/worlds "$MODELS" "${RUNNER_OS,,}-arm64.tsv"
+      - name: Worlds, native, machine code (Linux)
+        if: (success() || failure()) && runner.os == 'Linux'
+        run: python3 tools/arm/measure.py worlds target/release/examples/worlds "$MODELS" linux-arm64-machine-code.tsv --jit
+      - name: Worlds, the x64 program translated (Windows)
+        if: (success() || failure()) && runner.os == 'Windows'
+        run: |
+          python3 tools/arm/measure.py worlds x64/worlds.exe "$MODELS" windows-x64-translated.tsv
+          python3 tools/arm/measure.py worlds x64/worlds.exe "$MODELS" windows-x64-translated-machine-code.tsv --jit
+      - name: Speed
+        if: success() || failure()
+        run: |
+          native=target/release/examples/speed
+          if [ "$RUNNER_OS" = Windows ]; then
+            set -- "Translated x64, as shipped=x64/speed.exe" "Native ARM=$native.exe" "Translated x64 without machine code=x64/speed.exe,LOGOS_JIT=0"
+          else
+            set -- "Native ARM, as shipped=$native" "Native ARM with machine code=$native,LOGOS_JIT=1"
+          fi
+          python3 tools/arm/measure.py speed "$MODELS" "speed-$RUNNER_OS.json" "$@" | tee speed.md
+          { echo "### Speed, $RUNNER_OS on ARM"; cat speed.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worlds-${{ runner.os }}-arm64
+          path: "*.tsv"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: speed-${{ runner.os }}-arm64
+          path: |
+            speed-*.json
+            speed.md
+
+  same:
+    name: ARM worlds against Intel's
+    needs: [intel, measure]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: worlds-*
+          merge-multiple: true
+          path: worlds
+      - run: |
+          set +e
+          python3 tools/arm/measure.py compare same.md worlds/windows-x64.tsv $(ls worlds/*.tsv | grep -v '/windows-x64.tsv')
+          code=$?
+          cat same.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+  tests:
+    name: Rust tests (${{ matrix.os }})
+    needs: shared
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: shared
+      - name: System libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libasound2-dev libudev-dev libssl-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arm-tests
+          cache-on-failure: true
+      - name: Python packages for the notebook tests
+        continue-on-error: true
+        run: python3 -m pip install --disable-pip-version-check $([ "$RUNNER_OS" = Linux ] && echo --break-system-packages) numpy pandas matplotlib
+      - name: Rust tests
+        run: |
+          cargo test --workspace --release --no-fail-fast 2>&1 | tee test.log
+          code=${PIPESTATUS[0]}
+          {
+            echo "### Rust tests, $RUNNER_OS on ARM"
+            awk '/^test result:/ {p += $4; f += $6; i += $8} END {print "- " p " passed, " f " failed, " i " ignored"}' test.log
+            grep -E '^test .* FAILED|^error' test.log | sort -u | head -80 | sed 's/^/- /'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-log-${{ runner.os }}
+          path: test.log
